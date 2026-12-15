@@ -1,0 +1,160 @@
+import type { PublicConfiguration } from '@ga-app/shared';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/ui/toast';
+import { AuthProvider } from '@/lib/AuthContext';
+import { PublicConfigProvider } from '@/lib/PublicConfigContext';
+import { LoginPage } from './LoginPage';
+
+function makePublicConfig(overrides: Partial<PublicConfiguration> = {}): PublicConfiguration {
+  return {
+    appTitle: 'ESN Test GA',
+    appSubtitle: 'Spring Assembly',
+    supportEmail: 'help@esn.org',
+    appLogoMediaId: null,
+    appLogoUrl: null,
+    appLogoDarkMediaId: null,
+    appLogoDarkUrl: null,
+    timezone: 'Europe/Brussels',
+    usersOriginDisplay: 'section',
+    hideQATopics: false,
+    hideOpportunities: false,
+    hideVoting: false,
+    hideBadges: false,
+    enabledLanguages: ['en'],
+    defaultLanguage: 'en',
+    votingEntityLabel: 'Section',
+    privacyPolicyUrl: '',
+    legalEntityName: 'ESN',
+    authProviders: { cas: true, dev: false },
+    ...overrides,
+  };
+}
+
+function renderLogin(initialEntry: string, config: PublicConfiguration) {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    if (url.includes('/configurations/public')) {
+      return new Response(JSON.stringify(config), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (url.includes('/auth/me')) {
+      return new Response(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'No' } }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (url.includes('/auth/dev/users')) {
+      return new Response(
+        JSON.stringify({
+          users: [
+            {
+              id: 'admin',
+              email: 'admin@esn.org',
+              firstName: 'Ada',
+              lastName: 'Admin',
+              country: 'Belgium',
+              section: 'ESN International',
+              isAdmin: true,
+              isDashboardManager: false,
+              isOpportunitiesManager: false,
+              isBanned: false,
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    return new Response('{}', { status: 404 });
+  });
+
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <ToastProvider>
+        <PublicConfigProvider>
+          <AuthProvider>
+            <MemoryRouter initialEntries={[initialEntry]}>
+              <LoginPage />
+            </MemoryRouter>
+          </AuthProvider>
+        </PublicConfigProvider>
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe('LoginPage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders CAS login CTA and hides Dev Login when authProviders.dev is false', async () => {
+    renderLogin('/auth', makePublicConfig({ authProviders: { cas: true, dev: false } }));
+
+    expect(
+      await screen.findByRole('link', { name: /Sign in with ESN Accounts/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Development Login/i)).not.toBeInTheDocument();
+  });
+
+  it('shows Dev Login picker when authProviders.dev is true', async () => {
+    renderLogin('/auth', makePublicConfig({ authProviders: { cas: true, dev: true } }));
+
+    expect(await screen.findByText(/Development Login/i)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Ada Admin/i })).toBeInTheDocument();
+  });
+
+  it('displays LOGIN_RESTRICTED alert with support email mailto link', async () => {
+    renderLogin('/auth?error=LOGIN_RESTRICTED', makePublicConfig());
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/Access Restricted/i);
+    expect(screen.getByRole('link', { name: /help@esn\.org/i })).toHaveAttribute(
+      'href',
+      'mailto:help@esn.org',
+    );
+  });
+
+  it('sanitizes returnTo query parameter for C1 controls, NBSP, Unicode paths/queries, protocol-relative, backslash, and CRLF', async () => {
+    const badCases = [
+      '/foo\u0085bar',
+      '/foo\u009bbar',
+      '//evil.com/path',
+      '/\\evil.com/path',
+      '/foo\r\nSet-Cookie: pwn=1',
+    ];
+
+    for (const bad of badCases) {
+      const { unmount } = renderLogin(
+        `/auth?returnTo=${encodeURIComponent(bad)}`,
+        makePublicConfig(),
+      );
+      const casLink = await screen.findByRole('link', { name: /Sign in with ESN Accounts/i });
+      expect(casLink).toHaveAttribute('href', '/api/v1/auth/cas/login?returnTo=%2Fdashboard');
+      unmount();
+    }
+
+    const nbspRender = renderLogin(
+      `/auth?returnTo=${encodeURIComponent('/foo/\u00a0bar?q=\u00a01')}`,
+      makePublicConfig(),
+    );
+    const nbspLink = await screen.findByRole('link', { name: /Sign in with ESN Accounts/i });
+    expect(nbspLink).toHaveAttribute(
+      'href',
+      `/api/v1/auth/cas/login?returnTo=${encodeURIComponent('/foo/%C2%A0bar?q=%C2%A01')}`,
+    );
+    nbspRender.unmount();
+
+    renderLogin(`/auth?returnTo=${encodeURIComponent('/Ελλάδα/topics?q=αβγ')}`, makePublicConfig());
+    const unicodeLink = await screen.findByRole('link', { name: /Sign in with ESN Accounts/i });
+    expect(unicodeLink).toHaveAttribute(
+      'href',
+      `/api/v1/auth/cas/login?returnTo=${encodeURIComponent('/%CE%95%CE%BB%CE%BB%CE%AC%CE%B4%CE%B1/topics?q=%CE%B1%CE%B2%CE%B3')}`,
+    );
+  });
+});

@@ -1,0 +1,85 @@
+import fsp from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createApp } from '../../src/app.js';
+import { CasProvider } from '../../src/core/auth/cas-provider.js';
+import { DevProvider } from '../../src/core/auth/dev-provider.js';
+import { BadgeAwarder } from '../../src/core/badges/awarder.js';
+import { InMemoryJobQueue } from '../../src/core/jobs/queue.js';
+import { createLogger } from '../../src/core/logger.js';
+import { MailService } from '../../src/core/mail/service.js';
+import { InMemoryMailTransport } from '../../src/core/mail/transport.js';
+import { RealtimeHub } from '../../src/core/realtime/hub.js';
+import { StatisticsRecorder } from '../../src/core/statistics/recorder.js';
+import { LocalStorageAdapter } from '../../src/core/storage/local-adapter.js';
+import type { PrismaClient } from '../../src/generated/prisma/client.js';
+import type { AppDeps } from '../../src/types.js';
+import { makeTestEnv } from '../setup/test-app.js';
+
+function makeStaticTestDeps(staticWebDir: string): AppDeps {
+  const env = makeTestEnv({ STATIC_WEB_DIR: staticWebDir });
+  const logger = createLogger('silent');
+  const prisma = {} as unknown as PrismaClient;
+  const mail = new MailService(prisma, new InMemoryMailTransport(), env, logger);
+  return {
+    env,
+    logger,
+    prisma,
+    storage: new LocalStorageAdapter(path.join(staticWebDir, '_storage')),
+    mail,
+    realtime: new RealtimeHub(),
+    jobs: new InMemoryJobQueue(),
+    casProvider: new CasProvider({ casUrl: env.CAS_URL, validatePath: env.CAS_VALIDATE_PATH }),
+    devProvider: new DevProvider(env),
+    badges: new BadgeAwarder(prisma, logger),
+    statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),
+  };
+}
+
+describe('STATIC_WEB_DIR SPA fallback routing', () => {
+  const tempDirs: string[] = [];
+
+  afterEach(async () => {
+    while (tempDirs.length > 0) {
+      const dir = tempDirs.pop();
+      if (dir) await fsp.rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('returns 404 JSON for exact /api and /api/* while serving index.html for / and SPA routes', async () => {
+    const staticDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ga-static-web-'));
+    tempDirs.push(staticDir);
+    const spaHtml = '<!doctype html><html><body><div id="root">SPA</div></body></html>';
+    await fsp.writeFile(path.join(staticDir, 'index.html'), spaHtml, 'utf8');
+
+    const { app } = createApp(makeStaticTestDeps(staticDir));
+
+    // Exact /api must return JSON 404 (never SPA index.html)
+    const exactApiRes = await app.request('/api');
+    expect(exactApiRes.status).toBe(404);
+    expect(exactApiRes.headers.get('content-type') ?? '').toContain('application/json');
+    expect(await exactApiRes.json()).toMatchObject({
+      error: { code: 'NOT_FOUND' },
+    });
+
+    // Nested unknown /api/* must also return JSON 404
+    const nestedApiRes = await app.request('/api/v1/does-not-exist');
+    expect(nestedApiRes.status).toBe(404);
+    expect(nestedApiRes.headers.get('content-type') ?? '').toContain('application/json');
+    expect(await nestedApiRes.json()).toMatchObject({
+      error: { code: 'NOT_FOUND' },
+    });
+
+    // Root / and SPA client routes must serve index.html
+    const rootRes = await app.request('/');
+    expect(rootRes.status).toBe(200);
+    expect(rootRes.headers.get('content-type') ?? '').toContain('text/html');
+    expect(await rootRes.text()).toBe(spaHtml);
+
+    const spaRouteRes = await app.request('/configurations/roles');
+    expect(spaRouteRes.status).toBe(200);
+    expect(spaRouteRes.headers.get('content-type') ?? '').toContain('text/html');
+    expect(await spaRouteRes.text()).toBe(spaHtml);
+  });
+});

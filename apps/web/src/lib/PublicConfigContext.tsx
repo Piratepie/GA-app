@@ -1,0 +1,90 @@
+import type { PublicConfiguration } from '@ga-app/shared';
+import { useQuery } from '@tanstack/react-query';
+import { createContext, type ReactNode, useContext, useEffect } from 'react';
+import { apiGet } from './api';
+
+const DEFAULT_PUBLIC_CONFIG: PublicConfiguration = {
+  appTitle: 'Assembly app',
+  appSubtitle: '',
+  supportEmail: '',
+  appLogoMediaId: null,
+  appLogoUrl: null,
+  appLogoDarkMediaId: null,
+  appLogoDarkUrl: null,
+  timezone: 'Europe/Brussels',
+  usersOriginDisplay: 'section',
+  hideQATopics: false,
+  hideOpportunities: false,
+  hideVoting: false,
+  hideBadges: false,
+  enabledLanguages: ['en'],
+  defaultLanguage: 'en',
+  votingEntityLabel: 'Section',
+  privacyPolicyUrl: '',
+  legalEntityName: '',
+  authProviders: {
+    cas: true,
+    dev: false,
+  },
+};
+
+interface PublicConfigContextValue {
+  config: PublicConfiguration;
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => Promise<unknown>;
+  getLogoUrl: (dark?: boolean, thumb?: boolean) => string | null;
+}
+
+const PublicConfigContext = createContext<PublicConfigContextValue | null>(null);
+
+export function PublicConfigProvider({ children }: { children: ReactNode }) {
+  const query = useQuery<PublicConfiguration, Error>({
+    queryKey: ['configurations', 'public'],
+    queryFn: () => apiGet<PublicConfiguration>('/configurations/public'),
+  });
+
+  const config = query.data ?? DEFAULT_PUBLIC_CONFIG;
+
+  useEffect(() => {
+    document.title = config.appTitle || 'ESN Assembly';
+  }, [config.appTitle]);
+
+  const getLogoUrl = (dark = false, thumb = true): string | null => {
+    const mediaId = dark ? config.appLogoDarkMediaId : config.appLogoMediaId;
+    if (!mediaId) return null;
+    return `/api/v1/media/images/${mediaId}${thumb ? '?thumb=true' : ''}`;
+  };
+
+  if (query.isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div role="status" className="text-sm font-medium text-muted-foreground">
+          Loading ESN Assembly...
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <PublicConfigContext.Provider
+      value={{
+        config,
+        isLoading: query.isLoading,
+        error: query.error ?? null,
+        refetch: () => query.refetch(),
+        getLogoUrl,
+      }}
+    >
+      {children}
+    </PublicConfigContext.Provider>
+  );
+}
+
+export function usePublicConfig(): PublicConfigContextValue {
+  const ctx = useContext(PublicConfigContext);
+  if (!ctx) {
+    throw new Error('usePublicConfig must be used within PublicConfigProvider');
+  }
+  return ctx;
+}

@@ -1,0 +1,49 @@
+{
+  "name": "@ga-app/api",
+  "version": "2.0.0",
+  "private": true,
+  "license": "EUPL-1.2",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "db:validate": "prisma validate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "test:unit": "vitest run tests/unit tests/invariants/route-policy-walker.test.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@ga-app/shared": "workspace:*",
+    "@hono/node-server": "^2.1.11",
+    "@hono/zod-openapi": "^1.6.4",
+    "@opentelemetry/api": "^1.9.0",
+    "@paralleldrive/cuid2": "^3.3.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "fast-xml-parser": "^5.12.1",
+    "handlebars": "^4.7.10",
+    "hono": "^5.0.1",
+    "mjml": "^5.4.1",
+    "nodemailer": "^10.6.6",
+    "pg": "^8.23.1",
+    "pg-boss": "^12.41.0",
+    "pino": "^10.4.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@ga-app/test-utils": "workspace:*",
+    "@types/mjml": "^5.4.2",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "fast-check": "^4.11.0",
+    "prisma": "7.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

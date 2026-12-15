@@ -1,0 +1,151 @@
+import {
+  type AdminConfiguration,
+  DEFAULT_VOTING_RULES,
+  ESN_DEFAULT_ROLE_MAP,
+} from '@ga-app/shared';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/ui/toast';
+import { RolesAccessTab } from './tabs/RolesAccessTab';
+
+function makeAdminConfig(): AdminConfiguration {
+  return {
+    appTitle: 'Assembly app',
+    appSubtitle: '',
+    supportEmail: 'support@esn.org',
+    appLogoMediaId: null,
+    appLogoUrl: null,
+    appLogoDarkMediaId: null,
+    appLogoDarkUrl: null,
+    timezone: 'Europe/Brussels',
+    usersOriginDisplay: 'section',
+    hideQATopics: false,
+    hideOpportunities: false,
+    hideVoting: false,
+    hideBadges: false,
+    enabledLanguages: ['en'],
+    defaultLanguage: 'en',
+    votingEntityLabel: 'Section',
+    privacyPolicyUrl: '',
+    legalEntityName: 'ESN',
+    authProviders: { cas: true, dev: true },
+    administrators: ['admin'],
+    dashboardManagers: [],
+    opportunitiesManagers: [],
+    bannedUsers: [],
+    allowedCountries: [],
+    allowedSections: [],
+    roleMapping: { ...ESN_DEFAULT_ROLE_MAP },
+    votingRules: { ...DEFAULT_VOTING_RULES },
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+describe('RolesAccessTab role mapping editor', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('allows interactively typing commas to add multiple patterns and submits parsed array cleanly', async () => {
+    const user = userEvent.setup();
+    const submittedPayloads: Array<Record<string, unknown>> = [];
+    const baseConfig = makeAdminConfig();
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/configurations/users')) {
+        return new Response(JSON.stringify({ users: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/configurations') && init?.method === 'PUT') {
+        const parsed = JSON.parse(String(init.body)) as Record<string, unknown>;
+        submittedPayloads.push(parsed);
+        return new Response(
+          JSON.stringify({
+            ...baseConfig,
+            roleMapping: parsed.roleMapping,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <ToastProvider>
+          <RolesAccessTab config={baseConfig} />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    const nationalBoardInput = screen.getByLabelText('NATIONAL_BOARD') as HTMLInputElement;
+    expect(nationalBoardInput.value).toBe('national.regularboardmember');
+
+    // Type a comma + second pattern interactively — comma must NOT disappear!
+    await user.type(nationalBoardInput, ', national.president');
+    expect(nationalBoardInput.value).toBe('national.regularboardmember, national.president');
+
+    await user.click(screen.getByRole('button', { name: /Save access & rules/i }));
+
+    await waitFor(() => {
+      expect(submittedPayloads).toHaveLength(1);
+    });
+    const roleMapping = submittedPayloads[0]?.roleMapping as Record<string, string[]>;
+    expect(roleMapping.NATIONAL_BOARD).toEqual([
+      'national.regularboardmember',
+      'national.president',
+    ]);
+  });
+
+  it('allows clearing a role mapping field, blocks empty submit with inline alert, and resets via Reset to ESN defaults', async () => {
+    const user = userEvent.setup();
+    const baseConfig = makeAdminConfig();
+    const putSpy = vi.fn();
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/configurations/users')) {
+        return new Response(JSON.stringify({ users: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/configurations') && init?.method === 'PUT') {
+        putSpy();
+        return new Response(JSON.stringify(baseConfig), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <ToastProvider>
+          <RolesAccessTab config={baseConfig} />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    const nationalBoardInput = screen.getByLabelText('NATIONAL_BOARD') as HTMLInputElement;
+    await user.clear(nationalBoardInput);
+    expect(nationalBoardInput.value).toBe('');
+
+    await user.click(screen.getByRole('button', { name: /Save access & rules/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/NATIONAL_BOARD/);
+    expect(putSpy).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /Reset to ESN defaults/i }));
+    expect(nationalBoardInput.value).toBe('national.regularboardmember');
+  });
+});

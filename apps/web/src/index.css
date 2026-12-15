@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input-border: var(--input-border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-esn-cyan: var(--esn-cyan);
+  --color-esn-cyan-text: var(--esn-cyan-text);
+  --color-esn-cyan-hover: var(--esn-cyan-hover);
+  --color-esn-dark-blue: var(--esn-dark-blue);
+  --color-esn-orange: var(--esn-orange);
+  --color-esn-orange-text: var(--esn-orange-text);
+  --color-esn-pink: var(--esn-pink);
+  --color-esn-pink-text: var(--esn-pink-text);
+  --color-esn-green: var(--esn-green);
+  --color-esn-green-text: var(--esn-green-text);
+  --color-ring: var(--ring);
+  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --background: #ffffff;
+  --surface: #f8fafc;
+  --muted: #f8fafc;
+  --foreground: #0f172a;
+  --muted-foreground: #475569;
+  --border: #cbd5e1;
+  --input-border: #64748b;
+  --primary: #2e3192;
+  --primary-hover: #232673;
+  --primary-foreground: #ffffff;
+  --destructive: #c81e1e;
+  --destructive-foreground: #ffffff;
+  --esn-dark-blue: #2e3192;
+  --esn-cyan: #00aeef;
+  --esn-cyan-text: #00709e;
+  --esn-cyan-hover: #005a80;
+  --esn-orange: #f47b20;
+  --esn-orange-text: #b85000;
+  --esn-pink: #ec008c;
+  --esn-pink-text: #b8006e;
+  --esn-green: #7ac143;
+  --esn-green-text: #2f6b11;
+  --ring: #2e3192;
+}
+
+.dark {
+  --background: #0b1120;
+  --surface: #111827;
+  --muted: #1e293b;
+  --foreground: #f8fafc;
+  --muted-foreground: #cbd5e1;
+  --border: #334155;
+  --input-border: #94a3b8;
+  --primary: #00aeef;
+  --primary-hover: #38bdf8;
+  --primary-foreground: #0f172a;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --esn-cyan-text: #38bdf8;
+  --esn-cyan-hover: #7dd3fc;
+  --ring: #38bdf8;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}

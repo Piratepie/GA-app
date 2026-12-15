@@ -1,0 +1,148 @@
+import { formatUserOrigin } from '@ga-app/shared';
+import { LogOut } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { EsnBrandMark } from '@/components/ui/EsnBrandMark';
+import { useAuth } from '@/lib/AuthContext';
+import { cn } from '@/lib/cn';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { useUserSse } from '@/lib/useUserSse';
+import { getVisibleNavItems } from './navRegistry';
+
+export function AppShell() {
+  const { t } = useTranslation();
+  const { user, logout } = useAuth();
+  const { config, getLogoUrl } = usePublicConfig();
+  const navigate = useNavigate();
+
+  useUserSse();
+
+  if (!user) return null;
+
+  const visibleNav = getVisibleNavItems(config, user);
+  const logoUrl = getLogoUrl(false, true);
+  const origin = formatUserOrigin(
+    { country: user.country, section: user.section },
+    config.usersOriginDisplay,
+  );
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/auth', { replace: true });
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-surface text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
+      >
+        {t('common.skipToContent')}
+      </a>
+
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
+        <div className="h-1 w-full bg-esn-cyan" aria-hidden="true" />
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2">
+          <Link
+            to="/dashboard"
+            className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg pr-2"
+          >
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={config.appTitle}
+                className="h-9 w-9 shrink-0 rounded-lg object-contain"
+              />
+            ) : (
+              <EsnBrandMark className="h-9 w-9 shrink-0" />
+            )}
+            <span className="truncate text-base font-bold tracking-tight text-foreground">
+              {config.appTitle}
+            </span>
+          </Link>
+
+          <nav aria-label={t('nav.primaryNavLabel')} className="hidden items-center gap-1 md:flex">
+            {visibleNav.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.key}
+                  to={item.path}
+                  className={({ isActive }) =>
+                    cn(
+                      'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : 'text-foreground hover:bg-surface',
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t(item.labelKey)}</span>
+                </NavLink>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <div className="hidden text-right lg:block">
+              <p className="text-xs font-semibold text-foreground leading-tight">
+                {user.firstName} {user.lastName}
+              </p>
+              {origin && <p className="text-xs text-muted-foreground leading-tight">{origin}</p>}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleLogout()}
+              className="min-h-11"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">{t('common.signOut')}</span>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {user.isBanned && (
+        <div className="mx-auto w-full max-w-6xl px-4 pt-4">
+          <Alert variant="warning">{t('auth.bannedBanner')}</Alert>
+        </div>
+      )}
+
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 md:pb-10"
+      >
+        <Outlet />
+      </main>
+
+      <nav
+        aria-label={t('nav.mobileNavLabel')}
+        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-background px-1 py-1 md:hidden"
+      >
+        {visibleNav.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.key}
+              to={item.path}
+              className={({ isActive }) =>
+                cn(
+                  'flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium transition-colors',
+                  isActive ? 'bg-primary text-primary-foreground font-semibold' : 'text-foreground',
+                )
+              }
+            >
+              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="truncate max-w-full">{t(item.labelKey)}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

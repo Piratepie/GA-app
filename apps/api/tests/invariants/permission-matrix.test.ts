@@ -1,0 +1,752 @@
+import {
+  createCategoryRow,
+  createGaEventRow,
+  createSessionCookie,
+  resetDatabase,
+  seedBaseFixtures,
+} from '@ga-app/test-utils';
+import sharp from 'sharp';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { inspectAppRoutePolicies } from '../../src/core/permissions/policies.js';
+import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+
+type ActorKey = 'anon' | 'member' | 'banned' | 'dashMgr' | 'oppMgr' | 'admin';
+
+interface MatrixEntry {
+  routeKey: string;
+  buildRequest: (
+    ctx: FixtureIds,
+  ) => Promise<{ method: string; path: string; body?: BodyInit; headers?: Record<string, string> }>;
+  expected: Record<ActorKey, number[]>;
+}
+
+interface FixtureIds {
+  categoryId: string;
+  eventId: string;
+  imageId: string;
+  privateAttachmentId: string;
+  pngBuffer: Buffer;
+}
+
+describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18)', () => {
+  let bundle: TestAppBundle;
+  let cookies: Record<ActorKey, string | null>;
+  let pngBuffer: Buffer;
+
+  beforeAll(async () => {
+    const dbUrl = process.env.TEST_DATABASE_URL;
+    if (!dbUrl) throw new Error('TEST_DATABASE_URL not set by globalSetup');
+    bundle = await createTestAppBundle(dbUrl);
+    pngBuffer = await sharp({
+      create: {
+        width: 80,
+        height: 80,
+        channels: 4,
+        background: { r: 0, g: 174, b: 239, alpha: 1 },
+      },
+    })
+      .png()
+      .toBuffer();
+  });
+
+  afterAll(async () => {
+    await bundle.cleanup();
+  });
+
+  async function seedActorsAndFixtures(): Promise<FixtureIds> {
+    await resetDatabase(bundle.prismaHandle.pool);
+    await seedBaseFixtures(bundle.prismaHandle.pool);
+
+    const [memberSession, bannedSession, dashSession, oppSession, adminSession] = await Promise.all(
+      [
+        createSessionCookie(bundle.prismaHandle.pool, 'delegate_nl'),
+        createSessionCookie(bundle.prismaHandle.pool, 'banned_user'),
+        createSessionCookie(bundle.prismaHandle.pool, 'dashboard_mgr'),
+        createSessionCookie(bundle.prismaHandle.pool, 'opp_mgr'),
+        createSessionCookie(bundle.prismaHandle.pool, 'admin'),
+      ],
+    );
+
+    cookies = {
+      anon: null,
+      member: memberSession.cookieHeader,
+      banned: bannedSession.cookieHeader,
+      dashMgr: dashSession.cookieHeader,
+      oppMgr: oppSession.cookieHeader,
+      admin: adminSession.cookieHeader,
+    };
+
+    const cat = await createCategoryRow(bundle.prismaHandle.pool, { name: 'Matrix Cat' });
+    const ev = await createGaEventRow(bundle.prismaHandle.pool, { name: 'Matrix Event' });
+
+    // Upload 1 public image (as admin) and 1 private attachment (owned by member)
+    const imgForm = new FormData();
+    imgForm.append(
+      'file',
+      new File([new Uint8Array(pngBuffer)], 'logo.png', { type: 'image/png' }),
+    );
+    const imgRes = await bundle.app.request('/api/v1/media/images', {
+      method: 'POST',
+      headers: { Cookie: adminSession.cookieHeader },
+      body: imgForm,
+    });
+    expect(imgRes.status).toBe(201);
+    const imgJson = (await imgRes.json()) as { id: string };
+
+    const attForm = new FormData();
+    attForm.append(
+      'file',
+      new File([Buffer.from('%PDF-1.4\nhello')], 'private.pdf', { type: 'application/pdf' }),
+    );
+    attForm.append('kind', 'PRIVATE_ATTACHMENT');
+    const attRes = await bundle.app.request('/api/v1/media/attachments', {
+      method: 'POST',
+      headers: { Cookie: memberSession.cookieHeader },
+      body: attForm,
+    });
+    expect(attRes.status).toBe(201);
+    const attJson = (await attRes.json()) as { id: string };
+
+    return {
+      categoryId: cat.id,
+      eventId: ev.id,
+      imageId: imgJson.id,
+      privateAttachmentId: attJson.id,
+      pngBuffer,
+    };
+  }
+
+  const validConfigPayload = () => ({
+    appTitle: 'Assembly app',
+    appSubtitle: 'Updated',
+    supportEmail: 'support@esn.org',
+    appLogoMediaId: null,
+    appLogoDarkMediaId: null,
+    timezone: 'Europe/Brussels',
+    usersOriginDisplay: 'section',
+    hideQATopics: false,
+    hideOpportunities: false,
+    hideVoting: false,
+    hideBadges: false,
+    enabledLanguages: ['en'],
+    defaultLanguage: 'en',
+    votingEntityLabel: 'Section',
+    privacyPolicyUrl: '',
+    legalEntityName: 'ESN',
+    administrators: ['admin'],
+    dashboardManagers: ['dashboard_mgr'],
+    opportunitiesManagers: ['opp_mgr'],
+    bannedUsers: ['banned_user'],
+    allowedCountries: [],
+    allowedSections: [],
+    roleMapping: {
+      INTERNATIONAL_BOARD: ['international.president'],
+      INTERNATIONAL_SECRETARIAT: ['international.officestaff'],
+      INTERNATIONAL_GA_CT: ['international.cnradmin'],
+      INTERNATIONAL_AB: ['international.ab.*'],
+      INTERNATIONAL_AC: ['international.ac.*'],
+      INTERNATIONAL_LEVEL: ['international.*'],
+      NATIONAL_BOARD: ['national.regularboardmember'],
+      NATIONAL_LEVEL: ['national.*'],
+      LOCAL_BOARD: ['local.regularboardmember'],
+      LOCAL_LEVEL: ['local.*'],
+    },
+    votingRules: {
+      excludeAbstentions: true,
+      simpleStrict: true,
+      twoThirdsInclusive: true,
+    },
+  });
+
+  const MATRIX: MatrixEntry[] = [
+    {
+      routeKey: 'GET /health',
+      buildRequest: async () => ({ method: 'GET', path: '/health' }),
+      expected: {
+        anon: [200],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/openapi.json',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/openapi.json' }),
+      expected: {
+        anon: [200],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/auth/providers',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/auth/providers' }),
+      expected: {
+        anon: [200],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/auth/cas/login',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/auth/cas/login' }),
+      expected: {
+        anon: [302],
+        member: [302],
+        banned: [302],
+        dashMgr: [302],
+        oppMgr: [302],
+        admin: [302],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/auth/cas/callback',
+      buildRequest: async () => ({
+        method: 'GET',
+        path: '/api/v1/auth/cas/callback',
+        headers: { Accept: 'application/json' },
+      }),
+      expected: {
+        anon: [401],
+        member: [401],
+        banned: [401],
+        dashMgr: [401],
+        oppMgr: [401],
+        admin: [401],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/auth/me',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/auth/me' }),
+      expected: {
+        anon: [401],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/auth/logout',
+      buildRequest: async () => ({ method: 'POST', path: '/api/v1/auth/logout' }),
+      expected: {
+        anon: [401],
+        member: [204],
+        banned: [204],
+        dashMgr: [204],
+        oppMgr: [204],
+        admin: [204],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/auth/dev/users',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/auth/dev/users' }),
+      expected: {
+        anon: [200],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/auth/dev/login',
+      buildRequest: async () => ({
+        method: 'POST',
+        path: '/api/v1/auth/dev/login',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: 'delegate_nl' }),
+      }),
+      expected: {
+        anon: [200],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/configurations/public',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/configurations/public' }),
+      expected: {
+        anon: [200],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/configurations',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/configurations' }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'PUT /api/v1/configurations',
+      buildRequest: async () => ({
+        method: 'PUT',
+        path: '/api/v1/configurations',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validConfigPayload()),
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/configurations/users',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/configurations/users' }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/configurations/email-templates',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/configurations/email-templates' }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/configurations/email-templates/:key/:locale',
+      buildRequest: async () => ({
+        method: 'GET',
+        path: '/api/v1/configurations/email-templates/notify-new-question/en',
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'PUT /api/v1/configurations/email-templates/:key/:locale',
+      buildRequest: async () => ({
+        method: 'PUT',
+        path: '/api/v1/configurations/email-templates/notify-new-question/en',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: 'Updated {{title}}',
+          bodyMjml:
+            '<mjml><mj-body><mj-section><mj-column><mj-text>Hi {{user}}</mj-text></mj-column></mj-section></mj-body></mjml>',
+        }),
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/configurations/email-templates/:key/:locale/reset',
+      buildRequest: async () => ({
+        method: 'POST',
+        path: '/api/v1/configurations/email-templates/notify-new-question/en/reset',
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/configurations/email-templates/:key/:locale/preview',
+      buildRequest: async () => ({
+        method: 'GET',
+        path: '/api/v1/configurations/email-templates/notify-new-question/en/preview',
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/configurations/email-templates/:key/:locale/test',
+      buildRequest: async () => ({
+        method: 'POST',
+        path: '/api/v1/configurations/email-templates/notify-new-question/en/test',
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/categories',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/categories' }),
+      expected: {
+        anon: [401],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/categories/:id',
+      buildRequest: async (ctx) => ({
+        method: 'GET',
+        path: `/api/v1/categories/${ctx.categoryId}`,
+      }),
+      expected: {
+        anon: [401],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/categories',
+      buildRequest: async () => ({
+        method: 'POST',
+        path: '/api/v1/categories',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'New Cat', color: 'ESNcyan' }),
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [201],
+      },
+    },
+    {
+      routeKey: 'PUT /api/v1/categories/:id',
+      buildRequest: async (ctx) => ({
+        method: 'PUT',
+        path: `/api/v1/categories/${ctx.categoryId}`,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Renamed Cat', color: 'ESNorange' }),
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/categories/:id/archive',
+      buildRequest: async (ctx) => ({
+        method: 'POST',
+        path: `/api/v1/categories/${ctx.categoryId}/archive`,
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/categories/:id/unarchive',
+      buildRequest: async (ctx) => ({
+        method: 'POST',
+        path: `/api/v1/categories/${ctx.categoryId}/unarchive`,
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'DELETE /api/v1/categories/:id',
+      buildRequest: async (ctx) => ({
+        method: 'DELETE',
+        path: `/api/v1/categories/${ctx.categoryId}`,
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [204],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/events',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/events' }),
+      expected: {
+        anon: [401],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/events/:id',
+      buildRequest: async (ctx) => ({ method: 'GET', path: `/api/v1/events/${ctx.eventId}` }),
+      expected: {
+        anon: [401],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/events',
+      buildRequest: async () => ({
+        method: 'POST',
+        path: '/api/v1/events',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Autumn GA' }),
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [201],
+      },
+    },
+    {
+      routeKey: 'PUT /api/v1/events/:id',
+      buildRequest: async (ctx) => ({
+        method: 'PUT',
+        path: `/api/v1/events/${ctx.eventId}`,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Autumn GA Updated' }),
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/events/:id/archive',
+      buildRequest: async (ctx) => ({
+        method: 'POST',
+        path: `/api/v1/events/${ctx.eventId}/archive`,
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/events/:id/unarchive',
+      buildRequest: async (ctx) => ({
+        method: 'POST',
+        path: `/api/v1/events/${ctx.eventId}/unarchive`,
+      }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'DELETE /api/v1/events/:id',
+      buildRequest: async (ctx) => ({ method: 'DELETE', path: `/api/v1/events/${ctx.eventId}` }),
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [403],
+        admin: [204],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/media/images',
+      buildRequest: async (ctx) => {
+        const form = new FormData();
+        form.append(
+          'file',
+          new File([new Uint8Array(ctx.pngBuffer)], 'img.png', { type: 'image/png' }),
+        );
+        return { method: 'POST', path: '/api/v1/media/images', body: form };
+      },
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [201],
+        oppMgr: [403],
+        admin: [201],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/media/images/:id',
+      buildRequest: async (ctx) => ({ method: 'GET', path: `/api/v1/media/images/${ctx.imageId}` }),
+      expected: {
+        anon: [200],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'POST /api/v1/media/attachments',
+      buildRequest: async () => {
+        const form = new FormData();
+        form.append(
+          'file',
+          new File([Buffer.from('%PDF-1.4\npub')], 'doc.pdf', { type: 'application/pdf' }),
+        );
+        form.append('kind', 'PUBLIC_ATTACHMENT');
+        return { method: 'POST', path: '/api/v1/media/attachments', body: form };
+      },
+      expected: {
+        anon: [401],
+        member: [403],
+        banned: [403],
+        dashMgr: [201],
+        oppMgr: [201],
+        admin: [201],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/media/attachments/:id',
+      buildRequest: async (ctx) => ({
+        method: 'GET',
+        path: `/api/v1/media/attachments/${ctx.privateAttachmentId}`,
+      }),
+      // Owned by member -> member/oppMgr/admin allowed, banned/dashMgr forbidden, anon 401
+      expected: {
+        anon: [401],
+        member: [200],
+        banned: [403],
+        dashMgr: [403],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+  ];
+
+  it('covers 100% of registered routes in app.routes (zero omitted routes)', () => {
+    const inspected = inspectAppRoutePolicies(bundle.app);
+    const matrixKeys = new Set(MATRIX.map((m) => m.routeKey));
+    const missing: string[] = [];
+
+    for (const key of inspected.policyByRoute.keys()) {
+      // SSE stream route is verified in dedicated SSE test & below
+      if (key === 'GET /api/v1/sse/user') continue;
+      if (!matrixKeys.has(key)) {
+        missing.push(key);
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
+
+  it('enforces exact expected status codes for every role x route entry', async () => {
+    const actors: ActorKey[] = ['anon', 'member', 'banned', 'dashMgr', 'oppMgr', 'admin'];
+    let fixtures = await seedActorsAndFixtures();
+    let needsReseed = false;
+
+    for (const entry of MATRIX) {
+      for (const actor of actors) {
+        if (needsReseed) {
+          fixtures = await seedActorsAndFixtures();
+          needsReseed = false;
+        }
+        const req = await entry.buildRequest(fixtures);
+        const headers: Record<string, string> = { ...(req.headers ?? {}) };
+        const cookie = cookies[actor];
+        if (cookie) {
+          headers.Cookie = cookie;
+        }
+
+        const res = await bundle.app.request(req.path, {
+          method: req.method,
+          headers,
+          body: req.body,
+        });
+
+        // Re-seed before the next check whenever a non-GET request passed auth/RBAC middleware
+        if (req.method !== 'GET' && res.status !== 401 && res.status !== 403) {
+          needsReseed = true;
+        }
+
+        expect(
+          entry.expected[actor],
+          `Route [${entry.routeKey}] for actor [${actor}] returned ${res.status}`,
+        ).toContain(res.status);
+      }
+    }
+  });
+});

@@ -1,0 +1,102 @@
+import type { EmailTemplateKey } from '@ga-app/shared';
+import { PgBoss } from 'pg-boss';
+import type { Logger } from 'pino';
+import type { MailService } from '../mail/service.js';
+
+export interface SendEmailJob {
+  to: string;
+  templateKey: EmailTemplateKey;
+  locale?: string;
+  variables: Record<string, string>;
+}
+
+export interface JobQueue {
+  start(): Promise<void>;
+  stop(): Promise<void>;
+  enqueueEmail(payload: SendEmailJob): Promise<string | null>;
+  schedule(name: string, cron: string, handler: () => Promise<void>): Promise<void>;
+}
+
+const EMAIL_QUEUE_NAME = 'email';
+
+export class PgBossJobQueue implements JobQueue {
+  private readonly boss: PgBoss;
+  private readonly mailService: MailService;
+  private readonly logger: Logger;
+  private started = false;
+
+  constructor(databaseUrl: string, mailService: MailService, logger: Logger) {
+    this.boss = new PgBoss({
+      connectionString: databaseUrl,
+      schema: 'pgboss',
+    });
+    this.mailService = mailService;
+    this.logger = logger;
+    this.boss.on('error', (err: Error) => {
+      this.logger.error({ err }, 'pg-boss runtime error');
+    });
+  }
+
+  async start(): Promise<void> {
+    if (this.started) return;
+    await this.boss.start();
+    await this.boss.createQueue(EMAIL_QUEUE_NAME, {
+      retryLimit: 3,
+      retryDelay: 30,
+      retryBackoff: true,
+    });
+    await this.boss.work<SendEmailJob>(EMAIL_QUEUE_NAME, async (jobs) => {
+      for (const job of jobs) {
+        await this.mailService.sendTemplatedEmail(job.data);
+      }
+    });
+    this.started = true;
+    this.logger.info('pg-boss job queue started');
+  }
+
+  async stop(): Promise<void> {
+    if (!this.started) return;
+    await this.boss.stop({ graceful: true, timeout: 5000 });
+    this.started = false;
+  }
+
+  async enqueueEmail(payload: SendEmailJob): Promise<string | null> {
+    if (!this.started) {
+      await this.start();
+    }
+    return this.boss.send(EMAIL_QUEUE_NAME, payload);
+  }
+
+  async schedule(name: string, cron: string, handler: () => Promise<void>): Promise<void> {
+    if (!this.started) {
+      await this.start();
+    }
+    await this.boss.createQueue(name);
+    await this.boss.schedule(name, cron, {});
+    await this.boss.work(name, async () => {
+      await handler();
+    });
+  }
+}
+
+export class InMemoryJobQueue implements JobQueue {
+  readonly emailJobs: SendEmailJob[] = [];
+  readonly scheduledHandlers = new Map<string, { cron: string; handler: () => Promise<void> }>();
+
+  async start(): Promise<void> {
+    // No-op in test mode
+  }
+
+  async stop(): Promise<void> {
+    // No-op in test mode
+  }
+
+  async enqueueEmail(payload: SendEmailJob): Promise<string | null> {
+    this.emailJobs.push(payload);
+    return `mem-email-${this.emailJobs.length}`;
+  }
+
+  async schedule(name: string, cron: string, handler: () => Promise<void>): Promise<void> {
+    this.scheduledHandlers.set(name, { cron, handler });
+  }
+}

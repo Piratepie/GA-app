@@ -1,0 +1,147 @@
+import { formatUserOrigin } from '@ga-app/shared';
+import { ExternalLink, LogOut, Mail } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/lib/AuthContext';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
+
+export function ProfilePlaceholderPage() {
+  const { t } = useTranslation();
+  const { user, logout } = useAuth();
+  const { config } = usePublicConfig();
+  const navigate = useNavigate();
+
+  if (!user) return null;
+
+  const origin = formatUserOrigin(
+    { country: user.country, section: user.section },
+    config.usersOriginDisplay,
+  );
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/auth', { replace: true });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            {user.firstName} {user.lastName}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('modules.profileDescription')}</p>
+        </div>
+        <Button variant="outline" onClick={() => void handleLogout()}>
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          {t('common.signOut')}
+        </Button>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('profile.accountDetails')}</CardTitle>
+            <CardDescription>{config.appTitle}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="space-y-3 text-sm">
+              <div className="flex justify-between gap-4 border-b border-border pb-2">
+                <dt className="text-muted-foreground">{t('profile.username')}</dt>
+                <dd className="font-mono font-medium text-foreground">{user.id}</dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-border pb-2">
+                <dt className="text-muted-foreground">{t('profile.email')}</dt>
+                <dd className="font-medium text-foreground">{user.email || '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-border pb-2">
+                <dt className="text-muted-foreground">{t('profile.origin')}</dt>
+                <dd className="font-medium text-foreground">{origin || '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-border pb-2">
+                <dt className="text-muted-foreground">{t('profile.section')}</dt>
+                <dd className="font-medium text-foreground">{user.section || '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">{t('profile.country')}</dt>
+                <dd className="font-medium text-foreground">{user.country || '—'}</dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('profile.privileges')}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {user.isAdmin && <Badge variant="default">{t('profile.adminBadge')}</Badge>}
+                {user.isDashboardManager && (
+                  <Badge variant="outline">{t('profile.dashboardManagerBadge')}</Badge>
+                )}
+                {user.isOpportunitiesManager && (
+                  <Badge variant="outline">{t('profile.opportunitiesManagerBadge')}</Badge>
+                )}
+                {!user.isAdmin && !user.isDashboardManager && !user.isOpportunitiesManager && (
+                  <Badge variant="secondary">{t('profile.memberBadge')}</Badge>
+                )}
+              </div>
+
+              <div>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t('profile.mappedRoles')}
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {user.appRoles.length > 0 ? (
+                    user.appRoles.map((role) => (
+                      <Badge key={role} variant="secondary">
+                        {role}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="text-sm text-muted-foreground">
+                      {t('profile.noMappedRoles')}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('profile.supportAndLegal')}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-4 text-sm">
+              {config.supportEmail && (
+                <a
+                  href={`mailto:${config.supportEmail}`}
+                  className="inline-flex items-center gap-1.5 font-medium text-esn-cyan-text underline-offset-4 hover:underline"
+                >
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  {t('profile.sendFeedback')}
+                </a>
+              )}
+              {config.privacyPolicyUrl && (
+                <a
+                  href={config.privacyPolicyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-medium text-esn-cyan-text underline-offset-4 hover:underline"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  {t('auth.privacyPolicy')}
+                </a>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

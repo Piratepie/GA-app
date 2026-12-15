@@ -1,0 +1,94 @@
+import { serve } from '@hono/node-server';
+import { createApp } from './app.js';
+import { CasProvider } from './core/auth/cas-provider.js';
+import { DevProvider } from './core/auth/dev-provider.js';
+import { BadgeAwarder } from './core/badges/awarder.js';
+import { createPrismaHandle } from './core/db/prisma.js';
+import { InMemoryJobQueue, PgBossJobQueue } from './core/jobs/queue.js';
+import { createLogger } from './core/logger.js';
+import { MailService } from './core/mail/service.js';
+import { SmtpMailTransport } from './core/mail/transport.js';
+import { RealtimeHub } from './core/realtime/hub.js';
+import { StatisticsRecorder } from './core/statistics/recorder.js';
+import { LocalStorageAdapter } from './core/storage/local-adapter.js';
+import { assertSafeProductionConfig, isDevAuthEnabled, parseEnv } from './env.js';
+
+async function main(): Promise<void> {
+  const env = parseEnv();
+  assertSafeProductionConfig(env);
+
+  const logger = createLogger(env.LOG_LEVEL);
+  const prismaHandle = createPrismaHandle(env.DATABASE_URL);
+  const storage = new LocalStorageAdapter(env.STORAGE_LOCAL_DIR);
+  const mailTransport = new SmtpMailTransport(env);
+  const mail = new MailService(prismaHandle.prisma, mailTransport, env, logger);
+  const realtime = new RealtimeHub();
+  const jobs =
+    env.JOBS_ENABLED === 'true'
+      ? new PgBossJobQueue(env.DATABASE_URL, mail, logger)
+      : new InMemoryJobQueue();
+  const casProvider = new CasProvider({
+    casUrl: env.CAS_URL,
+    validatePath: env.CAS_VALIDATE_PATH,
+  });
+  const devProvider = isDevAuthEnabled(env) ? new DevProvider(env) : null;
+  const badges = new BadgeAwarder(prismaHandle.prisma, logger);
+  const statistics = new StatisticsRecorder(prismaHandle.prisma, env.STATS_HMAC_SECRET, logger);
+
+  await jobs.start();
+
+  const { app } = createApp({
+    env,
+    logger,
+    prisma: prismaHandle.prisma,
+    storage,
+    mail,
+    realtime,
+    jobs,
+    casProvider,
+    devProvider,
+    badges,
+    statistics,
+  });
+
+  const server = serve(
+    {
+      fetch: app.fetch,
+      hostname: env.HOST,
+      port: env.PORT,
+    },
+    (info) => {
+      logger.info(
+        { host: info.address, port: info.port, env: env.NODE_ENV },
+        'ESN Assembly v2 API server listening',
+      );
+    },
+  );
+
+  let shuttingDown = false;
+  const shutdown = async (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info({ signal }, 'Graceful shutdown initiated');
+
+    const forceExit = setTimeout(() => {
+      logger.error('Graceful shutdown timed out; forcing exit');
+      process.exit(1);
+    }, 10_000);
+    forceExit.unref();
+
+    server.close();
+    realtime.closeAll();
+    await jobs.stop().catch((err) => logger.error({ err }, 'Error stopping job queue'));
+    await prismaHandle.disconnect().catch((err) => logger.error({ err }, 'Error closing DB'));
+    process.exit(0);
+  };
+
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+}
+
+main().catch((err) => {
+  console.error('Fatal startup error:', err);
+  process.exit(1);
+});
