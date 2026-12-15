@@ -1,0 +1,38 @@
+{
+  "name": "ga-app",
+  "private": true,
+  "version": "2.0.0",
+  "license": "EUPL-1.2",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev:infra": "docker compose -f compose.dev.yml up -d",
+    "dev:infra:down": "docker compose -f compose.dev.yml down",
+    "dev": "pnpm --parallel --filter @ga-app/api --filter @ga-app/web dev",
+    "db:generate": "pnpm --filter @ga-app/api db:generate",
+    "db:migrate": "pnpm --filter @ga-app/api db:migrate",
+    "db:seed": "pnpm --filter @ga-app/api db:seed",
+    "db:validate": "pnpm --filter @ga-app/api db:validate",
+    "format": "biome format --write .",
+    "lint": "biome check .",
+    "lint:deps": "depcruise --config .dependency-cruiser.cjs apps packages",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm --filter @ga-app/shared build && pnpm --filter @ga-app/api build && pnpm --filter @ga-app/web build",
+    "test:unit": "pnpm --filter @ga-app/shared test && pnpm --filter @ga-app/api test:unit && pnpm --filter @ga-app/web test",
+    "test:integration": "pnpm --filter @ga-app/api test:integration",
+    "test": "pnpm test:unit && pnpm test:integration",
+    "smoke": "pnpm --filter @ga-app/web test:smoke",
+    "check": "pnpm lint && pnpm db:validate && pnpm typecheck && pnpm lint:deps && pnpm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^24.0.0",
+    "dependency-cruiser": "^18.9.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

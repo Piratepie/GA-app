@@ -1,0 +1,90 @@
+[
+  {
+    "username": "admin",
+    "email": "admin@esn.org",
+    "sc": "BE-BRUS-INT",
+    "first": "Ada",
+    "last": "Admin",
+    "roles": ["international.president", "international.cnradmin"],
+    "section": "ESN International",
+    "country": "Belgium",
+    "picture": ""
+  },
+  {
+    "username": "dashboard_mgr",
+    "email": "dashboard@esn.nl",
+    "sc": "NL-AMST-ESN",
+    "first": "Daan",
+    "last": "Dashboard",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Amsterdam",
+    "country": "Netherlands",
+    "picture": ""
+  },
+  {
+    "username": "opp_mgr",
+    "email": "opportunities@esn.it",
+    "sc": "IT-MILA-ESN",
+    "first": "Olivia",
+    "last": "Opportunities",
+    "roles": ["international.officestaff"],
+    "section": "ESN Milano",
+    "country": "Italy",
+    "picture": ""
+  },
+  {
+    "username": "scrutineer",
+    "email": "scrutineer@esn.nl",
+    "sc": "NL-UTRE-ESN",
+    "first": "Sam",
+    "last": "Scrutineer",
+    "roles": ["international.cnrsecretary", "national.regularboardmember"],
+    "section": "ESN Utrecht",
+    "country": "Netherlands",
+    "picture": ""
+  },
+  {
+    "username": "delegate_nl",
+    "email": "delegate.nl@esn.nl",
+    "sc": "NL-LEID-ESN",
+    "first": "Nora",
+    "last": "Delegate",
+    "roles": ["local.regularboardmember"],
+    "section": "ESN Leiden",
+    "country": "Netherlands",
+    "picture": ""
+  },
+  {
+    "username": "delegate_it",
+    "email": "delegate.it@esn.it",
+    "sc": "IT-ROMA-ESN",
+    "first": "Marco",
+    "last": "Delegate",
+    "roles": ["local.regularboardmember"],
+    "section": "ESN Roma",
+    "country": "Italy",
+    "picture": ""
+  },
+  {
+    "username": "banned_user",
+    "email": "banned@esn.es",
+    "sc": "ES-MADR-ESN",
+    "first": "Bram",
+    "last": "Banned",
+    "roles": ["local.member"],
+    "section": "ESN Madrid",
+    "country": "Spain",
+    "picture": ""
+  },
+  {
+    "username": "restricted_user",
+    "email": "restricted@esn.de",
+    "sc": "DE-BERL-ESN",
+    "first": "Rolf",
+    "last": "Restricted",
+    "roles": ["local.regularboardmember"],
+    "section": "ESN Berlin",
+    "country": "Germany",
+    "picture": ""
+  }
+]

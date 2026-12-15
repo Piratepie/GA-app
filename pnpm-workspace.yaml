@@ -1,0 +1,21 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+minimumReleaseAgeExclude:
+  - "@hookform/resolvers@7.0.13"
+  - "@testing-library/user-event@14.6.15"
+  - hono@5.0.1
+  - jsdom@31.1.0
+  - lru-cache@11.6.0
+  - nodemailer@10.6.6
+  - react-router@8.5.4
+
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  prisma: true
+  sharp: true
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
