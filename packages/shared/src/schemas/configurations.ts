@@ -1,0 +1,194 @@
+import { z } from 'zod';
+import { EMAIL_TEMPLATE_KEYS } from '../constants/index.js';
+import { UserRoleSchema } from './auth.js';
+
+export const UsersOriginDisplaySchema = z.enum(['country', 'section', 'both']);
+export type UsersOriginDisplay = z.infer<typeof UsersOriginDisplaySchema>;
+
+export const VotingRulesSchema = z.object({
+  excludeAbstentions: z.boolean(),
+  simpleStrict: z.boolean(),
+  twoThirdsInclusive: z.boolean(),
+});
+
+function isValidIanaTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function hasControlOrWhitespace(value: string): boolean {
+  if (/\s/.test(value)) return true;
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isValidHttpUrl(value: string): boolean {
+  if (value === '') return true;
+  if (hasControlOrWhitespace(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+const LOCALE_CODE_REGEX = /^[a-z]{2}(-[a-z0-9]{2,4})?$/i;
+
+export const RoleMappingSchema = z.record(
+  UserRoleSchema,
+  z.array(z.string().trim().min(1).max(120)).min(1).max(50),
+);
+
+export const PublicAuthProvidersSummarySchema = z.object({
+  cas: z.boolean(),
+  dev: z.boolean(),
+});
+
+export const PublicConfigurationSchema = z.object({
+  appTitle: z.string().min(1),
+  appSubtitle: z.string(),
+  supportEmail: z.string(),
+  appLogoMediaId: z.string().nullable(),
+  appLogoUrl: z.string().nullable(),
+  appLogoDarkMediaId: z.string().nullable(),
+  appLogoDarkUrl: z.string().nullable(),
+  timezone: z.string().min(1),
+  usersOriginDisplay: UsersOriginDisplaySchema,
+  hideQATopics: z.boolean(),
+  hideOpportunities: z.boolean(),
+  hideVoting: z.boolean(),
+  hideBadges: z.boolean(),
+  enabledLanguages: z.array(z.string().min(1)),
+  defaultLanguage: z.string().min(1),
+  votingEntityLabel: z.string().min(1),
+  privacyPolicyUrl: z.string(),
+  legalEntityName: z.string(),
+  authProviders: PublicAuthProvidersSummarySchema,
+});
+
+export type PublicConfiguration = z.infer<typeof PublicConfigurationSchema>;
+
+export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
+  administrators: z.array(z.string()),
+  dashboardManagers: z.array(z.string()),
+  opportunitiesManagers: z.array(z.string()),
+  bannedUsers: z.array(z.string()),
+  allowedCountries: z.array(z.string()),
+  allowedSections: z.array(z.string()),
+  roleMapping: RoleMappingSchema,
+  votingRules: VotingRulesSchema,
+  updatedAt: z.string(),
+});
+
+export type AdminConfiguration = z.infer<typeof AdminConfigurationSchema>;
+
+export const UpdateConfigurationSchema = z
+  .object({
+    appTitle: z.string().trim().min(1, 'Application title is required').max(120),
+    appSubtitle: z.string().trim().max(240).default(''),
+    supportEmail: z
+      .string()
+      .trim()
+      .max(254)
+      .refine((v) => v === '' || z.email().safeParse(v).success, 'Must be a valid email address')
+      .default(''),
+    appLogoMediaId: z.string().min(1).nullable().default(null),
+    appLogoDarkMediaId: z.string().min(1).nullable().default(null),
+    timezone: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .refine(isValidIanaTimezone, 'Must be a valid IANA timezone'),
+    usersOriginDisplay: UsersOriginDisplaySchema,
+    hideQATopics: z.boolean(),
+    hideOpportunities: z.boolean(),
+    hideVoting: z.boolean(),
+    hideBadges: z.boolean(),
+    enabledLanguages: z
+      .array(z.string().regex(LOCALE_CODE_REGEX, 'Must be a valid locale code'))
+      .min(1)
+      .max(20),
+    defaultLanguage: z.string().regex(LOCALE_CODE_REGEX, 'Must be a valid locale code'),
+    votingEntityLabel: z.string().trim().min(1).max(60),
+    privacyPolicyUrl: z
+      .string()
+      .trim()
+      .max(2048)
+      .refine(
+        isValidHttpUrl,
+        'Privacy policy URL must be a valid http:// or https:// URL without spaces or line breaks',
+      )
+      .default(''),
+    legalEntityName: z.string().trim().max(160).default(''),
+    administrators: z.array(z.string().trim().min(1).max(120)).max(200),
+    dashboardManagers: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
+    opportunitiesManagers: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
+    bannedUsers: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
+    allowedCountries: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
+    allowedSections: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
+    roleMapping: RoleMappingSchema,
+    votingRules: VotingRulesSchema,
+  })
+  .refine((d) => d.enabledLanguages.includes(d.defaultLanguage), {
+    path: ['defaultLanguage'],
+    message: 'Default language must be included in enabled languages',
+  });
+
+export type UpdateConfigurationInput = z.infer<typeof UpdateConfigurationSchema>;
+
+export const EmailTemplateKeySchema = z.enum(EMAIL_TEMPLATE_KEYS);
+
+export const EmailTemplateSchema = z.object({
+  id: z.string().nullable(),
+  key: EmailTemplateKeySchema,
+  locale: z.string().min(2).max(10),
+  title: z.string(),
+  description: z.string(),
+  subject: z.string(),
+  bodyMjml: z.string(),
+  availableVariables: z.array(z.string()),
+  updatedAt: z.string().nullable(),
+  updatedByUserId: z.string().nullable(),
+});
+
+export type EmailTemplateDto = z.infer<typeof EmailTemplateSchema>;
+
+export const EmailTemplatesListResponseSchema = z.object({
+  templates: z.array(EmailTemplateSchema),
+});
+
+export const UpdateEmailTemplateSchema = z.object({
+  subject: z.string().trim().min(1, 'Subject is required').max(300),
+  bodyMjml: z.string().trim().min(1, 'MJML body is required').max(100_000),
+});
+
+export type UpdateEmailTemplateInput = z.infer<typeof UpdateEmailTemplateSchema>;
+
+export const EmailTemplatePreviewSchema = z.object({
+  subject: z.string(),
+  html: z.string(),
+});
+
+export type EmailTemplatePreview = z.infer<typeof EmailTemplatePreviewSchema>;
+
+export const TestEmailRequestSchema = z
+  .object({
+    recipientEmail: z.email().optional(),
+  })
+  .optional();
+
+export const TestEmailResponseSchema = z.object({
+  sentTo: z.string(),
+  messageId: z.string(),
+});

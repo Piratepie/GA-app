@@ -1,0 +1,359 @@
+export const USER_ROLES = [
+  'INTERNATIONAL_BOARD',
+  'INTERNATIONAL_SECRETARIAT',
+  'INTERNATIONAL_GA_CT',
+  'INTERNATIONAL_AB',
+  'INTERNATIONAL_AC',
+  'INTERNATIONAL_LEVEL',
+  'NATIONAL_BOARD',
+  'NATIONAL_LEVEL',
+  'LOCAL_BOARD',
+  'LOCAL_LEVEL',
+] as const;
+
+export type UserRole = (typeof USER_ROLES)[number];
+
+export type RoleMapping = Record<UserRole, string[]>;
+
+export const ESN_DEFAULT_ROLE_MAP: RoleMapping = {
+  INTERNATIONAL_BOARD: [
+    'international.president',
+    'international.vicepresident',
+    'international.treasurer',
+    'international.webprojectadministrator',
+    'international.externalrelations',
+  ],
+  INTERNATIONAL_SECRETARIAT: ['international.officestaff'],
+  INTERNATIONAL_GA_CT: [
+    'international.cnrsecretary',
+    'international.agmchair',
+    'international.cnradmin',
+  ],
+  INTERNATIONAL_AB: ['international.ab.*'],
+  INTERNATIONAL_AC: ['international.ac.*'],
+  INTERNATIONAL_LEVEL: ['international.*'],
+  NATIONAL_BOARD: ['national.regularboardmember'],
+  NATIONAL_LEVEL: ['national.*'],
+  LOCAL_BOARD: ['local.regularboardmember'],
+  LOCAL_LEVEL: ['local.*'],
+};
+
+export const CATEGORY_COLORS = [
+  'ESNcyan',
+  'ESNdarkBlue',
+  'ESNorange',
+  'ESNpink',
+  'ESNgreen',
+  'medium',
+  'light',
+  'dark',
+  'white',
+] as const;
+
+export type CategoryColor = (typeof CATEGORY_COLORS)[number];
+
+export const MODULE_KEYS = [
+  'dashboard',
+  'topics',
+  'live',
+  'opportunities',
+  'voting',
+  'badges',
+  'profile',
+  'configurations',
+] as const;
+
+export type ModuleKey = (typeof MODULE_KEYS)[number];
+
+export const EMAIL_TEMPLATE_KEYS = [
+  'notify-new-question',
+  'notify-new-answer',
+  'notify-application-approved',
+  'notify-application-rejected',
+  'notify-voting-open',
+  'notify-new-communication',
+  'notify-upcoming-deadline',
+  'notify-guest-voting-code',
+] as const;
+
+export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_KEYS)[number];
+
+export const EMAIL_TEMPLATE_KEY_TO_PRISMA = {
+  'notify-new-question': 'NOTIFY_NEW_QUESTION',
+  'notify-new-answer': 'NOTIFY_NEW_ANSWER',
+  'notify-application-approved': 'NOTIFY_APPLICATION_APPROVED',
+  'notify-application-rejected': 'NOTIFY_APPLICATION_REJECTED',
+  'notify-voting-open': 'NOTIFY_VOTING_OPEN',
+  'notify-new-communication': 'NOTIFY_NEW_COMMUNICATION',
+  'notify-upcoming-deadline': 'NOTIFY_UPCOMING_DEADLINE',
+  'notify-guest-voting-code': 'NOTIFY_GUEST_VOTING_CODE',
+} as const satisfies Record<EmailTemplateKey, string>;
+
+export type PrismaEmailTemplateKey = (typeof EMAIL_TEMPLATE_KEY_TO_PRISMA)[EmailTemplateKey];
+
+export const PRISMA_TO_EMAIL_TEMPLATE_KEY = {
+  NOTIFY_NEW_QUESTION: 'notify-new-question',
+  NOTIFY_NEW_ANSWER: 'notify-new-answer',
+  NOTIFY_APPLICATION_APPROVED: 'notify-application-approved',
+  NOTIFY_APPLICATION_REJECTED: 'notify-application-rejected',
+  NOTIFY_VOTING_OPEN: 'notify-voting-open',
+  NOTIFY_NEW_COMMUNICATION: 'notify-new-communication',
+  NOTIFY_UPCOMING_DEADLINE: 'notify-upcoming-deadline',
+  NOTIFY_GUEST_VOTING_CODE: 'notify-guest-voting-code',
+} as const satisfies Record<PrismaEmailTemplateKey, EmailTemplateKey>;
+
+export interface EmailTemplateMeta {
+  key: EmailTemplateKey;
+  title: string;
+  description: string;
+  variables: readonly string[];
+}
+
+export const EMAIL_TEMPLATE_METADATA: Record<EmailTemplateKey, EmailTemplateMeta> = {
+  'notify-new-question': {
+    key: 'notify-new-question',
+    title: 'New Q&A Question',
+    description: 'Sent to topic subjects when a delegate posts a new question.',
+    variables: ['user', 'title', 'detail', 'url'],
+  },
+  'notify-new-answer': {
+    key: 'notify-new-answer',
+    title: 'New Q&A Answer',
+    description: 'Sent to the question author when a subject or admin posts an answer.',
+    variables: ['user', 'title', 'detail', 'url'],
+  },
+  'notify-application-approved': {
+    key: 'notify-application-approved',
+    title: 'Application Approved',
+    description: 'Sent to an applicant when their opportunity application is approved.',
+    variables: ['user', 'title', 'url', 'message'],
+  },
+  'notify-application-rejected': {
+    key: 'notify-application-rejected',
+    title: 'Application Rejected',
+    description: 'Sent to an applicant when their opportunity application is rejected.',
+    variables: ['user', 'title', 'url', 'message'],
+  },
+  'notify-voting-open': {
+    key: 'notify-voting-open',
+    title: 'Voting Session Open',
+    description: 'Optional plain notice (no personal link) sent when a voting session starts.',
+    variables: ['user', 'title', 'url'],
+  },
+  'notify-new-communication': {
+    key: 'notify-new-communication',
+    title: 'New Communication',
+    description: 'Optional notification sent when a dashboard communication is published.',
+    variables: ['user', 'title', 'detail', 'url'],
+  },
+  'notify-upcoming-deadline': {
+    key: 'notify-upcoming-deadline',
+    title: 'Upcoming Deadline Reminder',
+    description: 'Scheduled reminder sent before a dashboard deadline.',
+    variables: ['user', 'title', 'detail', 'url'],
+  },
+  'notify-guest-voting-code': {
+    key: 'notify-guest-voting-code',
+    title: 'Guest One-Time Voting Code',
+    description: 'Optional email delivering a one-time guest code link to a non-ESN voter.',
+    variables: ['user', 'title', 'url'],
+  },
+};
+
+export type BadgeAutoTrigger =
+  | 'RISING_STAR'
+  | 'FIRST_QUESTION'
+  | 'QUESTIONS_MASTER'
+  | 'FIRST_DANCE'
+  | 'NEWCOMER'
+  | 'LOVE_GIVER'
+  | 'CHEERGIVER';
+
+export interface BuiltInBadgeDefinition {
+  id: string;
+  name: string;
+  description: string;
+  autoTrigger: BadgeAutoTrigger | null;
+}
+
+export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
+  {
+    id: 'RISING_STAR',
+    name: 'Rising Star',
+    description: "You're the bright future of our Network. Congrats, candidate!",
+    autoTrigger: 'RISING_STAR',
+  },
+  {
+    id: 'FIRST_QUESTION',
+    name: 'First question',
+    description: 'Congrats for starting your way into the app!',
+    autoTrigger: 'FIRST_QUESTION',
+  },
+  {
+    id: 'QUESTIONS_MASTER',
+    name: 'Question Master',
+    description:
+      'This is the way! Asking lots of healthy questions help the Network grow stronger.',
+    autoTrigger: 'QUESTIONS_MASTER',
+  },
+  {
+    id: 'FIRST_DANCE',
+    name: 'First dance',
+    description:
+      'You are paving the way for others and have no shame in being the first to intervene. We like you!',
+    autoTrigger: 'FIRST_DANCE',
+  },
+  {
+    id: 'NEWCOMER',
+    name: 'Newcomer',
+    description: "You're finally acclimating to the tool. We are happy about it!",
+    autoTrigger: 'NEWCOMER',
+  },
+  {
+    id: 'LOVE_GIVER',
+    name: 'The Love Giver',
+    description: "You're a true supporter! Continue smashing that upvote button!",
+    autoTrigger: 'LOVE_GIVER',
+  },
+  {
+    id: 'CHEERGIVER',
+    name: 'Cheergiver',
+    description: 'The appreciation round is your arena! As loud as you can be.',
+    autoTrigger: 'CHEERGIVER',
+  },
+  {
+    id: 'CHAIRING_WIZARD',
+    name: 'Chairing Wizard',
+    description:
+      'You know how it feels to be on the other side of the desk. Be sure to stand up from time to time!',
+    autoTrigger: null,
+  },
+  {
+    id: 'ENERGY_DRIVER',
+    name: 'Energy Driver',
+    description: 'You are like a magnet: people float around your endless energy: on fire!',
+    autoTrigger: null,
+  },
+  {
+    id: 'FABULOUS_SCRIBE',
+    name: 'Fabulous Scribe',
+    description: 'Your pen work is helping the Network be better. You should be proud!',
+    autoTrigger: null,
+  },
+  {
+    id: 'JOKER',
+    name: 'Joker',
+    description: 'The sovereign of the spam chats. The memes master. The jokes authority.',
+    autoTrigger: null,
+  },
+  {
+    id: 'KNOW_IT_ALL',
+    name: 'Know-It-All Streak',
+    description: 'Soooo many questions, but you saw it through. Amazing job!',
+    autoTrigger: null,
+  },
+  {
+    id: 'MIC_CATCHER',
+    name: 'Mic catcher',
+    description:
+      "The boogeyperson of the Speakers List and the GA Administrator's worst nightmare.",
+    autoTrigger: null,
+  },
+  {
+    id: 'ONLOOKER',
+    name: 'Onlooker',
+    description: 'Nothing escapes your sight! Thanks for sharing your superpower with us.',
+    autoTrigger: null,
+  },
+  {
+    id: 'PLENARIES_RUNNER',
+    name: 'Plenaries Runner',
+    description: 'Such legwork: how many calories did you burn? Thank you!',
+    autoTrigger: null,
+  },
+  {
+    id: 'POKEMON_HUNTER',
+    name: 'Pokemon Hunter',
+    description: "You did catch'em all! Every candidates knows you now.",
+    autoTrigger: null,
+  },
+  {
+    id: 'RAPID_ROCKET_SPEAKER',
+    name: 'Rapid rocket speaker',
+    description: 'Faster than the speed of sound. Eminem is that you?',
+    autoTrigger: null,
+  },
+  {
+    id: 'SHOW_MAKER',
+    name: 'Show maker',
+    description: "If there's some fuss, you're around. Drama is your bread and butter.",
+    autoTrigger: null,
+  },
+  {
+    id: 'SPECTATOR',
+    name: 'Spectator',
+    description:
+      "Maybe you're not in the centre of the action, but damn, such a spectator. Enjoy, my friend!",
+    autoTrigger: null,
+  },
+] as const;
+
+export const BUILT_IN_BADGE_IDS = BUILT_IN_BADGES.map((b) => b.id);
+
+export const DEFAULT_TIMEZONE = 'Europe/Brussels';
+
+export interface VotingRules {
+  excludeAbstentions: boolean;
+  simpleStrict: boolean;
+  twoThirdsInclusive: boolean;
+}
+
+export const DEFAULT_VOTING_RULES: VotingRules = {
+  excludeAbstentions: true,
+  simpleStrict: true,
+  twoThirdsInclusive: true,
+};
+
+export const MIN_TICKET_WEIGHT = 1;
+export const MAX_TICKET_WEIGHT = 999_999;
+export const MIN_SESSION_DURATION_MINUTES = 10;
+export const ROLL_CALL_QR_WINDOW_SECONDS = 30;
+
+export const MAX_UPLOAD_SIZE_BYTES = 50 * 1024 * 1024;
+export const THUMBNAIL_MAX_PX = 600;
+
+export const ALLOWED_IMAGE_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+] as const;
+
+export const ALLOWED_IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'] as const;
+
+export const ALLOWED_ATTACHMENT_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/csv',
+] as const;
+
+export const ALLOWED_ATTACHMENT_EXTENSIONS = [
+  'png',
+  'jpg',
+  'jpeg',
+  'webp',
+  'gif',
+  'pdf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'csv',
+] as const;
