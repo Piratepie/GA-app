@@ -2,6 +2,7 @@ import { ApiErrorSchema, MediaFileSchema } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
 import { badRequest, unauthorized } from '../../core/errors.js';
+import { buildAttachmentContentDisposition } from '../../core/http.js';
 import {
   defineRoute,
   publicRoute,
@@ -28,36 +29,6 @@ const uploadBodyLimit = bodyLimit({
       413,
     ),
 });
-
-export function buildAttachmentContentDisposition(name: string): string {
-  const wellFormedName = name.toWellFormed();
-  let asciiFallback = '';
-  let utf8Clean = '';
-
-  for (let i = 0; i < wellFormedName.length; i += 1) {
-    const ch = wellFormedName[i] ?? '';
-    const code = wellFormedName.charCodeAt(i);
-    const isControl = code <= 0x1f || code === 0x7f;
-    if (!isControl) {
-      utf8Clean += ch;
-    }
-    const isPrintableAscii = code >= 0x20 && code <= 0x7e;
-    if (!isPrintableAscii || ch === '"' || ch === '\\' || ch === ';') {
-      asciiFallback += '_';
-    } else {
-      asciiFallback += ch;
-    }
-  }
-
-  const safeAscii = asciiFallback.length > 0 ? asciiFallback : 'download';
-  const safeUtf8 = utf8Clean.length > 0 ? utf8Clean : 'download';
-  const encodedUtf8 = encodeURIComponent(safeUtf8.toWellFormed()).replace(
-    /[!'()*]/g,
-    (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
-
-  return `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodedUtf8}`;
-}
 
 export function createMediaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();

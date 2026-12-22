@@ -8,6 +8,7 @@ import {
   buildDefaultAppConfigurationRow,
   ensureAppConfiguration,
 } from '../../core/db/app-configuration.js';
+import { ensureUserStubs } from '../../core/db/users.js';
 import type {
   AppConfiguration,
   EmailTemplate,
@@ -96,21 +97,7 @@ export class ConfigurationsRepository {
       await tx.$queryRaw`SELECT id FROM app_configurations WHERE id = 1 FOR UPDATE`;
 
       // 1. Pre-create stub user rows atomically for any assigned ESN username who has not logged in yet
-      if (allAssignedUserIds.length > 0) {
-        await tx.user.createMany({
-          data: allAssignedUserIds.map((userId) => ({
-            id: userId,
-            email: '',
-            firstName: userId,
-            lastName: '',
-            roles: [],
-            sectionCode: '',
-            section: '',
-            country: '',
-          })),
-          skipDuplicates: true,
-        });
-      }
+      await ensureUserStubs(tx, allAssignedUserIds);
 
       // 2. Sync all 4 global boolean flags atomically
       await tx.user.updateMany({

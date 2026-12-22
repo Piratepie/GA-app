@@ -1,10 +1,12 @@
 import { formatUserOrigin } from '@ga-app/shared';
 import { LogOut } from 'lucide-react';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { EsnBrandMark } from '@/components/ui/EsnBrandMark';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -117,7 +119,9 @@ export function AppShell() {
         tabIndex={-1}
         className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 md:pb-10"
       >
-        <Outlet />
+        <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <nav

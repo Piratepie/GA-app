@@ -32,6 +32,8 @@ export const EnvSchema = z.object({
   MAIL_FROM: z.string().default('ESN Assembly <no-reply@localhost>'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   STATIC_WEB_DIR: z.string().optional(),
+  // Set to true only behind a reverse proxy that overwrites X-Forwarded-For (such as the bundled Caddy).
+  TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   JOBS_ENABLED: z.enum(['true', 'false']).default('true'),
 });
 

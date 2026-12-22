@@ -1,10 +1,12 @@
 import crypto from 'node:crypto';
-import type { MiddlewareHandler } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { Env } from '../../env.js';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { AppEnv } from '../../types.js';
-import { forbidden, unauthorized } from '../errors.js';
+import { getClientIp } from '../client-ip.js';
+import { forbidden, tooManyRequests, unauthorized } from '../errors.js';
+import { FixedWindowLimiter } from '../rate-limit.js';
 import { tagPolicyMiddleware } from './policies.js';
 
 export const SESSION_COOKIE_NAME = 'ga_session';
@@ -165,22 +167,47 @@ export const requireNotBanned = tagPolicyMiddleware('notBanned', async (c, next)
   await next();
 });
 
+const GUEST_CODE_MAX_FAILURES = 20;
+const GUEST_CODE_WINDOW_MS = 5 * 60 * 1000;
+const guestCodeFailures = new FixedWindowLimiter(GUEST_CODE_MAX_FAILURES, GUEST_CODE_WINDOW_MS);
+
+async function readGuestCode(c: Context<AppEnv>): Promise<string | null> {
+  const direct = c.req.header('x-guest-code') ?? c.req.query('code');
+  if (direct) return direct.trim();
+  if (c.req.method === 'GET') return null;
+  try {
+    const body: unknown = await c.req.json();
+    if (typeof body === 'object' && body !== null && 'code' in body) {
+      return typeof body.code === 'string' ? body.code.trim() : null;
+    }
+  } catch {
+    // Not JSON: treated as a missing code
+  }
+  return null;
+}
+
+/**
+ * Resolves a one-time guest code for the session in the `sessionId` path parameter.
+ * Only failed attempts count towards the rate limit: a whole plenary can share one IP address, so
+ * holders of a valid code must never be locked out by somebody else's typing errors.
+ */
 export const requireGuestCode = tagPolicyMiddleware('guestCode', async (c, next) => {
-  const rawCode = c.req.header('x-guest-code') ?? c.req.query('code');
-  if (!rawCode) {
+  const sessionId = c.req.param('sessionId') ?? '';
+  const code = await readGuestCode(c);
+  if (!code) {
     throw unauthorized('GUEST_CODE_MISSING', 'Guest voting code is required');
   }
-  const hash = sha256Hex(rawCode.trim());
-  const sessionId = c.req.param('id');
   const ticket = await c.get('deps').prisma.votingTicket.findFirst({
-    where: {
-      guestCodeHash: hash,
-      isGuest: true,
-      ...(sessionId ? { sessionId } : {}),
-    },
+    where: { sessionId, guestCodeHash: sha256Hex(code), isGuest: true },
     select: { id: true },
   });
   if (!ticket) {
+    if (!guestCodeFailures.hit(`${getClientIp(c)}|${sessionId}`)) {
+      throw tooManyRequests(
+        'TOO_MANY_REQUESTS',
+        'Too many invalid codes. Please wait a few minutes and try again.',
+      );
+    }
     throw unauthorized('INVALID_GUEST_CODE', 'Invalid guest voting code');
   }
   c.set('guestTicketId', ticket.id);

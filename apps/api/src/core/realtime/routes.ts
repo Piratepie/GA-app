@@ -1,8 +1,8 @@
 import { ApiErrorSchema } from '@ga-app/shared';
-import { OpenAPIHono } from '@hono/zod-openapi';
+import { OpenAPIHono, z } from '@hono/zod-openapi';
 import type { AppDeps, AppEnv } from '../../types.js';
-import { unauthorized } from '../errors.js';
-import { defineRoute, requireAuth } from '../permissions/index.js';
+import { notFound, unauthorized } from '../errors.js';
+import { defineRoute, requireAuth, requireSessionManager } from '../permissions/index.js';
 import { realtimeChannels } from './hub.js';
 import { createSseResponse } from './sse.js';
 
@@ -31,6 +31,32 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       throw unauthorized();
     }
     return createSseResponse(c, deps.realtime, realtimeChannels.user(user.id));
+  });
+
+  const votingSessionSseRoute = defineRoute({
+    method: 'get',
+    path: '/voting-sessions/{id}',
+    tags: ['Realtime'],
+    policy: requireSessionManager('id'),
+    module: 'voting',
+    request: { params: z.object({ id: z.string().min(1) }) },
+    responses: {
+      200: {
+        description: 'Live seat status of one voting session, for its managers',
+      },
+      404: {
+        description: 'Session not found',
+        content: { 'application/json': { schema: ApiErrorSchema } },
+      },
+    },
+  });
+
+  router.openapi(votingSessionSseRoute, async (c) => {
+    const { id } = c.req.valid('param');
+    if ((await deps.prisma.votingSession.count({ where: { id } })) === 0) {
+      throw notFound('VOTING_SESSION_NOT_FOUND', 'Voting session not found');
+    }
+    return createSseResponse(c, deps.realtime, realtimeChannels.votingSession(id));
   });
 
   return router;

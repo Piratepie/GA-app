@@ -15,6 +15,7 @@ import { createCategoriesRoutes } from './features/categories/routes.js';
 import { createConfigurationsRoutes } from './features/configurations/routes.js';
 import { createEventsRoutes } from './features/events/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
+import { createGuestVoteRoutes, createVotingRoutes } from './features/voting/routes.js';
 import type { AppDeps, AppEnv } from './types.js';
 
 export function createApp(deps: AppDeps) {
@@ -117,7 +118,9 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/configurations', createConfigurationsRoutes(deps))
     .route('/api/v1/categories', createCategoriesRoutes(deps))
     .route('/api/v1/events', createEventsRoutes(deps))
-    .route('/api/v1/media', createMediaRoutes(deps));
+    .route('/api/v1/media', createMediaRoutes(deps))
+    .route('/api/v1/voting-sessions', createVotingRoutes(deps))
+    .route('/api/v1/vote', createGuestVoteRoutes(deps));
 
   // OpenAPI 3.1 document endpoint (explicitly publicRoute)
   const openApiRoute = defineRoute({

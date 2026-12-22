@@ -2,20 +2,18 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 
-type PlaceholderModule = 'dashboard' | 'topics' | 'opportunities' | 'voting';
+type PlaceholderModule = 'dashboard' | 'topics' | 'opportunities';
 
 const TITLE_KEYS: Record<PlaceholderModule, string> = {
   dashboard: 'modules.dashboardTitle',
   topics: 'modules.topicsTitle',
   opportunities: 'modules.opportunitiesTitle',
-  voting: 'modules.votingTitle',
 };
 
 const DESC_KEYS: Record<PlaceholderModule, string> = {
   dashboard: 'modules.dashboardDescription',
   topics: 'modules.topicsDescription',
   opportunities: 'modules.opportunitiesDescription',
-  voting: 'modules.votingDescription',
 };
 
 export function ModulePlaceholderPage({ moduleKey }: { moduleKey: PlaceholderModule }) {

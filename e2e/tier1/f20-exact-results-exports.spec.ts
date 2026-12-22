@@ -173,6 +173,11 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       type: 'FORM_SECRET',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
+      majorityRulesOverride: {
+        excludeAbstentions: true,
+        simpleStrict: true,
+        twoThirdsInclusive: true,
+      },
     });
 
     try {

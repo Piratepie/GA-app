@@ -1,0 +1,189 @@
+import {
+  type CreateVotingSessionPayload,
+  DEFAULT_VOTING_RULES,
+  type VotingRules,
+  type VotingSessionDto,
+  type VotingSessionType,
+  VotingSessionTypeSchema,
+} from '@ga-app/shared';
+import { type FormEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useEventOptions } from '@/lib/useEventOptions';
+
+const RULE_KEYS = ['excludeAbstentions', 'simpleStrict', 'twoThirdsInclusive'] as const;
+
+function parseUserIds(value: string): string[] {
+  return value
+    .split(/[\s,;]+/)
+    .map((id) => id.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/** Creates a session, or edits one (the type and weighting are then fixed). */
+export function SessionFormDialog({
+  session,
+  onSave,
+  onClose,
+}: {
+  session?: VotingSessionDto;
+  onSave: (input: CreateVotingSessionPayload) => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const errorMessage = useErrorMessage();
+  const events = useEventOptions();
+  const [name, setName] = useState(session?.name ?? '');
+  const [description, setDescription] = useState(session?.description ?? '');
+  const [type, setType] = useState<VotingSessionType>(session?.type ?? 'FORM_SECRET');
+  const [isWeighted, setIsWeighted] = useState(session?.isWeighted ?? false);
+  const [eventId, setEventId] = useState(session?.eventId ?? '');
+  const [scrutineers, setScrutineers] = useState(session?.scrutineers.join(', ') ?? '');
+  const [rules, setRules] = useState<VotingRules | null>(session?.majorityRulesOverride ?? null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave({
+        name,
+        description,
+        type,
+        isWeighted,
+        eventId: eventId || null,
+        scrutineers: parseUserIds(scrutineers),
+        majorityRulesOverride: rules,
+        ...(session ? { publishedSince: session.publishedSince } : {}),
+      });
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogTitle>{t(session ? 'voting.form.editTitle' : 'voting.newSession')}</DialogTitle>
+        <form className="mt-4 space-y-4" onSubmit={(event) => void save(event)}>
+          <Field id="session-name" label={t('voting.form.name')}>
+            <Input
+              id="session-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              maxLength={200}
+            />
+          </Field>
+          <Field id="session-description" label={t('voting.form.description')}>
+            <Textarea
+              id="session-description"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </Field>
+          <Field
+            id="session-type"
+            label={t('voting.form.type')}
+            hint={t(`voting.typeHints.${type}`)}
+          >
+            <Select
+              id="session-type"
+              value={type}
+              disabled={session !== undefined}
+              onChange={(event) => setType(VotingSessionTypeSchema.parse(event.target.value))}
+            >
+              {VotingSessionTypeSchema.options.map((option) => (
+                <option key={option} value={option}>
+                  {t(`voting.types.${option}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="flex items-center gap-3">
+            <Switch
+              id="session-weighted"
+              checked={isWeighted}
+              onCheckedChange={setIsWeighted}
+              disabled={session !== undefined}
+            />
+            <Label htmlFor="session-weighted">{t('voting.form.weighted')}</Label>
+          </div>
+          <Field id="session-event" label={t('voting.form.event')}>
+            <Select
+              id="session-event"
+              value={eventId}
+              onChange={(event) => setEventId(event.target.value)}
+            >
+              <option value="">{t('voting.form.noEvent')}</option>
+              {events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field
+            id="session-scrutineers"
+            label={t('voting.form.scrutineers')}
+            hint={t('voting.form.scrutineersHint')}
+          >
+            <Input
+              id="session-scrutineers"
+              value={scrutineers}
+              onChange={(event) => setScrutineers(event.target.value)}
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+          </Field>
+
+          <fieldset className="space-y-3 rounded-lg border border-border p-4">
+            <legend className="px-1 text-sm font-medium">{t('voting.form.rules')}</legend>
+            <div className="flex items-center gap-3">
+              <Switch
+                id="session-rules"
+                checked={rules !== null}
+                onCheckedChange={(custom) => setRules(custom ? DEFAULT_VOTING_RULES : null)}
+              />
+              <Label htmlFor="session-rules">{t('voting.form.customRules')}</Label>
+            </div>
+            {rules &&
+              RULE_KEYS.map((key) => (
+                <div key={key} className="flex items-center gap-3">
+                  <Switch
+                    id={`session-rule-${key}`}
+                    checked={rules[key]}
+                    onCheckedChange={(checked) => setRules({ ...rules, [key]: checked })}
+                  />
+                  <Label htmlFor={`session-rule-${key}`}>{t(`configurations.access.${key}`)}</Label>
+                </div>
+              ))}
+          </fieldset>
+
+          {error && <Alert variant="error">{error}</Alert>}
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {session ? t('common.save') : t('common.create')}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

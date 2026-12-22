@@ -1,49 +1,33 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './AuthContext';
+import { useEventSource } from './useEventSource';
+
+const CONFIG: QueryKey = ['configurations'];
+const ME: QueryKey = ['auth', 'me'];
+const VOTING: QueryKey = ['voting'];
+
+/** Which cached data each personal event makes out of date. */
+const INVALIDATED_BY: Record<string, QueryKey[]> = {
+  'config.updated': [CONFIG],
+  'user.updated': [ME],
+  'voting.session.started': [VOTING],
+  'voting.session.updated': [VOTING],
+  'voting.ticket.reassigned': [VOTING],
+};
 
 export function useUserSse(): void {
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
-  const hasOpenedOnceRef = useRef(false);
 
-  useEffect(() => {
-    if (!isAuthenticated || typeof EventSource === 'undefined') {
-      hasOpenedOnceRef.current = false;
-      return;
-    }
+  const invalidate = (keys: QueryKey[]) => {
+    for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
+  };
 
-    const eventSource = new EventSource('/api/v1/sse/user', { withCredentials: true });
-
-    eventSource.onopen = () => {
-      if (hasOpenedOnceRef.current) {
-        void queryClient.invalidateQueries({ queryKey: ['configurations'] });
-        void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
-      }
-      hasOpenedOnceRef.current = true;
-    };
-
-    const handleConfigUpdated = () => {
-      void queryClient.invalidateQueries({ queryKey: ['configurations'] });
-    };
-
-    const handleUserUpdated = () => {
-      void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
-    };
-
-    const handleVotingStarted = () => {
-      void queryClient.invalidateQueries({ queryKey: ['voting'] });
-    };
-
-    eventSource.addEventListener('config.updated', handleConfigUpdated);
-    eventSource.addEventListener('user.updated', handleUserUpdated);
-    eventSource.addEventListener('voting.session.started', handleVotingStarted);
-
-    return () => {
-      eventSource.removeEventListener('config.updated', handleConfigUpdated);
-      eventSource.removeEventListener('user.updated', handleUserUpdated);
-      eventSource.removeEventListener('voting.session.started', handleVotingStarted);
-      eventSource.close();
-    };
-  }, [isAuthenticated, queryClient]);
+  useEventSource(
+    isAuthenticated ? '/api/v1/sse/user' : null,
+    Object.fromEntries(
+      Object.entries(INVALIDATED_BY).map(([event, keys]) => [event, () => invalidate(keys)]),
+    ),
+    () => invalidate([CONFIG, ME, VOTING]),
+  );
 }

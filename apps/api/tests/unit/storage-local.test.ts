@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
+import { buildAttachmentContentDisposition } from '../../src/core/http.js';
 import { LocalStorageAdapter } from '../../src/core/storage/local-adapter.js';
 import { createImageThumbnail } from '../../src/core/storage/thumbnail.js';
 import {
@@ -10,7 +11,6 @@ import {
   validateAttachmentFile,
   validateRasterImage,
 } from '../../src/core/storage/validation.js';
-import { buildAttachmentContentDisposition } from '../../src/features/media/routes.js';
 
 describe('LocalStorageAdapter, validation & inline sharp thumbnailer', () => {
   const tempDirs: string[] = [];

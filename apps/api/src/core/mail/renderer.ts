@@ -8,11 +8,34 @@ export interface RenderedEmail {
   text: string;
 }
 
-function stripHtmlTags(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
+const HTML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  nbsp: ' ',
+  '#x27': "'",
+  '#39': "'",
+  '#x60': '`',
+  '#x3d': '=',
+};
+
+function decodeHtmlEntities(text: string): string {
+  return text.replace(
+    /&(#?\w+);/g,
+    (match, name: string) => HTML_ENTITIES[name.toLowerCase()] ?? match,
+  );
+}
+
+/** Plain-text alternative. Links keep their address, otherwise text-only readers cannot follow them. */
+function htmlToText(html: string): string {
+  return decodeHtmlEntities(
+    html
+      .replace(/<(style|script|title)[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<a\s[^>]*?href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, '$2: $1 ')
+      .replace(/<[^>]+>/g, ' '),
+  )
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -97,6 +120,6 @@ export async function renderEmailTemplate(
   return {
     subject: renderedSubject,
     html: compiled.html,
-    text: stripHtmlTags(compiled.html),
+    text: htmlToText(compiled.html),
   };
 }

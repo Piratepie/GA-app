@@ -9,24 +9,9 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { inspectAppRoutePolicies } from '../../src/core/permissions/policies.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
-
-type ActorKey = 'anon' | 'member' | 'banned' | 'dashMgr' | 'oppMgr' | 'admin';
-
-interface MatrixEntry {
-  routeKey: string;
-  buildRequest: (
-    ctx: FixtureIds,
-  ) => Promise<{ method: string; path: string; body?: BodyInit; headers?: Record<string, string> }>;
-  expected: Record<ActorKey, number[]>;
-}
-
-interface FixtureIds {
-  categoryId: string;
-  eventId: string;
-  imageId: string;
-  privateAttachmentId: string;
-  pngBuffer: Buffer;
-}
+import type { ActorKey, FixtureIds, MatrixEntry } from './matrix/types.js';
+import { VOTING_MATRIX } from './matrix/voting.js';
+import { createVotingFixtures, type VotingFixtures } from './matrix/voting-fixtures.js';
 
 describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18)', () => {
   let bundle: TestAppBundle;
@@ -107,12 +92,17 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     expect(attRes.status).toBe(201);
     const attJson = (await attRes.json()) as { id: string };
 
+    let voting: Promise<VotingFixtures> | undefined;
     return {
       categoryId: cat.id,
       eventId: ev.id,
       imageId: imgJson.id,
       privateAttachmentId: attJson.id,
       pngBuffer,
+      voting: () => {
+        voting ??= createVotingFixtures(bundle);
+        return voting;
+      },
     };
   }
 
@@ -695,6 +685,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
         admin: [200],
       },
     },
+    ...VOTING_MATRIX,
   ];
 
   it('covers 100% of registered routes in app.routes (zero omitted routes)', () => {
@@ -703,8 +694,8 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     const missing: string[] = [];
 
     for (const key of inspected.policyByRoute.keys()) {
-      // SSE stream route is verified in dedicated SSE test & below
-      if (key === 'GET /api/v1/sse/user') continue;
+      // SSE streams stay open, so their dedicated integration test covers them
+      if (key.startsWith('GET /api/v1/sse/')) continue;
       if (!matrixKeys.has(key)) {
         missing.push(key);
       }

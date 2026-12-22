@@ -298,6 +298,15 @@ export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
   },
 ] as const;
 
+export const VOTER_ROLL_COLUMNS = [
+  'voterIdentifier',
+  'label',
+  'weight',
+  'holderUserId',
+  'holderEmail',
+  'isGuest',
+] as const;
+
 export const BUILT_IN_BADGE_IDS = BUILT_IN_BADGES.map((b) => b.id);
 
 export const DEFAULT_TIMEZONE = 'Europe/Brussels';
@@ -317,6 +326,9 @@ export const DEFAULT_VOTING_RULES: VotingRules = {
 
 export const MIN_TICKET_WEIGHT = 1;
 export const MAX_TICKET_WEIGHT = 999_999;
+export const MAX_VOTERS_PER_SESSION = 10_000;
+export const MIN_BALLOT_OPTIONS = 2;
+export const MAX_BALLOT_OPTIONS = 100;
 export const MIN_SESSION_DURATION_MINUTES = 10;
 export const ROLL_CALL_QR_WINDOW_SECONDS = 30;
 
