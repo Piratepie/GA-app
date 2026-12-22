@@ -82,7 +82,10 @@ export class RealtimeHub {
 
   closeAll(): void {
     for (const subscribers of this.channels.values()) {
-      for (const subscriber of [...subscribers]) {
+      const closing = [...subscribers];
+      // Clear first so an in-flight send() that rejects cannot evict and close the subscriber again.
+      subscribers.clear();
+      for (const subscriber of closing) {
         try {
           subscriber.close();
         } catch {

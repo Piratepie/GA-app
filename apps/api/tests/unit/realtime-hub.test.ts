@@ -104,4 +104,24 @@ describe('RealtimeHub broken subscriber cleanup', () => {
     const internalChannels = (hub as unknown as { channels: Map<string, Set<unknown>> }).channels;
     expect(internalChannels.has('topic:unsub-race')).toBe(false);
   });
+
+  it('closes a subscriber once when an in-flight async send rejects after closeAll()', async () => {
+    const hub = new RealtimeHub();
+    const closeSpy = vi.fn();
+
+    hub.subscribe('topic:shutdown-race', {
+      send: () =>
+        new Promise<void>((_, reject) => {
+          setTimeout(() => reject(new Error('late reject after closeAll')), 15);
+        }),
+      close: closeSpy,
+    });
+
+    hub.publish('topic:shutdown-race', 'e1', 1);
+    hub.closeAll();
+
+    await new Promise((resolve) => setTimeout(resolve, 45));
+
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+  });
 });

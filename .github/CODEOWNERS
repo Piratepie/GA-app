@@ -1,0 +1,9 @@
+# Statutory voting, authentication and the database schema need a deliberate human review.
+/apps/api/src/features/voting/     @Piratepie
+/packages/shared/src/voting/       @Piratepie
+/apps/api/src/core/auth/           @Piratepie
+/apps/api/src/core/permissions/    @Piratepie
+/apps/api/prisma/schema.prisma     @Piratepie
+/apps/api/prisma/migrations/       @Piratepie
+/apps/api/tests/invariants/        @Piratepie
+/.github/                          @Piratepie
