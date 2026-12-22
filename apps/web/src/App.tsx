@@ -3,13 +3,13 @@ import { Suspense } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
-import { ModulePlaceholderPage } from '@/components/layout/ModulePlaceholderPage';
 import { RequireAdmin, RequireAuth, RequireModuleEnabled } from '@/components/layout/RouteGuards';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToastProvider } from '@/components/ui/toast';
 import { AuthErrorPage } from '@/features/auth/AuthErrorPage';
 import { LoginPage } from '@/features/auth/LoginPage';
-import { ProfilePlaceholderPage } from '@/features/profile/ProfilePlaceholderPage';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { ProfilePage } from '@/features/profile/ProfilePage';
 import { AuthProvider } from '@/lib/AuthContext';
 import { lazyPage } from '@/lib/lazyPage';
 import { PublicConfigProvider } from '@/lib/PublicConfigContext';
@@ -71,6 +71,19 @@ const EditOpportunityPage = lazyPage(
   'EditOpportunityPage',
 );
 
+const CommunicationPage = lazyPage(
+  () => import('@/features/dashboard/CommunicationPage'),
+  'CommunicationPage',
+);
+const NewCommunicationPage = lazyPage(
+  () => import('@/features/dashboard/CommunicationFormPage'),
+  'NewCommunicationPage',
+);
+const EditCommunicationPage = lazyPage(
+  () => import('@/features/dashboard/CommunicationFormPage'),
+  'EditCommunicationPage',
+);
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -115,10 +128,10 @@ export function App() {
                       }
                     >
                       <Route index element={<Navigate to="/dashboard" replace />} />
-                      <Route
-                        path="/dashboard"
-                        element={<ModulePlaceholderPage moduleKey="dashboard" />}
-                      />
+                      <Route path="/dashboard" element={<DashboardPage />} />
+                      <Route path="/communications/new" element={<NewCommunicationPage />} />
+                      <Route path="/communications/:id" element={<CommunicationPage />} />
+                      <Route path="/communications/:id/edit" element={<EditCommunicationPage />} />
                       <Route
                         path="/topics"
                         element={
@@ -174,7 +187,7 @@ export function App() {
                         <Route path=":id/manage" element={<ManageSessionPage />} />
                         <Route path=":id/check-in" element={<CheckInPage />} />
                       </Route>
-                      <Route path="/profile" element={<ProfilePlaceholderPage />} />
+                      <Route path="/profile" element={<ProfilePage />} />
                       <Route
                         path="/configurations"
                         element={

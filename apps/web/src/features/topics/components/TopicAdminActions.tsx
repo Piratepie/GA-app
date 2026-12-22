@@ -2,6 +2,7 @@ import type { TopicDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
+import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
@@ -17,6 +18,7 @@ export function TopicAdminActions({ topic }: { topic: TopicDto }) {
   const action = useTopicAction(topic.id);
   const deleteTopic = useDeleteTopic(topic.id);
   const [deleting, setDeleting] = useState(false);
+  const [showStatistics, setShowStatistics] = useState(false);
   const [relating, setRelating] = useState(false);
 
   const run = async (name: TopicAction) => {
@@ -75,6 +77,16 @@ export function TopicAdminActions({ topic }: { topic: TopicDto }) {
           navigate('/topics');
         }}
       />
+      <Button size="sm" variant="outline" onClick={() => setShowStatistics(true)}>
+        {t('statistics.title')}
+      </Button>
+      {showStatistics && (
+        <StatisticsDialog
+          entityType="TOPICS"
+          entityId={topic.id}
+          onClose={() => setShowStatistics(false)}
+        />
+      )}
     </fieldset>
   );
 }

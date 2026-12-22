@@ -73,16 +73,21 @@ export class StatisticsService {
       lastHour: computeHourBucket(to),
       intervalLength: INTERVAL_LENGTH[granularity],
     };
-    const [totals, countries, sections] = await Promise.all([
+    const wholePeriod = { ...filter, intervalLength: 0 };
+    const [totals, countries, sections, perCountry, perSection] = await Promise.all([
       this.repo.totals(filter),
       this.repo.series(filter, 'country'),
       this.repo.series(filter, 'section'),
+      this.repo.series(wholePeriod, 'country'),
+      this.repo.series(wholePeriod, 'section'),
     ]);
     return {
       timePoints: intervals.map((interval) => interval + INTERVAL_START_SUFFIX[granularity]),
       totals,
       byCountry: toSeries(countries, intervals),
       bySection: toSeries(sections, intervals),
+      usersByCountry: Object.fromEntries(perCountry.map(({ name, users }) => [name, users])),
+      usersBySection: Object.fromEntries(perSection.map(({ name, users }) => [name, users])),
     };
   }
 

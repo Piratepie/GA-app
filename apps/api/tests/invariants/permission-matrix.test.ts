@@ -200,6 +200,18 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       },
     },
     {
+      routeKey: 'GET /api/v1/auth/session',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/auth/session' }),
+      expected: {
+        anon: [200],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
       routeKey: 'GET /api/v1/auth/cas/login',
       buildRequest: async () => ({ method: 'GET', path: '/api/v1/auth/cas/login' }),
       expected: {

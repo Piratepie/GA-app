@@ -4,6 +4,7 @@ import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAdminConfig } from './api';
+import { BadgesTab } from './tabs/BadgesTab';
 import { CategoriesTab } from './tabs/CategoriesTab';
 import { EmailTemplatesTab } from './tabs/EmailTemplatesTab';
 import { EventsTab } from './tabs/EventsTab';
@@ -11,7 +12,15 @@ import { GeneralBrandingTab } from './tabs/GeneralBrandingTab';
 import { ModulesFeaturesTab } from './tabs/ModulesFeaturesTab';
 import { RolesAccessTab } from './tabs/RolesAccessTab';
 
-const VALID_TABS = ['general', 'modules', 'access', 'emails', 'categories', 'events'] as const;
+const VALID_TABS = [
+  'general',
+  'modules',
+  'access',
+  'emails',
+  'categories',
+  'events',
+  'badges',
+] as const;
 type ConfigTabKey = (typeof VALID_TABS)[number];
 
 function resolveTab(raw: string | null | undefined): ConfigTabKey {
@@ -61,6 +70,9 @@ export function ConfigurationsPage() {
             <TabsTrigger value="emails">{t('configurations.tabs.emails')}</TabsTrigger>
             <TabsTrigger value="categories">{t('configurations.tabs.categories')}</TabsTrigger>
             <TabsTrigger value="events">{t('configurations.tabs.events')}</TabsTrigger>
+            {!adminConfigQuery.data.hideBadges && (
+              <TabsTrigger value="badges">{t('configurations.tabs.badges')}</TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="general">
@@ -81,6 +93,11 @@ export function ConfigurationsPage() {
           <TabsContent value="events">
             <EventsTab />
           </TabsContent>
+          {!adminConfigQuery.data.hideBadges && (
+            <TabsContent value="badges">
+              <BadgesTab />
+            </TabsContent>
+          )}
         </Tabs>
       )}
     </div>

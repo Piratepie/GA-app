@@ -17,3 +17,17 @@ export function toLocalInputValue(date: Date): string {
   const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return shifted.toISOString().slice(0, 16);
 }
+
+/** The day only, in the given IANA time zone. */
+export function formatDate(iso: string, timeZone?: string | null): string {
+  const options: Intl.DateTimeFormatOptions = { dateStyle: 'long' };
+  const date = new Date(iso);
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      ...options,
+      ...(timeZone ? { timeZone } : {}),
+    }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat(undefined, options).format(date);
+  }
+}

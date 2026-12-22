@@ -31,7 +31,8 @@
     "pageOf": "Page {{page}} of {{total}}",
     "crashTitle": "Something went wrong",
     "crashText": "Check your connection and load the page again.",
-    "reload": "Reload page"
+    "reload": "Reload page",
+    "removeImage": "Remove image"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -60,14 +61,7 @@
     "bannedBanner": "Your account is currently restricted from posting questions, live messages, upvotes, and claps. You can still read content and cast any assigned statutory votes."
   },
   "modules": {
-    "dashboardTitle": "Dashboard",
-    "dashboardDescription": "Communications, deadlines, useful links, and active voting notifications will appear here.",
-    "topicsTitle": "Topics & Live Q&A",
-    "topicsDescription": "Standard Q&A topics and plenary Live Walls are enabled for this Assembly.",
-    "opportunitiesTitle": "Opportunities",
-    "opportunitiesDescription": "Open calls, committee positions, and delegate applications are enabled for this Assembly.",
     "profileTitle": "Your Profile",
-    "profileDescription": "Your ESN Accounts identity, mapped roles, and session settings.",
     "disabledModuleTitle": "Module Disabled",
     "disabledModuleDescription": "This module is currently turned off by the Assembly administrators.",
     "adminRequiredTitle": "Administrator Access Required",
@@ -77,7 +71,6 @@
     "accountDetails": "ESN Accounts Details",
     "username": "Username",
     "email": "Email",
-    "origin": "Origin",
     "section": "Section",
     "country": "Country",
     "mappedRoles": "Mapped Assembly Roles",
@@ -88,7 +81,10 @@
     "opportunitiesManagerBadge": "Opportunities Manager",
     "memberBadge": "Member",
     "supportAndLegal": "Support & Information",
-    "sendFeedback": "Send feedback"
+    "sendFeedback": "Send feedback",
+    "preferences": "Preferences",
+    "emailNotifications": "Send me emails",
+    "emailNotificationsHint": "About answers, applications, announcements, deadlines and open votes."
   },
   "configurations": {
     "title": "Configurations",
@@ -100,7 +96,8 @@
       "access": "Roles & Access",
       "emails": "Email Templates",
       "categories": "Categories",
-      "events": "Events"
+      "events": "Events",
+      "badges": "Badges"
     },
     "general": {
       "brandingCardTitle": "Branding & Identity",
@@ -223,6 +220,23 @@
       "archivedMsg": "Event archived.",
       "unarchivedMsg": "Event restored.",
       "deleted": "Event deleted."
+    },
+    "badges": {
+      "awardTitle": "Award badges",
+      "awardDescription": "Give a badge to a member, or take one back.",
+      "findMember": "Find a member by name, username, section or country",
+      "none": "This member has no badges yet.",
+      "badge": "Badge",
+      "award": "Award",
+      "revoke": "Take back {{name}}",
+      "customTitle": "Your own badges",
+      "customDescription": "Badges you add next to the built-in ones.",
+      "new": "New badge",
+      "edit": "Edit badge",
+      "name": "Name",
+      "description": "Description",
+      "image": "Image",
+      "deleteText": "Members who earned it lose it too. This cannot be undone."
     }
   },
   "errors": {
@@ -262,7 +276,14 @@
     "OPPORTUNITY_CLOSED": "This opportunity is closed.",
     "ALREADY_APPLIED": "You already applied for this opportunity.",
     "APPLICATION_NOT_EDITABLE": "You can only change your application after it was sent back to you.",
-    "ALREADY_PROMOTED": "This application was already made into a topic."
+    "ALREADY_PROMOTED": "This application was already made into a topic.",
+    "COMMUNICATION_NOT_FOUND": "This announcement does not exist any more.",
+    "LINK_NOT_FOUND": "This link does not exist any more.",
+    "INVALID_IMAGE": "This image does not exist any more. Upload it again.",
+    "PERIOD_TOO_LONG": "Choose a shorter period.",
+    "USER_NOT_FOUND": "There is no user with this username.",
+    "BADGE_NOT_FOUND": "This badge does not exist any more.",
+    "BUILT_IN_BADGE": "Built-in badges cannot be changed or deleted."
   },
   "voting": {
     "title": "Voting",
@@ -508,7 +529,9 @@
       "copyLink": "Copy link",
       "linkCopied": "Link copied.",
       "copyFailed": "Could not copy. Select the link and copy it by hand."
-    }
+    },
+    "toCast_one": "{{count}} vote to cast",
+    "toCast_other": "{{count}} votes to cast"
   },
   "roles": {
     "INTERNATIONAL_BOARD": "International Board",
@@ -766,5 +789,107 @@
     "expectedFileName": "Name of requested document {{number}}",
     "required": "Required",
     "addExpectedFile": "Ask for a document"
+  },
+  "badges": {
+    "title": "Your badges",
+    "empty": "No badges yet. Take part in the assembly to earn your first one.",
+    "unseen": "Unopened",
+    "congratulations": "Congratulations, you earned a badge!",
+    "earnedOn": "Earned on {{date}}"
+  },
+  "statistics": {
+    "title": "Statistics",
+    "period": "Period",
+    "periods": {
+      "day": "Last 24 hours",
+      "week": "Last 7 days",
+      "month": "Last 30 days",
+      "year": "Last 12 months"
+    },
+    "content": "Content",
+    "types": {
+      "TOPICS": "Topics",
+      "OPPORTUNITIES": "Opportunities",
+      "COMMUNICATIONS": "Announcements",
+      "DEADLINES": "Deadlines",
+      "USEFUL_LINKS": "Useful links"
+    },
+    "totals": {
+      "users": "People",
+      "sections": "Sections",
+      "countries": "Countries"
+    },
+    "chartTitle": {
+      "HOURLY": "People per hour",
+      "DAILY": "People per day",
+      "MONTHLY": "People per month"
+    },
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "perInterval": "Numbers in this chart",
+    "perCountry": "People per country",
+    "perSection": "People per section",
+    "unknown": "Unknown"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "editMode": "Edit mode",
+    "add": "Add",
+    "current": "Current",
+    "upcoming": "Upcoming",
+    "name": "Title",
+    "event": "Event",
+    "noEvent": "No event",
+    "editItem": "Edit {{name}}",
+    "deleteItem": "Delete {{name}}",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteText": "This cannot be undone.",
+    "notifyAt": "Email everybody at",
+    "notifyHint": "Leave empty to send no email.",
+    "notified": "Sent on {{time}}. Choose a later moment to send it again.",
+    "communications": {
+      "title": "Announcements",
+      "show": "Which announcements to show",
+      "empty": "There are no announcements.",
+      "new": "New announcement",
+      "edit": "Edit announcement",
+      "manage": "Manage announcement",
+      "brief": "In short",
+      "briefHint": "Shown on the dashboard and in the email.",
+      "content": "Full text",
+      "image": "Image",
+      "date": "Date"
+    },
+    "deadlines": {
+      "title": "Deadlines",
+      "show": "Which deadlines to show",
+      "empty": "No upcoming deadlines.",
+      "new": "New deadline",
+      "edit": "Edit deadline",
+      "at": "Date and time",
+      "target": "Who is this for?",
+      "action": "What to do",
+      "color": "Label color"
+    },
+    "links": {
+      "title": "Useful links",
+      "empty": "There are no links yet.",
+      "new": "New link",
+      "edit": "Edit link",
+      "url": "Web address",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down"
+    },
+    "colors": {
+      "ESNcyan": "Cyan",
+      "ESNdarkBlue": "Dark blue",
+      "ESNorange": "Orange",
+      "ESNpink": "Magenta",
+      "ESNgreen": "Green",
+      "medium": "Gray",
+      "light": "Light gray",
+      "dark": "Black",
+      "white": "White"
+    }
   }
 }

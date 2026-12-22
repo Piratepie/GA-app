@@ -181,6 +181,7 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
     expect(body.totals.users).toBe(2);
     expect(body.timePoints).toHaveLength(2);
     expect(body.byCountry.Netherlands).toEqual([0, 1]);
+    expect(body.usersByCountry).toEqual({ Belgium: 1, Netherlands: 1 });
   });
 
   it('cleans up expired data and unused private files, and keeps everything else', async () => {

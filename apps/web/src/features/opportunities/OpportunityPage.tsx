@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
+import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -123,9 +124,11 @@ function ManagerActions({ opportunity }: { opportunity: OpportunityDto }) {
   const navigate = useNavigate();
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
+  const { isAdmin } = useAuth();
   const action = useOpportunityAction(opportunity.id);
   const remove = useDeleteOpportunity(opportunity.id);
   const [deleting, setDeleting] = useState(false);
+  const [showStatistics, setShowStatistics] = useState(false);
 
   const run = async (name: OpportunityAction) => {
     try {
@@ -174,6 +177,18 @@ function ManagerActions({ opportunity }: { opportunity: OpportunityDto }) {
           navigate('/opportunities');
         }}
       />
+      {isAdmin && (
+        <Button size="sm" variant="outline" onClick={() => setShowStatistics(true)}>
+          {t('statistics.title')}
+        </Button>
+      )}
+      {showStatistics && (
+        <StatisticsDialog
+          entityType="OPPORTUNITIES"
+          entityId={opportunity.id}
+          onClose={() => setShowStatistics(false)}
+        />
+      )}
     </fieldset>
   );
 }

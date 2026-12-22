@@ -5,7 +5,7 @@ import {
   DevLoginRequestSchema,
   UsersListResponseSchema,
 } from '@ga-app/shared';
-import { OpenAPIHono } from '@hono/zod-openapi';
+import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { isDevAuthEnabled } from '../../env.js';
 import type { AppDeps, AppEnv } from '../../types.js';
@@ -166,6 +166,29 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     }
     const config = await ensureAppConfiguration(deps.prisma);
     return c.json(toAuthUserDto(user, config), 200);
+  });
+
+  const currentRoute = defineRoute({
+    method: 'get',
+    path: '/session',
+    tags: ['Auth'],
+    policy: publicRoute,
+    responses: {
+      200: {
+        description: 'The signed-in user, or null for a visitor',
+        content: {
+          'application/json': { schema: z.object({ user: AuthUserSchema.nullable() }) },
+        },
+      },
+    },
+  });
+
+  // The web app starts with this. Being a visitor is no error, so unlike /me it never answers 401.
+  router.openapi(currentRoute, async (c) => {
+    const user = c.get('user');
+    if (!user) return c.json({ user: null }, 200);
+    const config = await ensureAppConfiguration(deps.prisma);
+    return c.json({ user: toAuthUserDto(user, config) }, 200);
   });
 
   const logoutRoute = defineRoute({

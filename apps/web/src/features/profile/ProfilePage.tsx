@@ -1,14 +1,21 @@
-import { formatUserOrigin } from '@ga-app/shared';
+import { type AuthUser, formatUserOrigin } from '@ga-app/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, LogOut, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
+import { apiPut } from '@/lib/api';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { useErrorMessage } from '@/lib/useErrorMessage';
+import { BadgesSection } from './BadgesSection';
 
-export function ProfilePlaceholderPage() {
+export function ProfilePage() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const { config } = usePublicConfig();
@@ -33,13 +40,15 @@ export function ProfilePlaceholderPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {user.firstName} {user.lastName}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('modules.profileDescription')}</p>
+          {origin && <p className="mt-1 text-sm text-muted-foreground">{origin}</p>}
         </div>
         <Button variant="outline" onClick={() => void handleLogout()}>
           <LogOut className="h-4 w-4" aria-hidden="true" />
           {t('common.signOut')}
         </Button>
       </div>
+
+      {!config.hideBadges && <BadgesSection />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
@@ -58,10 +67,6 @@ export function ProfilePlaceholderPage() {
                 <dd className="font-medium text-foreground">{user.email || '—'}</dd>
               </div>
               <div className="flex justify-between gap-4 border-b border-border pb-2">
-                <dt className="text-muted-foreground">{t('profile.origin')}</dt>
-                <dd className="font-medium text-foreground">{origin || '—'}</dd>
-              </div>
-              <div className="flex justify-between gap-4 border-b border-border pb-2">
                 <dt className="text-muted-foreground">{t('profile.section')}</dt>
                 <dd className="font-medium text-foreground">{user.section || '—'}</dd>
               </div>
@@ -74,6 +79,7 @@ export function ProfilePlaceholderPage() {
         </Card>
 
         <div className="space-y-6">
+          <PreferencesCard enabled={user.emailNotificationsEnabled} />
           <Card>
             <CardHeader>
               <CardTitle>{t('profile.privileges')}</CardTitle>
@@ -100,7 +106,7 @@ export function ProfilePlaceholderPage() {
                   {user.appRoles.length > 0 ? (
                     user.appRoles.map((role) => (
                       <Badge key={role} variant="secondary">
-                        {role}
+                        {t(`roles.${role}`)}
                       </Badge>
                     ))
                   ) : (
@@ -143,5 +149,38 @@ export function ProfilePlaceholderPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function PreferencesCard({ enabled }: { enabled: boolean }) {
+  const { t } = useTranslation();
+  const { notify } = useToast();
+  const errorMessage = useErrorMessage();
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (emailNotificationsEnabled: boolean) =>
+      apiPut<AuthUser>('/users/me/preferences', { emailNotificationsEnabled }),
+    onSuccess: (user) => queryClient.setQueryData(['auth', 'me'], user),
+    onError: (err) => notify(errorMessage(err), 'error'),
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('profile.preferences')}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-1">
+        <div className="flex min-h-11 items-center gap-3">
+          <Switch
+            id="profile-emails"
+            checked={save.isPending ? save.variables : enabled}
+            disabled={save.isPending}
+            onCheckedChange={(checked) => save.mutate(checked)}
+          />
+          <Label htmlFor="profile-emails">{t('profile.emailNotifications')}</Label>
+        </div>
+        <p className="text-xs text-muted-foreground">{t('profile.emailNotificationsHint')}</p>
+      </CardContent>
+    </Card>
   );
 }

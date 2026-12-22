@@ -41,6 +41,9 @@ export const StatisticsSchema = z.object({
   }),
   byCountry: series,
   bySection: series,
+  /** People over the whole period. Adding up a series would count somebody more than once. */
+  usersByCountry: z.record(z.string(), z.number().int()),
+  usersBySection: z.record(z.string(), z.number().int()),
 });
 export type StatisticsDto = z.infer<typeof StatisticsSchema>;
 

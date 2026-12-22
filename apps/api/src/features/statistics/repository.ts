@@ -7,7 +7,7 @@ export interface StatisticsFilter {
   /** First and last hour, as `2026-12-31T23`. */
   firstHour: string;
   lastHour: string;
-  /** Length of the part of an hour that names its interval: 13 (hour), 10 (day) or 7 (month). */
+  /** Length of the part of an hour that names its interval: 13 (hour), 10 (day), 7 (month) or 0 (everything). */
   intervalLength: number;
 }
 

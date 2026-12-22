@@ -1,4 +1,3 @@
-import { formatUserOrigin } from '@ga-app/shared';
 import { LogOut } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,10 +24,6 @@ export function AppShell() {
 
   const visibleNav = getVisibleNavItems(config, user);
   const logoUrl = getLogoUrl(false, true);
-  const origin = formatUserOrigin(
-    { country: user.country, section: user.section },
-    config.usersOriginDisplay,
-  );
 
   const handleLogout = async () => {
     await logout();
@@ -93,7 +88,6 @@ export function AppShell() {
               <p className="text-xs font-semibold text-foreground leading-tight">
                 {user.firstName} {user.lastName}
               </p>
-              {origin && <p className="text-xs text-muted-foreground leading-tight">{origin}</p>}
             </div>
             <Button
               variant="outline"
