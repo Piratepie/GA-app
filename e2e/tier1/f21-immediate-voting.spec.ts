@@ -1,5 +1,6 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
+  assertWcagAA,
   createVotingSession,
   e2eEnv,
   expect,
@@ -245,6 +246,47 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
       await page.getByRole('button', { name: /save & publish|publish/i }).click();
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
       await expect(page.getByText(`Show of Hands ${runId}`)).toBeVisible();
+    } finally {
+      await context.close();
+      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+    }
+  });
+
+  test('T1-F21-06: UI records the choice of each seat with the keyboard and names the voters in the results @m2 @ui', async ({
+    adminClient,
+    browser,
+  }) => {
+    const runId = uniqueRunId('immseat');
+    const { session } = await setupImmediateSession(adminClient, runId);
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    try {
+      await loginViaCasUI(page, PERSONAS.scrutineer.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
+      await page.getByRole('switch', { name: 'Write down how each seat votes' }).click();
+      const seat = (number: number) =>
+        page.getByRole('group', { name: new RegExp(`S${number} ${runId}`) });
+
+      // S1 (10 votes): yes, S2 (20 votes): abstain, both from the keyboard. S3 (30 votes): no.
+      await seat(1).getByRole('radio', { name: 'Yes' }).focus();
+      await page.keyboard.press('1');
+      await page.keyboard.press('3');
+      await expect(seat(1).getByRole('radio', { name: 'Yes' })).toBeChecked();
+      await expect(seat(2).getByRole('radio', { name: 'Abstain' })).toBeChecked();
+      await page.getByRole('button', { name: 'No', exact: true }).click();
+      await expect(seat(3).getByRole('radio', { name: 'No' })).toBeChecked();
+      await assertWcagAA(page, 'Show of hands per seat');
+
+      await page.getByRole('button', { name: 'Save draft' }).click();
+      await expect(page.getByText('Draft saved.')).toBeVisible();
+      await page.reload();
+      await expect(seat(2).getByRole('radio', { name: 'Abstain' })).toBeChecked();
+
+      await page.getByRole('button', { name: 'Save & publish' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Save & publish' }).click();
+      await expect(page.getByText('Elected: No')).toBeVisible();
+      await page.getByText('How each seat voted').click();
+      await expect(page.getByText(`S3 ${runId}`)).toBeVisible();
     } finally {
       await context.close();
       await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);

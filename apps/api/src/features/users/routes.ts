@@ -5,6 +5,7 @@ import {
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { ensureAppConfiguration, toAuthUserDto } from '../../core/auth/service.js';
+import { conflict, notFound } from '../../core/errors.js';
 import { body, currentUser, errors, json } from '../../core/openapi.js';
 import { defineRoute, requireAdmin, requireAuth } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
@@ -44,6 +45,28 @@ export function createUsersRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     async (c) => {
       const user = await repo.updatePreferences(currentUser(c).id, c.req.valid('json'));
       return c.json(toAuthUserDto(user, await ensureAppConfiguration(deps.prisma)), 200);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'delete',
+      path: '/{id}',
+      tags,
+      policy: requireAdmin,
+      request: { params: z.object({ id: z.string().min(1) }) },
+      responses: { 204: { description: 'Removed' }, ...errors },
+    }),
+    async (c) => {
+      const result = await repo.removeMember(c.req.valid('param').id);
+      if (result === 'not-found') throw notFound('USER_NOT_FOUND', 'Member not found');
+      if (result === 'is-admin') {
+        throw conflict(
+          'USER_IS_ADMIN',
+          'Take away the administrator role of this member before you remove their data',
+        );
+      }
+      return c.body(null, 204);
     },
   );
 

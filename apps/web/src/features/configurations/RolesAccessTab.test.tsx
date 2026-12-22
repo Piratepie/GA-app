@@ -39,6 +39,7 @@ function makeAdminConfig(): AdminConfiguration {
     allowedSections: [],
     roleMapping: { ...ESN_DEFAULT_ROLE_MAP },
     votingRules: { ...DEFAULT_VOTING_RULES },
+    personalDataRetentionMonths: null,
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
 }

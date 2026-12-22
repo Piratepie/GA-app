@@ -362,6 +362,40 @@ describe('Voting (PostgreSQL 18)', () => {
     });
   });
 
+  it('adds up a show of hands from the choice of each seat, and names them in the results', async () => {
+    const session = await createVote(admin, {
+      type: 'IMMEDIATE',
+      seats: SEATS,
+      isWeighted: true,
+      start: false,
+    });
+    const ballot = session.ballots[0];
+    const save = (seatChoices: Record<string, string | null>, publish = false) =>
+      admin<VotingResultsDto & ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/immediate-results`,
+        { publish, ballotCounts: [{ ballotId: ballot?.id, seatChoices }] },
+      );
+    const approve = ballot?.options[0]?.id ?? '';
+    const [seatNl, seatIt] = [seatOf(session, 'NL'), seatOf(session, 'IT')];
+
+    expect((await save({ unknown: approve })).body.error.code).toBe('UNKNOWN_SEAT');
+    expect((await save({ [seatNl]: 'unknown' })).body.error.code).toBe('INVALID_COUNTS');
+
+    // The draft comes back as it was written down, and a later save replaces it.
+    expect((await save({ [seatIt]: approve })).body.ballots[0]?.castWeight).toBe(2);
+    const draft = await save({ [seatNl]: approve, [seatIt]: null }, true);
+    expect(draft.body.ballots[0]?.seatChoices).toEqual({ [seatNl]: approve, [seatIt]: null });
+
+    const { body } = await nl<VotingResultsDto>('GET', `/voting-sessions/${session.id}/results`);
+    expect(body.absentWeight).toBe(0);
+    expect(body.ballots[0]).toMatchObject({
+      winnerOptionId: approve,
+      options: [{ voters: ['ESN Netherlands'] }, { voters: [], weight: 0 }],
+      abstainVoters: ['ESN Italy'],
+    });
+  });
+
   it('checks delegates in with the rotating code and publishes the attendance', async () => {
     const session = await createVote(admin, { type: 'ROLL_CALL', seats: SEATS, start: false });
     const path = `/voting-sessions/${session.id}`;

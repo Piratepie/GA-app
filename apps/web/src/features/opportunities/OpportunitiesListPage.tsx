@@ -1,6 +1,5 @@
 import type { OpportunitySummaryDto } from '@ga-app/shared';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
@@ -16,6 +15,7 @@ import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useUrlFilter } from '@/lib/useUrlFilter';
 import { useOpportunities } from './api';
 import { ApplicationStatusBadge, OpportunityStatusBadge } from './components';
 
@@ -23,7 +23,7 @@ export function OpportunitiesListPage() {
   const { t } = useTranslation();
   const { isAdmin, isOpportunitiesManager } = useAuth();
   const errorMessage = useErrorMessage();
-  const [filter, setFilter] = useState({ search: '', archivedFromYear: '', page: 1 });
+  const [filter, setFilter] = useUrlFilter({ search: '', archivedFromYear: '', page: '1' });
   const search = useDebounced(filter.search.trim());
   const { data, error, isLoading } = useOpportunities({ ...filter, search });
 
@@ -44,16 +44,14 @@ export function OpportunitiesListPage() {
             id="opportunities-search"
             type="search"
             value={filter.search}
-            onChange={(event) => setFilter({ ...filter, search: event.target.value, page: 1 })}
+            onChange={(event) => setFilter({ search: event.target.value, page: '1' })}
           />
         </Field>
         <Field id="opportunities-year" label={t('opportunities.show')}>
           <Select
             id="opportunities-year"
             value={filter.archivedFromYear}
-            onChange={(event) =>
-              setFilter({ ...filter, archivedFromYear: event.target.value, page: 1 })
-            }
+            onChange={(event) => setFilter({ archivedFromYear: event.target.value, page: '1' })}
           >
             <option value="">{t('opportunities.current')}</option>
             {data?.archivedYears.map((year) => (
@@ -79,7 +77,9 @@ export function OpportunitiesListPage() {
           </li>
         ))}
       </ul>
-      {data && <Pagination meta={data} onPageChange={(page) => setFilter({ ...filter, page })} />}
+      {data && (
+        <Pagination meta={data} onPageChange={(page) => setFilter({ page: String(page) })} />
+      )}
     </div>
   );
 }

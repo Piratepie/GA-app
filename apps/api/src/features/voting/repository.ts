@@ -36,6 +36,14 @@ export interface OptionTotal {
   totalWeight: bigint;
 }
 
+export interface PublicChoice {
+  ballotId: string;
+  optionId: string;
+  ticketId: string;
+  voterLabelSnapshot: string;
+  weight: number;
+}
+
 export interface TicketTotals {
   totalWeight: number;
   votedWeight: number;
@@ -367,13 +375,30 @@ export class VotingRepository {
     await tx.votingResult.createMany({ data: totals.map((total) => ({ sessionId, ...total })) });
   }
 
-  async listPublicChoices(
-    sessionId: string,
-  ): Promise<Array<{ ballotId: string; optionId: string; voterLabelSnapshot: string }>> {
-    return this.prisma.votingPublicChoice.findMany({
+  async listPublicChoices(sessionId: string): Promise<PublicChoice[]> {
+    const choices = await this.prisma.votingPublicChoice.findMany({
       where: { sessionId },
-      select: { ballotId: true, optionId: true, voterLabelSnapshot: true },
+      select: {
+        ballotId: true,
+        optionId: true,
+        ticketId: true,
+        voterLabelSnapshot: true,
+        ticket: { select: { weight: true } },
+      },
       orderBy: { voterLabelSnapshot: 'asc' },
+    });
+    return choices.map(({ ticket, ...choice }) => ({ ...choice, weight: ticket.weight }));
+  }
+
+  /** Only for a show of hands, where the scrutineer writes down every choice at once. */
+  async replaceSeatChoices(
+    tx: Tx,
+    sessionId: string,
+    choices: ReadonlyArray<Omit<PublicChoice, 'weight'>>,
+  ): Promise<void> {
+    await tx.votingPublicChoice.deleteMany({ where: { sessionId } });
+    await tx.votingPublicChoice.createMany({
+      data: choices.map((choice) => ({ sessionId, ...choice })),
     });
   }
 

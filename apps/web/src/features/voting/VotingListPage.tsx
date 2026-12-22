@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,6 +15,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { formatDateTime } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
+import { useUrlFilter } from '@/lib/useUrlFilter';
 import { useCreateSession, usePendingVotes, useVotingSessions } from './api';
 import { SessionStatusBadge, SessionTypeBadge } from './components/SessionBadges';
 import { SessionFormDialog } from './manage/SessionFormDialog';
@@ -23,12 +25,18 @@ export function VotingListPage() {
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
-  const [archived, setArchived] = useState(false);
-  const [eventId, setEventId] = useState('');
+  const [filter, setFilter] = useUrlFilter({ search: '', eventId: '', archived: '' });
   const [creating, setCreating] = useState(false);
 
   const events = useEventOptions();
-  const sessions = useVotingSessions({ archived, eventId });
+  const sessions = useVotingSessions({
+    archived: filter.archived === 'true',
+    eventId: filter.eventId,
+  });
+  const search = filter.search.trim().toLowerCase();
+  const shown = sessions.data?.sessions.filter((session) =>
+    session.name.toLowerCase().includes(search),
+  );
   const pending = usePendingVotes();
   const createSession = useCreateSession();
   const pendingIds = new Set(pending.data?.sessions.map((session) => session.sessionId));
@@ -47,11 +55,20 @@ export function VotingListPage() {
 
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-full space-y-1.5 sm:w-64">
+          <Label htmlFor="voting-search">{t('common.search')}</Label>
+          <Input
+            id="voting-search"
+            type="search"
+            value={filter.search}
+            onChange={(event) => setFilter({ search: event.target.value })}
+          />
+        </div>
+        <div className="w-full space-y-1.5 sm:w-64">
           <Label htmlFor="voting-event-filter">{t('voting.eventFilter')}</Label>
           <Select
             id="voting-event-filter"
-            value={eventId}
-            onChange={(event) => setEventId(event.target.value)}
+            value={filter.eventId}
+            onChange={(event) => setFilter({ eventId: event.target.value })}
           >
             <option value="">{t('voting.allEvents')}</option>
             {events.map((event) => (
@@ -62,18 +79,24 @@ export function VotingListPage() {
           </Select>
         </div>
         <div className="flex min-h-11 items-center gap-2">
-          <Switch id="voting-archived" checked={archived} onCheckedChange={setArchived} />
+          <Switch
+            id="voting-archived"
+            checked={filter.archived === 'true'}
+            onCheckedChange={(archived) => setFilter({ archived: archived ? 'true' : '' })}
+          />
           <Label htmlFor="voting-archived">{t('common.showArchived')}</Label>
         </div>
       </div>
 
       {sessions.isLoading && <Skeleton className="h-48 w-full" />}
       {sessions.error && <Alert variant="error">{errorMessage(sessions.error)}</Alert>}
-      {sessions.data?.sessions.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">{t('voting.empty')}</p>
+      {shown?.length === 0 && (
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          {t(search ? 'common.noResults' : 'voting.empty')}
+        </p>
       )}
       <ul className="grid gap-3">
-        {sessions.data?.sessions.map((session) => (
+        {shown?.map((session) => (
           <li key={session.id}>
             <SessionCard session={session} isPending={pendingIds.has(session.id)} />
           </li>

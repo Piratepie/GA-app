@@ -134,6 +134,7 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
 
       {editingIndex === ballots.length && (
         <BallotEditor
+          isNew
           initial={{
             text: '',
             majorityType: 'SIMPLE',
@@ -158,11 +159,16 @@ interface OptionDraft {
   label: string;
 }
 
+const toDrafts = (labels: readonly string[]): OptionDraft[] =>
+  labels.map((label, key) => ({ key, label }));
+
 function BallotEditor({
+  isNew = false,
   initial,
   onSave,
   onCancel,
 }: {
+  isNew?: boolean;
   initial: BallotInput;
   onSave: (ballot: BallotInput) => Promise<void>;
   onCancel: () => void;
@@ -171,12 +177,18 @@ function BallotEditor({
   const errorMessage = useErrorMessage();
   const [text, setText] = useState(initial.text);
   const [majorityType, setMajorityType] = useState<MajorityType>(initial.majorityType);
-  const [options, setOptions] = useState<OptionDraft[]>(
-    initial.options.map((label, key) => ({ key, label })),
-  );
+  const [options, setOptions] = useState(() => toDrafts(initial.options));
+  const noneOfTheAbove = t('voting.ballots.noneOfTheAbove');
   const [showHelp, setShowHelp] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const addOption = () => {
+    const option = { key: Math.max(...options.map((item) => item.key)) + 1, label: '' };
+    // "None of the above" stays the last choice when another candidate is added.
+    const position = options.at(-1)?.label === noneOfTheAbove ? options.length - 1 : options.length;
+    setOptions(options.toSpliced(position, 0, option));
+  };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -239,6 +251,25 @@ function BallotEditor({
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t('voting.ballots.options')}</legend>
+          {isNew && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">{t('voting.ballots.startFrom')}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setOptions(toDrafts(initial.options))}
+              >
+                {t('voting.ballots.templateMotion')}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setOptions(toDrafts(['', '', noneOfTheAbove]))}
+              >
+                {t('voting.ballots.templateElection')}
+              </Button>
+            </div>
+          )}
           {options.map((option, index) => (
             <div key={option.key} className="flex gap-2">
               <Input
@@ -265,16 +296,7 @@ function BallotEditor({
               </Button>
             </div>
           ))}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setOptions((prev) => [
-                ...prev,
-                { key: Math.max(...prev.map((item) => item.key)) + 1, label: '' },
-              ])
-            }
-          >
+          <Button variant="outline" size="sm" onClick={addOption}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('voting.ballots.addOption')}
           </Button>

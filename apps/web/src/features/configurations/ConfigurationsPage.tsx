@@ -10,6 +10,7 @@ import { EmailTemplatesTab } from './tabs/EmailTemplatesTab';
 import { EventsTab } from './tabs/EventsTab';
 import { GeneralBrandingTab } from './tabs/GeneralBrandingTab';
 import { ModulesFeaturesTab } from './tabs/ModulesFeaturesTab';
+import { PrivacyTab } from './tabs/PrivacyTab';
 import { RolesAccessTab } from './tabs/RolesAccessTab';
 
 const VALID_TABS = [
@@ -20,6 +21,7 @@ const VALID_TABS = [
   'categories',
   'events',
   'badges',
+  'privacy',
 ] as const;
 type ConfigTabKey = (typeof VALID_TABS)[number];
 
@@ -73,6 +75,7 @@ export function ConfigurationsPage() {
             {!adminConfigQuery.data.hideBadges && (
               <TabsTrigger value="badges">{t('configurations.tabs.badges')}</TabsTrigger>
             )}
+            <TabsTrigger value="privacy">{t('configurations.tabs.privacy')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="general">
@@ -98,6 +101,9 @@ export function ConfigurationsPage() {
               <BadgesTab />
             </TabsContent>
           )}
+          <TabsContent value="privacy">
+            <PrivacyTab config={adminConfigQuery.data} />
+          </TabsContent>
         </Tabs>
       )}
     </div>

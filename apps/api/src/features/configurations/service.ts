@@ -134,6 +134,7 @@ export class ConfigurationsService {
       allowedSections: config.allowedSections,
       roleMapping: parseRoleMapping(config.roleMapping),
       votingRules: parseVotingRules(config.votingRules),
+      personalDataRetentionMonths: config.personalDataRetentionMonths,
       updatedAt: config.updatedAt.toISOString(),
     };
   }
@@ -197,6 +198,7 @@ export class ConfigurationsService {
       allowedSections: updated.allowedSections,
       roleMapping: parseRoleMapping(updated.roleMapping),
       votingRules: parseVotingRules(updated.votingRules),
+      personalDataRetentionMonths: updated.personalDataRetentionMonths,
       updatedAt: updated.updatedAt.toISOString(),
     };
   }

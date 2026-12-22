@@ -87,6 +87,7 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   allowedSections: z.array(z.string()),
   roleMapping: RoleMappingSchema,
   votingRules: VotingRulesSchema,
+  personalDataRetentionMonths: z.number().int().nullable(),
   updatedAt: z.string(),
 });
 
@@ -139,6 +140,8 @@ export const UpdateConfigurationSchema = z
     allowedSections: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
     roleMapping: RoleMappingSchema,
     votingRules: VotingRulesSchema,
+    /** Months after an opportunity is archived or a vote has ended; null keeps everything. */
+    personalDataRetentionMonths: z.number().int().min(1).max(120).nullable().default(null),
   })
   .refine((d) => d.enabledLanguages.includes(d.defaultLanguage), {
     path: ['defaultLanguage'],

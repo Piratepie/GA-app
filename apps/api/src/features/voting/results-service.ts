@@ -11,7 +11,15 @@ import { badRequest, conflict, forbidden } from '../../core/errors.js';
 import { buildXlsx, type SheetSpec } from '../../core/spreadsheet.js';
 import type { VotingSession } from '../../generated/prisma/client.js';
 import { holderName, resolveRules, sessionStatus, toTicketDto } from './mappers.js';
-import type { BallotRow, OptionTotal, SessionRow, Tx, VotingRepository } from './repository.js';
+import type {
+  BallotRow,
+  OptionTotal,
+  PublicChoice,
+  SessionRow,
+  TicketRow,
+  Tx,
+  VotingRepository,
+} from './repository.js';
 import { computeResults } from './results.js';
 import { issueQrToken, verifyQrToken } from './roll-call-qr.js';
 import { type Actor, isManagerOf, type VotingSessionsService } from './service.js';
@@ -67,7 +75,7 @@ export class VotingResultsService {
       ballots,
       totals,
       ticketTotals,
-      ...(session.type === 'FORM_PUBLIC'
+      ...(session.type === 'FORM_PUBLIC' || session.type === 'IMMEDIATE'
         ? { publicChoices: await this.repo.listPublicChoices(session.id) }
         : {}),
       ...(attendance ? { attendance } : {}),
@@ -120,17 +128,26 @@ export class VotingResultsService {
         throw badRequest('WRONG_SESSION_TYPE', 'Only immediate sessions accept manual counts');
       }
       this.assertNotPublished(session);
-      await this.assertSeatsExist(tx, id, input.participantSeatIds);
-      const [ballots, ticketTotals] = await Promise.all([
-        this.repo.listBallots(id, tx),
-        this.repo.ticketTotals(id, tx),
-      ]);
+      const seatsWithChoice = input.ballotCounts.flatMap((count) =>
+        Object.keys(count.seatChoices ?? {}),
+      );
+      // Whoever voted on something took part, also when their box was not ticked.
+      const participants = [...new Set([...input.participantSeatIds, ...seatsWithChoice])];
+      const tickets = await this.repo.listTickets(id, {}, tx);
+      assertKnownSeats(tickets, participants);
+      const ballots = await this.repo.listBallots(id, tx);
+      const totalWeight = tickets.reduce((sum, ticket) => sum + ticket.weight, 0);
       await this.repo.replaceTotals(
         tx,
         id,
-        toOptionTotals(ballots, input.ballotCounts, ticketTotals.totalWeight),
+        toOptionTotals(ballots, input.ballotCounts, totalWeight),
       );
-      await this.repo.setPresentSeats(tx, id, input.participantSeatIds, new Date());
+      await this.repo.replaceSeatChoices(
+        tx,
+        id,
+        toSeatChoices(ballots, input.ballotCounts, tickets),
+      );
+      await this.repo.setPresentSeats(tx, id, participants, new Date());
       if (input.publish) await this.markPublished(tx, session);
     });
     await this.sessions.notifySessionChanged(id);
@@ -192,7 +209,7 @@ export class VotingResultsService {
   ): Promise<VotingResultsDto> {
     await this.changePresence(id, async (tx, session) => {
       if (input.presentSeatIds) {
-        await this.assertSeatsExist(tx, id, input.presentSeatIds);
+        assertKnownSeats(await this.repo.listTickets(id, {}, tx), input.presentSeatIds);
         await this.repo.setPresentSeats(tx, id, input.presentSeatIds, new Date());
       }
       if (input.publish) await this.markPublished(tx, session);
@@ -225,13 +242,6 @@ export class VotingResultsService {
   private assertNotPublished(session: VotingSession): void {
     if (session.resultsPublished) {
       throw conflict('RESULTS_ALREADY_PUBLISHED', 'The results have already been published');
-    }
-  }
-
-  private async assertSeatsExist(tx: Tx, id: string, seatIds: readonly string[]): Promise<void> {
-    const known = new Set((await this.repo.listTickets(id, {}, tx)).map((ticket) => ticket.id));
-    if (seatIds.some((seatId) => !known.has(seatId))) {
-      throw badRequest('UNKNOWN_SEAT', 'The list contains a seat that is not in this session');
     }
   }
 
@@ -281,7 +291,7 @@ export class VotingResultsService {
         ],
       },
     ];
-    if (session.type === 'FORM_PUBLIC') {
+    if (results.ballots.some((ballot) => ballot.abstainVoters)) {
       sheets.push({
         name: 'Votes',
         header: ['Ballot', 'Voter', 'Choice'],
@@ -363,6 +373,39 @@ export class VotingResultsService {
   }
 }
 
+function assertKnownSeats(tickets: readonly TicketRow[], seatIds: readonly string[]): void {
+  const known = new Set(tickets.map((ticket) => ticket.id));
+  if (seatIds.some((seatId) => !known.has(seatId))) {
+    throw badRequest('UNKNOWN_SEAT', 'The list contains a seat that is not in this session');
+  }
+}
+
+/** Assumes that `toOptionTotals` has already checked the ballots. */
+function toSeatChoices(
+  ballots: readonly BallotRow[],
+  counts: ImmediateResultsInput['ballotCounts'],
+  tickets: readonly TicketRow[],
+): Array<Omit<PublicChoice, 'weight'>> {
+  const labels = new Map(tickets.map((ticket) => [ticket.id, ticket.label]));
+  return counts.flatMap(({ ballotId, seatChoices = {} }) => {
+    const ballot = ballots.find((candidate) => candidate.id === ballotId);
+    return Object.entries(seatChoices).map(([ticketId, choice]) => {
+      const option = ballot?.options.find((candidate) =>
+        choice === null ? candidate.isAbstain : candidate.id === choice && !candidate.isAbstain,
+      );
+      if (!option) {
+        throw badRequest('INVALID_COUNTS', `"${ballot?.text}" does not have one of these options`);
+      }
+      return {
+        ballotId,
+        ticketId,
+        optionId: option.id,
+        voterLabelSnapshot: labels.get(ticketId) ?? '',
+      };
+    });
+  });
+}
+
 function toOptionTotals(
   ballots: readonly BallotRow[],
   counts: ImmediateResultsInput['ballotCounts'],
@@ -375,6 +418,8 @@ function toOptionTotals(
   }
   return ballots.flatMap((ballot) => {
     const count = byBallot.get(ballot.id);
+    // Recorded per seat: the choices themselves are the result.
+    if (count?.seatChoices) return [];
     const options = ballot.options.filter((option) => !option.isAbstain);
     const optionIds = new Set(options.map((option) => option.id));
     if (Object.keys(count?.optionWeights ?? {}).some((optionId) => !optionIds.has(optionId))) {

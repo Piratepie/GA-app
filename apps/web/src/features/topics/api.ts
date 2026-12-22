@@ -11,7 +11,6 @@ import type {
   QuestionSort,
   QuestionsListDto,
   TopicDto,
-  TopicSort,
   TopicSummaryDto,
   TopicsListDto,
   UserSummaryDto,
@@ -34,13 +33,15 @@ const base = (id: string) => `/topics/${id}`;
 
 // --- Topics ------------------------------------------------------------------------------------
 
+/** As in the address bar: plain text, where an empty value means "do not filter". */
 export interface TopicListFilter {
   search: string;
-  categoryId: string;
-  eventId: string;
-  archived: boolean;
-  sort: TopicSort;
-  page: number;
+  type?: string;
+  categoryId?: string;
+  eventId?: string;
+  archived?: string;
+  sort?: string;
+  page?: string;
   pageSize?: number;
 }
 

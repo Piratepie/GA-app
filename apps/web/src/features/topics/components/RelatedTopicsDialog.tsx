@@ -24,11 +24,6 @@ export function RelatedTopicsDialog({
   const setRelated = useSetRelated(topicId);
   const results = useTopics({
     search: useDebounced(search),
-    categoryId: '',
-    eventId: '',
-    archived: false,
-    sort: 'newest',
-    page: 1,
     pageSize: 10,
   });
   const linkedIds = new Set(related.data?.related.map((topic) => topic.id));

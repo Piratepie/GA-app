@@ -13,6 +13,8 @@ export interface NavItem {
   key: ModuleKey;
   path: string;
   labelKey: string;
+  /** For the bar on a phone, where six long names do not fit. */
+  shortLabelKey?: string;
   icon: LucideIcon;
   isVisible: (config: PublicConfiguration, user: AuthUser) => boolean;
 }
@@ -57,6 +59,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: 'configurations',
     path: '/configurations',
     labelKey: 'nav.configurations',
+    shortLabelKey: 'nav.configurationsShort',
     icon: Settings,
     isVisible: (_config, user) => user.isAdmin,
   },

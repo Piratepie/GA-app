@@ -5,13 +5,7 @@ import {
   type VotingRules,
 } from '@ga-app/shared';
 import type { VotingSession } from '../../generated/prisma/client.js';
-import type { BallotRow, OptionTotal, TicketTotals } from './repository.js';
-
-interface PublicChoice {
-  ballotId: string;
-  optionId: string;
-  voterLabelSnapshot: string;
-}
+import type { BallotRow, OptionTotal, PublicChoice, TicketTotals } from './repository.js';
 
 export interface ResultsInput {
   session: VotingSession;
@@ -19,20 +13,33 @@ export interface ResultsInput {
   ballots: readonly BallotRow[];
   totals: readonly OptionTotal[];
   ticketTotals: TicketTotals;
-  /** Must be left out for every session type other than FORM_PUBLIC. */
+  /** Must be left out for FORM_SECRET sessions. */
   publicChoices?: readonly PublicChoice[];
   attendance?: { present: string[]; absent: string[] };
 }
 
+function sumPerOption(choices: readonly PublicChoice[]): Map<string, bigint> {
+  const sums = new Map<string, bigint>();
+  for (const { optionId, weight } of choices) {
+    sums.set(optionId, (sums.get(optionId) ?? 0n) + BigInt(weight));
+  }
+  return sums;
+}
+
 function computeBallot(input: ResultsInput, ballot: BallotRow): BallotResultDto {
-  const weightOf = new Map(
-    input.totals
-      .filter((total) => total.ballotId === ballot.id)
-      .map((total) => [total.optionId, total.totalWeight]),
-  );
+  const choices = (input.publicChoices ?? []).filter((choice) => choice.ballotId === ballot.id);
+  const isPerSeat = input.session.type === 'IMMEDIATE' && choices.length > 0;
+  const showVoters = isPerSeat || input.session.type === 'FORM_PUBLIC';
+  const weightOf = isPerSeat
+    ? sumPerOption(choices)
+    : new Map(
+        input.totals
+          .filter((total) => total.ballotId === ballot.id)
+          .map((total) => [total.optionId, total.totalWeight]),
+      );
   const votersOf = (optionId: string) =>
-    (input.publicChoices ?? [])
-      .filter((choice) => choice.ballotId === ballot.id && choice.optionId === optionId)
+    choices
+      .filter((choice) => choice.optionId === optionId)
       .map((choice) => choice.voterLabelSnapshot);
 
   const options = ballot.options.filter((option) => !option.isAbstain);
@@ -66,9 +73,19 @@ function computeBallot(input: ResultsInput, ballot: BallotRow): BallotResultDto 
       weight: Number(weightOf.get(option.id) ?? 0n),
       rawPercent: evaluation.rawPercentages[option.id] ?? 0,
       validPercent: evaluation.validPercentages[option.id] ?? 0,
-      ...(input.publicChoices ? { voters: votersOf(option.id) } : {}),
+      ...(showVoters ? { voters: votersOf(option.id) } : {}),
     })),
-    ...(input.publicChoices && abstain ? { abstainVoters: votersOf(abstain.id) } : {}),
+    ...(showVoters && abstain ? { abstainVoters: votersOf(abstain.id) } : {}),
+    ...(isPerSeat
+      ? {
+          seatChoices: Object.fromEntries(
+            choices.map((choice) => [
+              choice.ticketId,
+              choice.optionId === abstain?.id ? null : choice.optionId,
+            ]),
+          ),
+        }
+      : {}),
   };
 }
 

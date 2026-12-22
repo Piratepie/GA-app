@@ -205,6 +205,8 @@ model AppConfiguration {
   votingRules        Json               @map("voting_rules")
   privacyPolicyUrl   String             @default("") @map("privacy_policy_url")
   legalEntityName    String             @default("") @map("legal_entity_name")
+  /// Months after which applications and the addresses of voters are deleted; null keeps them
+  personalDataRetentionMonths Int?      @map("personal_data_retention_months")
   updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   appLogoMedia     MediaFile? @relation("AppLogoMedia", fields: [appLogoMediaId], references: [id], onDelete: SetNull)

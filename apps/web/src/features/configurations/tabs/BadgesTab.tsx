@@ -1,5 +1,5 @@
 import type { BadgeDto, SaveBadgeInput, UserBadgeDto, UserSummaryDto } from '@ga-app/shared';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,8 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
-import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { MemberSearch } from '../MemberSearch';
 
 const BADGES = ['badges'] as const;
 
@@ -48,16 +48,7 @@ export function BadgesTab() {
 
 function AwardCard({ badges }: { badges: BadgeDto[] }) {
   const { t } = useTranslation();
-  const [search, setSearch] = useState('');
   const [user, setUser] = useState<UserSummaryDto | null>(null);
-  const term = useDebounced(search.trim());
-  const results = useQuery({
-    queryKey: ['users', term],
-    queryFn: () =>
-      apiGet<{ users: UserSummaryDto[] }>(`/users?${new URLSearchParams({ search: term })}`),
-    enabled: term.length >= 2,
-    placeholderData: keepPreviousData,
-  });
 
   return (
     <Card>
@@ -66,38 +57,7 @@ function AwardCard({ badges }: { badges: BadgeDto[] }) {
         <CardDescription>{t('configurations.badges.awardDescription')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Field id="badge-user" label={t('configurations.badges.findMember')}>
-          <Input
-            id="badge-user"
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setUser(null);
-            }}
-          />
-        </Field>
-        {!user && term.length >= 2 && results.data && (
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {results.data.users.length === 0 && (
-              <li className="p-3 text-sm text-muted-foreground">{t('common.noResults')}</li>
-            )}
-            {results.data.users.map((found) => (
-              <li key={found.id}>
-                <button
-                  type="button"
-                  className="flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-2 px-3 text-left text-sm hover:bg-surface"
-                  onClick={() => setUser(found)}
-                >
-                  <span className="font-medium">{found.name}</span>
-                  <span className="text-muted-foreground">
-                    {[found.id, found.section].filter(Boolean).join(', ')}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <MemberSearch id="badge-user" selected={user} onSelect={setUser} />
         {user && <MemberBadges key={user.id} user={user} badges={badges} />}
       </CardContent>
     </Card>

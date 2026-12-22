@@ -310,8 +310,10 @@ export const BallotResultSchema = z.object({
   metThreshold: z.boolean(),
   isTie: z.boolean(),
   options: z.array(BallotResultOptionSchema),
-  /** Only present for FORM_PUBLIC sessions. */
+  /** Only present when votes are public: FORM_PUBLIC, or a show of hands recorded per seat. */
   abstainVoters: z.array(z.string()).optional(),
+  /** Only present for a show of hands recorded per seat: seat id to option id, null = abstain. */
+  seatChoices: z.record(z.string(), z.string().nullable()).optional(),
 });
 export type BallotResultDto = z.infer<typeof BallotResultSchema>;
 
@@ -339,8 +341,13 @@ export const ImmediateResultsSchema = z.object({
     .array(
       z.object({
         ballotId: z.string().min(1),
-        optionWeights: z.record(z.string(), weightCount),
+        optionWeights: z.record(z.string(), weightCount).default({}),
         abstainWeight: weightCount.default(0),
+        /**
+         * Seat id to option id (null = abstain), for writing down who raised a hand for what.
+         * The server then adds up the seats itself and ignores the counts above.
+         */
+        seatChoices: z.record(z.string(), z.string().nullable()).optional(),
       }),
     )
     .max(200),

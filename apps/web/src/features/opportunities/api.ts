@@ -17,11 +17,11 @@ const base = (id: string) => `/opportunities/${id}`;
 export interface OpportunityFilter {
   search: string;
   archivedFromYear: string;
-  page: number;
+  page: string;
 }
 
 export function useOpportunities(filter: OpportunityFilter) {
-  const params = new URLSearchParams({ page: String(filter.page) });
+  const params = new URLSearchParams({ page: filter.page });
   if (filter.search) params.set('search', filter.search);
   if (filter.archivedFromYear) params.set('archivedFromYear', filter.archivedFromYear);
   return useQuery({

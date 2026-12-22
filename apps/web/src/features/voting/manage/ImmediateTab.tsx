@@ -6,13 +6,15 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useSaveImmediateResults, useVotingResults } from '../api';
 import { ResultsView } from '../components/ResultsView';
+import { ABSTAIN, type SeatChoiceMap, SeatChoices } from './SeatChoices';
 
-const ABSTAIN = 'abstain';
 type Counts = Record<string, Record<string, string>>;
 
 function countsFrom(results: VotingResultsDto): Counts {
@@ -29,7 +31,18 @@ function countsFrom(results: VotingResultsDto): Counts {
   );
 }
 
-/** Entering the counts of a show of hands. */
+function seatChoicesFrom(results: VotingResultsDto): Record<string, SeatChoiceMap> {
+  return Object.fromEntries(
+    results.ballots.map((ballot) => [
+      ballot.ballotId,
+      Object.fromEntries(
+        Object.entries(ballot.seatChoices ?? {}).map(([seat, option]) => [seat, option ?? ABSTAIN]),
+      ),
+    ]),
+  );
+}
+
+/** Entering the counts of a show of hands, or who raised a hand for what. */
 export function ImmediateTab({ session }: { session: VotingSessionDto }) {
   const errorMessage = useErrorMessage();
   const results = useVotingResults(session.id, true);
@@ -56,6 +69,10 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
   const [present, setPresent] = useState<ReadonlySet<string>>(
     () => new Set(session.tickets.filter((ticket) => ticket.presentAt).map((ticket) => ticket.id)),
   );
+  const [seatChoices, setSeatChoices] = useState(() => seatChoicesFrom(results));
+  const [isPerSeat, setIsPerSeat] = useState(() =>
+    results.ballots.some((ballot) => ballot.seatChoices),
+  );
   const [publishing, setPublishing] = useState(false);
 
   const countOf = (ballotId: string, key: string) => Number(counts[ballotId]?.[key] || 0);
@@ -65,12 +82,22 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
     .filter((ticket) => present.has(ticket.id))
     .reduce((sum, ticket) => sum + ticket.weight, 0);
 
+  const seatChoicesOf = (ballotId: string) =>
+    Object.fromEntries(
+      Object.entries(seatChoices[ballotId] ?? {}).map(([seat, option]) => [
+        seat,
+        option === ABSTAIN ? null : option,
+      ]),
+    );
+
   const save = (publish: boolean) =>
     saveResults.mutateAsync({
       publish,
-      participantSeatIds: [...present],
+      // Per seat, the server marks everybody with a choice as taking part.
+      participantSeatIds: isPerSeat ? [] : [...present],
       ballotCounts: session.ballots.map((ballot) => ({
         ballotId: ballot.id,
+        ...(isPerSeat ? { seatChoices: seatChoicesOf(ballot.id) } : {}),
         optionWeights: Object.fromEntries(
           ballot.options.map((option) => [option.id, countOf(ballot.id, option.id)]),
         ),
@@ -101,6 +128,12 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
   return (
     <div className="space-y-4">
       {session.tickets.length > 0 && (
+        <div className="flex items-center gap-3">
+          <Switch id="count-per-seat" checked={isPerSeat} onCheckedChange={setIsPerSeat} />
+          <Label htmlFor="count-per-seat">{t('voting.immediate.perSeat')}</Label>
+        </div>
+      )}
+      {session.tickets.length > 0 && !isPerSeat && (
         <Card className="p-5">
           <details>
             <summary className="flex min-h-9 cursor-pointer items-center font-medium">
@@ -149,43 +182,55 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
           <h2 className="font-semibold break-words whitespace-pre-wrap text-foreground">
             {ballot.text}
           </h2>
-          {[...ballot.options, { id: ABSTAIN, label: t('voting.abstain') }].map((option) => {
-            const inputId = `count-${ballot.id}-${option.id}`;
-            return (
-              <div key={option.id} className="flex items-center justify-between gap-3">
-                <label htmlFor={inputId} className="min-w-0 text-sm break-words">
-                  {option.label}
-                </label>
-                <Input
-                  id={inputId}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  step={1}
-                  className="w-32 text-right"
-                  value={counts[ballot.id]?.[option.id] ?? '0'}
-                  onChange={(event) =>
-                    setCounts((prev) => ({
-                      ...prev,
-                      [ballot.id]: { ...prev[ballot.id], [option.id]: event.target.value },
-                    }))
-                  }
-                />
-              </div>
-            );
-          })}
-          <p
-            className={
-              sumOf(ballot.id) > results.totalSessionWeight
-                ? 'text-sm font-semibold text-red-800'
-                : 'text-sm text-muted-foreground'
-            }
-          >
-            {t('voting.immediate.sum', {
-              sum: sumOf(ballot.id),
-              total: results.totalSessionWeight,
-            })}
-          </p>
+          {isPerSeat ? (
+            <SeatChoices
+              ballot={ballot}
+              seats={session.tickets}
+              isWeighted={session.isWeighted}
+              choices={seatChoices[ballot.id] ?? {}}
+              onChange={(choices) => setSeatChoices((prev) => ({ ...prev, [ballot.id]: choices }))}
+            />
+          ) : (
+            <>
+              {[...ballot.options, { id: ABSTAIN, label: t('voting.abstain') }].map((option) => {
+                const inputId = `count-${ballot.id}-${option.id}`;
+                return (
+                  <div key={option.id} className="flex items-center justify-between gap-3">
+                    <label htmlFor={inputId} className="min-w-0 text-sm break-words">
+                      {option.label}
+                    </label>
+                    <Input
+                      id={inputId}
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      step={1}
+                      className="w-32 text-right"
+                      value={counts[ballot.id]?.[option.id] ?? '0'}
+                      onChange={(event) =>
+                        setCounts((prev) => ({
+                          ...prev,
+                          [ballot.id]: { ...prev[ballot.id], [option.id]: event.target.value },
+                        }))
+                      }
+                    />
+                  </div>
+                );
+              })}
+              <p
+                className={
+                  sumOf(ballot.id) > results.totalSessionWeight
+                    ? 'text-sm font-semibold text-red-800'
+                    : 'text-sm text-muted-foreground'
+                }
+              >
+                {t('voting.immediate.sum', {
+                  sum: sumOf(ballot.id),
+                  total: results.totalSessionWeight,
+                })}
+              </p>
+            </>
+          )}
         </Card>
       ))}
 

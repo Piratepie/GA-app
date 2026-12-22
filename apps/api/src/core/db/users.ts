@@ -26,6 +26,12 @@ export async function ensureUserStubs(
   });
 }
 
+/**
+ * Takes over the posts of members whose data was removed. "#" cannot occur in an ESN username, so
+ * nobody can ever sign in as this account.
+ */
+export const FORMER_MEMBER_ID = '#former-member';
+
 export const USER_SUMMARY_SELECT = {
   id: true,
   firstName: true,

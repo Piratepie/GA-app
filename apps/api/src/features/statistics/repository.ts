@@ -58,6 +58,31 @@ export class StatisticsRepository {
     return { sessions: sessions.count, drafts: drafts.count, statistics: statistics.count };
   }
 
+  /**
+   * Deletes the applications to opportunities archived before `cutoff`, and forgets from which
+   * address and device people voted before it. The files follow with the unused files.
+   */
+  async deletePersonalData(cutoff: Date): Promise<number> {
+    const [applications] = await this.prisma.$transaction([
+      this.prisma.application.deleteMany({
+        where: { opportunity: { archivedAt: { lt: cutoff } } },
+      }),
+      this.prisma.votingTicket.updateMany({
+        where: { session: { endsAt: { lt: cutoff } } },
+        data: { ipAddress: null, userAgent: null },
+      }),
+    ]);
+    return applications.count;
+  }
+
+  async personalDataRetentionMonths(): Promise<number | null> {
+    const config = await this.prisma.appConfiguration.findUnique({
+      where: { id: 1 },
+      select: { personalDataRetentionMonths: true },
+    });
+    return config?.personalDataRetentionMonths ?? null;
+  }
+
   /** Private files that belong to no application, for example because it was withdrawn. */
   findUnusedPrivateFiles(uploadedBefore: Date) {
     return this.prisma.mediaFile.findMany({

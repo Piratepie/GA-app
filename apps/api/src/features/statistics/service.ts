@@ -91,9 +91,18 @@ export class StatisticsService {
     };
   }
 
+  private async deleteOldPersonalData(now: Date): Promise<number> {
+    const months = await this.repo.personalDataRetentionMonths();
+    if (months === null) return 0;
+    const cutoff = new Date(now);
+    cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
+    return this.repo.deletePersonalData(cutoff);
+  }
+
   /** Removes everything that is past its retention period. */
   async cleanUp(now = new Date()): Promise<CleanupResultDto> {
     const deleted = await this.repo.deleteExpired(now);
+    const applications = await this.deleteOldPersonalData(now);
     const files = await this.repo.findUnusedPrivateFiles(
       new Date(now.getTime() - UNUSED_FILE_DAYS * DAY_MS),
     );
@@ -110,7 +119,7 @@ export class StatisticsService {
         );
       }
     }
-    const result = { ...deleted, privateFiles };
+    const result = { ...deleted, applications, privateFiles };
     this.deps.logger.info(result, 'Retention clean-up finished');
     return result;
   }

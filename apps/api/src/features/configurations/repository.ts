@@ -8,7 +8,7 @@ import {
   buildDefaultAppConfigurationRow,
   ensureAppConfiguration,
 } from '../../core/db/app-configuration.js';
-import { ensureUserStubs } from '../../core/db/users.js';
+import { ensureUserStubs, FORMER_MEMBER_ID } from '../../core/db/users.js';
 import type {
   AppConfiguration,
   EmailTemplate,
@@ -166,6 +166,7 @@ export class ConfigurationsRepository {
           votingRules: input.votingRules,
           privacyPolicyUrl: input.privacyPolicyUrl,
           legalEntityName: input.legalEntityName,
+          personalDataRetentionMonths: input.personalDataRetentionMonths,
         },
       });
     });
@@ -174,18 +175,19 @@ export class ConfigurationsRepository {
   async searchUsers(query: string, limit: number): Promise<UserListItem[]> {
     const trimmed = query.trim();
     return this.prisma.user.findMany({
-      where: trimmed
-        ? {
-            OR: [
-              { id: { contains: trimmed, mode: 'insensitive' } },
-              { email: { contains: trimmed, mode: 'insensitive' } },
-              { firstName: { contains: trimmed, mode: 'insensitive' } },
-              { lastName: { contains: trimmed, mode: 'insensitive' } },
-              { section: { contains: trimmed, mode: 'insensitive' } },
-              { country: { contains: trimmed, mode: 'insensitive' } },
-            ],
-          }
-        : undefined,
+      where: {
+        id: { not: FORMER_MEMBER_ID },
+        ...(trimmed && {
+          OR: [
+            { id: { contains: trimmed, mode: 'insensitive' } },
+            { email: { contains: trimmed, mode: 'insensitive' } },
+            { firstName: { contains: trimmed, mode: 'insensitive' } },
+            { lastName: { contains: trimmed, mode: 'insensitive' } },
+            { section: { contains: trimmed, mode: 'insensitive' } },
+            { country: { contains: trimmed, mode: 'insensitive' } },
+          ],
+        }),
+      },
       orderBy: [{ isAdmin: 'desc' }, { id: 'asc' }],
       take: limit,
       select: {

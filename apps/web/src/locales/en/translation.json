@@ -42,7 +42,8 @@
     "profile": "Profile",
     "configurations": "Configurations",
     "primaryNavLabel": "Primary navigation",
-    "mobileNavLabel": "Mobile bottom navigation"
+    "mobileNavLabel": "Mobile bottom navigation",
+    "configurationsShort": "Settings"
   },
   "auth": {
     "signInWithCas": "Sign in with ESN Accounts (CAS)",
@@ -97,7 +98,8 @@
       "emails": "Email Templates",
       "categories": "Categories",
       "events": "Events",
-      "badges": "Badges"
+      "badges": "Badges",
+      "privacy": "Privacy"
     },
     "general": {
       "brandingCardTitle": "Branding & Identity",
@@ -224,7 +226,6 @@
     "badges": {
       "awardTitle": "Award badges",
       "awardDescription": "Give a badge to a member, or take one back.",
-      "findMember": "Find a member by name, username, section or country",
       "none": "This member has no badges yet.",
       "badge": "Badge",
       "award": "Award",
@@ -237,6 +238,25 @@
       "description": "Description",
       "image": "Image",
       "deleteText": "Members who earned it lose it too. This cannot be undone."
+    },
+    "findMember": "Find a member by name, username, section or country",
+    "privacy": {
+      "retentionTitle": "Automatic deletion",
+      "retentionDescription": "Applications contain motivations, CVs and other personal documents. Choose how long to keep them.",
+      "retentionLabel": "Delete personal data after",
+      "keepAll": "Never, keep everything",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "retentionConfirmTitle": "Change automatic deletion?",
+      "retentionConfirmKeep": "Applications and their documents are kept until somebody deletes them by hand.",
+      "retentionConfirmDelete_one": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} month ago, and the IP addresses of votes that ended more than {{count}} month ago. This also applies to what is there already, and cannot be undone.",
+      "retentionConfirmDelete_other": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} months ago, and the IP addresses of votes that ended more than {{count}} months ago. This also applies to what is there already, and cannot be undone.",
+      "removeTitle": "Remove a member's data",
+      "removeDescription": "For somebody who asks you to delete their personal data.",
+      "remove": "Remove data",
+      "removed": "The data of {{name}} is removed.",
+      "removeConfirmTitle": "Remove the data of {{name}}?",
+      "removeConfirmText": "Their account, applications, drafts, badges and seats are deleted. Their questions and answers stay, under the name \"Former member\". Votes stay counted. Topics about them keep their name, so delete those yourself if needed. This cannot be undone."
     }
   },
   "errors": {
@@ -430,7 +450,11 @@
       "save": "Save ballot",
       "saved": "Ballots saved.",
       "moveUp": "Move up: {{ballot}}",
-      "moveDown": "Move down: {{ballot}}"
+      "moveDown": "Move down: {{ballot}}",
+      "startFrom": "Start from:",
+      "templateMotion": "Approve or reject",
+      "templateElection": "Election",
+      "noneOfTheAbove": "None of the above"
     },
     "control": {
       "ballotCount_one": "{{count}} ballot",
@@ -485,7 +509,13 @@
       "sum": "{{sum}} of {{total}} votes counted",
       "saveDraft": "Save draft",
       "draftSaved": "Draft saved.",
-      "savePublish": "Save & publish"
+      "savePublish": "Save & publish",
+      "perSeat": "Write down how each seat votes",
+      "setRemaining_one": "{{count}} seat left. Set it to:",
+      "setRemaining_other": "{{count}} seats left. Set them all to:",
+      "keyboardHint": "On a keyboard: press 1, 2, 3... to choose an option and go to the next seat, or 0 to clear.",
+      "clear": "Clear",
+      "clearSeat": "Clear the choice of {{seat}}"
     },
     "voters": {
       "search": "Search seats",
@@ -605,7 +635,8 @@
       "allEvents": "All events",
       "category": "Category",
       "allCategories": "All categories",
-      "sort": "Sort by"
+      "sort": "Sort by",
+      "allTypes": "All types"
     },
     "sort": {
       "newest": "Newest first",

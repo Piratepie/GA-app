@@ -51,6 +51,7 @@ export const CleanupResultSchema = z.object({
   sessions: z.number().int(),
   drafts: z.number().int(),
   statistics: z.number().int(),
+  applications: z.number().int(),
   privateFiles: z.number().int(),
 });
 export type CleanupResultDto = z.infer<typeof CleanupResultSchema>;

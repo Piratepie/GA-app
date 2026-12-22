@@ -130,13 +130,13 @@ export function AppShell() {
               to={item.path}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium transition-colors',
+                  'flex min-h-11 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium transition-colors',
                   isActive ? 'bg-primary text-primary-foreground font-semibold' : 'text-foreground',
                 )
               }
             >
               <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="truncate max-w-full">{t(item.labelKey)}</span>
+              <span className="truncate max-w-full">{t(item.shortLabelKey ?? item.labelKey)}</span>
             </NavLink>
           );
         })}

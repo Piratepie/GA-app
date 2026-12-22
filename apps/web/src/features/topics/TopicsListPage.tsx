@@ -1,6 +1,5 @@
-import { type TopicSort, TopicSortSchema, type TopicSummaryDto } from '@ga-app/shared';
+import { TopicSortSchema, type TopicSummaryDto, TopicTypeSchema } from '@ga-app/shared';
 import { MessageCircleQuestion, Plus } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
@@ -20,6 +19,7 @@ import { useCategoryOptions } from '@/lib/useCategoryOptions';
 import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
+import { useUrlFilter } from '@/lib/useUrlFilter';
 import { useTopics } from './api';
 import { TopicBadges } from './components/TopicBadges';
 
@@ -29,17 +29,18 @@ export function TopicsListPage() {
   const errorMessage = useErrorMessage();
   const events = useEventOptions();
   const categories = useCategoryOptions();
-  const [filter, setFilter] = useState({
+  const [filter, setFilter] = useUrlFilter({
     search: '',
+    type: '',
     categoryId: '',
     eventId: '',
-    archived: false,
-    sort: 'newest' as TopicSort,
-    page: 1,
+    archived: '',
+    sort: 'newest',
+    page: '1',
   });
   const search = useDebounced(filter.search.trim());
   const topics = useTopics({ ...filter, search });
-  const change = (patch: Partial<typeof filter>) => setFilter({ ...filter, page: 1, ...patch });
+  const change = (patch: Partial<typeof filter>) => setFilter({ page: '1', ...patch });
 
   return (
     <div className="space-y-6">
@@ -53,7 +54,7 @@ export function TopicsListPage() {
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field id="topics-search" label={t('common.search')}>
           <Input
             id="topics-search"
@@ -61,6 +62,20 @@ export function TopicsListPage() {
             value={filter.search}
             onChange={(event) => change({ search: event.target.value })}
           />
+        </Field>
+        <Field id="topics-type" label={t('topics.form.type')}>
+          <Select
+            id="topics-type"
+            value={filter.type}
+            onChange={(event) => change({ type: event.target.value })}
+          >
+            <option value="">{t('topics.filters.allTypes')}</option>
+            {TopicTypeSchema.options.map((type) => (
+              <option key={type} value={type}>
+                {t(`topics.types.${type}`)}
+              </option>
+            ))}
+          </Select>
         </Field>
         <Field id="topics-event" label={t('topics.filters.event')}>
           <Select
@@ -94,7 +109,7 @@ export function TopicsListPage() {
           <Select
             id="topics-sort"
             value={filter.sort}
-            onChange={(event) => change({ sort: TopicSortSchema.parse(event.target.value) })}
+            onChange={(event) => change({ sort: event.target.value })}
           >
             {TopicSortSchema.options.map((sort) => (
               <option key={sort} value={sort}>
@@ -103,11 +118,11 @@ export function TopicsListPage() {
             ))}
           </Select>
         </Field>
-        <div className="flex min-h-11 items-center gap-2">
+        <div className="flex min-h-11 items-center gap-2 self-end">
           <Switch
             id="topics-archived"
-            checked={filter.archived}
-            onCheckedChange={(archived) => change({ archived })}
+            checked={filter.archived === 'true'}
+            onCheckedChange={(archived) => change({ archived: archived ? 'true' : '' })}
           />
           <Label htmlFor="topics-archived">{t('common.showArchived')}</Label>
         </div>
@@ -125,7 +140,9 @@ export function TopicsListPage() {
           </li>
         ))}
       </ul>
-      {topics.data && <Pagination meta={topics.data} onPageChange={(page) => change({ page })} />}
+      {topics.data && (
+        <Pagination meta={topics.data} onPageChange={(page) => change({ page: String(page) })} />
+      )}
     </div>
   );
 }
