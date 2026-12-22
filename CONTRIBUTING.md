@@ -7,12 +7,14 @@ Thank you for helping build ESN Assembly v2! This guide covers local setup, Git 
 ## 1. Prerequisites & Local Setup
 
 ### Requirements
+
 - **Node.js 24 LTS** (`>=24.0.0`)
 - **pnpm 10+** (`>=10.0.0`)
 - **Docker** & **Docker Compose** (for PostgreSQL 18, Mailpit, Fake CAS, and Testcontainers integration tests)
 - **Git 2.36+** (this repository uses the **SHA-256** Git object format)
 
 ### Bootstrap Your Local Environment
+
 ```bash
 # 1. Install dependencies
 pnpm install
@@ -45,6 +47,7 @@ pnpm dev
 - **Fake CAS**: `http://localhost:8080` (test full CAS 2/3 login flows with the 8 seeded personas)
 
 Stop local Docker services when finished:
+
 ```bash
 pnpm dev:infra:down
 ```
@@ -74,15 +77,17 @@ pnpm check
 ```
 
 What `pnpm check` runs:
-| Command | Tool | Purpose |
-|---|---|---|
-| `pnpm lint` | Biome (`biome check .`) | Formatting, import organization, and lint rules |
-| `pnpm db:validate` | Prisma 7 (`prisma validate`) | Schema syntax & relational integrity |
-| `pnpm typecheck` | TypeScript (`pnpm -r typecheck`) | Strict type checking across all workspaces |
-| `pnpm lint:deps` | `dependency-cruiser` | Module boundary & circular dependency enforcement |
-| `pnpm test` | Vitest (`test:unit` + `test:integration`) | Unit tests, Route-Policy Walker, PG 18 integration tests, and Role × Route Permission Matrix |
+
+| Command            | Tool                                      | Purpose                                                                                      |
+| ------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `pnpm lint`        | Biome (`biome check .`)                   | Formatting, import organization, and lint rules                                              |
+| `pnpm db:validate` | Prisma 7 (`prisma validate`)              | Schema syntax & relational integrity                                                         |
+| `pnpm typecheck`   | TypeScript (`pnpm -r typecheck`)          | Strict type checking across all workspaces                                                   |
+| `pnpm lint:deps`   | `dependency-cruiser`                      | Module boundary & circular dependency enforcement                                            |
+| `pnpm test`        | Vitest (`test:unit` + `test:integration`) | Unit tests, Route-Policy Walker, PG 18 integration tests, and Role × Route Permission Matrix |
 
 Additional commands:
+
 ```bash
 pnpm format            # Apply Biome formatting fixes
 pnpm build             # Build @ga-app/shared, @ga-app/api, and @ga-app/web
@@ -92,6 +97,7 @@ pnpm smoke             # Playwright M1 smoke suite (WCAG 2.1 AA + zero 3P reques
 ```
 
 ### Running the Opaque-Box E2E Suite
+
 On branches containing the `e2e/` workspace package (and on `main` once `test/e2e-phase-b` merges), keep Playwright concurrency low on resource-constrained machines (`E2E_WORKERS=1` is the default):
 
 ```bash
@@ -108,17 +114,21 @@ E2E_WORKERS=1 pnpm --filter e2e test:all
 ## 4. Architecture & Coding Standards
 
 ### TypeScript & Biome Rules
+
 - **Strict TypeScript** (`tsconfig.base.json`): `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true`, `noFallthroughCasesInSwitch: true`, `verbatimModuleSyntax: true`.
 - **Zero `any` & zero lint suppressions**: Biome enforces `noExplicitAny: "error"`, `noUnusedImports: "error"`, and `noUnusedVariables: "error"`. Do not add ignore/suppression comments to bypass rules.
-- **Formatting (`biome.json`)**: 2-space indentation, 100-character line width, single quotes, semicolons, trailing commas, automatic import organization.
+- **Formatting (`biome.json`)**: 2-space indentation, 100-character line width, single quotes, semicolons, trailing commas, automatic import organization. Biome also formats Markdown (`.md`) files, so run `pnpm format` (and verify with `pnpm lint`) after editing documentation.
 
 ### Vertical Feature Slices & Module Boundaries
+
 Backend features under `apps/api/src/features/<feature>/` follow a strict vertical slice layout (see `apps/api/src/features/_example/`):
+
 - `routes.ts` — Hono `@hono/zod-openapi` route definitions using `defineRoute(...)` (never imports `core/db` directly)
 - `service.ts` — Business rules, domain validation, orchestration, event publishing
 - `repository.ts` — Prisma / raw SQL persistence queries
 
 Enforced automatically by `.dependency-cruiser.cjs` (`pnpm lint:deps`):
+
 1. `no-circular`: No circular dependencies across `apps/` or `packages/`.
 2. `no-api-cross-feature-imports`: API feature slices may only import from `core/` or `@ga-app/shared`, never another feature slice.
 3. `no-api-feature-routes-direct-prisma`: `features/*/routes.ts` must go through service/repository, never import `core/db/`.
@@ -129,6 +139,7 @@ Enforced automatically by `.dependency-cruiser.cjs` (`pnpm lint:deps`):
 8. `no-api-production-importing-test-utils`: Production API code may never import `packages/test-utils`.
 
 ### Mandatory Explicit Route Policies & Module Toggles
+
 - **Every API route** must be registered via `defineRoute({ ..., policy, module? })` from `apps/api/src/core/permissions/`.
 - Available tagged policies:
   - `publicRoute`
@@ -143,7 +154,9 @@ Enforced automatically by `.dependency-cruiser.cjs` (`pnpm lint:deps`):
 - **Canonical Error Envelope**: All non-2xx API responses must return `{ "error": { "code": "...", "message": "...", "details"?: ... } }` via helpers in `apps/api/src/core/errors.ts`.
 
 ### The 8 Mandatory CI Invariants
+
 All contributions must preserve all 8 invariants (detailed in [`docs/HANDOFF.md`](./docs/HANDOFF.md#2-architectural-invariants--operational-constraints)):
+
 1. **Route Policy Walker** — zero unprotected `/health` or `/api/*` routes.
 2. **Permission Matrix** — every new route must be covered in the role × route matrix test (`apps/api/tests/invariants/permission-matrix.test.ts`).
 3. **One Person, One Vote** — atomic single-use voting ticket + idempotency key guarantees.
@@ -169,6 +182,7 @@ All contributions must preserve all 8 invariants (detailed in [`docs/HANDOFF.md`
 ESN Assembly v2 (`GA-app`) is licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**.
 
 The legacy v1 codebase (`Piratepie/esn-assembly`) is licensed under **CC BY-NC-SA 4.0**, which is incompatible with EUPL-1.2. Therefore:
+
 - **NEVER** copy source code, stylesheets, templates, or SVG artwork from `esn-assembly` into `GA-app`.
 - All code, email templates, and SVG assets (including badge illustrations) contributed to `GA-app` must be **100% original clean-room implementations** authored under EUPL-1.2 (or rely on EUPL-1.2-compatible open-source dependencies declared in `package.json`).
 - By submitting a pull request, you confirm that your contribution is your original work and may be distributed under `EUPL-1.2`.
