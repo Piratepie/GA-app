@@ -49,14 +49,28 @@ test.describe('Tier 2 — F12: Realtime SSE Hub & Route Policy Security', () => 
 
   test('T2-F12-03: Connecting to SSE for non-existent topic or voting session returns 404 @m3 @sse', async ({
     adminClient,
+    anonClient,
   }) => {
+    // Prove both SSE routes are actually mounted behind auth middleware (unmounted routes return 404 instead of 401)
+    const anonTopicRes = await anonClient.get('/api/v1/sse/topics/nonexistent-topic-id-000');
+    expect(anonTopicRes.status).toBe(401);
+    expect(assertCanonicalError(anonTopicRes).error.code).toBe('UNAUTHORIZED');
+
+    const anonVoteRes = await anonClient.get(
+      '/api/v1/sse/voting-sessions/nonexistent-session-id-000',
+    );
+    expect(anonVoteRes.status).toBe(401);
+    expect(assertCanonicalError(anonVoteRes).error.code).toBe('UNAUTHORIZED');
+
     const topicRes = await adminClient.get('/api/v1/sse/topics/nonexistent-topic-id-000');
     expect(topicRes.status).toBe(404);
-    assertCanonicalError(topicRes);
+    const topicErr = assertCanonicalError(topicRes);
+    expect(topicErr.error.message).not.toMatch(/^(API route not found|Route GET .* not found)$/i);
 
     const voteRes = await adminClient.get('/api/v1/sse/voting-sessions/nonexistent-session-id-000');
     expect(voteRes.status).toBe(404);
-    assertCanonicalError(voteRes);
+    const voteErr = assertCanonicalError(voteRes);
+    expect(voteErr.error.message).not.toMatch(/^(API route not found|Route GET .* not found)$/i);
   });
 
   test('T2-F12-04: Rapid 10-cycle connect/abort on /api/v1/sse/user leaks zero connections and keeps API healthy @m1 @sse', async ({
@@ -68,9 +82,12 @@ test.describe('Tier 2 — F12: Realtime SSE Hub & Route Policy Security', () => 
 
     for (let i = 0; i < 10; i += 1) {
       const stream = await SseClient.open('/api/v1/sse/user', cookie);
-      expect(stream.status).toBe(200);
-      await stream.waitForEvent((f) => f.event === 'connected', 5_000);
-      stream.close();
+      try {
+        expect(stream.status).toBe(200);
+        await stream.waitForEvent((f) => f.event === 'connected', 5_000);
+      } finally {
+        stream.close();
+      }
     }
 
     const eleventh = await SseClient.open('/api/v1/sse/user', cookie);

@@ -182,10 +182,10 @@ test.describe('Tier 2 — F10: Media & Attachments Negative & Security', () => {
 
     const imgRes = await delClient.get('/api/v1/media/images/nonexistent-id-000');
     expect(imgRes.status).toBe(404);
-    assertCanonicalError(imgRes);
+    expect(assertCanonicalError(imgRes).error.code).toBe('MEDIA_NOT_FOUND');
 
     const attRes = await delClient.get('/api/v1/media/attachments/nonexistent-id-000');
     expect(attRes.status).toBe(404);
-    assertCanonicalError(attRes);
+    expect(assertCanonicalError(attRes).error.code).toBe('MEDIA_NOT_FOUND');
   });
 });

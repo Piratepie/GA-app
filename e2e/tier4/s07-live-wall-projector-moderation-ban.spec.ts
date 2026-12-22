@@ -75,6 +75,7 @@ test.describe
               anonymous: false,
             },
           );
+          expect(signedMsg.status).toBe(201);
           const anonMsg = await targetClient.post<{ id: string }>(
             `/api/v1/topics/${topic.id}/messages`,
             {
@@ -84,21 +85,34 @@ test.describe
               anonymous: true,
             },
           );
+          expect(anonMsg.status).toBe(201);
 
           await expect(projPage.getByText(`Signed Q ${runId}`)).toBeVisible({ timeout: 2_000 });
           await expect(projPage.getByText(`Abusive Anon ${runId}`)).toBeVisible({ timeout: 2_000 });
           expect(await projPage.content()).not.toContain(PERSONAS.delegateIT.id);
 
-          await adminClient.post(
-            `/api/v1/topics/${topic.id}/messages/${signedMsg.body.id}/mark-complete`,
-          );
-          await adminClient.post(
-            `/api/v1/topics/${topic.id}/messages/${signedMsg.body.id}/undo-complete`,
-          );
+          expect(
+            (
+              await adminClient.post(
+                `/api/v1/topics/${topic.id}/messages/${signedMsg.body.id}/mark-complete`,
+              )
+            ).status,
+          ).toBe(200);
+          expect(
+            (
+              await adminClient.post(
+                `/api/v1/topics/${topic.id}/messages/${signedMsg.body.id}/undo-complete`,
+              )
+            ).status,
+          ).toBe(200);
 
-          await adminClient.post(
-            `/api/v1/topics/${topic.id}/messages/${anonMsg.body.id}/delete-and-ban`,
-          );
+          expect(
+            (
+              await adminClient.post(
+                `/api/v1/topics/${topic.id}/messages/${anonMsg.body.id}/delete-and-ban`,
+              )
+            ).status,
+          ).toBe(200);
           await expect(projPage.getByText(`Abusive Anon ${runId}`)).toHaveCount(0, {
             timeout: 2_000,
           });

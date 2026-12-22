@@ -110,7 +110,7 @@ test.describe
         const selfSwap = await dashClient.post(`/api/v1/useful-links/${link.body.id}/swap-sort`, {
           otherLinkId: link.body.id,
         });
-        expect([400, 404]).toContain(selfSwap.status);
+        expect(selfSwap.status).toBe(400);
         assertCanonicalError(selfSwap);
       } finally {
         await dashClient.delete(`/api/v1/useful-links/${link.body.id}`);
@@ -138,6 +138,7 @@ test.describe
         await loginViaCasUI(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/dashboard`);
         await page.getByText(`XssComm ${runId}`).click();
+        await expect(page.getByText('News')).toBeVisible();
         expect(
           await page.evaluate(() => (window as unknown as Record<string, unknown>).__commXss),
         ).toBeUndefined();
@@ -195,35 +196,96 @@ test.describe
       });
 
       try {
+        expect(comm.status).toBe(201);
+        expect(comm.body.id).toBeTruthy();
+        expect(dead.status).toBe(201);
+        expect(dead.body.id).toBeTruthy();
+
+        const commEdit = await dashClient.put(`/api/v1/communications/${comm.body.id}`, {
+          name: `SilentComm Edited ${runId}`,
+          brief: 'Silent edited',
+          content: '<p>Still no email</p>',
+          date: new Date().toISOString(),
+          notifyScheduledAt: null,
+        });
+        expect(commEdit.status).toBe(200);
+
+        const deadEdit = await dashClient.put(`/api/v1/deadlines/${dead.body.id}`, {
+          name: `SilentDead Edited ${runId}`,
+          at: futureIso(180),
+          target: 'All',
+          action: 'Still none',
+          actionColor: 'ESNgreen',
+          notifyScheduledAt: null,
+        });
+        expect(deadEdit.status).toBe(200);
+
         await mailpit.assertNoEmail({
           bodyContains: runId,
           receivedAfter: since,
           waitMs: 2_500,
         });
       } finally {
-        await dashClient.delete(`/api/v1/communications/${comm.body.id}`);
-        await dashClient.delete(`/api/v1/deadlines/${dead.body.id}`);
+        if (comm.body?.id) {
+          await dashClient.delete(`/api/v1/communications/${comm.body.id}`);
+        }
+        if (dead.body?.id) {
+          await dashClient.delete(`/api/v1/deadlines/${dead.body.id}`);
+        }
       }
     });
 
     test('T2-F29-06: Dashboard renders cleanly with zero console/500 errors when hideVoting=true @m5 @ui', async ({
       adminClient,
       browser,
+      clientAs,
     }) => {
+      const runId = uniqueRunId('dnovote');
+      const dashClient = await clientAs('dashboardMgr');
+
       await withConfigBackup(adminClient, async () => {
         expect((await patchConfig(adminClient, { hideVoting: true })).status).toBe(200);
+
+        const comm = await dashClient.post<{ id: string }>('/api/v1/communications', {
+          name: `DashNoVote ${runId}`,
+          brief: `Visible communication ${runId}`,
+          content: '<p>Dashboard content</p>',
+          date: new Date().toISOString(),
+        });
 
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         const pageErrors: Error[] = [];
+        const consoleErrors: string[] = [];
+        const serverErrors: Array<{ url: string; status: number }> = [];
         page.on('pageerror', (e) => pageErrors.push(e));
+        page.on('console', (msg) => {
+          if (msg.type() === 'error') {
+            consoleErrors.push(msg.text());
+          }
+        });
+        page.on('response', (res) => {
+          if (res.status() >= 500) {
+            serverErrors.push({ url: res.url(), status: res.status() });
+          }
+        });
+
         try {
+          expect(comm.status).toBe(201);
+          expect(comm.body.id).toBeTruthy();
+
           await loginViaCasUI(page, PERSONAS.delegateNL.id);
           await page.goto(`${e2eEnv.baseUrl}/dashboard`);
+          await expect(page.getByText(`DashNoVote ${runId}`)).toBeVisible();
           await expect(page.getByText(/votes? to cast/i)).toHaveCount(0);
           expect(pageErrors).toHaveLength(0);
+          expect(consoleErrors).toHaveLength(0);
+          expect(serverErrors).toHaveLength(0);
         } finally {
           await ctx.close();
+          if (comm.body?.id) {
+            await dashClient.delete(`/api/v1/communications/${comm.body.id}`);
+          }
         }
       });
     });

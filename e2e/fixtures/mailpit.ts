@@ -123,7 +123,7 @@ export class MailpitClient {
     for (const summary of summaries) {
       if (options.receivedAfter) {
         const createdMs = Date.parse(summary.Created);
-        if (Number.isFinite(createdMs) && createdMs < options.receivedAfter.getTime() - 2_000) {
+        if (Number.isFinite(createdMs) && createdMs < options.receivedAfter.getTime()) {
           continue;
         }
       }

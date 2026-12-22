@@ -16,73 +16,76 @@ test.describe
       anonClient,
       clientAs,
     }) => {
-      const current = await getAdminConfig(adminClient);
-      const attempt = {
-        ...toUpdateConfigurationPayload(current),
-        administrators: [...current.administrators, PERSONAS.delegateNL.id],
-      };
+      await withConfigBackup(adminClient, async (current) => {
+        const attempt = {
+          ...toUpdateConfigurationPayload(current),
+          administrators: [...current.administrators, PERSONAS.delegateNL.id],
+        };
 
-      const anonRes = await anonClient.put('/api/v1/configurations', attempt);
-      expect(anonRes.status).toBe(401);
-      assertCanonicalError(anonRes);
+        const anonRes = await anonClient.put('/api/v1/configurations', attempt);
+        expect(anonRes.status).toBe(401);
+        assertCanonicalError(anonRes);
 
-      for (const role of ['dashboardMgr', 'oppMgr', 'delegateNL', 'bannedUser'] as const) {
-        const client = await clientAs(role);
-        const res = await client.put('/api/v1/configurations', attempt);
-        expect(res.status).toBe(403);
-        expect(assertCanonicalError(res).error.code).toBe('FORBIDDEN');
-      }
+        for (const role of ['dashboardMgr', 'oppMgr', 'delegateNL', 'bannedUser'] as const) {
+          const client = await clientAs(role);
+          const res = await client.put('/api/v1/configurations', attempt);
+          expect(res.status).toBe(403);
+          expect(assertCanonicalError(res).error.code).toBe('FORBIDDEN');
+        }
 
-      const after = await getAdminConfig(adminClient);
-      expect(after.administrators).toEqual(current.administrators);
+        const after = await getAdminConfig(adminClient);
+        expect(after.administrators).toEqual(current.administrators);
+      });
     });
 
     test('T2-F07-02: At least one admin invariant rejects administrators=[] with 400 AT_LEAST_ONE_ADMIN_REQUIRED @m1 @security @invariant', async ({
       adminClient,
     }) => {
-      const before = await getAdminConfig(adminClient);
-      const res = await patchConfig(adminClient, { administrators: [] });
-      expect(res.status).toBe(400);
-      const err = assertCanonicalError(res);
-      expect(['AT_LEAST_ONE_ADMIN_REQUIRED', 'VALIDATION_ERROR']).toContain(err.error.code);
+      await withConfigBackup(adminClient, async (before) => {
+        const res = await patchConfig(adminClient, { administrators: [] });
+        expect(res.status).toBe(400);
+        const err = assertCanonicalError(res);
+        expect(['AT_LEAST_ONE_ADMIN_REQUIRED', 'VALIDATION_ERROR']).toContain(err.error.code);
 
-      const after = await getAdminConfig(adminClient);
-      expect(after.administrators).toEqual(before.administrators);
+        const after = await getAdminConfig(adminClient);
+        expect(after.administrators).toEqual(before.administrators);
+      });
     });
 
     test('T2-F07-03: Empty appTitle, invalid timezone, invalid usersOriginDisplay, and malformed supportEmail return 400 @m1', async ({
       adminClient,
     }) => {
-      const current = await getAdminConfig(adminClient);
-      const base = toUpdateConfigurationPayload(current);
+      await withConfigBackup(adminClient, async (current) => {
+        const base = toUpdateConfigurationPayload(current);
 
-      const badTitle = await adminClient.put('/api/v1/configurations', {
-        ...base,
-        appTitle: '   ',
-      });
-      expect(badTitle.status).toBe(400);
-      assertCanonicalError(badTitle);
+        const badTitle = await adminClient.put('/api/v1/configurations', {
+          ...base,
+          appTitle: '   ',
+        });
+        expect(badTitle.status).toBe(400);
+        assertCanonicalError(badTitle);
 
-      const badTz = await adminClient.put('/api/v1/configurations', {
-        ...base,
-        timezone: 'Mars/Olympus',
-      });
-      expect(badTz.status).toBe(400);
-      assertCanonicalError(badTz);
+        const badTz = await adminClient.put('/api/v1/configurations', {
+          ...base,
+          timezone: 'Mars/Olympus',
+        });
+        expect(badTz.status).toBe(400);
+        assertCanonicalError(badTz);
 
-      const badOrigin = await adminClient.put('/api/v1/configurations', {
-        ...base,
-        usersOriginDisplay: 'planet',
-      });
-      expect(badOrigin.status).toBe(400);
-      assertCanonicalError(badOrigin);
+        const badOrigin = await adminClient.put('/api/v1/configurations', {
+          ...base,
+          usersOriginDisplay: 'planet',
+        });
+        expect(badOrigin.status).toBe(400);
+        assertCanonicalError(badOrigin);
 
-      const badEmail = await adminClient.put('/api/v1/configurations', {
-        ...base,
-        supportEmail: 'not-an-email',
+        const badEmail = await adminClient.put('/api/v1/configurations', {
+          ...base,
+          supportEmail: 'not-an-email',
+        });
+        expect(badEmail.status).toBe(400);
+        assertCanonicalError(badEmail);
       });
-      expect(badEmail.status).toBe(400);
-      assertCanonicalError(badEmail);
     });
 
     test('T2-F07-04: Mixed-case and duplicate usernames in role arrays are normalized and deduplicated @m1', async ({
@@ -102,21 +105,25 @@ test.describe
     test('T2-F07-05: Unsafe javascript: privacyPolicyUrl is rejected with 400 @m1 @security', async ({
       adminClient,
     }) => {
-      const res = await patchConfig(adminClient, {
-        privacyPolicyUrl: 'javascript:alert(1)',
+      await withConfigBackup(adminClient, async () => {
+        const res = await patchConfig(adminClient, {
+          privacyPolicyUrl: 'javascript:alert(1)',
+        });
+        expect(res.status).toBe(400);
+        assertCanonicalError(res);
       });
-      expect(res.status).toBe(400);
-      assertCanonicalError(res);
     });
 
     test('T2-F07-06: defaultLanguage not included in enabledLanguages is rejected with 400 @m1', async ({
       adminClient,
     }) => {
-      const res = await patchConfig(adminClient, {
-        enabledLanguages: ['en'],
-        defaultLanguage: 'nl',
+      await withConfigBackup(adminClient, async () => {
+        const res = await patchConfig(adminClient, {
+          enabledLanguages: ['en'],
+          defaultLanguage: 'nl',
+        });
+        expect(res.status).toBe(400);
+        assertCanonicalError(res);
       });
-      expect(res.status).toBe(400);
-      assertCanonicalError(res);
     });
   });

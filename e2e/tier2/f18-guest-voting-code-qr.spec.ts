@@ -20,18 +20,33 @@ async function setupGuestNegSession(
     publishedSince: new Date().toISOString(),
     scrutineers: [PERSONAS.scrutineer.id],
   });
-  await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-    ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
-  });
-  await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
-    voters: [{ voterIdentifier: `G-${runId}`, label: `Guest ${runId}`, weight: 1, isGuest: true }],
-  });
-  await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
-    endsAt: futureIso(20),
-    timezone: 'Europe/Brussels',
-    sendOpenEmail: false,
-  });
+  expect(
+    (
+      await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+        ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
+      })
+    ).status,
+  ).toBe(200);
+  expect(
+    (
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+        voters: [
+          { voterIdentifier: `G-${runId}`, label: `Guest ${runId}`, weight: 1, isGuest: true },
+        ],
+      })
+    ).status,
+  ).toBe(201);
+  expect(
+    (
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+        endsAt: futureIso(20),
+        timezone: 'Europe/Brussels',
+        sendOpenEmail: false,
+      })
+    ).status,
+  ).toBe(200);
   const d = await adminClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${session.id}`);
+  expect(d.status).toBe(200);
   const b = d.body.ballots?.[0];
   return {
     session: d.body,
@@ -119,6 +134,7 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
         `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/guest-code`,
         { sendEmail: false },
       );
+      expect([200, 201]).toContain(gen.status);
       expect(
         (
           await anonClient.post(`/api/v1/vote/guest/${session.id}`, {

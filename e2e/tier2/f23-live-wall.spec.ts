@@ -360,6 +360,7 @@ test.describe('Tier 2 — F23: Live Wall Security, Bug #4, Invariants #7 & #8', 
 
       await loginViaCasUI(page, PERSONAS.delegateIT.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
+      await expect(page.getByText('a'.repeat(100))).toBeVisible();
       const xssFlag = await page.evaluate(
         () => (window as unknown as Record<string, unknown>).__liveXss,
       );

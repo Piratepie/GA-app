@@ -2,7 +2,6 @@ import type { CategoryDto, GaEventDto } from '../fixtures/index.js';
 import {
   ALL_CATEGORY_COLORS,
   createCategory,
-  createEvent,
   e2eEnv,
   expect,
   loginViaCasUI,
@@ -197,5 +196,3 @@ test.describe('Tier 1 — F11: Categories & Events CRUD', () => {
     }
   });
 });
-
-export { createEvent };

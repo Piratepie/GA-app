@@ -37,7 +37,7 @@ test.describe('Tier 3 — T3-19: Cross-Surface Badge Thresholds (LOVE_GIVER, NEW
       mustBeSigned: false,
       appreciations: true,
     });
-    await adminClient.post(`/api/v1/topics/${live.id}/open`);
+    expect((await adminClient.post(`/api/v1/topics/${live.id}/open`)).status).toBe(200);
 
     try {
       // 8 standard question upvotes + 7 live message upvotes = 15 -> LOVE_GIVER
@@ -47,8 +47,12 @@ test.describe('Tier 3 — T3-19: Cross-Surface Badge Thresholds (LOVE_GIVER, NEW
           summary: `SeedQ${i} ${runId}`,
           text: 'Body',
         });
+        expect(q.status).toBe(201);
         qIds.push(q.body.id);
-        await freshClient.post(`/api/v1/topics/${std.id}/questions/${q.body.id}/upvotes`);
+        expect(
+          (await freshClient.post(`/api/v1/topics/${std.id}/questions/${q.body.id}/upvotes`))
+            .status,
+        ).toBe(201);
       }
       for (let i = 0; i < 7; i += 1) {
         const m = await adminClient.post<{ id: string }>(`/api/v1/topics/${live.id}/messages`, {
@@ -57,7 +61,11 @@ test.describe('Tier 3 — T3-19: Cross-Surface Badge Thresholds (LOVE_GIVER, NEW
           text: 'Body',
           anonymous: false,
         });
-        await freshClient.post(`/api/v1/topics/${live.id}/messages/${m.body.id}/upvotes`);
+        expect(m.status).toBe(201);
+        expect(
+          (await freshClient.post(`/api/v1/topics/${live.id}/messages/${m.body.id}/upvotes`))
+            .status,
+        ).toBe(201);
       }
 
       // 15 answer claps -> CHEERGIVER
@@ -67,17 +75,23 @@ test.describe('Tier 3 — T3-19: Cross-Surface Badge Thresholds (LOVE_GIVER, NEW
           `/api/v1/topics/${std.id}/questions/${firstQId}/answers`,
           { text: `Ans ${i}` },
         );
-        await freshClient.post(
-          `/api/v1/topics/${std.id}/questions/${firstQId}/answers/${a.body.id}/claps`,
-        );
+        expect(a.status).toBe(201);
+        expect(
+          (
+            await freshClient.post(
+              `/api/v1/topics/${std.id}/questions/${firstQId}/answers/${a.body.id}/claps`,
+            )
+          ).status,
+        ).toBe(201);
       }
 
       // 10 standard questions -> FIRST_QUESTION + QUESTIONS_MASTER
       for (let i = 0; i < 10; i += 1) {
-        await freshClient.post(`/api/v1/topics/${std.id}/questions`, {
+        const fq = await freshClient.post(`/api/v1/topics/${std.id}/questions`, {
           summary: `FreshQ${i} ${runId}`,
           text: 'Body',
         });
+        expect(fq.status).toBe(201);
       }
 
       const badges = await freshClient.get<{ badges: Array<{ badgeId: string }> }>(

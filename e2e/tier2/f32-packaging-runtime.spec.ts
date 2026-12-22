@@ -70,6 +70,7 @@ test.describe('Tier 2 — F32: Packaging & Runtime Production Guardrails', () =>
       STATS_HMAC_SECRET: 'prod-check-stats-hmac-secret-0123456789abcdef',
     });
     expect(weakSecret.code).not.toBe(0);
+    expect(weakSecret.stderr).toMatch(/SESSION_SECRET|env|invalid|32/i);
 
     const devPlaceholder = await spawnApiWithEnv({
       AUTH_PROVIDER: 'cas',
@@ -121,15 +122,29 @@ test.describe('Tier 2 — F32: Packaging & Runtime Production Guardrails', () =>
   test('T2-F32-05: Static asset and media endpoint path traversal attempts rejected safely @m6 @security', async ({
     anonClient,
   }) => {
-    for (const p of [
+    for (const apiPath of [
       '/api/v1/media/images/..%2F..%2Fetc%2Fpasswd',
       '/api/v1/media/..%2F..%2Fpackage.json',
-      '/..%2F..%2F.env',
     ]) {
-      const res = await anonClient.get(p);
+      const res = await anonClient.get(apiPath);
+      expect([400, 401, 403, 404]).toContain(res.status);
+      assertCanonicalError(res);
+      expect(res.headers['content-type'] ?? '').toContain('application/json');
       expect(res.rawText).not.toContain('root:x:');
       expect(res.rawText).not.toContain('DATABASE_URL');
       expect(res.rawText).not.toContain('"devDependencies"');
+      expect(res.rawText).not.toContain('SESSION_SECRET');
     }
+
+    const envRes = await anonClient.get('/..%2F..%2F.env');
+    expect(envRes.status).toBeLessThan(500);
+    const isRejected = [400, 403, 404].includes(envRes.status);
+    const isSpaFallback =
+      envRes.status === 200 && (envRes.headers['content-type'] ?? '').includes('text/html');
+    expect(isRejected || isSpaFallback).toBe(true);
+    expect(envRes.rawText).not.toContain('root:x:');
+    expect(envRes.rawText).not.toContain('DATABASE_URL');
+    expect(envRes.rawText).not.toContain('"devDependencies"');
+    expect(envRes.rawText).not.toContain('SESSION_SECRET');
   });
 });

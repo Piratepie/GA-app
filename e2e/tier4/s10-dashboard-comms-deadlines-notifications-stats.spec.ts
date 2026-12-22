@@ -24,6 +24,7 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
     const img = await dashClient.uploadMultipart<{ id: string }>('/api/v1/media/images', {
       file: { name: 'news.png', mimeType: 'image/png', buffer: createPngBuffer(900, 600) },
     });
+    expect(img.status).toBe(201);
     const sentAt = new Date();
     const comm = await dashClient.post<{ id: string }>('/api/v1/communications', {
       name: `Plenary Update ${runId}`,
@@ -33,6 +34,7 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
       imageMediaId: img.body.id,
       notifyScheduledAt: new Date(Date.now() + 2_000).toISOString(),
     });
+    expect(comm.status).toBe(201);
     const pastDead = await dashClient.post<{ id: string }>('/api/v1/deadlines', {
       name: `PastDead ${runId}`,
       at: pastIso(86_400),
@@ -40,6 +42,7 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
       action: 'Check',
       actionColor: 'ESNcyan',
     });
+    expect(pastDead.status).toBe(201);
     expect(
       (
         await dashClient.put(`/api/v1/deadlines/${pastDead.body.id}`, {
@@ -58,10 +61,12 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
       action: 'Submit',
       actionColor: 'ESNorange',
     });
+    expect(futureDead.status).toBe(201);
     const link = await dashClient.post<{ id: string }>('/api/v1/useful-links', {
       name: `Handbook ${runId}`,
       url: 'https://esn.org/handbook',
     });
+    expect(link.status).toBe(201);
 
     const nlCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -103,10 +108,10 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
       adminGuard.detach();
       await nlCtx.close();
       await adminCtx.close();
-      await dashClient.delete(`/api/v1/communications/${comm.body.id}`);
-      await dashClient.delete(`/api/v1/deadlines/${pastDead.body.id}`);
-      await dashClient.delete(`/api/v1/deadlines/${futureDead.body.id}`);
-      await dashClient.delete(`/api/v1/useful-links/${link.body.id}`);
+      if (comm.body?.id) await dashClient.delete(`/api/v1/communications/${comm.body.id}`);
+      if (pastDead.body?.id) await dashClient.delete(`/api/v1/deadlines/${pastDead.body.id}`);
+      if (futureDead.body?.id) await dashClient.delete(`/api/v1/deadlines/${futureDead.body.id}`);
+      if (link.body?.id) await dashClient.delete(`/api/v1/useful-links/${link.body.id}`);
     }
   });
 });

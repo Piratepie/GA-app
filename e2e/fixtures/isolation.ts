@@ -146,24 +146,38 @@ export async function withTemplateBackup<T>(
   locale: string,
   fn: () => Promise<T>,
 ): Promise<T> {
-  const before = await adminClient.get<{ subject: string; bodyMjml: string }>(
-    `/api/v1/configurations/email-templates/${encodeURIComponent(key)}/${encodeURIComponent(locale)}`,
-  );
-  try {
-    return await fn();
-  } finally {
-    if (before.status === 200) {
-      await adminClient.put(
-        `/api/v1/configurations/email-templates/${encodeURIComponent(key)}/${encodeURIComponent(locale)}`,
-        {
-          subject: before.body.subject,
-          bodyMjml: before.body.bodyMjml,
-        },
-      );
-    } else {
-      await adminClient.post(
-        `/api/v1/configurations/email-templates/${encodeURIComponent(key)}/${encodeURIComponent(locale)}/reset`,
-      );
-    }
+  const path = `/api/v1/configurations/email-templates/${encodeURIComponent(key)}/${encodeURIComponent(locale)}`;
+  const before = await adminClient.get<{ subject: string; bodyMjml: string }>(path);
+  if (before.status !== 200) {
+    throw new Error(
+      `GET ${path} failed in withTemplateBackup (${before.status}): ${before.rawText}`,
+    );
   }
+
+  const snapshot = {
+    subject: before.body.subject,
+    bodyMjml: before.body.bodyMjml,
+  };
+  let result: T | undefined;
+  let caughtError: unknown;
+  let didThrow = false;
+
+  try {
+    result = await fn();
+  } catch (err: unknown) {
+    caughtError = err;
+    didThrow = true;
+  }
+
+  const restoreRes = await adminClient.put(path, snapshot);
+
+  if (didThrow) {
+    throw caughtError;
+  }
+  if (restoreRes.status !== 200 && restoreRes.status !== 204) {
+    throw new Error(
+      `Failed to restore email template ${key}/${locale} in withTemplateBackup (${restoreRes.status}): ${restoreRes.rawText}`,
+    );
+  }
+  return result as T;
 }

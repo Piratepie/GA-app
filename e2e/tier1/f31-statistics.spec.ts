@@ -169,6 +169,9 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
         );
         expect(res.status).toBe(200);
         expect(res.body.totals.users).toBe(1);
+        expect(res.body.timePoints.length).toBeGreaterThan(0);
+        expect(Object.keys(res.body.byCountry)).toContain(PERSONAS.delegateNL.country);
+        expect(Object.keys(res.body.bySection)).toContain(PERSONAS.delegateNL.section);
         for (const series of Object.values(res.body.byCountry)) {
           expect(series.length).toBe(res.body.timePoints.length);
         }

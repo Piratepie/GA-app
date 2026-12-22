@@ -68,28 +68,36 @@ test.describe
     }) => {
       const cat = await createCategory(adminClient);
       const evt = await createEvent(adminClient);
-      const topic = await createTopic(adminClient, {
-        type: 'LIVE',
-        name: `SSE Live ${uniqueRunId('sse')}`,
-        content: '<p>SSE live topic</p>',
-        categoryId: cat.id,
-        eventId: evt.id,
-        publishedSince: new Date().toISOString(),
-        mustBeSigned: false,
-        appreciations: true,
-      });
-      const delClient = await clientAs('delegateNL');
-      const sse = await SseClient.open(
-        `/api/v1/sse/topics/${topic.id}`,
-        await delClient.extractCookieHeader(),
-      );
+      let topicId: string | undefined;
       try {
-        expect(sse.status).toBe(200);
-        expect(sse.headers['content-type'] ?? '').toContain('text/event-stream');
-        const connected = await sse.waitForEvent((f) => f.event === 'connected', 5_000);
-        expect(connected.event).toBe('connected');
+        const topic = await createTopic(adminClient, {
+          type: 'LIVE',
+          name: `SSE Live ${uniqueRunId('sse')}`,
+          content: '<p>SSE live topic</p>',
+          categoryId: cat.id,
+          eventId: evt.id,
+          publishedSince: new Date().toISOString(),
+          mustBeSigned: false,
+          appreciations: true,
+        });
+        topicId = topic.id;
+        const delClient = await clientAs('delegateNL');
+        const sse = await SseClient.open(
+          `/api/v1/sse/topics/${topic.id}`,
+          await delClient.extractCookieHeader(),
+        );
+        try {
+          expect(sse.status).toBe(200);
+          expect(sse.headers['content-type'] ?? '').toContain('text/event-stream');
+          const connected = await sse.waitForEvent((f) => f.event === 'connected', 5_000);
+          expect(connected.event).toBe('connected');
+        } finally {
+          sse.close();
+        }
       } finally {
-        sse.close();
+        if (topicId) await adminClient.delete(`/api/v1/topics/${topicId}`);
+        await adminClient.delete(`/api/v1/categories/${cat.id}`);
+        await adminClient.delete(`/api/v1/events/${evt.id}`);
       }
     });
 
@@ -103,17 +111,21 @@ test.describe
         isWeighted: false,
         scrutineers: [PERSONAS.scrutineer.id],
       });
-      const sse = await SseClient.open(
-        `/api/v1/sse/voting-sessions/${session.id}`,
-        await adminClient.extractCookieHeader(),
-      );
       try {
-        expect(sse.status).toBe(200);
-        expect(sse.headers['content-type'] ?? '').toContain('text/event-stream');
-        const connected = await sse.waitForEvent((f) => f.event === 'connected', 5_000);
-        expect(connected.event).toBe('connected');
+        const sse = await SseClient.open(
+          `/api/v1/sse/voting-sessions/${session.id}`,
+          await adminClient.extractCookieHeader(),
+        );
+        try {
+          expect(sse.status).toBe(200);
+          expect(sse.headers['content-type'] ?? '').toContain('text/event-stream');
+          const connected = await sse.waitForEvent((f) => f.event === 'connected', 5_000);
+          expect(connected.event).toBe('connected');
+        } finally {
+          sse.close();
+        }
       } finally {
-        sse.close();
+        await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
       }
     });
 

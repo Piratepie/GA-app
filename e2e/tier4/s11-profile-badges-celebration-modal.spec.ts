@@ -38,19 +38,28 @@ test.describe('Tier 4 — S11: Gamification & Member Profile Showcase + Celebrat
       summary: `FirstQ ${runId}`,
       text: 'Body',
     });
-    await freshClient.post(`/api/v1/topics/${topic.id}/questions/${q.body.id}/upvotes`);
+    expect(q.status).toBe(201);
+    expect(
+      (await freshClient.post(`/api/v1/topics/${topic.id}/questions/${q.body.id}/upvotes`)).status,
+    ).toBe(201);
 
     const img = await adminClient.uploadMultipart<{ id: string }>('/api/v1/media/images', {
       file: { name: 'hero.png', mimeType: 'image/png', buffer: createPngBuffer(128, 128) },
     });
+    expect(img.status).toBe(201);
     const customBadge = await adminClient.post<{ id: string }>('/api/v1/badges', {
       name: `GA Hero ${runId}`,
       description: 'Outstanding delegate contribution',
       imageMediaId: img.body.id,
     });
-    await adminClient.post(
-      `/api/v1/users/${PERSONAS.restrictedUser.id}/badges/${customBadge.body.id}`,
-    );
+    expect(customBadge.status).toBe(201);
+    expect(
+      (
+        await adminClient.post(
+          `/api/v1/users/${PERSONAS.restrictedUser.id}/badges/${customBadge.body.id}`,
+        )
+      ).status,
+    ).toBe(201);
 
     const mobileCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },

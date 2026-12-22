@@ -69,7 +69,7 @@ export class SseClient {
       while (!this.closed) {
         const { done, value } = await reader.read();
         if (done) break;
-        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+        buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n');
 
         let boundary = buffer.indexOf('\n\n');
         while (boundary !== -1) {
@@ -83,6 +83,18 @@ export class SseClient {
       // Aborted or stream closed cleanly
     } finally {
       reader.releaseLock();
+      if (!this.closed) {
+        this.closed = true;
+        this.rejectPendingWaiters('SSE stream ended prematurely before expected event arrived');
+      }
+    }
+  }
+
+  private rejectPendingWaiters(message: string): void {
+    const pending = this.waiters.splice(0, this.waiters.length);
+    for (const waiter of pending) {
+      clearTimeout(waiter.timer);
+      waiter.reject(new Error(message));
     }
   }
 
@@ -132,19 +144,29 @@ export class SseClient {
     }
   }
 
-  waitForEvent(
+  private createEventWaiter(
     predicate: (frame: SseFrame) => boolean,
-    timeoutMs = 5_000,
-    afterIndex = 0,
-  ): Promise<SseFrame> {
+    timeoutMs: number,
+    afterIndex: number,
+  ): { promise: Promise<SseFrame>; cancel: () => void } {
     for (let i = afterIndex; i < this.frames.length; i += 1) {
       const existing = this.frames[i];
       if (existing && predicate(existing)) {
-        return Promise.resolve(existing);
+        return { promise: Promise.resolve(existing), cancel: () => {} };
       }
     }
 
-    return new Promise<SseFrame>((resolve, reject) => {
+    if (this.closed) {
+      return {
+        promise: Promise.reject(
+          new Error('SSE stream already closed before expected event arrived'),
+        ),
+        cancel: () => {},
+      };
+    }
+
+    let cancel = () => {};
+    const promise = new Promise<SseFrame>((resolve, reject) => {
       const timer = setTimeout(() => {
         const idx = this.waiters.findIndex((w) => w.resolve === resolve);
         if (idx !== -1) this.waiters.splice(idx, 1);
@@ -156,8 +178,27 @@ export class SseClient {
         );
       }, timeoutMs);
 
-      this.waiters.push({ predicate, resolve, reject, timer });
+      const entry = { predicate, resolve, reject, timer };
+      this.waiters.push(entry);
+
+      cancel = () => {
+        clearTimeout(timer);
+        const idx = this.waiters.indexOf(entry);
+        if (idx !== -1) {
+          this.waiters.splice(idx, 1);
+        }
+      };
     });
+
+    return { promise, cancel };
+  }
+
+  waitForEvent(
+    predicate: (frame: SseFrame) => boolean,
+    timeoutMs = 5_000,
+    afterIndex = 0,
+  ): Promise<SseFrame> {
+    return this.createEventWaiter(predicate, timeoutMs, afterIndex).promise;
   }
 
   async measureLatency(
@@ -166,13 +207,19 @@ export class SseClient {
     maxLatencyMs = 1_000,
   ): Promise<{ frame: SseFrame; latencyMs: number }> {
     const startIndex = this.frames.length;
-    const waitPromise = this.waitForEvent(
+    const { promise: waitPromise, cancel } = this.createEventWaiter(
       predicate,
       Math.max(maxLatencyMs + 2_000, 3_000),
       startIndex,
     );
     const t0 = Date.now();
-    await triggerAction();
+    try {
+      await triggerAction();
+    } catch (err: unknown) {
+      cancel();
+      waitPromise.catch(() => undefined);
+      throw err;
+    }
     const frame = await waitPromise;
     const latencyMs = frame.receivedAtMs - t0;
     if (latencyMs >= maxLatencyMs) {
@@ -187,10 +234,6 @@ export class SseClient {
     if (this.closed) return;
     this.closed = true;
     this.controller.abort();
-    for (const waiter of this.waiters) {
-      clearTimeout(waiter.timer);
-      waiter.reject(new Error('SSE stream closed before expected event arrived'));
-    }
-    this.waiters.length = 0;
+    this.rejectPendingWaiters('SSE stream closed before expected event arrived');
   }
 }

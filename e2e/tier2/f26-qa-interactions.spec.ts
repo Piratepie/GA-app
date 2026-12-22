@@ -341,12 +341,15 @@ test.describe('Tier 2 — F26: Q&A Interactions Negative, Security & Concurrency
         ).status,
       ).toBe(400);
 
-      await nlClient.post(`/api/v1/topics/${t.id}/questions`, {
+      const xssPost = await nlClient.post(`/api/v1/topics/${t.id}/questions`, {
         summary: '<script>window.__qaXss=1</script>',
         text: '<svg onload="window.__qaXss=2"></svg>',
       });
+      expect(xssPost.status).toBe(201);
+
       await loginViaCasUI(page, PERSONAS.delegateIT.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${t.id}/standard`);
+      await expect(page.getByText('x'.repeat(100))).toBeVisible();
       expect(
         await page.evaluate(() => (window as unknown as Record<string, unknown>).__qaXss),
       ).toBeUndefined();

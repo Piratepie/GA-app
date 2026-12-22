@@ -51,17 +51,30 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
   });
 
   test('T2-F24-02: Non-existent topic ID on Projector Mode renders clean 404 with zero JS pageerrors @m3 @ui', async ({
+    anonClient,
     browser,
   }) => {
+    // Prove /api/v1/topics/:id route is mounted behind auth middleware (returns 404 on M1)
+    const anonTopicRes = await anonClient.get('/api/v1/topics/nonexistent-live-topic-999');
+    expect(anonTopicRes.status).toBe(401);
+    expect(assertCanonicalError(anonTopicRes).error.code).toBe('UNAUTHORIZED');
+
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     const pageErrors: Error[] = [];
+    const serverErrors: Array<{ url: string; status: number }> = [];
     page.on('pageerror', (e) => pageErrors.push(e));
+    page.on('response', (res) => {
+      if (res.status() >= 500) {
+        serverErrors.push({ url: res.url(), status: res.status() });
+      }
+    });
     try {
       await loginViaCasUI(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/nonexistent-live-topic-999/live/projector`);
       await expect(page.getByText(/not found/i)).toBeVisible();
       expect(pageErrors).toHaveLength(0);
+      expect(serverErrors).toHaveLength(0);
     } finally {
       await ctx.close();
     }

@@ -173,8 +173,19 @@ test.describe
       try {
         await loginViaCasUI(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/profile`);
+        await expect(page.getByRole('heading', { name: /badges/i })).toBeVisible();
+        const brokenImages = await page.evaluate(
+          () =>
+            Array.from(document.querySelectorAll('img')).filter(
+              (img) => !img.complete || img.naturalWidth === 0,
+            ).length,
+        );
+        expect(brokenImages).toBe(0);
+
         const fallback = await page.request.get(`${e2eEnv.baseUrl}/badges/NOT_FOUND.svg`);
         expect(fallback.status()).toBe(200);
+        expect(fallback.headers()['content-type'] ?? '').toContain('image/svg+xml');
+        expect(await fallback.text()).toContain('<svg');
       } finally {
         await ctx.close();
       }
