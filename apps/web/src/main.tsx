@@ -3,6 +3,7 @@ import '@fontsource/poppins/500.css';
 import '@fontsource/poppins/600.css';
 import '@fontsource/poppins/700.css';
 import './index.css';
+import './lib/zod';
 import './lib/i18n';
 
 import { StrictMode } from 'react';
