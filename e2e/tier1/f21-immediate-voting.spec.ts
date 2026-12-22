@@ -22,6 +22,11 @@ async function setupImmediateSession(
     isWeighted: true,
     publishedSince: new Date().toISOString(),
     scrutineers: [PERSONAS.scrutineer.id],
+    majorityRulesOverride: {
+      excludeAbstentions: true,
+      simpleStrict: true,
+      twoThirdsInclusive: true,
+    },
   });
   expect(
     (

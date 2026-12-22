@@ -311,7 +311,8 @@ export interface VotingRules {
 export const DEFAULT_VOTING_RULES: VotingRules = {
   excludeAbstentions: true,
   simpleStrict: true,
-  twoThirdsInclusive: true,
+  // ESN Statutes 33.2(c): "more than two-thirds (2/3) of the votes cast", so exactly 2/3 fails.
+  twoThirdsInclusive: false,
 };
 
 export const MIN_TICKET_WEIGHT = 1;

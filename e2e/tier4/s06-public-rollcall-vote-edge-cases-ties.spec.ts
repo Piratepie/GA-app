@@ -30,6 +30,11 @@ test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fracti
       isWeighted: true,
       publishedSince: new Date().toISOString(),
       scrutineers: [PERSONAS.scrutineer.id],
+      majorityRulesOverride: {
+        excludeAbstentions: true,
+        simpleStrict: true,
+        twoThirdsInclusive: true,
+      },
     });
     await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
       ballots: [

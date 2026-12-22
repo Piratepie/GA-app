@@ -21,7 +21,7 @@ test.describe
       const deClient = await clientAs('restrictedUser');
 
       await withConfigBackup(adminClient, async () => {
-        // Session A: global defaults (excludeAbstentions: true, simpleStrict: true, twoThirdsInclusive: true)
+        // Session A: global defaults (excludeAbstentions: true, simpleStrict: true, twoThirdsInclusive: false)
         const sA = await createVotingSession(adminClient, {
           name: `T320A ${runId}`,
           type: 'FORM_SECRET',
@@ -42,7 +42,7 @@ test.describe
         });
 
         try {
-          // Session A: NL=5, IT=5, DE=5 -> SIMPLE 5 vs 5 + 5 Abstain = null; TWO_THIRDS 10 vs 5 = Opt1 wins (inclusive 2/3)
+          // Session A: NL=5, IT=5, DE=5 -> SIMPLE 5 vs 5 + 5 Abstain = null; TWO_THIRDS 10 vs 5 = null (exactly 2/3, Statutes 33.2(c))
           expect(
             (
               await adminClient.put(`/api/v1/voting-sessions/${sA.id}/ballots`, {
@@ -138,7 +138,7 @@ test.describe
           );
           expect(rA.status).toBe(200);
           expect(rA.body.ballots[0]?.winnerOptionId).toBeNull();
-          expect(rA.body.ballots[1]?.winnerOptionId).toBe(aB2?.options[0]?.id);
+          expect(rA.body.ballots[1]?.winnerOptionId).toBeNull();
 
           // Session B: NL=2, IT=1 -> TWO_THIRDS exact 2/3 with twoThirdsInclusive=false -> null!
           expect(
