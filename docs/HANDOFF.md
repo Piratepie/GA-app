@@ -1,0 +1,231 @@
+# ESN Assembly v2 (`GA-app`) — Persistent Goals, Architecture & Agent Handoff
+
+> **Purpose**: Single source of truth persisted inside the Git repository so any engineer or AI agent — locally in the development VM or from a fresh GitHub clone — can immediately understand all locked-in goals, user decisions, architectural invariants, current milestone status, and exact next steps without re-interviewing the user or redoing completed work.
+
+**Last updated**: `2026-12-22` (branch `docs/handoff-readme-contributing`, based on `main` at `68089c3`)
+
+---
+
+## 1. Project Goals & Locked `/grill-me` Decisions
+
+ESN Assembly v2 (`GA-app`) is a **clean-room, open-source (EUPL-1.2) rebuild** of the ESN General Assembly web platform achieving **full v1 parity plus in-app statutory voting**, deployed as **one self-hosted instance per National Organisation (NO)** (no multi-tenant `tenant_id`).
+
+All 6 architectural and product decisions from the initial `/grill-me` alignment are **final and locked in**:
+
+### Decision 1 — Scope & Vertical Phasing
+- Deliver full v1 parity + in-app voting across 6 vertical milestones (`M1` → `M6`) plus an independent opaque-box E2E suite (`E2E`) and final adversarial hardening (`Final`):
+  `Auth/Config (M1) → Voting/Guest/QR (M2) → Live Wall/Projector (M3) → Topics/Opportunities (M4) → Dashboard/Profile/Badges/Stats (M5) → Packaging/CI/Load-Test/Docs (M6) → Final E2E & Hardening`.
+- **Explicitly included in this build**:
+  - Rotating-QR `ROLL_CALL` self check-in (informational attendance tracking only; does **not** hard-gate voting).
+  - Optional `"voting is open"` email notification (`notify-voting-open`, plain notification with **no** personal link or secret token).
+  - v1 `IMMEDIATE` (in-room keyboard show-of-hands) voting mode, secured behind `requireSessionManager`.
+  - v1 Badges (19 built-in badges with original clean-room EUPL-1.2 SVGs + custom badge CRUD + all 7 automatic award triggers) and Pseudonymised Engagement Statistics.
+- **Explicitly deferred (out of scope for v2.0)**:
+  - S3 object storage driver (build `StorageAdapter` abstraction with `LocalStorageAdapter` first).
+  - `deploy/migrations-from-v1/` legacy data migration scripts.
+  - Outbound email bounce webhooks.
+
+### Decision 2 — Authentication Protocol
+- Implement **CAS 2/3 (`CasProvider` using `/serviceValidate` or `/p3/serviceValidate`)** + **`DevProvider`** (strictly hard-blocked when `NODE_ENV=production` by `assertSafeProductionConfig()` in `apps/api/src/env.ts`) + a containerized **`fake-cas`** server (`./fake-cas`, port `8080`) for local development and E2E testing behind `AuthProvider`.
+- Server-side revocable PostgreSQL sessions (`sessions` table, SHA-256 hashed token) delivered via the `ga_session` cookie (`HttpOnly; SameSite=Lax; Path=/`; `Secure` in production or when `APP_ORIGIN` is `https://`), with a 7-day sliding TTL (`SESSION_TTL_DAYS`) and **live DB permission loading on every request** (zero stale JWT/cache windows).
+
+### Decision 3 — Statutory Voting Math & Ballot Rules
+- **Ballot model**: Single-choice (+ implicit `Abstain`) ballots only. Integer voter seat weights (`1..999_999`).
+- **Exact BigInt fraction arithmetic** (`packages/shared/src/voting/`): zero floating-point threshold comparisons.
+- **Configurable defaults per NO/session** (`{ excludeAbstentions: true, simpleStrict: true, twoThirdsInclusive: true }`):
+  - Abstentions excluded from valid denominator by default: `W_valid = W_cast - W_abstain`.
+  - `SIMPLE` majority: `> 50%` (`2n * W_top > W_valid`).
+  - `TWO_THIRDS` qualified majority: `>= 2/3` (`3n * W_top >= 2n * W_valid`).
+  - `RELATIVE` plurality: strict unique leader (`W_top > 0n`, ties yield no winner).
+- **Roll call QR**: Attendance tracking only (informational for scrutineers; never hard-gates casting a ballot).
+
+### Decision 4 — Repository, Git Format, Licence & Container Registry
+- **Clean-room target repository**: `Piratepie/GA-app` (local VM path `/home/antigravity/Piratepie/GA-app`). Legacy `Piratepie/esn-assembly` (`/home/antigravity/Piratepie/esn-assembly`, licensed CC BY-NC-SA 4.0) is **strictly read-only** — never copy source code or SVG artwork verbatim.
+- **Git object format**: Keep **SHA-256** (`extensions.objectformat = sha256`) intact — never recreate or downgrade the repo to SHA-1.
+- **Licence**: **EUPL-1.2** (`LICENSE` and all workspace `package.json` manifests).
+- **Container image**: Parameterized GHCR path defaulting to `ghcr.io/piratepie/ga-app`.
+
+### Decision 5 — Stack Close-Calls & Spec Tension Defaults
+- **ORM & Database**: **PostgreSQL 18** + **Prisma 7** (`prisma@7.10.1` + `@prisma/adapter-pg`, pure TS client, versioned SQL migrations covering all 35 normalized relational tables). Raw SQL inside a PostgreSQL transaction is used for atomic vote submission (`UPDATE voting_tickets ... WHERE voted_at IS NULL` + `UPDATE voting_results SET total_weight = total_weight + $weight`).
+- **Localization**: **English (`en`)** initial locale + `i18next` JSON scaffolding (`apps/web/src/locales/en/translation.json`) ready for additional NO translations.
+- **Media thumbnails**: Synchronous inline `sharp` 600×600 max-fit thumbnail generation on image upload.
+- **Email templates (all 8 DB-stored per-locale MJML + Handlebars keys)**:
+  1. `notify-new-question`
+  2. `notify-new-answer`
+  3. `notify-application-approved`
+  4. `notify-application-rejected`
+  5. `notify-voting-open` *(optional, plain notification — zero personal link/token)*
+  6. `notify-new-communication`
+  7. `notify-upcoming-deadline`
+  8. `notify-guest-voting-code` *(optional)*
+- **Anonymous live messages**: Store internal `author_user_id` on anonymous `LIVE` messages so admins can execute atomic `delete-and-ban`; **strictly strip** `authorUserId` from all REST responses, SSE payloads, and DOM output for non-admin attendees (and never leak identity to attendees).
+
+### Decision 6 — UI/UX & Accessibility
+- Mobile-first React 19 + Vite SPA built with `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4.
+- **WCAG 2.1 AA compliance** (`0` critical/serious `@axe-core/playwright` violations).
+- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics.
+
+---
+
+## 2. Architectural Invariants & Operational Constraints
+
+### The 8 Mandatory CI Invariants (CODEOWNERS-Guarded)
+Every pull request and milestone gate must preserve all 8 invariants:
+
+1. **Route Policy Walker** (`apps/api/tests/unit/route-policy-walker.test.ts`): 100% of registered `/health` and `/api/*` Hono routes must declare an explicit policy middleware via `defineRoute({ policy: ... })` (`publicRoute`, `requireAuth`, `requireAdmin`, `requireDashboardManager`, `requireOpportunitiesManager`, `requireSessionManager`, `requireNotBanned`, `requireGuestCode`). Zero unprotected routes.
+2. **Permission Matrix** (`apps/api/tests/invariants/permission-matrix.test.ts`): Role × Route integration matrix proves forbidden actors receive `401`/`403` (prevents v1 Bugs #1, #2, #18, #19).
+3. **One Person, One Vote**: 50 concurrent vote `POST`s for the same ticket → exactly `1` succeeds (`200`) and `49` fail (`409`), totals increment exactly once; retrying with the same `idempotencyKey` returns a `200` receipt with `0` extra increment.
+4. **Secret Means Secret**: `voting_results` contains strictly 4 columns (`id`, `ballot_id`, `option_id`, `total_weight`) with **zero** `user_id`, `ticket_id`, or timestamp columns; `0` rows in `voting_public_choices` for `FORM_SECRET` sessions; application/HTTP logs emit zero ballot choices on vote submission.
+5. **Weights Add Up**: `fast-check` property tests prove exact BigInt fraction arithmetic in `packages/shared/src/voting/` across arbitrary weights, ties, zero valid votes (`W_valid = 0`), and all rule presets.
+6. **Ticket Reassignment Safe**: Used tickets cannot be reassigned (`409`); reassigned tickets are immediately unusable by the old holder (`403`); an immutable `ticket_holder_changes` audit row is recorded; secret tokens are never exposed.
+7. **Closed Means Closed**: Request-time `willCloseAt` checks block new questions, live messages (signed & anonymous), and applications immediately past deadline even before the 1-minute `pg-boss` sweep; `POST .../open` clears a past `willCloseAt`.
+8. **Banned & Roles Enforced + Zero Anonymous Leak**: Banned users cannot post questions, live messages (signed or anonymous), upvotes, or claps — while retaining read access and statutory voting seat access. Role-restricted topics block non-matching ESN roles. Anonymous live messages never expose `authorUserId` to non-admins.
+
+### Engineering & Environment Guardrails
+- **Clean-room EUPL-1.2 rule**: Never copy code, templates, or SVGs from legacy CC BY-NC-SA 4.0 `esn-assembly`.
+- **Single-instance-per-NO tenancy**: No `tenant_id`; singleton `AppConfiguration` row (`id = 1`).
+- **Node.js 24 LTS**: Required (`>=24.0.0`, `pnpm >=10.0.0`). In the dev VM, activate with `source /opt/nvm/nvm.sh && nvm use 24`. Production containers use `node:24-slim`.
+- **VM Concurrency Cap**: The development VM has 2 vCPUs / 7.8 GiB RAM. Keep `E2E_WORKERS=1` (Playwright default) and `maxWorkers: 1` (Vitest integration config) to prevent OOM or Docker contention.
+- **Git Branching Discipline**:
+  - Never commit milestone or feature work directly to `main`.
+  - Develop on dedicated branches (`docs/*`, `test/*`, `feat/*`), commit cleanly, push to `origin`, verify all gates, and merge into `main` with `git merge --no-ff` to preserve visible branch history.
+  - Never commit `.agents/`, `.env`, `.env.*` (except `.env.example`), build artifacts, or secrets. Keep `extensions.objectformat = sha256`.
+
+---
+
+## 3. Full Milestone & E2E Roadmap (Features `#1`–`#32`)
+
+| Track / Milestone | Branch | Features | Concrete Acceptance Criteria | Status |
+|---|---|---|---|---|
+| **M1 — Foundation, Auth, Core Platform & Configurations** | `main` (`68089c3`) | `#1`–`#12` | Monorepo, Node 24, complete 35-table Prisma 7 schema + `0001_init` migration + seed, CAS 2/3 + DevProvider (prod-blocked) + `fake-cas`, revocable PG sessions, live DB permissions, ESN role map, public/admin config, 8 MJML email templates, `ModuleRegistry`, `LocalStorageAdapter` + inline `sharp`, Categories/Events CRUD + 409 guard, SSE `RealtimeHub`, `pg-boss`, Invariants #1 & #2, mobile-first React 19 SPA, Playwright M1 smoke + WCAG 2.1 AA + 0 3P requests. | **DONE** (`main@68089c3`: 85/85 unit/int/inv + 6/6 smoke + CLEAN audit) |
+| **Docs — Handoff, README & Contributing** | `docs/handoff-readme-contributing` | Repo docs | Accurate, codebase-verified `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`; `git diff --check` clean; pushed to `origin` and merged `--no-ff` into `main`. | **IN PROGRESS** *(this branch)* |
+| **E2E Track — Independent Opaque-Box Suite (Phases A & B)** | `test/e2e-phase-b` (`08fda6f`) | All `#1`–`#32` (Tiers 1–4) | Phase A (`TEST_INFRA.md` design) complete. Phase B: 98 opaque-box Playwright/API spec files (`tier1/`–`tier4/`, 404 tests) in `e2e/` with zero internal imports, zero skips, `typecheck` + `lint` clean, 117/117 `@m1` green, parallel verification wave complete → `TEST_READY.md` → `--no-ff` merge to `main`. | **IN PROGRESS** *(98 specs / 404 tests written; verification wave running)* |
+| **M2 — In-App Voting (`FORM_SECRET`, `FORM_PUBLIC`, `IMMEDIATE`, `ROLL_CALL`)** | `feat/m2-voting` | `#13`–`#22` | Session lifecycle & types, unlimited ballots/options, voter roll + integer weights + proxies + ExcelJS `.xlsx`/`.csv`, start/extend/stop/early-end + scrutineer SSE + optional `notify-voting-open`, live ticket reassignment + immutable audit trail, 128-bit CSPRNG SHA-256 guest codes/QR + rate limits, atomic secret/public idempotent vote tx, exact BigInt results + Recharts + ExcelJS exports, `IMMEDIATE` voting behind `requireSessionManager`, 30s rotating-QR `ROLL_CALL`. Passes Invariants #3–#6 + all `@m2` E2E tests. Includes carryover fix **`ITER3-LOW-1`**. | **PLANNED** |
+| **M3 — Live Wall & Projector Mode** | `feat/m3-live-wall` | `#23`–`#24` | `LIVE` topics (start closed), `mustBeSigned`, `appreciations`, `shouldBeLiveAt`, 2-column wall, `< 1s` SSE delivery, signed & anonymous-to-attendees (internal `authorUserId` strictly stripped in REST/SSE/DOM), upvotes, mark/undo complete, delete & atomic `delete-and-ban`, full-screen high-contrast Projector Mode + scannable QR. Passes Invariants #7–#8 + all `@m3` E2E tests. | **PLANNED** |
+| **M4 — Standard Q&A Topics & Opportunities / Applications** | `feat/m4-topics-opportunities` | `#25`–`#28` | `STANDARD` topics CRUD, Tiptap HTML, public attachments, PostgreSQL `tsvector` FTS + pagination, bidirectional `related_topics`, `pg-boss` auto-close (`willCloseAt`), `open` clears past `willCloseAt`, Q&A `.xlsx` export, Questions/Answers/Upvotes/Claps/Drafts (365d TTL), Opportunities CRUD + per-opportunity managers, Applications (1/user `UNIQUE`, private attachments auth, non-manager isolation, resubmit rejected, approve/reject + MJML emails, `POST /topics/from-application` server-side `APPROVED` guard). Passes all `@m4` E2E tests. | **PLANNED** |
+| **M5 — Dashboard, Profile, Badges & Engagement Statistics** | `feat/m5-dashboard-profile` | `#29`–`#31` | Dashboard (Comms, Deadlines allowing past edits, Useful Links atomic reorder, Pending Votes banner, scheduled `notify-new-communication` & `notify-upcoming-deadline`), Profile (ESN origin dedup), 19 built-in badges (original EUPL-1.2 SVGs) + custom badge CRUD + award/revoke + owner-only `firstSeenAt` celebration modal + all 7 auto-triggers (`RISING_STAR`, `FIRST_QUESTION`, `QUESTIONS_MASTER`, `FIRST_DANCE`, `NEWCOMER`, `LOVE_GIVER`, `CHEERGIVER`), HMAC-SHA256 Engagement Statistics + Recharts + daily `pg-boss` retention cleanup (sessions, 365d drafts, 3y1m stats). Passes all `@m5` E2E tests. | **PLANNED** |
+| **M6 — Packaging, Self-Host Deploy, CI/CD, Docs & Load Test** | `feat/m6-packaging-ci` | `#32` | Multi-arch non-root Dockerfile (`node:24-slim`), `deploy/` (`docker-compose.yml`, `Caddyfile`, `.env.example`, `setup.sh`, parameterized `ghcr.io/piratepie/ga-app`), `.devcontainer/`, GitHub Actions CI + Renovate + CODEOWNERS, `load-tests/` `k6` script (1,000 voters + 1,000 SSE), final `AGENTS.md`/`CLAUDE.md`/`docs/`. Passes all `@m6` E2E tests. | **PLANNED** |
+| **Final Milestone — E2E Tiers 1–4 + Tier 5 Adversarial Hardening** | `test/final-e2e-hardening` | Full system | Phase 1: 100% pass across opaque-box E2E Tiers 1 → 2 → 3 → 4 (`pnpm --filter e2e test:all`, 0 skips, 0 axe violations, 0 3P requests). Phase 2: Tier 5 white-box adversarial security, concurrency, and boundary hardening loop. | **PLANNED** |
+
+### Complete Feature Number Index (`#1`–`#32`)
+- **M1**: `#1` CAS 2/3 Auth, `#2` Dev Login + Fake CAS, `#3` Bootstrap Admin & Login Restrictions, `#4` Session Management & Live Permissions, `#5` ESN Accounts Role Mapping, `#6` Public App Configuration, `#7` Admin Config & Global Roles, `#8` Editable MJML Email Templates (8 keys), `#9` Module Registry & Feature Toggles, `#10` Media & Attachments (`local` + inline `sharp`), `#11` Categories & Events CRUD, `#12` Realtime SSE Hub & `pg-boss` Infrastructure.
+- **M2**: `#13` Voting Session Lifecycle & Types, `#14` Ballots & Options Management, `#15` Voter Roll / Weights / Proxies / ExcelJS, `#16` Start / Scrutineer SSE / Extend / Stop / Early End / Open Email, `#17` Live Ticket Reassignment & Audit Trail, `#18` Guest One-Time 128-bit Code / QR, `#19` Atomic Secret Idempotent Ballot Submission, `#20` Exact-Fraction Results / Publication / ExcelJS Exports, `#21` `IMMEDIATE` Voting, `#22` `ROLL_CALL` & 30s Rotating-QR Check-In.
+- **M3**: `#23` Live Topics & Real-Time Messages (SSE `< 1s`), `#24` Live Wall Projector Mode & QR.
+- **M4**: `#25` Standard Q&A Topics / FTS / Lifecycle / Export, `#26` Questions / Answers / Upvotes / Claps / Drafts, `#27` Opportunities CRUD & Lifecycle, `#28` Applications / Private Files / Review / Promote to Topic.
+- **M5**: `#29` Dashboard (Comms, Deadlines, Links, Pending Votes), `#30` Profile & Badges (19 Built-In + Custom + 7 Auto-Triggers), `#31` Pseudonymised Engagement Statistics & Retention Cleanup.
+- **M6**: `#32` Packaging, Self-Host Deploy, CI/CD, Docs & `k6` Load Test.
+
+---
+
+## 4. Live Status Checklist & Open Carryover Items
+
+- [x] **M1 — Foundation, Schema, Auth, Core Platform & Configurations**
+  - Merged & pushed on `origin/main` at commit `68089c3` (commits `7b8ae51`, `7520088`, `68089c3`).
+  - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
+- [ ] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`** *(IN PROGRESS)*
+  - Branch: `docs/handoff-readme-contributing` (worktree `/tmp/ga-app-docs-wt` branched from `68089c3`).
+  - Remaining: verify & push `docs/handoff-readme-contributing`, then merge `--no-ff` into `main`, push `main`, and remove the temporary worktree.
+- [ ] **E2E Phase B — Opaque-Box Playwright/API Suite** *(IN PROGRESS)*
+  - Branch: `test/e2e-phase-b` (pushed at `08fda6f`, checked out in `/home/antigravity/Piratepie/GA-app`).
+  - State: 98 spec files / 404 tests authored in `e2e/` (`typecheck` & `lint` clean, `117/117` `@m1` green); independent verification wave running → publish `TEST_READY.md` → update `docs/HANDOFF.md` → merge `--no-ff` into `main` and push.
+- [ ] **M2 — In-App Voting (`feat/m2-voting`)** *(PLANNED)*
+  - **Mandatory M2 Carryover (`ITER3-LOW-1`)**: Add `subscribers.clear();` inside `RealtimeHub.closeAll()` at `apps/api/src/core/realtime/hub.ts:83-94` so an in-flight async `send()` rejecting during server shutdown cannot invoke `subscriber.close()` twice.
+- [ ] **M3 — Live Wall & Projector Mode (`feat/m3-live-wall`)** *(PLANNED)*
+- [ ] **M4 — Standard Q&A Topics & Opportunities (`feat/m4-topics-opportunities`)** *(PLANNED)*
+- [ ] **M5 — Dashboard, Profile, Badges & Statistics (`feat/m5-dashboard-profile`)** *(PLANNED)*
+- [ ] **M6 — Packaging, Self-Host Deploy, CI/CD, Docs & Load Test (`feat/m6-packaging-ci`)** *(PLANNED)*
+- [ ] **Final Milestone — E2E Tiers 1–4 + Tier 5 Adversarial Hardening (`test/final-e2e-hardening`)** *(PLANNED)*
+
+---
+
+## 5. Exact Verification Commands
+
+All commands run from the repository root under **Node.js 24 LTS**:
+
+```bash
+# In the dev VM, ensure Node 24 LTS is active first:
+source /opt/nvm/nvm.sh && nvm use 24
+
+# 1. Start local dev infrastructure (PostgreSQL 18 :5432, Mailpit :1025/:8025, Fake CAS :8080)
+pnpm dev:infra
+
+# 2. Generate Prisma 7 client, apply migrations, and seed dev data
+pnpm db:generate
+pnpm db:migrate
+pnpm db:seed
+
+# 3. Full static + unit + integration + invariant gate (lint, db:validate, typecheck, depcruise, unit + integration)
+pnpm check
+
+# Individual checks:
+pnpm lint                 # biome check .
+pnpm db:validate          # prisma validate
+pnpm typecheck            # pnpm -r typecheck
+pnpm lint:deps            # depcruise --config .dependency-cruiser.cjs apps packages
+pnpm test:unit            # shared + api unit + route-policy-walker + web unit tests
+pnpm test:integration     # api integration tests + role×route permission matrix (maxWorkers: 1)
+pnpm build                # builds @ga-app/shared, @ga-app/api, @ga-app/web
+
+# 4. Playwright M1 smoke suite (requires running API + built SPA / dev servers + compose.dev.yml)
+pnpm smoke
+
+# 5. Opaque-box E2E suite (available on test/e2e-phase-b and after merge to main)
+E2E_WORKERS=1 pnpm --filter e2e typecheck
+E2E_WORKERS=1 pnpm --filter e2e lint
+E2E_WORKERS=1 pnpm --filter e2e test:m1
+E2E_WORKERS=1 pnpm --filter e2e test:m2          # ... through test:m6
+E2E_WORKERS=1 pnpm --filter e2e test:invariants
+E2E_WORKERS=1 pnpm --filter e2e test:a11y
+E2E_WORKERS=1 pnpm --filter e2e test:all
+
+# 6. Stop local infrastructure when done
+pnpm dev:infra:down
+```
+
+---
+
+## 6. How to Resume From Here
+
+### Option A — Resuming Inside This Development VM
+1. Activate Node 24 LTS:
+   ```bash
+   source /opt/nvm/nvm.sh && nvm use 24
+   ```
+2. Inspect current git branches and worktrees in `/home/antigravity/Piratepie/GA-app`:
+   ```bash
+   git -C /home/antigravity/Piratepie/GA-app status
+   git -C /home/antigravity/Piratepie/GA-app branch -vv
+   git -C /home/antigravity/Piratepie/GA-app worktree list
+   ```
+3. **Never** modify `/home/antigravity/Piratepie/esn-assembly` (read-only reference).
+4. Review `/home/antigravity/PROJECT.md`, `/home/antigravity/TEST_INFRA.md`, and `/home/antigravity/TEST_READY.md` (once published) alongside this `docs/HANDOFF.md`.
+5. Follow the active priority queue:
+   - Ensure `docs/handoff-readme-contributing` is merged `--no-ff` into `main` and pushed, then remove `/tmp/ga-app-docs-wt`.
+   - Finish E2E Phase B verification on `test/e2e-phase-b`, publish `TEST_READY.md`, merge `--no-ff` into `main`, and push.
+   - Branch `feat/m2-voting` from `main` (fixing carryover `ITER3-LOW-1` in `apps/api/src/core/realtime/hub.ts:83-94` along with M2 features `#13`–`#22`), then proceed sequentially through `feat/m3-live-wall` → `feat/m4-topics-opportunities` → `feat/m5-dashboard-profile` → `feat/m6-packaging-ci` → `test/final-e2e-hardening`.
+   - Commit and push checkpoints frequently, updating **Section 4 (Live Status Checklist)** of `docs/HANDOFF.md` at every milestone checkpoint.
+
+### Option B — Resuming From a Fresh GitHub Clone
+1. Clone the repository (Git 2.36+ supports SHA-256 object format automatically):
+   ```bash
+   git clone https://github.com/Piratepie/GA-app.git
+   cd GA-app
+   git branch -a
+   git log --oneline --graph --decorate -n 15
+   ```
+2. Verify Node.js 24 LTS (`node -v`) and pnpm 10+ (`pnpm -v`), then install dependencies:
+   ```bash
+   pnpm install --frozen-lockfile
+   ```
+3. Start dev infrastructure and initialize the database:
+   ```bash
+   pnpm dev:infra
+   pnpm db:generate
+   pnpm db:migrate
+   pnpm db:seed
+   ```
+4. Verify your baseline passes cleanly:
+   ```bash
+   pnpm check
+   ```
+5. Check out the active branch (or create the next milestone branch from `main` per Section 3), implement the milestone features and tests, keep `docs/HANDOFF.md` updated, and merge via `--no-ff` into `main` once all checks and milestone E2E tests pass.
