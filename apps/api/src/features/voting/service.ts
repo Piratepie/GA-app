@@ -24,6 +24,7 @@ import { Prisma, type User, type VotingSession } from '../../generated/prisma/cl
 import type { AppDeps } from '../../types.js';
 import {
   isVisibleToMembers,
+  resolveRules,
   sessionStatus,
   ticketStatus,
   toBallotDto,
@@ -253,7 +254,12 @@ export class VotingSessionsService {
       }
       await this.repo.updateSession(
         id,
-        { startsAt: now, endsAt, timezone: input.timezone ?? defaults?.timezone ?? 'UTC' },
+        {
+          startsAt: now,
+          endsAt,
+          timezone: input.timezone ?? defaults?.timezone ?? 'UTC',
+          appliedMajorityRules: { ...resolveRules(session, defaults?.votingRules) },
+        },
         tx,
       );
     });

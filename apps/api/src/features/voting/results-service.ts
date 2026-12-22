@@ -63,7 +63,7 @@ export class VotingResultsService {
         : undefined;
     return computeResults({
       session,
-      rules: resolveRules(session.majorityRulesOverride, defaults?.votingRules),
+      rules: resolveRules(session, defaults?.votingRules),
       ballots,
       totals,
       ticketTotals,
@@ -93,9 +93,11 @@ export class VotingResultsService {
 
   private async markPublished(tx: Tx, session: VotingSession): Promise<void> {
     const now = new Date();
+    const defaults = await this.repo.getDefaults(tx);
     await this.repo.updateSession(
       session.id,
       {
+        appliedMajorityRules: { ...resolveRules(session, defaults?.votingRules) },
         resultsPublished: true,
         publishedAt: now,
         // Published results must be reachable for members, also when the session was still a draft.

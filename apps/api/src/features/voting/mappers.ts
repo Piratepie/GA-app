@@ -18,8 +18,14 @@ export function parseRules(raw: unknown): VotingRules | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function resolveRules(override: unknown, instanceDefault: unknown): VotingRules {
-  return parseRules(override) ?? parseRules(instanceDefault) ?? DEFAULT_VOTING_RULES;
+/** Once voting has started the rules are fixed, whatever happens to the defaults later. */
+export function resolveRules(session: VotingSession, instanceDefault: unknown): VotingRules {
+  return (
+    parseRules(session.appliedMajorityRules) ??
+    parseRules(session.majorityRulesOverride) ??
+    parseRules(instanceDefault) ??
+    DEFAULT_VOTING_RULES
+  );
 }
 
 export function isVisibleToMembers(session: VotingSession, now: Date): boolean {

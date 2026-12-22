@@ -70,6 +70,29 @@ describe('Voting (PostgreSQL 18)', () => {
     return body;
   };
 
+  it('keeps the majority rules of a vote when the defaults change afterwards', async () => {
+    const session = await createVote(admin, { seats: SEATS, isWeighted: true });
+    await vote(nl, session, 'NL', 0);
+    const before = await closeAndCount(session);
+
+    await bundle.prismaHandle.prisma.appConfiguration.update({
+      where: { id: 1 },
+      data: {
+        votingRules: { excludeAbstentions: false, simpleStrict: false, twoThirdsInclusive: true },
+      },
+    });
+    const { body: after } = await admin<VotingResultsDto>(
+      'GET',
+      `/voting-sessions/${session.id}/results`,
+    );
+    expect(after.rules).toEqual({
+      excludeAbstentions: true,
+      simpleStrict: true,
+      twoThirdsInclusive: false,
+    });
+    expect(after).toEqual(before);
+  });
+
   describe('INVARIANT: one seat, one vote', () => {
     it('counts 50 simultaneous votes for one seat exactly once', async () => {
       const session = await createVote(admin, { seats: SEATS, isWeighted: true });

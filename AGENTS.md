@@ -35,7 +35,7 @@ scripts/e2e.sh --grep @m2     # one milestone; or a test id such as T1-F25-01
 1. **Every route declares who may use it.** Use `defineRoute` with a `policy` and, for a feature that can be switched off, a `module`. Add the route to the matrix in `apps/api/tests/invariants/matrix`. Tests fail otherwise.
 2. **A secret vote stays secret.** Never store, log or return who chose what in a `FORM_SECRET` session. Not in statistics, not in error reports.
 3. **Vote maths uses BigInt fractions** from `packages/shared/src/voting`. Never floating point.
-4. **Never reveal who wrote an anonymous live message** to anyone but an administrator, in REST, SSE or HTML.
+4. **Never reveal who wrote an anonymous live message**, in REST, SSE, exports or HTML. Administrators can ban the author without seeing the name.
 5. **The server clock decides** whether something is open or closed. The browser only shows it.
 6. **Never edit a migration that has been released.** Add a new one.
 7. **Features do not import each other** in the API; share through `core`. In the web app, import another feature only through its `index.ts`. `pnpm lint:deps` checks this.

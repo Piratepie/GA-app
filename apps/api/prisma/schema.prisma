@@ -594,6 +594,8 @@ model VotingSession {
   publishedAt           DateTime?         @map("published_at") @db.Timestamptz(3)
   archivedAt            DateTime?         @map("archived_at") @db.Timestamptz(3)
   majorityRulesOverride Json?             @map("majority_rules_override")
+  /// Copy of the rules in force when voting started; null before that
+  appliedMajorityRules  Json?             @map("applied_majority_rules")
   rollCallQrSecret      String?           @map("roll_call_qr_secret")
   createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)

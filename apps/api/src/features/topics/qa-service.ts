@@ -8,14 +8,19 @@ import {
   type UserSummaryDto,
 } from '@ga-app/shared';
 import { fullName, toUserSummary } from '../../core/db/users.js';
-import { conflict, forbidden, notFound } from '../../core/errors.js';
+import { conflict, forbidden, notFound, tooManyRequests } from '../../core/errors.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
 import { paginationMeta } from '../../core/pagination.js';
+import { FixedWindowLimiter } from '../../core/rate-limit.js';
 import type { SheetSpec } from '../../core/spreadsheet.js';
 import type { AppDeps } from '../../types.js';
 import { type Actor, toQuestionDto } from './mappers.js';
 import type { QuestionRow, TopicRow, TopicsRepository } from './repository.js';
 import { canAnswer, canPost, canReact, type TopicsService } from './service.js';
+
+/** Every question and answer can send an e-mail, so one person cannot post them without limit. */
+const MAX_POSTS = 30;
+const POST_WINDOW_MS = 60_000;
 
 export function topicClosed() {
   return forbidden('TOPIC_CLOSED', 'This topic is closed, or not open to your role');
@@ -23,6 +28,8 @@ export function topicClosed() {
 
 /** Written questions and answers on STANDARD topics. */
 export class QuestionsService {
+  private readonly posts = new FixedWindowLimiter(MAX_POSTS, POST_WINDOW_MS);
+
   constructor(
     private readonly repo: TopicsRepository,
     private readonly topics: TopicsService,
@@ -81,6 +88,7 @@ export class QuestionsService {
   async create(topicId: string, input: QuestionInput, actor: Actor): Promise<QuestionDto> {
     const topic = await this.requireTopic(topicId, actor);
     if (!canPost(topic, actor, await this.topics.getRoleMap(), new Date())) throw topicClosed();
+    this.assertNotTooFast(topicId, actor);
 
     const id = await this.repo.createQuestion({ topicId, authorUserId: actor.id, ...input });
     await this.notifySubjects(topic, input.summary, actor);
@@ -142,6 +150,7 @@ export class QuestionsService {
   ): Promise<QuestionDto['answers'][number]> {
     const { topic, question } = await this.requireQuestion(topicId, questionId, actor);
     this.assertCanAnswer(topic, actor);
+    this.assertNotTooFast(topicId, actor);
     const answerId = await this.repo.createAnswer(questionId, actor.id, text);
     await this.notifyAuthor(topic, question, actor);
     return this.answerOf(await this.changed(topicId, questionId, actor), answerId);
@@ -248,6 +257,12 @@ export class QuestionsService {
     const answer = await this.repo.findAnswer(questionId, answerId);
     if (!answer) throw notFound('ANSWER_NOT_FOUND', 'Answer not found');
     return answer;
+  }
+
+  private assertNotTooFast(topicId: string, actor: Actor): void {
+    if (!this.posts.hit(`${topicId}|${actor.id}`)) {
+      throw tooManyRequests('TOO_MANY_MESSAGES', 'You are posting too fast. Wait a minute.');
+    }
   }
 
   private assertCanAnswer(topic: TopicRow, actor: Actor): void {

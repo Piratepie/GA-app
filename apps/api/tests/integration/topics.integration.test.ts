@@ -12,6 +12,7 @@ import type { InMemoryJobQueue } from '../../src/core/jobs/queue.js';
 import { realtimeChannels } from '../../src/core/realtime/hub.js';
 import { sweepTopics } from '../../src/features/topics/jobs.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
+import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import {
   createLiveTopic,
@@ -218,6 +219,15 @@ describe('Topics, questions and the live wall (PostgreSQL 18)', () => {
         ['First', 1],
         ['Second', 0],
       ]);
+    });
+
+    it('limits how fast one person can ask, without holding back others', async () => {
+      const { id } = await createStandardTopic(admin, context);
+      for (let n = 0; n < 30; n += 1) await expectOk(ask(nl, id));
+      const tooMany = await ask(nl, id);
+      expect(tooMany.status).toBe(429);
+      expect(tooMany.body.error.code).toBe('TOO_MANY_MESSAGES');
+      expect((await ask(admin, id)).status).toBe(201);
     });
 
     it('refuses to move content between a standard and a live topic', async () => {

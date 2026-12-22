@@ -9,6 +9,7 @@ import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { isDevAuthEnabled } from '../../env.js';
 import type { AppDeps, AppEnv } from '../../types.js';
+import { getClientIp } from '../client-ip.js';
 import { AppError, unauthorized } from '../errors.js';
 import { defineRoute, isSecureCookieEnv, publicRoute, requireAuth } from '../permissions/index.js';
 import { completeLogin, ensureAppConfiguration, toAuthUserDto } from './service.js';
@@ -116,7 +117,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     try {
       const profile = await deps.casProvider.validateCallback(url.searchParams, serviceUrl);
       const { rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
-        ipAddress: c.req.header('x-forwarded-for') ?? null,
+        ipAddress: getClientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       });
 
@@ -262,7 +263,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       const { userId } = c.req.valid('json');
       const profile = await devProvider.resolveUserProfile(deps.prisma, userId);
       const { authUser, rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
-        ipAddress: c.req.header('x-forwarded-for') ?? null,
+        ipAddress: getClientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       });
       setSessionCookie(c, rawToken, deps.env);

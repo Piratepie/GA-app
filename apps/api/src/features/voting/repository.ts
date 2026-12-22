@@ -483,8 +483,8 @@ export class VotingRepository {
     return tx.votingTicket.findUnique({ where: { id: ticketId } });
   }
 
-  async getDefaults() {
-    return this.prisma.appConfiguration.findUnique({
+  async getDefaults(tx: Tx = this.prisma) {
+    return tx.appConfiguration.findUnique({
       where: { id: 1 },
       select: { votingRules: true, timezone: true, defaultLanguage: true },
     });

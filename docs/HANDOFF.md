@@ -142,6 +142,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
     - Every ballot has a hidden "abstain" option in the database, so abstentions are counted like any other option.
     - Nobody can read results while voting is open, administrators included.
     - Only administrators create and delete sessions; assigned scrutineers can do everything else.
+    - The majority rules are copied into the session when voting starts. Changing the defaults later never changes an old result.
     - A ban does not take away a statutory vote.
     - Guest codes are stored as a hash and shown once. Only wrong codes count towards the rate limit, so guests who share the venue's network do not lock each other out.
   - Results are shown as bars, not as Recharts diagrams. The Excel file has the same numbers.
@@ -150,7 +151,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Choices worth knowing:
     - A deadline is checked on each request. The job that closes topics and opportunities only updates what is stored.
     - Search is PostgreSQL full-text search with English word forms (migration `0002_english_search`).
-    - An author who asks to stay anonymous is known to administrators only, so that they can ban them.
+    - The app never shows who wrote an anonymous message, not even to administrators. They can ban the author without seeing the name, although a new name on the list of banned users can give it away.
     - Promoting an application to a topic makes public copies of its files. The originals stay private.
     - Additional managers of one opportunity can edit it and review applications, but cannot appoint managers or delete it.
 - [x] **M5 — Dashboard, Profile, Badges & Statistics**
@@ -172,6 +173,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Added: a Content-Security-Policy that only allows our own server, refusal of changes sent from other websites (`core/web-security.ts`), and cache headers for the web app.
   - Zod runs with `jitless` in the browser because of that policy (`apps/web/src/lib/zod.ts`).
 - [ ] **Left for people**
+  - Decide how long applications and their files are kept, and how a member's data is removed on request (GDPR). The app does neither by itself yet.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.
   - A trial assembly on a real server, with the projector and phones of the venue.
   - A security review by somebody who did not write the code, of voting and login in particular.
