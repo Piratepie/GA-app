@@ -11,12 +11,20 @@ import { requestLoggerMiddleware } from './core/logger.js';
 import { defineRoute, publicRoute, sessionLoaderMiddleware } from './core/permissions/index.js';
 import { createRealtimeRoutes } from './core/realtime/routes.js';
 import { assertSafeProductionConfig } from './env.js';
+import { createBadgesRoutes, createUserBadgesRoutes } from './features/badges/routes.js';
 import { createCategoriesRoutes } from './features/categories/routes.js';
 import { createConfigurationsRoutes } from './features/configurations/routes.js';
+import {
+  createCommunicationsRoutes,
+  createDeadlinesRoutes,
+  createUsefulLinksRoutes,
+} from './features/dashboard/routes.js';
 import { createEventsRoutes } from './features/events/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
 import { createOpportunitiesRoutes } from './features/opportunities/routes.js';
+import { createStatisticsRoutes } from './features/statistics/routes.js';
 import { createDraftsRoutes, createTopicsRoutes } from './features/topics/routes.js';
+import { createUsersRoutes } from './features/users/routes.js';
 import { createGuestVoteRoutes, createVotingRoutes } from './features/voting/routes.js';
 import type { AppDeps, AppEnv } from './types.js';
 
@@ -125,7 +133,14 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/drafts', createDraftsRoutes(deps))
     .route('/api/v1/opportunities', createOpportunitiesRoutes(deps))
     .route('/api/v1/voting-sessions', createVotingRoutes(deps))
-    .route('/api/v1/vote', createGuestVoteRoutes(deps));
+    .route('/api/v1/vote', createGuestVoteRoutes(deps))
+    .route('/api/v1/communications', createCommunicationsRoutes(deps))
+    .route('/api/v1/deadlines', createDeadlinesRoutes(deps))
+    .route('/api/v1/useful-links', createUsefulLinksRoutes(deps))
+    .route('/api/v1/users', createUsersRoutes(deps))
+    .route('/api/v1/users', createUserBadgesRoutes(deps))
+    .route('/api/v1/badges', createBadgesRoutes(deps))
+    .route('/api/v1/statistics', createStatisticsRoutes(deps));
 
   // OpenAPI 3.1 document endpoint (explicitly publicRoute)
   const openApiRoute = defineRoute({

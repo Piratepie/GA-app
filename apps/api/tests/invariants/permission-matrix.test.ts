@@ -9,6 +9,8 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { inspectAppRoutePolicies } from '../../src/core/permissions/policies.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+import { DASHBOARD_MATRIX } from './matrix/dashboard.js';
+import { createDashboardFixtures, type DashboardFixtures } from './matrix/dashboard-fixtures.js';
 import { TOPICS_MATRIX } from './matrix/topics.js';
 import { createTopicsFixtures, type TopicsFixtures } from './matrix/topics-fixtures.js';
 import type { ActorKey, FixtureIds, MatrixEntry } from './matrix/types.js';
@@ -96,6 +98,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
 
     let voting: Promise<VotingFixtures> | undefined;
     let topics: Promise<TopicsFixtures> | undefined;
+    let dashboard: Promise<DashboardFixtures> | undefined;
     return {
       categoryId: cat.id,
       eventId: ev.id,
@@ -109,6 +112,10 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       topics: () => {
         topics ??= createTopicsFixtures(bundle);
         return topics;
+      },
+      dashboard: () => {
+        dashboard ??= createDashboardFixtures(bundle);
+        return dashboard;
       },
     };
   }
@@ -694,6 +701,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     },
     ...VOTING_MATRIX,
     ...TOPICS_MATRIX,
+    ...DASHBOARD_MATRIX,
   ];
 
   it('covers 100% of registered routes in app.routes (zero omitted routes)', () => {

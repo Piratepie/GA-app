@@ -1,0 +1,43 @@
+import { apiAs } from '../../setup/api-client.js';
+import { expectOk } from '../../setup/expect-ok.js';
+import type { TestAppBundle } from '../../setup/test-app.js';
+
+export interface DashboardFixtures {
+  communicationId: string;
+  deadlineId: string;
+  linkId: string;
+  otherLinkId: string;
+  /** A custom badge that `delegate_nl` has. */
+  badgeId: string;
+}
+
+export const COMMUNICATION = {
+  name: 'Update',
+  brief: 'Short',
+  content: '<p>Long</p>',
+  date: '2026-05-01T10:00:00Z',
+};
+export const DEADLINE = { name: 'Motions', at: '2026-05-01T10:00:00Z' };
+export const LINK = { name: 'Handbook', url: 'https://example.org' };
+export const BADGE = { name: 'Hero', description: 'Helped a lot' };
+
+export async function createDashboardFixtures(bundle: TestAppBundle): Promise<DashboardFixtures> {
+  // The configuration row decides who is a manager, so sign in as the administrator only
+  const admin = await apiAs(bundle, 'admin');
+  const create = async (path: string, body: object) =>
+    (await expectOk(admin<{ id: string }>('POST', path, body))).id;
+
+  const badgeId = await create('/badges', BADGE);
+  await expectOk(admin('POST', `/users/delegate_nl/badges/${badgeId}`));
+  // `/users/me/badges/:badgeId` only finds a badge that the caller has
+  for (const userId of ['banned_user', 'dashboard_mgr', 'opp_mgr', 'admin']) {
+    await expectOk(admin('POST', `/users/${userId}/badges/${badgeId}`));
+  }
+  return {
+    communicationId: await create('/communications', COMMUNICATION),
+    deadlineId: await create('/deadlines', DEADLINE),
+    linkId: await create('/useful-links', LINK),
+    otherLinkId: await create('/useful-links', LINK),
+    badgeId,
+  };
+}

@@ -1,29 +1,9 @@
 import type { TopicsFixtures } from './topics-fixtures.js';
-import { adminOnly, jsonRequest, type MatrixEntry, signedIn } from './types.js';
+import { adminOnly, entriesFor, type MatrixEntry, signedIn } from './types.js';
 
 type Expected = MatrixEntry['expected'];
 
-const API = '/api/v1';
-
-/** `route` holds the registered path; `ids` fills its parameters from the fixtures, in order. */
-function entry(
-  route: string,
-  expected: Expected,
-  ids: (fixtures: TopicsFixtures) => string[] = () => [],
-  body?: (fixtures: TopicsFixtures) => unknown,
-): MatrixEntry {
-  const [method = '', path = ''] = route.split(' ');
-  return {
-    routeKey: `${method} ${API}${path}`,
-    expected,
-    buildRequest: async (ctx) => {
-      const fixtures = await ctx.topics();
-      const values = ids(fixtures);
-      const url = `${API}${path.replace(/:\w+/g, () => values.shift() ?? 'missing')}`;
-      return body ? jsonRequest(method, url, body(fixtures)) : { method, path: url };
-    },
-  };
-}
+const entry = entriesFor((ctx) => ctx.topics());
 
 /** Everybody who is signed in and not banned. */
 const notBanned = (status: number): Expected => ({ ...signedIn(status), banned: [403] });

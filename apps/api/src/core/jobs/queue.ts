@@ -15,6 +15,8 @@ export interface JobQueue {
   stop(): Promise<void>;
   enqueueEmail(payload: SendEmailJob): Promise<string | null>;
   schedule(name: string, cron: string, handler: () => Promise<void>): Promise<void>;
+  /** Runs a scheduled job once more, at the given moment. */
+  runAt(name: string, at: Date): Promise<void>;
 }
 
 const EMAIL_QUEUE_NAME = 'email';
@@ -102,6 +104,13 @@ export class PgBossJobQueue implements JobQueue {
       await handler();
     });
   }
+
+  async runAt(name: string, at: Date): Promise<void> {
+    if (!this.started) {
+      await this.start();
+    }
+    await this.boss.send(name, {}, { startAfter: at });
+  }
 }
 
 export class InMemoryJobQueue implements JobQueue {
@@ -123,5 +132,8 @@ export class InMemoryJobQueue implements JobQueue {
 
   async schedule(name: string, cron: string, handler: () => Promise<void>): Promise<void> {
     this.scheduledHandlers.set(name, { cron, handler });
+  }
+  async runAt(_name: string, _at: Date): Promise<void> {
+    // Tests call the handler themselves
   }
 }

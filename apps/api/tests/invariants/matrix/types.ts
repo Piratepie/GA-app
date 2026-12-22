@@ -1,3 +1,4 @@
+import type { DashboardFixtures } from './dashboard-fixtures.js';
 import type { TopicsFixtures } from './topics-fixtures.js';
 import type { VotingFixtures } from './voting-fixtures.js';
 
@@ -19,6 +20,7 @@ export interface FixtureIds {
   /** Created on first use, because most routes do not need them. */
   voting: () => Promise<VotingFixtures>;
   topics: () => Promise<TopicsFixtures>;
+  dashboard: () => Promise<DashboardFixtures>;
 }
 
 export interface MatrixEntry {
@@ -52,3 +54,29 @@ export const adminOnly = (status: number): MatrixEntry['expected'] => ({
   ...signedIn(403),
   admin: [status],
 });
+
+/**
+ * Builds matrix entries from fixtures. `route` holds the registered path; `ids` fills its
+ * parameters from the fixtures, in order.
+ */
+export function entriesFor<TFixtures>(fixturesOf: (ctx: FixtureIds) => Promise<TFixtures>) {
+  return (
+    route: string,
+    expected: MatrixEntry['expected'],
+    ids: (fixtures: TFixtures) => string[] = () => [],
+    body?: (fixtures: TFixtures) => unknown,
+    query = '',
+  ): MatrixEntry => {
+    const [method = '', path = ''] = route.split(' ');
+    return {
+      routeKey: `${method} /api/v1${path}`,
+      expected,
+      buildRequest: async (ctx) => {
+        const fixtures = await fixturesOf(ctx);
+        const values = ids(fixtures);
+        const url = `/api/v1${path.replace(/:\w+/g, () => values.shift() ?? 'missing')}${query}`;
+        return body ? jsonRequest(method, url, body(fixtures)) : { method, path: url };
+      },
+    };
+  };
+}
