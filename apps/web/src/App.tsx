@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Suspense } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { RequireAdmin, RequireAuth, RequireModuleEnabled } from '@/components/layout/RouteGuards';
@@ -84,133 +85,140 @@ const EditCommunicationPage = lazyPage(
   'EditCommunicationPage',
 );
 
+function AppRoutes() {
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={<Skeleton className="h-screen w-full" />}>
+        <Routes>
+          <Route path="/auth" element={<LoginPage />} />
+          <Route path="/login" element={<Navigate to="/auth" replace />} />
+          <Route
+            path="/auth/restricted"
+            element={<AuthErrorPage defaultCode="LOGIN_RESTRICTED" />}
+          />
+          <Route
+            path="/vote/:sessionId"
+            element={
+              <RequireModuleEnabled moduleKey="voting">
+                <GuestVotePage />
+              </RequireModuleEnabled>
+            }
+          />
+          <Route path="/auth/error" element={<AuthErrorPage />} />
+
+          <Route
+            path="/topics/:id/live/projector"
+            element={
+              <RequireAuth>
+                <RequireModuleEnabled moduleKey="live">
+                  <ProjectorPage />
+                </RequireModuleEnabled>
+              </RequireAuth>
+            }
+          />
+          <Route
+            element={
+              <RequireAuth>
+                <AppShell />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/communications/new" element={<NewCommunicationPage />} />
+            <Route path="/communications/:id" element={<CommunicationPage />} />
+            <Route path="/communications/:id/edit" element={<EditCommunicationPage />} />
+            <Route
+              path="/topics"
+              element={
+                <RequireModuleEnabled moduleKey="topics">
+                  <Outlet />
+                </RequireModuleEnabled>
+              }
+            >
+              <Route index element={<TopicsListPage />} />
+              <Route
+                path="new"
+                element={
+                  <RequireAdmin>
+                    <NewTopicPage />
+                  </RequireAdmin>
+                }
+              />
+              <Route path=":id" element={<TopicRedirectPage />} />
+              <Route path=":id/standard" element={<StandardTopicPage />} />
+              <Route path=":id/live" element={<LiveTopicPage />} />
+              <Route
+                path=":id/edit"
+                element={
+                  <RequireAdmin>
+                    <EditTopicPage />
+                  </RequireAdmin>
+                }
+              />
+            </Route>
+            <Route
+              path="/opportunities"
+              element={
+                <RequireModuleEnabled moduleKey="opportunities">
+                  <Outlet />
+                </RequireModuleEnabled>
+              }
+            >
+              <Route index element={<OpportunitiesListPage />} />
+              <Route path="new" element={<NewOpportunityPage />} />
+              <Route path=":id" element={<OpportunityPage />} />
+              <Route path=":id/edit" element={<EditOpportunityPage />} />
+            </Route>
+            <Route
+              path="/voting"
+              element={
+                <RequireModuleEnabled moduleKey="voting">
+                  <Outlet />
+                </RequireModuleEnabled>
+              }
+            >
+              <Route index element={<VotingListPage />} />
+              <Route path=":id" element={<VotingSessionPage />} />
+              <Route path=":id/manage" element={<ManageSessionPage />} />
+              <Route path=":id/check-in" element={<CheckInPage />} />
+            </Route>
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route
+              path="/configurations"
+              element={
+                <RequireAdmin>
+                  <ConfigurationsPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/configurations/:section"
+              element={
+                <RequireAdmin>
+                  <ConfigurationsPage />
+                </RequireAdmin>
+              }
+            />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
+
+/** One catch-all route: the pages are listed above. A data router is what lets a page hold up the back button. */
+const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }]);
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <PublicConfigProvider>
           <AuthProvider>
-            <BrowserRouter>
-              <ErrorBoundary>
-                <Suspense fallback={<Skeleton className="h-screen w-full" />}>
-                  <Routes>
-                    <Route path="/auth" element={<LoginPage />} />
-                    <Route path="/login" element={<Navigate to="/auth" replace />} />
-                    <Route
-                      path="/auth/restricted"
-                      element={<AuthErrorPage defaultCode="LOGIN_RESTRICTED" />}
-                    />
-                    <Route
-                      path="/vote/:sessionId"
-                      element={
-                        <RequireModuleEnabled moduleKey="voting">
-                          <GuestVotePage />
-                        </RequireModuleEnabled>
-                      }
-                    />
-                    <Route path="/auth/error" element={<AuthErrorPage />} />
-
-                    <Route
-                      path="/topics/:id/live/projector"
-                      element={
-                        <RequireAuth>
-                          <RequireModuleEnabled moduleKey="live">
-                            <ProjectorPage />
-                          </RequireModuleEnabled>
-                        </RequireAuth>
-                      }
-                    />
-                    <Route
-                      element={
-                        <RequireAuth>
-                          <AppShell />
-                        </RequireAuth>
-                      }
-                    >
-                      <Route index element={<Navigate to="/dashboard" replace />} />
-                      <Route path="/dashboard" element={<DashboardPage />} />
-                      <Route path="/communications/new" element={<NewCommunicationPage />} />
-                      <Route path="/communications/:id" element={<CommunicationPage />} />
-                      <Route path="/communications/:id/edit" element={<EditCommunicationPage />} />
-                      <Route
-                        path="/topics"
-                        element={
-                          <RequireModuleEnabled moduleKey="topics">
-                            <Outlet />
-                          </RequireModuleEnabled>
-                        }
-                      >
-                        <Route index element={<TopicsListPage />} />
-                        <Route
-                          path="new"
-                          element={
-                            <RequireAdmin>
-                              <NewTopicPage />
-                            </RequireAdmin>
-                          }
-                        />
-                        <Route path=":id" element={<TopicRedirectPage />} />
-                        <Route path=":id/standard" element={<StandardTopicPage />} />
-                        <Route path=":id/live" element={<LiveTopicPage />} />
-                        <Route
-                          path=":id/edit"
-                          element={
-                            <RequireAdmin>
-                              <EditTopicPage />
-                            </RequireAdmin>
-                          }
-                        />
-                      </Route>
-                      <Route
-                        path="/opportunities"
-                        element={
-                          <RequireModuleEnabled moduleKey="opportunities">
-                            <Outlet />
-                          </RequireModuleEnabled>
-                        }
-                      >
-                        <Route index element={<OpportunitiesListPage />} />
-                        <Route path="new" element={<NewOpportunityPage />} />
-                        <Route path=":id" element={<OpportunityPage />} />
-                        <Route path=":id/edit" element={<EditOpportunityPage />} />
-                      </Route>
-                      <Route
-                        path="/voting"
-                        element={
-                          <RequireModuleEnabled moduleKey="voting">
-                            <Outlet />
-                          </RequireModuleEnabled>
-                        }
-                      >
-                        <Route index element={<VotingListPage />} />
-                        <Route path=":id" element={<VotingSessionPage />} />
-                        <Route path=":id/manage" element={<ManageSessionPage />} />
-                        <Route path=":id/check-in" element={<CheckInPage />} />
-                      </Route>
-                      <Route path="/profile" element={<ProfilePage />} />
-                      <Route
-                        path="/configurations"
-                        element={
-                          <RequireAdmin>
-                            <ConfigurationsPage />
-                          </RequireAdmin>
-                        }
-                      />
-                      <Route
-                        path="/configurations/:section"
-                        element={
-                          <RequireAdmin>
-                            <ConfigurationsPage />
-                          </RequireAdmin>
-                        }
-                      />
-                    </Route>
-
-                    <Route path="*" element={<Navigate to="/dashboard" replace />} />
-                  </Routes>
-                </Suspense>
-              </ErrorBoundary>
-            </BrowserRouter>
+            <RouterProvider router={router} />
           </AuthProvider>
         </PublicConfigProvider>
       </ToastProvider>

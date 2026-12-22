@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBlocker } from 'react-router';
 
 /**
- * Asks before somebody leaves a page with unsaved work, by a link or by closing the tab.
+ * Asks before somebody leaves a page with unsaved work, by a link, the back button or closing the tab.
  * Navigation from code, such as after saving, is never held up.
  */
 export function useUnsavedGuard() {
   const { t } = useTranslation();
   const isChanged = useRef(false);
   const question = t('common.unsavedChanges');
+
+  useBlocker(({ historyAction, currentLocation, nextLocation }) => {
+    const leaves = historyAction === 'POP' && currentLocation.pathname !== nextLocation.pathname;
+    return leaves && isChanged.current && !window.confirm(question);
+  });
 
   useEffect(() => {
     const onClose = (event: BeforeUnloadEvent) => {

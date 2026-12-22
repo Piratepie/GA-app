@@ -176,7 +176,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Personal data (**Configurations > Privacy**): `personalDataRetentionMonths` is empty by default, which keeps everything. With a period set, the nightly clean-up deletes applications of opportunities archived longer ago, and the IP addresses of voters of votes that ended longer ago. "Remove a member's data" keeps their posts and votes under a former member without a name. E-mails already queued are not covered; pg-boss removes those itself.
   - A show of hands can be written down per seat. The totals are then derived from the seats (`voting_public_choices`).
   - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
-  - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links and closing the tab, not the back button of the browser.
+  - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

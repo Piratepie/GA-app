@@ -227,7 +227,9 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       });
       expect(saved.status).toBe(200);
       await loginViaCasUI(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
+      await page.goto(`${e2eEnv.baseUrl}/voting`);
+      await page.getByRole('main').getByRole('link', { name: 'Manage' }).first().click();
+      await expect(page.getByRole('heading', { name: `Unsaved ${runId}` })).toBeVisible();
       const approve = page.getByLabel('Approve');
       await approve.fill('12');
       await page.getByRole('tab', { name: 'Voters' }).click();
@@ -237,6 +239,10 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       const topics = page.getByRole('navigation').getByRole('link', { name: 'Topics' }).first();
       page.once('dialog', (dialog) => void dialog.dismiss());
       await topics.click();
+      await expect(approve).toHaveValue('12');
+      page.once('dialog', (dialog) => void dialog.dismiss());
+      await page.evaluate(() => window.history.back());
+      await expect(page).toHaveURL(/\/manage$/);
       await expect(approve).toHaveValue('12');
       page.once('dialog', (dialog) => void dialog.accept());
       await topics.click();
