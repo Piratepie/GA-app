@@ -1,0 +1,178 @@
+import type { AnswerDto, DraftDto, QuestionDto, TopicDto } from '@ga-app/shared';
+import { Hand, ThumbsUp } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/lib/AuthContext';
+import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useDeleteAnswer, useDeleteQuestion, useReaction } from '../api';
+import { AuthorLine } from '../components/AuthorLine';
+import { ReactionButton } from '../components/ReactionButton';
+import { AnswerForm } from './AnswerForm';
+import { QuestionForm } from './QuestionForm';
+
+/** Toggles a reaction and shows a message when that is refused. */
+function useToggleReaction(topicId: string, path: string) {
+  const { notify } = useToast();
+  const errorMessage = useErrorMessage();
+  const reaction = useReaction(topicId, path);
+  return {
+    isPending: reaction.isPending,
+    toggle: (active: boolean) =>
+      reaction.mutate(active, { onError: (err) => notify(errorMessage(err), 'error') }),
+  };
+}
+
+export function QuestionCard({
+  topic,
+  question,
+  answerDraft,
+}: {
+  topic: TopicDto;
+  question: QuestionDto;
+  answerDraft: DraftDto | undefined;
+}) {
+  const { t } = useTranslation();
+  const [editing, setEditing] = useState(false);
+  const [answering, setAnswering] = useState(false);
+  const upvotes = `questions/${question.id}/upvotes`;
+  const upvote = useToggleReaction(topic.id, upvotes);
+  const deleteQuestion = useDeleteQuestion(topic.id, question.id);
+
+  return (
+    <Card className="space-y-4 p-5">
+      <AuthorLine author={question.author} date={question.createdAt} />
+      {editing ? (
+        <QuestionForm topicId={topic.id} question={question} onDone={() => setEditing(false)} />
+      ) : (
+        <div className="space-y-2">
+          <h3 className="font-semibold break-words text-foreground">{question.summary}</h3>
+          {question.text && (
+            <p className="text-sm break-words whitespace-pre-wrap text-foreground">
+              {question.text}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <ReactionButton
+          icon={ThumbsUp}
+          label={t('topics.upvote')}
+          count={question.numOfUpvotes}
+          active={question.hasUpvoted}
+          disabled={!topic.canReact || upvote.isPending}
+          onToggle={upvote.toggle}
+          topicId={topic.id}
+          reactorsPath={upvotes}
+        />
+        {topic.canAnswer && !answering && (
+          <Button variant="outline" onClick={() => setAnswering(true)}>
+            {t(answerDraft ? 'topics.answers.continue' : 'topics.answers.add')}
+          </Button>
+        )}
+        {question.canEdit && !editing && (
+          <EditActions
+            onEdit={() => setEditing(true)}
+            deleteTitle={t('topics.questions.deleteTitle')}
+            onDelete={() => deleteQuestion.mutateAsync(undefined)}
+          />
+        )}
+      </div>
+      {(question.answers.length > 0 || answering) && (
+        <div className="space-y-5 border-l-4 border-esn-cyan pl-4">
+          {question.answers.map((answer) => (
+            <Answer key={answer.id} topic={topic} answer={answer} />
+          ))}
+          {answering && (
+            <AnswerForm
+              topicId={topic.id}
+              questionId={question.id}
+              draft={answerDraft}
+              onDone={() => setAnswering(false)}
+            />
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Answer({ topic, answer }: { topic: TopicDto; answer: AnswerDto }) {
+  const { t } = useTranslation();
+  const { isAdmin } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const claps = `questions/${answer.questionId}/answers/${answer.id}/claps`;
+  const clap = useToggleReaction(topic.id, claps);
+  const deleteAnswer = useDeleteAnswer(topic.id, answer.questionId, answer.id);
+  return (
+    <article
+      className="space-y-3"
+      aria-label={t('topics.answers.by', { name: answer.author.name })}
+    >
+      <AuthorLine author={answer.author} date={answer.createdAt} />
+      {editing ? (
+        <AnswerForm
+          topicId={topic.id}
+          questionId={answer.questionId}
+          answer={answer}
+          onDone={() => setEditing(false)}
+        />
+      ) : (
+        <p className="text-sm break-words whitespace-pre-wrap text-foreground">{answer.text}</p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <ReactionButton
+          icon={Hand}
+          label={t('topics.clap')}
+          count={answer.numOfClaps}
+          active={answer.hasClapped}
+          disabled={!topic.canReact || clap.isPending}
+          onToggle={clap.toggle}
+          topicId={topic.id}
+          reactorsPath={claps}
+        />
+        {topic.canAnswer && (answer.isOwn || isAdmin) && !editing && (
+          <EditActions
+            onEdit={() => setEditing(true)}
+            deleteTitle={t('topics.answers.deleteTitle')}
+            onDelete={() => deleteAnswer.mutateAsync(undefined)}
+          />
+        )}
+      </div>
+    </article>
+  );
+}
+
+function EditActions({
+  onEdit,
+  deleteTitle,
+  onDelete,
+}: {
+  onEdit: () => void;
+  deleteTitle: string;
+  onDelete: () => Promise<unknown>;
+}): ReactNode {
+  const { t } = useTranslation();
+  const [deleting, setDeleting] = useState(false);
+  return (
+    <>
+      <Button variant="ghost" onClick={onEdit}>
+        {t('common.edit')}
+      </Button>
+      <Button variant="ghost" onClick={() => setDeleting(true)}>
+        {t('common.delete')}
+      </Button>
+      <ConfirmDialog
+        open={deleting}
+        title={deleteTitle}
+        confirmLabel={t('common.delete')}
+        destructive
+        onClose={() => setDeleting(false)}
+        onConfirm={onDelete}
+      />
+    </>
+  );
+}

@@ -96,3 +96,60 @@
     scroll-behavior: auto;
   }
 }
+
+/* Formatted text written in the editor; the same rules apply while editing and reading. */
+@layer components {
+  .rich-text {
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+  }
+  .rich-text > * + * {
+    margin-top: 0.75rem;
+  }
+  .rich-text :is(h1, h2) {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .rich-text :is(h3, h4) {
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .rich-text ul {
+    list-style: disc;
+    padding-left: 1.5rem;
+  }
+  .rich-text ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+  .rich-text a {
+    color: var(--esn-cyan-text);
+    text-decoration: underline;
+  }
+  .rich-text blockquote {
+    border-left: 3px solid var(--esn-cyan);
+    padding-left: 1rem;
+    color: var(--muted-foreground);
+  }
+  .rich-text img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+  }
+  .rich-text table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .rich-text :is(th, td) {
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.6rem;
+    text-align: left;
+  }
+  .rich-text pre {
+    overflow-x: auto;
+    border-radius: 0.5rem;
+    background: var(--surface);
+    padding: 0.75rem;
+  }
+}

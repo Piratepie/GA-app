@@ -99,3 +99,13 @@ export async function apiUploadImage(file: File): Promise<MediaFileDto> {
     body: form,
   });
 }
+
+export async function apiUploadAttachment(
+  file: File,
+  kind: 'PUBLIC_ATTACHMENT' | 'PRIVATE_ATTACHMENT',
+): Promise<MediaFileDto> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('kind', kind);
+  return apiFetch<MediaFileDto>('/media/attachments', { method: 'POST', body: form });
+}

@@ -35,6 +35,12 @@ export function useEventSource(url: string | null, handlers: Handlers, onReconne
         latest.current.handlers[name]?.(parseEventData(event.data));
       });
     }
-    return () => source.close();
+    // A short drop does not always break the stream, but may still have lost events
+    const handleOnline = () => latest.current.onReconnect();
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      source.close();
+    };
   }, [url, eventNames]);
 }

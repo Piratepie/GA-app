@@ -25,7 +25,7 @@ test.describe('Tier 4 — S14: Category & Event Lifecycle, Cross-Entity Filterin
     const delClient = await clientAs('delegateNL');
 
     const catA = await createCategory(adminClient, `S14CatA ${runId}`, 'ESNcyan');
-    const catB = await createCategory(adminClient, `S14CatB ${runId}`, 'ESNmagenta');
+    const catB = await createCategory(adminClient, `S14CatB ${runId}`, 'ESNpink');
     const evtA = await createEvent(adminClient, `S14EvtA ${runId}`);
     const evtB = await createEvent(adminClient, `S14EvtB ${runId}`);
 

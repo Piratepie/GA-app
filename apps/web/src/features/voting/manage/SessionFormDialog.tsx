@@ -17,17 +17,11 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { parseUserIds } from '@/lib/parseUserIds';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 
 const RULE_KEYS = ['excludeAbstentions', 'simpleStrict', 'twoThirdsInclusive'] as const;
-
-function parseUserIds(value: string): string[] {
-  return value
-    .split(/[\s,;]+/)
-    .map((id) => id.trim().toLowerCase())
-    .filter(Boolean);
-}
 
 /** Creates a session, or edits one (the type and weighting are then fixed). */
 export function SessionFormDialog({
