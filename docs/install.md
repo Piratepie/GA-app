@@ -53,6 +53,7 @@ Try this once before you need it.
 ## Before an assembly
 
 - Give the people who help their role under **Configurations > Permission Roles**, such as Scrutineer or Audit Commission.
+- Put the roll call and the votes in the same event and give their seats the same identifiers, so that the app can check the quorum.
 - Run a trial vote with a few people, including a guest with a code.
 - Test the projector on the venue's screen and Wi-Fi.
 - Check that e-mails arrive and do not land in spam.

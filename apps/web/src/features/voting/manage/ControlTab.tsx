@@ -13,8 +13,15 @@ import { useToast } from '@/components/ui/toast';
 import { formatDateTime, toLocalInputValue } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useExtendSession, useSessionAction, useStartSession, useUpdateSession } from '../api';
+import {
+  useExtendSession,
+  useQuorum,
+  useSessionAction,
+  useStartSession,
+  useUpdateSession,
+} from '../api';
 import { sessionRights } from '../permissions';
+import { CurrentQuorum } from './CurrentQuorum';
 import { ResultsStep } from './ResultsStep';
 import { Step } from './Step';
 
@@ -66,6 +73,7 @@ function WaitingStep({ session }: { session: VotingSessionDto }) {
   return (
     <Step title={t('voting.control.waitingTitle')} description={t('voting.control.waitingText')}>
       <SetupChecklist session={session} />
+      <CurrentQuorum session={session} />
     </Step>
   );
 }
@@ -101,6 +109,7 @@ function StartStep({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const startSession = useStartSession(session.id);
+  const quorum = useQuorum(session.id);
   const [duration, setDuration] = useState<string>('30');
   const [customEnd, setCustomEnd] = useState(() =>
     toLocalInputValue(new Date(Date.now() + 60 * 60_000)),
@@ -122,6 +131,7 @@ function StartStep({ session }: { session: VotingSessionDto }) {
   return (
     <Step title={t('voting.control.startTitle')} description={t('voting.control.startText')}>
       <SetupChecklist session={session} />
+      <CurrentQuorum session={session} />
       <div className="max-w-xs">
         <Field id="voting-duration" label={t('voting.control.duration')}>
           <Select
@@ -171,7 +181,11 @@ function StartStep({ session }: { session: VotingSessionDto }) {
       <ConfirmDialog
         open={confirming}
         title={t('voting.control.startConfirmTitle')}
-        description={t('voting.control.startConfirmText')}
+        description={
+          quorum.data?.quorum?.isMet === false
+            ? t('voting.quorum.startAnyway')
+            : t('voting.control.startConfirmText')
+        }
         confirmLabel={t('voting.control.start')}
         onConfirm={start}
         onClose={() => setConfirming(false)}

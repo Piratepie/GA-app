@@ -1,5 +1,6 @@
 import {
   type ImmediateResultsInput,
+  type QuorumDto,
   ROLL_CALL_QR_WINDOW_SECONDS,
   type RollCallCheckInDto,
   type RollCallQrTokenDto,
@@ -10,8 +11,9 @@ import {
 import { badRequest, conflict, forbidden } from '../../core/errors.js';
 import { sessionPermissionsOf } from '../../core/permissions/index.js';
 import { buildXlsx, type SheetSpec } from '../../core/spreadsheet.js';
-import type { VotingSession } from '../../generated/prisma/client.js';
+import { Prisma, type VotingSession } from '../../generated/prisma/client.js';
 import { holderName, resolveRules, sessionStatus, toTicketDto } from './mappers.js';
+import { findQuorum } from './quorum.js';
 import type {
   BallotRow,
   OptionTotal,
@@ -54,6 +56,13 @@ export class VotingResultsService {
     const session = await this.sessions.requireVisible(id, actor);
     this.assertMayReadResults(session, actor);
     return this.compute(session);
+  }
+
+  /** Who is present now; the results have who was present at the time of the vote. */
+  async getQuorum(id: string): Promise<QuorumDto | null> {
+    const session = await this.repo.findSession(id);
+    if (!session) throw this.sessions.sessionNotFound();
+    return findQuorum(this.repo, session);
   }
 
   private assertMayReadResults(session: SessionRow, actor: Actor): void {
@@ -127,6 +136,10 @@ export class VotingResultsService {
       {
         appliedMajorityRules: { ...resolveRules(session, defaults?.votingRules) },
         resultsPublished: true,
+        // A form vote already has the quorum of the moment it started.
+        ...(session.startsAt
+          ? {}
+          : { appliedQuorum: (await findQuorum(this.repo, session, tx)) ?? Prisma.DbNull }),
         publishedAt: now,
         // Published results must be reachable for members, also when the session was still a draft.
         ...(session.publishedSince && session.publishedSince <= now ? {} : { publishedSince: now }),

@@ -4,3 +4,4 @@ export * from './permissions/index.js';
 export * from './schemas/index.js';
 export * from './types/index.js';
 export * from './voting/index.js';
+export * from './voting/quorum.js';

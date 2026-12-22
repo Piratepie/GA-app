@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 104 spec files / 418 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 105 spec files / 419 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -185,6 +185,9 @@ Every pull request and milestone gate must preserve all 8 invariants:
     - The older lists of dashboard and opportunities managers still work and give the same permissions.
     - A ban takes away what somebody has through roles.
     - Only people with every permission in a vote can change its scrutineers and helpers.
+- [x] **Quorum check**
+  - Rules per vote, from the ESN Statutes of July 2026: more than half of the votes (33.6 with 38.5, the default), more than half of the members to amend the Statutes or Internal Rules (70.3, 71.1), four fifths of the members to dissolve (73.2), or none for a second meeting.
+  - A proxy counts as present, because a check-in marks every seat somebody holds.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

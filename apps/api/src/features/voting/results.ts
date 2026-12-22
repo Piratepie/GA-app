@@ -5,6 +5,7 @@ import {
   type VotingRules,
 } from '@ga-app/shared';
 import type { VotingSession } from '../../generated/prisma/client.js';
+import { storedQuorum } from './quorum.js';
 import type { BallotRow, OptionTotal, PublicChoice, TicketTotals } from './repository.js';
 
 export interface ResultsInput {
@@ -115,6 +116,7 @@ export function computeResults(input: ResultsInput): VotingResultsDto {
     castWeight,
     absentWeight: input.ticketTotals.totalWeight - castWeight,
     rules: input.rules,
+    quorum: storedQuorum(input.session.appliedQuorum),
     ballots,
     ...(input.attendance ? { attendance: input.attendance } : {}),
   };

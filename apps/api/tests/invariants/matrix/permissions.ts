@@ -42,6 +42,7 @@ const MESSAGE = '/topics/:id/messages/:messageId';
 
 /** Reading the voter list and the history of a seat comes with every permission in a vote. */
 const ANY_IN_SESSION = [
+  `GET ${SESSION}/quorum`,
   `GET ${SESSION}/voters`,
   `GET ${SESSION}/voters/export`,
   `GET ${SESSION}/tickets/:ticketId/history`,

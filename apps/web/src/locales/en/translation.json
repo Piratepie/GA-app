@@ -448,7 +448,9 @@
       "helperName": "ESN username of helper {{number}}",
       "helperRole": "Role of helper {{number}}",
       "removeHelper": "Remove helper {{number}}",
-      "addHelper": "Add helper"
+      "addHelper": "Add helper",
+      "quorum": "Quorum",
+      "quorumHint": "Who is present comes from the roll call of the same event."
     },
     "tabs": {
       "control": "Control",
@@ -603,7 +605,30 @@
     "toCast_one": "{{count}} vote to cast",
     "toCast_other": "{{count}} votes to cast",
     "weight_one": "{{count}} vote",
-    "weight_other": "{{count}} votes"
+    "weight_other": "{{count}} votes",
+    "quorum": {
+      "met": "Quorum reached",
+      "notMet": "Quorum not reached",
+      "notNeeded": "No quorum is needed for this vote.",
+      "unknown": "The app cannot check the quorum yet, because nobody has been checked in at a roll call of the same event.",
+      "votes": "{{present}} of {{total}} votes are present ({{percent}}%).",
+      "seats": "{{present}} of {{total}} seats are present ({{percent}}%).",
+      "needed": {
+        "HALF_OF_VOTES": "More than half of the votes are needed.",
+        "HALF_OF_SEATS": "More than half of the seats are needed.",
+        "FOUR_FIFTHS_OF_SEATS": "At least four fifths of the seats are needed."
+      },
+      "source": "Counted from the roll call \"{{name}}\".",
+      "notOnRollCall_one": "{{count}} seat of this vote is not on that roll call and counts as absent.",
+      "notOnRollCall_other": "{{count}} seats of this vote are not on that roll call and count as absent.",
+      "startAnyway": "The quorum is not reached, so decisions may not be valid. Everybody with a seat can vote immediately, and the ballots and voter roll are locked. Do you want to start anyway?",
+      "rules": {
+        "HALF_OF_VOTES": "More than half of the votes (normal decisions)",
+        "HALF_OF_SEATS": "More than half of the seats (changing Statutes or Internal Rules)",
+        "FOUR_FIFTHS_OF_SEATS": "Four fifths of the seats (dissolving the association)",
+        "NONE": "No quorum (second meeting for the same purpose)"
+      }
+    }
   },
   "roles": {
     "INTERNATIONAL_BOARD": "International Board",

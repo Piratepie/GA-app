@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
+import { QuorumNotice } from './QuorumNotice';
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
@@ -130,6 +131,7 @@ export function ResultsView({ results }: { results: VotingResultsDto }) {
           {t('voting.results.export')}
         </a>
       </div>
+      {results.quorum && <QuorumNotice quorum={results.quorum} />}
       {attendance && (
         <Card className="space-y-3 p-5 text-sm">
           <VoterList title={t('voting.rollCall.present')} voters={attendance.present} />

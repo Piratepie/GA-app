@@ -1,6 +1,8 @@
 import {
   type CreateVotingSessionPayload,
   DEFAULT_VOTING_RULES,
+  type QuorumRule,
+  QuorumRuleSchema,
   SESSION_PERMISSIONS,
   type VotingRules,
   type VotingSessionDto,
@@ -52,6 +54,7 @@ export function SessionFormDialog({
   // The server only lets people with every permission in the vote change who works on it.
   const canChangeTeam = !session || session.myPermissions.length === SESSION_PERMISSIONS.length;
   const [rules, setRules] = useState<VotingRules | null>(session?.majorityRulesOverride ?? null);
+  const [quorumRule, setQuorumRule] = useState<QuorumRule>(session?.quorumRule ?? 'HALF_OF_VOTES');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +78,7 @@ export function SessionFormDialog({
             }
           : {}),
         majorityRulesOverride: rules,
+        quorumRule,
         ...(session ? { publishedSince: session.publishedSince } : {}),
       });
       onClose();
@@ -163,6 +167,24 @@ export function SessionFormDialog({
           {canChangeTeam && roles.length > 0 && (
             <HelpersField roles={roles} helpers={helpers} onChange={setHelpers} />
           )}
+
+          <Field
+            id="session-quorum"
+            label={t('voting.form.quorum')}
+            hint={t('voting.form.quorumHint')}
+          >
+            <Select
+              id="session-quorum"
+              value={quorumRule}
+              onChange={(event) => setQuorumRule(QuorumRuleSchema.parse(event.target.value))}
+            >
+              {QuorumRuleSchema.options.map((rule) => (
+                <option key={rule} value={rule}>
+                  {t(`voting.quorum.rules.${rule}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
 
           <fieldset className="space-y-3 rounded-lg border border-border p-4">
             <legend className="px-1 text-sm font-medium">{t('voting.form.rules')}</legend>
