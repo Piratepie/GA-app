@@ -1,0 +1,33 @@
+{
+  "name": "e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:tier1": "playwright test --project=tier1",
+    "test:tier2": "playwright test --project=tier2",
+    "test:tier3": "playwright test --project=tier3",
+    "test:tier4": "playwright test --project=tier4",
+    "test:all": "playwright test",
+    "test:m1": "playwright test --grep @m1",
+    "test:m2": "playwright test --grep @m2",
+    "test:m3": "playwright test --grep @m3",
+    "test:m4": "playwright test --grep @m4",
+    "test:m5": "playwright test --grep @m5",
+    "test:m6": "playwright test --grep @m6",
+    "test:invariants": "playwright test --grep @invariant",
+    "test:a11y": "playwright test --grep @a11y",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "exceljs": "^4.4.0",
+    "pg": "^8.23.1",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,292 @@
+import type { VotingSessionDto } from '../fixtures/index.js';
+import {
+  createEvent,
+  createVotingSession,
+  expect,
+  futureIso,
+  PERSONAS,
+  SseClient,
+  test,
+  uniqueRunId,
+} from '../fixtures/index.js';
+
+async function setupRollCall(
+  adminClient: Parameters<typeof createVotingSession>[0],
+  runId: string,
+  eventId: string | null = null,
+) {
+  const session = await createVotingSession(adminClient, {
+    name: `RollCall ${runId}`,
+    type: 'ROLL_CALL',
+    isWeighted: false,
+    eventId,
+    publishedSince: new Date().toISOString(),
+    scrutineers: [PERSONAS.scrutineer.id],
+  });
+  expect(
+    (
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+        voters: [
+          {
+            voterIdentifier: `RC1-${runId}`,
+            label: `ESN NL ${runId}`,
+            weight: 1,
+            holderUserId: PERSONAS.delegateNL.id,
+          },
+          {
+            voterIdentifier: `RC2-${runId}`,
+            label: `ESN IT ${runId}`,
+            weight: 1,
+            holderUserId: PERSONAS.delegateIT.id,
+          },
+          {
+            voterIdentifier: `RC3-${runId}`,
+            label: `ESN DE ${runId}`,
+            weight: 1,
+            holderUserId: PERSONAS.restrictedUser.id,
+          },
+        ],
+      })
+    ).status,
+  ).toBe(201);
+  const d = await adminClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${session.id}`);
+  return {
+    session: d.body,
+    t1: d.body.tickets?.find((t) => t.holderUserId === PERSONAS.delegateNL.id)?.id ?? '',
+    t2: d.body.tickets?.find((t) => t.holderUserId === PERSONAS.delegateIT.id)?.id ?? '',
+    t3: d.body.tickets?.find((t) => t.holderUserId === PERSONAS.restrictedUser.id)?.id ?? '',
+  };
+}
+
+test.describe('Tier 1 — F22: ROLL_CALL & 30s Rotating-QR Self Check-In', () => {
+  test('T1-F22-01: Scrutineer fetches rotating QR token and delegate self-checks in @m2', async ({
+    adminClient,
+    clientAs,
+  }) => {
+    const runId = uniqueRunId('rc1');
+    const scrutClient = await clientAs('scrutineer');
+    const nlClient = await clientAs('delegateNL');
+    const { session } = await setupRollCall(adminClient, runId);
+
+    try {
+      const qrRes = await scrutClient.get<{
+        token: string;
+        expiresAt: string;
+        windowSeconds?: number;
+      }>(`/api/v1/voting-sessions/${session.id}/roll-call/qr-token`);
+      expect(qrRes.status).toBe(200);
+      expect(qrRes.body.token.length).toBeGreaterThan(8);
+      expect(qrRes.body.expiresAt).toBeTruthy();
+
+      const checkIn = await nlClient.post<{ presentAt?: string }>(
+        `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
+        { token: qrRes.body.token },
+      );
+      expect(checkIn.status).toBe(200);
+    } finally {
+      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+    }
+  });
+
+  test('T1-F22-02: Delegate QR check-in pushes live SSE attendance update to scrutineer < 1s @m2 @sse', async ({
+    adminClient,
+    clientAs,
+  }) => {
+    const runId = uniqueRunId('rc2');
+    const scrutClient = await clientAs('scrutineer');
+    const nlClient = await clientAs('delegateNL');
+    const { session, t1 } = await setupRollCall(adminClient, runId);
+
+    const sse = await SseClient.open(
+      `/api/v1/sse/voting-sessions/${session.id}`,
+      await scrutClient.extractCookieHeader(),
+    );
+    try {
+      expect(sse.status).toBe(200);
+      await sse.waitForEvent((f) => f.event === 'connected', 5_000);
+
+      const qrRes = await scrutClient.get<{ token: string }>(
+        `/api/v1/voting-sessions/${session.id}/roll-call/qr-token`,
+      );
+      expect(qrRes.status).toBe(200);
+
+      const { frame } = await sse.measureLatency(
+        async () => {
+          const r = await nlClient.post(
+            `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
+            { token: qrRes.body.token },
+          );
+          expect(r.status).toBe(200);
+        },
+        (f) => f.rawData.includes(t1),
+        1_000,
+      );
+      expect(frame.rawData).toContain(t1);
+    } finally {
+      sse.close();
+      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+    }
+  });
+
+  test('T1-F22-03: Multi-seat proxy delegate scanning Roll Call QR marks all held seats present @m2', async ({
+    adminClient,
+    clientAs,
+  }) => {
+    const runId = uniqueRunId('rc3');
+    const scrutClient = await clientAs('scrutineer');
+    const nlClient = await clientAs('delegateNL');
+
+    const session = await createVotingSession(adminClient, {
+      name: `RCProxy ${runId}`,
+      type: 'ROLL_CALL',
+      isWeighted: false,
+      publishedSince: new Date().toISOString(),
+      scrutineers: [PERSONAS.scrutineer.id],
+    });
+
+    try {
+      expect(
+        (
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+            voters: [
+              {
+                voterIdentifier: `P1-${runId}`,
+                label: `Own ${runId}`,
+                weight: 1,
+                holderUserId: PERSONAS.delegateNL.id,
+              },
+              {
+                voterIdentifier: `P2-${runId}`,
+                label: `Proxy ${runId}`,
+                weight: 1,
+                holderUserId: PERSONAS.delegateNL.id,
+              },
+            ],
+          })
+        ).status,
+      ).toBe(201);
+
+      const qrRes = await scrutClient.get<{ token: string }>(
+        `/api/v1/voting-sessions/${session.id}/roll-call/qr-token`,
+      );
+      expect(qrRes.status).toBe(200);
+
+      expect(
+        (
+          await nlClient.post(`/api/v1/voting-sessions/${session.id}/roll-call/check-in`, {
+            token: qrRes.body.token,
+          })
+        ).status,
+      ).toBe(200);
+
+      const roll = await scrutClient.get<{ tickets: Array<{ presentAt: string | null }> }>(
+        `/api/v1/voting-sessions/${session.id}/voters`,
+      );
+      expect(roll.status).toBe(200);
+      expect(roll.body.tickets.every((t) => t.presentAt !== null)).toBe(true);
+    } finally {
+      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+    }
+  });
+
+  test('T1-F22-04: Scrutineer manual override ticks offline seat present and publishes final attendance @m2', async ({
+    adminClient,
+    clientAs,
+  }) => {
+    const runId = uniqueRunId('rc4');
+    const scrutClient = await clientAs('scrutineer');
+    const nlClient = await clientAs('delegateNL');
+    const { session, t1, t2 } = await setupRollCall(adminClient, runId);
+
+    try {
+      const pubRes = await scrutClient.post(
+        `/api/v1/voting-sessions/${session.id}/roll-call/results`,
+        {
+          presentSeatIds: [t1, t2],
+          publish: true,
+        },
+      );
+      expect(pubRes.status).toBe(200);
+
+      const results = await nlClient.get(`/api/v1/voting-sessions/${session.id}/results`);
+      expect(results.status).toBe(200);
+      expect(results.rawText).toContain(`ESN NL ${runId}`);
+      expect(results.rawText).toContain(`ESN IT ${runId}`);
+    } finally {
+      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+    }
+  });
+
+  test('T1-F22-05: Non-gating requirement — delegate ABSENT in ROLL_CALL can still vote in FORM_SECRET session @m2', async ({
+    adminClient,
+    clientAs,
+  }) => {
+    const runId = uniqueRunId('rc5');
+    const itClient = await clientAs('delegateIT');
+    const evt = await createEvent(adminClient, `RCEvt ${runId}`);
+    const { session: rcSession } = await setupRollCall(adminClient, runId, evt.id);
+
+    const voteSession = await createVotingSession(adminClient, {
+      name: `NonGatedVote ${runId}`,
+      type: 'FORM_SECRET',
+      isWeighted: false,
+      eventId: evt.id,
+      publishedSince: new Date().toISOString(),
+    });
+
+    try {
+      expect(
+        (
+          await adminClient.put(`/api/v1/voting-sessions/${voteSession.id}/ballots`, {
+            ballots: [{ text: 'Motion', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await adminClient.post(`/api/v1/voting-sessions/${voteSession.id}/voters`, {
+            voters: [
+              {
+                voterIdentifier: `IT-${runId}`,
+                label: `ESN IT ${runId}`,
+                weight: 1,
+                holderUserId: PERSONAS.delegateIT.id,
+              },
+            ],
+          })
+        ).status,
+      ).toBe(201);
+      expect(
+        (
+          await adminClient.post(`/api/v1/voting-sessions/${voteSession.id}/start`, {
+            endsAt: futureIso(20),
+            timezone: 'Europe/Brussels',
+            sendOpenEmail: false,
+          })
+        ).status,
+      ).toBe(200);
+
+      const d = await adminClient.get<VotingSessionDto>(
+        `/api/v1/voting-sessions/${voteSession.id}`,
+      );
+      const b = d.body.ballots?.[0];
+      const ticketId = d.body.tickets?.[0]?.id ?? '';
+
+      // delegateIT never checked in to rcSession, yet statutory vote MUST succeed
+      const voteRes = await itClient.post<{ recorded: boolean }>(
+        `/api/v1/voting-sessions/${voteSession.id}/vote`,
+        {
+          ticketId,
+          idempotencyKey: `nongate-${runId}`,
+          choices: [{ ballotId: b?.id, optionId: b?.options[0]?.id }],
+        },
+      );
+      expect(voteRes.status).toBe(200);
+      expect(voteRes.body.recorded).toBe(true);
+    } finally {
+      await adminClient.delete(`/api/v1/voting-sessions/${voteSession.id}`);
+      await adminClient.delete(`/api/v1/voting-sessions/${rcSession.id}`);
+      await adminClient.delete(`/api/v1/events/${evt.id}`);
+    }
+  });
+});
