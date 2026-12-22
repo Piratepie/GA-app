@@ -10,6 +10,11 @@ import { handleAppError } from './core/errors.js';
 import { requestLoggerMiddleware } from './core/logger.js';
 import { defineRoute, publicRoute, sessionLoaderMiddleware } from './core/permissions/index.js';
 import { createRealtimeRoutes } from './core/realtime/routes.js';
+import {
+  CONTENT_SECURITY_POLICY,
+  rejectForeignOrigin,
+  webCacheHeaders,
+} from './core/web-security.js';
 import { assertSafeProductionConfig } from './env.js';
 import { createBadgesRoutes, createUserBadgesRoutes } from './features/badges/routes.js';
 import { createCategoriesRoutes } from './features/categories/routes.js';
@@ -61,6 +66,7 @@ export function createApp(deps: AppDeps) {
   // Security headers
   app.use('*', async (c, next) => {
     await next();
+    c.header('Content-Security-Policy', CONTENT_SECURITY_POLICY);
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('X-Frame-Options', 'DENY');
     c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -76,6 +82,9 @@ export function createApp(deps: AppDeps) {
       allowHeaders: ['Content-Type', 'X-Guest-Code', 'X-Idempotency-Key'],
     }),
   );
+
+  // The session cookie also travels along from other sites under the same domain (*.esn.org)
+  app.use('/api/*', rejectForeignOrigin(deps.env.APP_ORIGIN));
 
   // Live DB session loader on all routes
   app.use('*', sessionLoaderMiddleware(deps.prisma, deps.env));
@@ -183,7 +192,7 @@ export function createApp(deps: AppDeps) {
   if (deps.env.STATIC_WEB_DIR) {
     const staticRoot = path.resolve(deps.env.STATIC_WEB_DIR);
     if (fs.existsSync(staticRoot)) {
-      mounted.use('/*', serveStatic({ root: staticRoot }));
+      mounted.use('/*', webCacheHeaders, serveStatic({ root: staticRoot }));
       mounted.get('*', (c) => {
         if (c.req.path === '/api' || c.req.path.startsWith('/api/')) {
           return c.json({ error: { code: 'NOT_FOUND', message: 'API route not found' } }, 404);

@@ -34,6 +34,10 @@ export class MediaRepository {
     });
   }
 
+  async managesAnOpportunity(userId: string): Promise<boolean> {
+    return (await this.prisma.opportunityManager.count({ where: { userId } })) > 0;
+  }
+
   async isUserOpportunityManagerForMedia(mediaFileId: string, userId: string): Promise<boolean> {
     const count = await this.prisma.applicationAttachment.count({
       where: {

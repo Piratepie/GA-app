@@ -110,6 +110,10 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     const { id } = await create({ additionalManagersIds: ['scrutineer'], publishedSince: null });
     const helper = await apiAs(bundle, 'scrutineer');
     expect((await helper('PUT', `/opportunities/${id}`, { name: 'Edited' })).status).toBe(200);
+    const attachments = [
+      { mediaFileId: await upload(helper, 'PUBLIC_ATTACHMENT'), label: 'Task description' },
+    ];
+    expect((await helper('PUT', `/opportunities/${id}`, { attachments })).status).toBe(200);
     const same = { additionalManagersIds: ['scrutineer'] };
     expect((await helper('PUT', `/opportunities/${id}`, same)).status).toBe(200);
     const more = { additionalManagersIds: ['scrutineer', 'delegate_nl'] };

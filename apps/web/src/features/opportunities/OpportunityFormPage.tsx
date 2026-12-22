@@ -108,12 +108,10 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
             onChange={(event) => change({ contactEmail: event.target.value })}
           />
         </Field>
-        {canChooseManagers && (
-          <AttachmentsEditor
-            value={form.attachments}
-            onChange={(attachments) => change({ attachments })}
-          />
-        )}
+        <AttachmentsEditor
+          value={form.attachments}
+          onChange={(attachments) => change({ attachments })}
+        />
         <ExpectedFilesEditor value={expected} onChange={setExpected} />
       </Card>
       <Card className="space-y-5 p-5">
