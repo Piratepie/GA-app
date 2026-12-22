@@ -15,13 +15,14 @@ import {
   type VotingSessionDto,
   type VotingSessionSummaryDto,
 } from '@ga-app/shared';
+import { iso } from '../../core/dates.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import { queueEmails, webUrl } from '../../core/mail/notifications.js';
 import { sha256Hex } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import { Prisma, type User, type VotingSession } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import {
-  iso,
   isVisibleToMembers,
   sessionStatus,
   ticketStatus,
@@ -34,7 +35,6 @@ import { createQrSecret } from './roll-call-qr.js';
 import { assertUniqueSeats } from './voter-roll.js';
 
 const ABSTAIN_LABEL = 'Abstain';
-const EMAIL_PARALLELISM = 10;
 
 export type Actor = Pick<User, 'id' | 'isAdmin'>;
 
@@ -550,27 +550,19 @@ export class VotingSessionsService {
       if (!email || ticket.isGuest || recipients.has(email)) continue;
       recipients.set(email, ticket.holder?.firstName || ticket.label);
     }
-    const queue = [...recipients];
-    for (let i = 0; i < queue.length; i += EMAIL_PARALLELISM) {
-      const results = await Promise.allSettled(
-        queue.slice(i, i + EMAIL_PARALLELISM).map(([to, user]) =>
-          this.deps.jobs.enqueueEmail({
-            to,
-            templateKey: 'notify-voting-open',
-            locale,
-            variables: {
-              user,
-              title: session.name,
-              url: `${this.webOrigin()}/voting/${session.id}`,
-            },
-          }),
-        ),
-      );
-      const failed = results.filter((result) => result.status === 'rejected').length;
-      if (failed > 0) {
-        this.deps.logger.warn({ sessionId: session.id, failed }, 'Could not queue open e-mails');
-      }
-    }
+    await queueEmails(
+      this.deps,
+      [...recipients].map(([to, user]) => ({
+        to,
+        templateKey: 'notify-voting-open',
+        locale,
+        variables: {
+          user,
+          title: session.name,
+          url: webUrl(this.deps, `/voting/${session.id}`),
+        },
+      })),
+    );
   }
 
   // --- Helpers ---------------------------------------------------------------------------------

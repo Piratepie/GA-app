@@ -36,6 +36,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { getClientIp } from '../../core/client-ip.js';
 import { badRequest, payloadTooLarge, unauthorized } from '../../core/errors.js';
 import { xlsxResponse } from '../../core/http.js';
+import { body, currentUser, errors, json, xlsx } from '../../core/openapi.js';
 import {
   defineRoute,
   requireAdmin,
@@ -43,7 +44,6 @@ import {
   requireGuestCode,
   requireSessionManager,
 } from '../../core/permissions/index.js';
-import type { User } from '../../generated/prisma/client.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { VotingRepository } from './repository.js';
 import { VotingResultsService } from './results-service.js';
@@ -60,34 +60,12 @@ const GuestParams = z.object({ sessionId: z.string().min(1) });
 const manager = requireSessionManager('id');
 const TAGS = ['Voting'];
 
-const json = <T extends z.ZodType>(description: string, schema: T) => ({
-  description,
-  content: { 'application/json': { schema } },
-});
-const body = <T extends z.ZodType>(schema: T) => ({
-  required: true,
-  content: { 'application/json': { schema } },
-});
-const errors = {
-  400: json('Invalid request', ApiErrorSchema),
-  403: json('Not allowed', ApiErrorSchema),
-  404: json('Not found', ApiErrorSchema),
-  409: json('Not possible in the current state of the session', ApiErrorSchema),
-};
-const xlsx = { 200: { description: 'Excel workbook (.xlsx)' }, ...errors };
-
 const importBodyLimit = bodyLimit({
   maxSize: MAX_IMPORT_BYTES,
   onError: () => {
     throw payloadTooLarge('FILE_TOO_LARGE', 'A voter roll file can be at most 5 MB');
   },
 });
-
-function currentUser(c: Context<AppEnv>): User {
-  const user = c.get('user');
-  if (!user) throw unauthorized();
-  return user;
-}
 
 function createServices(deps: AppDeps) {
   const repo = new VotingRepository(deps.prisma);

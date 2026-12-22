@@ -1,3 +1,4 @@
+import type { TopicsFixtures } from './topics-fixtures.js';
 import type { VotingFixtures } from './voting-fixtures.js';
 
 export type ActorKey = 'anon' | 'member' | 'banned' | 'dashMgr' | 'oppMgr' | 'admin';
@@ -5,7 +6,7 @@ export type ActorKey = 'anon' | 'member' | 'banned' | 'dashMgr' | 'oppMgr' | 'ad
 export interface MatrixRequest {
   method: string;
   path: string;
-  body?: BodyInit;
+  body?: string | FormData;
   headers?: Record<string, string>;
 }
 
@@ -17,6 +18,7 @@ export interface FixtureIds {
   pngBuffer: Buffer;
   /** Created on first use, because most routes do not need them. */
   voting: () => Promise<VotingFixtures>;
+  topics: () => Promise<TopicsFixtures>;
 }
 
 export interface MatrixEntry {

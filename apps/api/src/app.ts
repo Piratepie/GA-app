@@ -15,6 +15,8 @@ import { createCategoriesRoutes } from './features/categories/routes.js';
 import { createConfigurationsRoutes } from './features/configurations/routes.js';
 import { createEventsRoutes } from './features/events/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
+import { createOpportunitiesRoutes } from './features/opportunities/routes.js';
+import { createDraftsRoutes, createTopicsRoutes } from './features/topics/routes.js';
 import { createGuestVoteRoutes, createVotingRoutes } from './features/voting/routes.js';
 import type { AppDeps, AppEnv } from './types.js';
 
@@ -119,6 +121,9 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/categories', createCategoriesRoutes(deps))
     .route('/api/v1/events', createEventsRoutes(deps))
     .route('/api/v1/media', createMediaRoutes(deps))
+    .route('/api/v1/topics', createTopicsRoutes(deps))
+    .route('/api/v1/drafts', createDraftsRoutes(deps))
+    .route('/api/v1/opportunities', createOpportunitiesRoutes(deps))
     .route('/api/v1/voting-sessions', createVotingRoutes(deps))
     .route('/api/v1/vote', createGuestVoteRoutes(deps));
 

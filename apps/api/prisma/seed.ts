@@ -150,7 +150,7 @@ export async function runSeed(databaseUrl: string): Promise<void> {
         allowedCountries: [],
         allowedSections: [],
         roleMapping: ESN_DEFAULT_ROLE_MAP,
-        votingRules: DEFAULT_VOTING_RULES,
+        votingRules: { ...DEFAULT_VOTING_RULES },
         privacyPolicyUrl: '',
         legalEntityName: 'Erasmus Student Network',
       },

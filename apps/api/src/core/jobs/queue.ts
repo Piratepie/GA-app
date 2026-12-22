@@ -1,5 +1,5 @@
 import type { EmailTemplateKey } from '@ga-app/shared';
-import { PgBoss } from 'pg-boss';
+import { type Job, type JobResult, PgBoss } from 'pg-boss';
 import type { Logger } from 'pino';
 import type { MailService } from '../mail/service.js';
 
@@ -18,6 +18,7 @@ export interface JobQueue {
 }
 
 const EMAIL_QUEUE_NAME = 'email';
+const EMAIL_BATCH_SIZE = 20;
 
 export class PgBossJobQueue implements JobQueue {
   private readonly boss: PgBoss;
@@ -45,13 +46,37 @@ export class PgBossJobQueue implements JobQueue {
       retryDelay: 30,
       retryBackoff: true,
     });
-    await this.boss.work<SendEmailJob>(EMAIL_QUEUE_NAME, async (jobs) => {
-      for (const job of jobs) {
-        await this.mailService.sendTemplatedEmail(job.data);
-      }
-    });
+    // One e-mail at a time would take minutes to reach everybody when a vote opens. Every e-mail in
+    // a batch succeeds or fails by itself, so a retry never sends the others twice.
+    await this.boss.work<SendEmailJob>(
+      EMAIL_QUEUE_NAME,
+      {
+        batchSize: EMAIL_BATCH_SIZE,
+        burstWhenBatchFull: true,
+        pollingIntervalSeconds: 1,
+        perJobResults: true,
+      },
+      (jobs) => Promise.all(jobs.map((job) => this.sendEmail(job))),
+    );
     this.started = true;
     this.logger.info('pg-boss job queue started');
+  }
+
+  private async sendEmail(job: Job<SendEmailJob>): Promise<JobResult> {
+    try {
+      await this.mailService.sendTemplatedEmail(job.data);
+      return { id: job.id, status: 'completed' };
+    } catch (err) {
+      this.logger.warn(
+        { err, jobId: job.id, templateKey: job.data.templateKey },
+        'Could not send an e-mail; it will be tried again',
+      );
+      return {
+        id: job.id,
+        status: 'failed',
+        output: { message: err instanceof Error ? err.message : 'Unknown error' },
+      };
+    }
   }
 
   async stop(): Promise<void> {

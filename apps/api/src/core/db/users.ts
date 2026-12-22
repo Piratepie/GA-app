@@ -1,3 +1,4 @@
+import type { UserSummaryDto } from '@ga-app/shared';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 /**
@@ -23,4 +24,29 @@ export async function ensureUserStubs(
     })),
     skipDuplicates: true,
   });
+}
+
+export const USER_SUMMARY_SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  section: true,
+  country: true,
+  avatarUrl: true,
+} as const satisfies Prisma.UserSelect;
+
+export type UserSummaryRow = Prisma.UserGetPayload<{ select: typeof USER_SUMMARY_SELECT }>;
+
+export function fullName(user: { firstName: string; lastName: string }): string {
+  return `${user.firstName} ${user.lastName}`.trim();
+}
+
+export function toUserSummary(user: UserSummaryRow): UserSummaryDto {
+  return {
+    id: user.id,
+    name: fullName(user) || user.id,
+    section: user.section,
+    country: user.country,
+    avatarUrl: user.avatarUrl,
+  };
 }

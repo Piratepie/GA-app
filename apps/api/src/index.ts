@@ -12,6 +12,9 @@ import { RealtimeHub } from './core/realtime/hub.js';
 import { StatisticsRecorder } from './core/statistics/recorder.js';
 import { LocalStorageAdapter } from './core/storage/local-adapter.js';
 import { assertSafeProductionConfig, isDevAuthEnabled, parseEnv } from './env.js';
+import { registerOpportunityJobs } from './features/opportunities/jobs.js';
+import { registerTopicJobs } from './features/topics/jobs.js';
+import type { AppDeps } from './types.js';
 
 async function main(): Promise<void> {
   const env = parseEnv();
@@ -37,7 +40,7 @@ async function main(): Promise<void> {
 
   await jobs.start();
 
-  const { app } = createApp({
+  const deps: AppDeps = {
     env,
     logger,
     prisma: prismaHandle.prisma,
@@ -49,7 +52,11 @@ async function main(): Promise<void> {
     devProvider,
     badges,
     statistics,
-  });
+  };
+  await registerTopicJobs(deps);
+  await registerOpportunityJobs(deps);
+
+  const { app } = createApp(deps);
 
   const server = serve(
     {

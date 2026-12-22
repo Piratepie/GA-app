@@ -8,12 +8,10 @@ import {
   type VotingTicketDto,
   type VotingTicketStatus,
 } from '@ga-app/shared';
+import { iso } from '../../core/dates.js';
+import { fullName } from '../../core/db/users.js';
 import type { VotingSession } from '../../generated/prisma/client.js';
 import type { BallotRow, SessionRow, TicketRow } from './repository.js';
-
-export function iso(value: Date | null): string | null {
-  return value ? value.toISOString() : null;
-}
 
 export function parseRules(raw: unknown): VotingRules | null {
   const parsed = MajorityRulesSchema.safeParse(raw);
@@ -86,7 +84,7 @@ export function ticketStatus(ticket: {
 
 export function holderName(ticket: TicketRow): string | null {
   if (!ticket.holder) return null;
-  return `${ticket.holder.firstName} ${ticket.holder.lastName}`.trim() || null;
+  return fullName(ticket.holder) || null;
 }
 
 export function toTicketDto(ticket: TicketRow, viewerId: string): VotingTicketDto {

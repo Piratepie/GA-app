@@ -370,3 +370,5 @@ export const ALLOWED_ATTACHMENT_EXTENSIONS = [
   'xlsx',
   'csv',
 ] as const;
+
+export const DRAFT_TTL_DAYS = 365;

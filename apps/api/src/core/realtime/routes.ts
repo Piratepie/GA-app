@@ -1,4 +1,4 @@
-import { ApiErrorSchema } from '@ga-app/shared';
+import { ApiErrorSchema, isEntityDraft } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { notFound, unauthorized } from '../errors.js';
@@ -57,6 +57,34 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       throw notFound('VOTING_SESSION_NOT_FOUND', 'Voting session not found');
     }
     return createSseResponse(c, deps.realtime, realtimeChannels.votingSession(id));
+  });
+
+  const topicSseRoute = defineRoute({
+    method: 'get',
+    path: '/topics/{id}',
+    tags: ['Realtime'],
+    policy: requireAuth,
+    module: 'topics',
+    request: { params: z.object({ id: z.string().min(1) }) },
+    responses: {
+      200: { description: 'New and changed questions, answers and live messages of one topic' },
+      404: {
+        description: 'Topic not found',
+        content: { 'application/json': { schema: ApiErrorSchema } },
+      },
+    },
+  });
+
+  router.openapi(topicSseRoute, async (c) => {
+    const { id } = c.req.valid('param');
+    const topic = await deps.prisma.topic.findUnique({
+      where: { id },
+      select: { publishedSince: true },
+    });
+    if (!topic || (isEntityDraft(topic) && !c.get('user')?.isAdmin)) {
+      throw notFound('TOPIC_NOT_FOUND', 'Topic not found');
+    }
+    return createSseResponse(c, deps.realtime, realtimeChannels.topic(id));
   });
 
   return router;

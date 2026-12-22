@@ -5,6 +5,7 @@ import type {
   VotingSessionDto,
 } from '@ga-app/shared';
 import type { ApiClient } from './api-client.js';
+import { expectOk } from './expect-ok.js';
 
 export const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 
@@ -15,12 +16,6 @@ interface SeatInput {
   holderUserId?: string | null;
   holderEmail?: string | null;
   isGuest?: boolean;
-}
-
-async function expectOk<T>(result: Promise<{ status: number; body: T }>): Promise<T> {
-  const { status, body } = await result;
-  if (status >= 300) throw new Error(`Setup failed with ${status}: ${JSON.stringify(body)}`);
-  return body;
 }
 
 /** A published session with one approve/reject ballot and the given seats, optionally started. */

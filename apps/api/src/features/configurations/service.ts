@@ -7,11 +7,8 @@ import {
   type EmailTemplateKey,
   EmailTemplateKeySchema,
   type EmailTemplatePreview,
-  ESN_DEFAULT_ROLE_MAP,
   PRISMA_TO_EMAIL_TEMPLATE_KEY,
   type PublicConfiguration,
-  type RoleMapping,
-  RoleMappingSchema,
   type UpdateConfigurationInput,
   type UpdateEmailTemplateInput,
   type UserListItem,
@@ -19,6 +16,7 @@ import {
   type VotingRules,
   VotingRulesSchema,
 } from '@ga-app/shared';
+import { parseRoleMapping } from '../../core/auth/service.js';
 import { badRequest } from '../../core/errors.js';
 import {
   DEFAULT_EMAIL_TEMPLATES,
@@ -50,11 +48,6 @@ function normalizeStringList(items: readonly string[]): string[] {
     }
   }
   return out;
-}
-
-function parseRoleMapping(raw: unknown): RoleMapping {
-  const parsed = RoleMappingSchema.safeParse(raw);
-  return parsed.success ? parsed.data : ESN_DEFAULT_ROLE_MAP;
 }
 
 function parseVotingRules(raw: unknown): VotingRules {

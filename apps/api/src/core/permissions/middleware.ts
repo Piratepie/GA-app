@@ -156,6 +156,26 @@ export function requireSessionManager(paramName = 'id'): MiddlewareHandler<AppEn
   });
 }
 
+/** Opportunities managers, plus the additional managers of this one opportunity. */
+export function requireOpportunityEditor(paramName = 'id'): MiddlewareHandler<AppEnv> {
+  return tagPolicyMiddleware('opportunityEditor', async (c, next) => {
+    const user = c.get('user');
+    if (!user) {
+      throw unauthorized();
+    }
+    if (!user.isAdmin && !user.isOpportunitiesManager) {
+      const opportunityId = c.req.param(paramName) ?? '';
+      const manager = await c.get('deps').prisma.opportunityManager.findUnique({
+        where: { opportunityId_userId: { opportunityId, userId: user.id } },
+      });
+      if (!manager) {
+        throw forbidden('FORBIDDEN', 'You do not manage this opportunity');
+      }
+    }
+    await next();
+  });
+}
+
 export const requireNotBanned = tagPolicyMiddleware('notBanned', async (c, next) => {
   const user = c.get('user');
   if (!user) {
