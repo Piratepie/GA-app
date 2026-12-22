@@ -69,7 +69,10 @@ function ManageSession({ session }: { session: VotingSessionDto }) {
           )}
           <TabsTrigger value="voters">{t('voting.tabs.voters')}</TabsTrigger>
         </TabsList>
-        <TabsContent value="main">{mainTab.content}</TabsContent>
+        {/* A count that is not saved yet survives a look at the voters. */}
+        <TabsContent value="main" keepMounted={session.type === 'IMMEDIATE'}>
+          {mainTab.content}
+        </TabsContent>
         {session.type !== 'ROLL_CALL' && (
           <TabsContent value="ballots">
             <BallotsTab session={session} />

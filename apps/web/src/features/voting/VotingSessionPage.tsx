@@ -163,7 +163,7 @@ function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: Vot
               <span className="shrink-0 text-xs text-muted-foreground">
                 {votedAt(seat)
                   ? t('voting.ticketStatus.VOTED')
-                  : session.isWeighted && t('voting.weight', { weight: seat.weight })}
+                  : session.isWeighted && t('voting.weight', { count: seat.weight })}
               </span>
             </button>
           ))}

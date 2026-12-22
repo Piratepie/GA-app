@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 102 spec files / 405 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 103 spec files / 413 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -169,11 +169,16 @@ Every pull request and milestone gate must preserve all 8 invariants:
     - CI publishes `ghcr.io/piratepie/ga-app` after a push to `main` (`latest`) or a tag such as `v2.1.0`. The first time, set the package to public in GitHub so that others can install it.
   - Load test on 2026-12-22, everything on one machine with 4 cores: 1,000 open live connections and 1,000 voters in 30 seconds. All votes counted once, 95% of the requests within 25 ms.
 - [x] **Final hardening**
-  - All 405 browser tests and `pnpm check` passed on 2026-12-22.
+  - All 413 browser tests and everything in `pnpm check` passed on 2026-12-22.
   - Added: a Content-Security-Policy that only allows our own server, refusal of changes sent from other websites (`core/web-security.ts`), and cache headers for the web app.
   - Zod runs with `jitless` in the browser because of that policy (`apps/web/src/lib/zod.ts`).
+- [x] **After the milestones**
+  - Personal data (**Configurations > Privacy**): `personalDataRetentionMonths` is empty by default, which keeps everything. With a period set, the nightly clean-up deletes applications of opportunities archived longer ago, and the IP addresses of voters of votes that ended longer ago. "Remove a member's data" keeps their posts and votes under a former member without a name. E-mails already queued are not covered; pg-boss removes those itself.
+  - A show of hands can be written down per seat. The totals are then derived from the seats (`voting_public_choices`).
+  - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
+  - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links and closing the tab, not the back button of the browser.
 - [ ] **Left for people**
-  - Decide how long applications and their files are kept, and how a member's data is removed on request (GDPR). The app does neither by itself yet.
+  - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.
   - A trial assembly on a real server, with the projector and phones of the venue.
   - A security review by somebody who did not write the code, of voting and login in particular.

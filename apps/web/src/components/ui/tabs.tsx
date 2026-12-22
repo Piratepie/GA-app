@@ -64,14 +64,17 @@ export function TabsTrigger({
 export function TabsContent({
   value,
   className,
+  keepMounted = false,
   children,
 }: {
   value: string;
+  /** Keeps what was typed in this tab while another one is open. */
+  keepMounted?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <BaseTabs.Panel value={value} className={cn('pt-6', className)}>
+    <BaseTabs.Panel value={value} keepMounted={keepMounted} className={cn('pt-6', className)}>
       {children}
     </BaseTabs.Panel>
   );

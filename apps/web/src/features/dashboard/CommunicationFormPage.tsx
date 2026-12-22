@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/AuthContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { useCommunication, useSaveCommunication } from './api';
 import { EventField, NotifyField } from './fields';
 
@@ -32,6 +33,7 @@ export function EditCommunicationPage() {
 
 function CommunicationForm({ communication }: { communication?: CommunicationDto }) {
   const { t } = useTranslation();
+  const { markChanged } = useUnsavedGuard();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
   const { isDashboardManager } = useAuth();
@@ -55,7 +57,7 @@ function CommunicationForm({ communication }: { communication?: CommunicationDto
   };
 
   return (
-    <form className="mx-auto max-w-3xl space-y-6" onSubmit={submit}>
+    <form onInput={markChanged} className="mx-auto max-w-3xl space-y-6" onSubmit={submit}>
       <h1 className="text-2xl font-bold tracking-tight">
         {t(communication ? 'dashboard.communications.edit' : 'dashboard.communications.new')}
       </h1>

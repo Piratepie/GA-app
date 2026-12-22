@@ -180,4 +180,70 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       await context.close();
     }
   });
+
+  test('T1-F33-06: On a phone the filters fold away and show how many are on @m6 @ui', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+    const page = await context.newPage();
+    try {
+      await loginViaCasUI(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/topics`);
+      await expect(page.getByLabel('Search')).toBeVisible();
+      await expect(page.getByLabel('Type')).toBeHidden();
+      await page.getByRole('button', { name: 'Filters' }).click();
+      await page.getByLabel('Type').selectOption('LIVE');
+      await expect(page.getByRole('button', { name: 'Filters (1)' })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      await assertWcagAA(page, 'Topics on a phone');
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('T1-F33-07: An unsaved count survives another tab and warns before leaving @m6 @ui', async ({
+    adminClient,
+    browser,
+  }) => {
+    const runId = uniqueRunId('unsaved');
+    const session = await createVotingSession(adminClient, {
+      name: `Unsaved ${runId}`,
+      type: 'IMMEDIATE',
+    });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    try {
+      const ballots = [
+        {
+          text: 'Agenda?',
+          majorityType: 'SIMPLE',
+          options: ['Approve', 'Reject'],
+        },
+      ];
+      const saved = await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+        ballots,
+      });
+      expect(saved.status).toBe(200);
+      await loginViaCasUI(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
+      const approve = page.getByLabel('Approve');
+      await approve.fill('12');
+      await page.getByRole('tab', { name: 'Voters' }).click();
+      await page.getByRole('tab', { name: 'Count' }).click();
+      await expect(approve).toHaveValue('12');
+
+      const topics = page.getByRole('navigation').getByRole('link', { name: 'Topics' }).first();
+      page.once('dialog', (dialog) => void dialog.dismiss());
+      await topics.click();
+      await expect(approve).toHaveValue('12');
+      page.once('dialog', (dialog) => void dialog.accept());
+      await topics.click();
+      await expect(page).toHaveURL(/\/topics$/);
+    } finally {
+      await context.close();
+      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+    }
+  });
 });

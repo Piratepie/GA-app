@@ -94,7 +94,7 @@ function GuestBallot({ session, code }: { session: GuestVotingSessionDto; code: 
         )}
         <p className="text-sm text-foreground">
           {t('voting.guest.seat', { seat: session.seatLabel })}
-          {session.isWeighted && ` · ${t('voting.weight', { weight: session.weight })}`}
+          {session.isWeighted && ` · ${t('voting.weight', { count: session.weight })}`}
         </p>
         {session.status === 'OPEN' && session.endsAt && (
           <p className="text-sm font-medium text-foreground">

@@ -24,6 +24,7 @@ import { Switch } from '@/components/ui/switch';
 import { useCategoryOptions } from '@/lib/useCategoryOptions';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
+import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { useSaveTopic, useTopic } from '../api';
 import { type SubjectDraft, SubjectsEditor, toSubjectInputs } from './SubjectsEditor';
 
@@ -60,6 +61,7 @@ function toFormState(topic: TopicDto | undefined) {
 
 function TopicForm({ topic }: { topic?: TopicDto }) {
   const { t } = useTranslation();
+  const { markChanged } = useUnsavedGuard();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
   const categories = useCategoryOptions();
@@ -105,7 +107,11 @@ function TopicForm({ topic }: { topic?: TopicDto }) {
       : list;
 
   return (
-    <form className="mx-auto max-w-3xl space-y-6" onSubmit={(event) => void submit(event)}>
+    <form
+      onInput={markChanged}
+      className="mx-auto max-w-3xl space-y-6"
+      onSubmit={(event) => void submit(event)}
+    >
       <h1 className="text-2xl font-bold tracking-tight">
         {t(topic ? 'topics.form.editTitle' : 'topics.new')}
       </h1>

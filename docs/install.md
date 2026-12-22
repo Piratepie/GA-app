@@ -20,7 +20,7 @@ docker compose up -d
 
 The setup asks for the domain, the first administrator and the SMTP account, and writes them to `.env` with fresh secrets. The database is created and Caddy gets an HTTPS certificate by itself. After about a minute, open `https://<your domain>` and sign in as the administrator you named.
 
-Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too.
+Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. Under **Privacy** you choose after how many months applications and other personal data are deleted; until you do, everything is kept.
 
 If the image is not public yet, log in first with `docker login ghcr.io`, or build it on the server with `docker build -t ghcr.io/piratepie/ga-app:latest GA-app`.
 

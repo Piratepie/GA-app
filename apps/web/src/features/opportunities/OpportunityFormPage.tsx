@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { parseUserIds } from '@/lib/parseUserIds';
 import { createRandomId } from '@/lib/randomId';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { useOpportunity, useSaveOpportunity } from './api';
 
 export function NewOpportunityPage() {
@@ -39,6 +40,7 @@ interface ExpectedFile {
 
 function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
   const { t } = useTranslation();
+  const { markChanged } = useUnsavedGuard();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
   const save = useSaveOpportunity(opportunity?.id);
@@ -81,7 +83,11 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
   };
 
   return (
-    <form className="mx-auto max-w-3xl space-y-6" onSubmit={(event) => void submit(event)}>
+    <form
+      onInput={markChanged}
+      className="mx-auto max-w-3xl space-y-6"
+      onSubmit={(event) => void submit(event)}
+    >
       <h1 className="text-2xl font-bold tracking-tight">
         {t(opportunity ? 'opportunities.editTitle' : 'opportunities.new')}
       </h1>

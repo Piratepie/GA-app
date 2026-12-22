@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { apiUploadAttachment } from '@/lib/api';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { useSaveApplication } from './api';
 
 /** Applies for an opportunity, or changes an application that was rejected. */
@@ -21,6 +22,7 @@ export function ApplicationForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const { markChanged } = useUnsavedGuard();
   const errorMessage = useErrorMessage();
   const save = useSaveApplication(opportunity.id, application?.id);
   const [motivation, setMotivation] = useState(application?.motivation ?? '');
@@ -57,7 +59,7 @@ export function ApplicationForm({
   };
 
   return (
-    <form className="space-y-4" onSubmit={(event) => void submit(event)}>
+    <form onInput={markChanged} className="space-y-4" onSubmit={(event) => void submit(event)}>
       <Field id="application-motivation" label={t('opportunities.motivation')}>
         <Textarea
           id="application-motivation"

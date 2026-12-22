@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
+import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Pagination } from '@/components/ui/pagination';
@@ -54,15 +55,22 @@ export function TopicsListPage() {
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Field id="topics-search" label={t('common.search')}>
-          <Input
-            id="topics-search"
-            type="search"
-            value={filter.search}
-            onChange={(event) => change({ search: event.target.value })}
-          />
-        </Field>
+      <FilterPanel
+        className="lg:grid-cols-3"
+        activeCount={
+          [filter.type, filter.eventId, filter.categoryId, filter.archived].filter(Boolean).length
+        }
+        search={
+          <Field id="topics-search" label={t('common.search')}>
+            <Input
+              id="topics-search"
+              type="search"
+              value={filter.search}
+              onChange={(event) => change({ search: event.target.value })}
+            />
+          </Field>
+        }
+      >
         <Field id="topics-type" label={t('topics.form.type')}>
           <Select
             id="topics-type"
@@ -126,7 +134,7 @@ export function TopicsListPage() {
           />
           <Label htmlFor="topics-archived">{t('common.showArchived')}</Label>
         </div>
-      </div>
+      </FilterPanel>
 
       {topics.isLoading && <Skeleton className="h-48 w-full" />}
       {topics.error && <Alert variant="error">{errorMessage(topics.error)}</Alert>}

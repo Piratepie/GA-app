@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -34,9 +35,14 @@ export function VotingListPage() {
     eventId: filter.eventId,
   });
   const search = filter.search.trim().toLowerCase();
-  const shown = sessions.data?.sessions.filter((session) =>
+  const matching = sessions.data?.sessions.filter((session) =>
     session.name.toLowerCase().includes(search),
   );
+  // What is open now comes first: that is what people open this page for during a plenary.
+  const shown = matching && [
+    ...matching.filter((session) => session.status === 'OPEN'),
+    ...matching.filter((session) => session.status !== 'OPEN'),
+  ];
   const pending = usePendingVotes();
   const createSession = useCreateSession();
   const pendingIds = new Set(pending.data?.sessions.map((session) => session.sessionId));
@@ -53,17 +59,22 @@ export function VotingListPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="w-full space-y-1.5 sm:w-64">
-          <Label htmlFor="voting-search">{t('common.search')}</Label>
-          <Input
-            id="voting-search"
-            type="search"
-            value={filter.search}
-            onChange={(event) => setFilter({ search: event.target.value })}
-          />
-        </div>
-        <div className="w-full space-y-1.5 sm:w-64">
+      <FilterPanel
+        className="lg:grid-cols-3"
+        activeCount={[filter.eventId, filter.archived].filter(Boolean).length}
+        search={
+          <div className="w-full space-y-1.5">
+            <Label htmlFor="voting-search">{t('common.search')}</Label>
+            <Input
+              id="voting-search"
+              type="search"
+              value={filter.search}
+              onChange={(event) => setFilter({ search: event.target.value })}
+            />
+          </div>
+        }
+      >
+        <div className="w-full space-y-1.5">
           <Label htmlFor="voting-event-filter">{t('voting.eventFilter')}</Label>
           <Select
             id="voting-event-filter"
@@ -78,7 +89,7 @@ export function VotingListPage() {
             ))}
           </Select>
         </div>
-        <div className="flex min-h-11 items-center gap-2">
+        <div className="flex min-h-11 items-center gap-2 self-end">
           <Switch
             id="voting-archived"
             checked={filter.archived === 'true'}
@@ -86,7 +97,7 @@ export function VotingListPage() {
           />
           <Label htmlFor="voting-archived">{t('common.showArchived')}</Label>
         </div>
-      </div>
+      </FilterPanel>
 
       {sessions.isLoading && <Skeleton className="h-48 w-full" />}
       {sessions.error && <Alert variant="error">{errorMessage(sessions.error)}</Alert>}

@@ -32,7 +32,11 @@
     "crashTitle": "Something went wrong",
     "crashText": "Check your connection and load the page again.",
     "reload": "Reload page",
-    "removeImage": "Remove image"
+    "removeImage": "Remove image",
+    "filters": "Filters",
+    "filtersActive_one": "Filters ({{count}})",
+    "filtersActive_other": "Filters ({{count}})",
+    "unsavedChanges": "You have changes that are not saved. Leave this page anyway?"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -315,7 +319,6 @@
     "voteNow": "Vote now",
     "closesAt": "Voting closes at {{time}}",
     "abstain": "Abstain",
-    "weight": "{{weight}} votes",
     "yourSeats": "Your seats:",
     "chooseSeat": "Choose the seat you are voting for",
     "votingAs": "You are voting for",
@@ -558,10 +561,13 @@
       "createAndEmail": "Create and email link",
       "copyLink": "Copy link",
       "linkCopied": "Link copied.",
-      "copyFailed": "Could not copy. Select the link and copy it by hand."
+      "copyFailed": "Could not copy. Select the link and copy it by hand.",
+      "addSection": "Add or import seats"
     },
     "toCast_one": "{{count}} vote to cast",
-    "toCast_other": "{{count}} votes to cast"
+    "toCast_other": "{{count}} votes to cast",
+    "weight_one": "{{count}} vote",
+    "weight_other": "{{count}} votes"
   },
   "roles": {
     "INTERNATIONAL_BOARD": "International Board",

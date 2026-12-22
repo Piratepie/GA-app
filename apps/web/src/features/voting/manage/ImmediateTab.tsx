@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { useSaveImmediateResults, useVotingResults } from '../api';
 import { ResultsView } from '../components/ResultsView';
 import { ABSTAIN, type SeatChoiceMap, SeatChoices } from './SeatChoices';
@@ -64,6 +65,7 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
   const { t } = useTranslation();
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
+  const { markChanged, markSaved } = useUnsavedGuard();
   const saveResults = useSaveImmediateResults(session.id);
   const [counts, setCounts] = useState<Counts>(() => countsFrom(results));
   const [present, setPresent] = useState<ReadonlySet<string>>(
@@ -82,19 +84,20 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
     .filter((ticket) => present.has(ticket.id))
     .reduce((sum, ticket) => sum + ticket.weight, 0);
 
+  // Seats can be removed on the Voters tab while this count is still open.
+  const isSeat = (id: string) => session.tickets.some((ticket) => ticket.id === id);
   const seatChoicesOf = (ballotId: string) =>
     Object.fromEntries(
-      Object.entries(seatChoices[ballotId] ?? {}).map(([seat, option]) => [
-        seat,
-        option === ABSTAIN ? null : option,
-      ]),
+      Object.entries(seatChoices[ballotId] ?? {})
+        .filter(([seat]) => isSeat(seat))
+        .map(([seat, option]) => [seat, option === ABSTAIN ? null : option]),
     );
 
-  const save = (publish: boolean) =>
-    saveResults.mutateAsync({
+  const save = async (publish: boolean) => {
+    await saveResults.mutateAsync({
       publish,
       // Per seat, the server marks everybody with a choice as taking part.
-      participantSeatIds: isPerSeat ? [] : [...present],
+      participantSeatIds: isPerSeat ? [] : [...present].filter(isSeat),
       ballotCounts: session.ballots.map((ballot) => ({
         ballotId: ballot.id,
         ...(isPerSeat ? { seatChoices: seatChoicesOf(ballot.id) } : {}),
@@ -104,6 +107,8 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
         abstainWeight: countOf(ballot.id, ABSTAIN),
       })),
     });
+    markSaved();
+  };
 
   const saveDraft = async () => {
     try {
@@ -114,8 +119,12 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
     }
   };
 
+  const changePresent = (change: (prev: ReadonlySet<string>) => ReadonlySet<string>) => {
+    markChanged();
+    setPresent(change);
+  };
   const toggleSeat = (seatId: string) =>
-    setPresent((prev) => {
+    changePresent((prev) => {
       const next = new Set(prev);
       if (!next.delete(seatId)) next.add(seatId);
       return next;
@@ -147,11 +156,13 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPresent(new Set(session.tickets.map((ticket) => ticket.id)))}
+                onClick={() =>
+                  changePresent(() => new Set(session.tickets.map((ticket) => ticket.id)))
+                }
               >
                 {t('voting.immediate.all')}
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setPresent(new Set())}>
+              <Button variant="outline" size="sm" onClick={() => changePresent(() => new Set())}>
                 {t('voting.immediate.none')}
               </Button>
             </div>
@@ -188,7 +199,10 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
               seats={session.tickets}
               isWeighted={session.isWeighted}
               choices={seatChoices[ballot.id] ?? {}}
-              onChange={(choices) => setSeatChoices((prev) => ({ ...prev, [ballot.id]: choices }))}
+              onChange={(choices) => {
+                markChanged();
+                setSeatChoices((prev) => ({ ...prev, [ballot.id]: choices }));
+              }}
             />
           ) : (
             <>
@@ -207,6 +221,7 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
                       step={1}
                       className="w-32 text-right"
                       value={counts[ballot.id]?.[option.id] ?? '0'}
+                      onInput={markChanged}
                       onChange={(event) =>
                         setCounts((prev) => ({
                           ...prev,

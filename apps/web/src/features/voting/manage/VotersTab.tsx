@@ -34,6 +34,8 @@ const linkButton = buttonVariants({ variant: 'outline', size: 'sm', className: '
 export function VotersTab({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
+  // Decided once, so that the form stays open while somebody adds one seat after another.
+  const [startsOpen] = useState(session.tickets.length === 0);
   const isLocked = session.startsAt !== null || session.resultsPublished;
   const query = search.trim().toLowerCase();
   const tickets = session.tickets.filter((ticket) =>
@@ -48,7 +50,14 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
       {isLocked ? (
         <Alert variant="info">{t('voting.manage.locked')}</Alert>
       ) : (
-        <AddSeats session={session} />
+        <Card className="p-5">
+          <details open={startsOpen}>
+            <summary className="flex min-h-9 cursor-pointer items-center font-medium">
+              {t('voting.voters.addSection')}
+            </summary>
+            <AddSeats session={session} />
+          </details>
+        </Card>
       )}
       <Card className="space-y-4 p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -134,7 +143,7 @@ function AddSeats({ session }: { session: VotingSessionDto }) {
   };
 
   return (
-    <Card className="space-y-5 p-5">
+    <div className="mt-4 space-y-5">
       <form
         className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3"
         onSubmit={(event) => void addSeat(event)}
@@ -234,7 +243,7 @@ function AddSeats({ session }: { session: VotingSessionDto }) {
         </Button>
       </div>
       {error && <Alert variant="error">{error}</Alert>}
-    </Card>
+    </div>
   );
 }
 
@@ -312,7 +321,7 @@ function SeatRow({
           {session.isWeighted && (
             <span className="font-normal text-muted-foreground">
               {' '}
-              ({t('voting.weight', { weight: ticket.weight })})
+              ({t('voting.weight', { count: ticket.weight })})
             </span>
           )}
         </p>

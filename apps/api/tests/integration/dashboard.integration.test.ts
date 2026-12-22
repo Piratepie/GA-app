@@ -219,7 +219,13 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
     });
 
     const { body } = await admin<CleanupResultDto>('POST', '/statistics/cleanup');
-    expect(body).toEqual({ sessions: 0, drafts: 1, statistics: 0, privateFiles: 1 });
+    expect(body).toEqual({
+      sessions: 0,
+      drafts: 1,
+      statistics: 0,
+      applications: 0,
+      privateFiles: 1,
+    });
     const files = await prisma.mediaFile.findMany({ orderBy: { id: 'asc' } });
     expect(files.map(({ id }) => id)).toEqual(['new-private', 'old-public']);
     expect(await prisma.userDraft.count()).toBe(1);
