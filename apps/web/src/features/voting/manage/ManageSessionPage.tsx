@@ -19,6 +19,7 @@ import {
   useVotingSession,
 } from '../api';
 import { SessionStatusBadge, SessionTypeBadge } from '../components/SessionBadges';
+import { sessionRights } from '../permissions';
 import { AttendanceTab } from './AttendanceTab';
 import { BallotsTab } from './BallotsTab';
 import { ControlTab } from './ControlTab';
@@ -88,7 +89,8 @@ function ManageSession({ session }: { session: VotingSessionDto }) {
 
 function SessionActions({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
+  const { canSetUp } = sessionRights(session);
   const { notify } = useToast();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
@@ -123,15 +125,19 @@ function SessionActions({ session }: { session: VotingSessionDto }) {
       >
         {t('voting.manage.memberView')}
       </Link>
-      {isEditable && smallButton(t('voting.manage.editDetails'), () => setEditing(true))}
-      {smallButton(t('voting.manage.duplicate'), () => {
-        void run('duplicate', (copy) => navigate(`/voting/${copy.id}/manage`));
-      })}
-      {session.status !== 'OPEN' &&
+      {canSetUp &&
+        isEditable &&
+        smallButton(t('voting.manage.editDetails'), () => setEditing(true))}
+      {canSetUp &&
+        smallButton(t('voting.manage.duplicate'), () => {
+          void run('duplicate', (copy) => navigate(`/voting/${copy.id}/manage`));
+        })}
+      {canSetUp &&
+        session.status !== 'OPEN' &&
         smallButton(t(session.archivedAt ? 'common.unarchive' : 'common.archive'), () => {
           void run(session.archivedAt ? 'unarchive' : 'archive');
         })}
-      {isAdmin && smallButton(t('common.delete'), () => setDeleting(true))}
+      {can('voting.delete') && smallButton(t('common.delete'), () => setDeleting(true))}
 
       {editing && (
         <SessionFormDialog

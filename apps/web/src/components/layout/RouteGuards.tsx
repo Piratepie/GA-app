@@ -1,4 +1,4 @@
-import type { ModuleKey } from '@ga-app/shared';
+import type { ModuleKey, Permission } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation } from 'react-router';
@@ -29,11 +29,18 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export function RequireAdmin({ children }: { children: ReactNode }) {
+/** For pages that need at least one of these permissions. The server checks every request too. */
+export function RequirePermission({
+  anyOf,
+  children,
+}: {
+  anyOf: readonly Permission[];
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { can } = useAuth();
 
-  if (!user?.isAdmin) {
+  if (!anyOf.some(can)) {
     return (
       <Card className="mx-auto max-w-lg">
         <CardHeader>

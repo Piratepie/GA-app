@@ -93,10 +93,17 @@ export function ProfilePage() {
                 {user.isOpportunitiesManager && (
                   <Badge variant="outline">{t('profile.opportunitiesManagerBadge')}</Badge>
                 )}
-                {!user.isAdmin && !user.isDashboardManager && !user.isOpportunitiesManager && (
+                {user.permissions.length === 0 && (
                   <Badge variant="secondary">{t('profile.memberBadge')}</Badge>
                 )}
               </div>
+              {!user.isAdmin && user.permissions.length > 0 && (
+                <ul className="list-disc space-y-1 pl-5 text-sm">
+                  {user.permissions.map((permission) => (
+                    <li key={permission}>{t(`permissions.${permission}.label`)}</li>
+                  ))}
+                </ul>
+              )}
 
               <div>
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">

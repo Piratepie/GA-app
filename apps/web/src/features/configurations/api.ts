@@ -6,6 +6,8 @@ import type {
   EmailTemplateDto,
   EmailTemplatePreview,
   GaEventDto,
+  PermissionRoleDto,
+  SavePermissionRoleInput,
   UpdateCategoryInput,
   UpdateConfigurationInput,
   UpdateEmailTemplateInput,
@@ -254,5 +256,33 @@ export function useDeleteEvent() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['events'] });
     },
+  });
+}
+
+const ROLES_KEY = ['permission-roles'];
+
+export function usePermissionRoles() {
+  return useQuery<{ roles: PermissionRoleDto[] }, Error>({
+    queryKey: [...ROLES_KEY, 'all'],
+    queryFn: () => apiGet<{ roles: PermissionRoleDto[] }>('/permission-roles'),
+  });
+}
+
+export function useSavePermissionRole(id: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation<PermissionRoleDto, Error, SavePermissionRoleInput>({
+    mutationFn: (role) =>
+      id
+        ? apiPut<PermissionRoleDto>(`/permission-roles/${id}`, role)
+        : apiPost<PermissionRoleDto>('/permission-roles', role),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ROLES_KEY }),
+  });
+}
+
+export function useDeletePermissionRole() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: (id) => apiDelete<void>(`/permission-roles/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ROLES_KEY }),
   });
 }

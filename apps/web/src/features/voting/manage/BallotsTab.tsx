@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useReplaceBallots } from '../api';
+import { sessionRights } from '../permissions';
 
 function toInput(ballot: VotingBallotDto): BallotInput {
   return {
@@ -42,6 +43,7 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
   const replaceBallots = useReplaceBallots(session.id);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const isLocked = session.startsAt !== null || session.resultsPublished;
+  const canEdit = !isLocked && sessionRights(session).canSetUp;
   const ballots = session.ballots.map(toInput);
 
   const saveAll = async (next: BallotInput[]) => {
@@ -89,7 +91,7 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
                 ))}
               </ol>
             </div>
-            {!isLocked && editingIndex === null && (
+            {canEdit && editingIndex === null && (
               <div className="flex shrink-0 gap-1 self-start">
                 <Button
                   variant="ghost"
@@ -144,7 +146,7 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
           onCancel={() => setEditingIndex(null)}
         />
       )}
-      {!isLocked && editingIndex === null && (
+      {canEdit && editingIndex === null && (
         <Button onClick={() => setEditingIndex(ballots.length)}>
           <Plus className="h-4 w-4" aria-hidden="true" />
           {t('voting.ballots.add')}

@@ -1,8 +1,11 @@
+import type { Permission } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/lib/AuthContext';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useAdminConfig } from './api';
 import { BadgesTab } from './tabs/BadgesTab';
 import { CategoriesTab } from './tabs/CategoriesTab';
@@ -10,40 +13,45 @@ import { EmailTemplatesTab } from './tabs/EmailTemplatesTab';
 import { EventsTab } from './tabs/EventsTab';
 import { GeneralBrandingTab } from './tabs/GeneralBrandingTab';
 import { ModulesFeaturesTab } from './tabs/ModulesFeaturesTab';
+import { PermissionRolesTab } from './tabs/PermissionRolesTab';
 import { PrivacyTab } from './tabs/PrivacyTab';
 import { RolesAccessTab } from './tabs/RolesAccessTab';
 
-const VALID_TABS = [
+const TABS = [
   'general',
   'modules',
   'access',
+  'roles',
   'emails',
   'categories',
   'events',
   'badges',
   'privacy',
 ] as const;
-type ConfigTabKey = (typeof VALID_TABS)[number];
+type ConfigTabKey = (typeof TABS)[number];
 
-function resolveTab(raw: string | null | undefined): ConfigTabKey {
-  if (raw && (VALID_TABS as readonly string[]).includes(raw)) {
-    return raw as ConfigTabKey;
-  }
-  return 'general';
-}
+const PERMISSION_OF: Partial<Record<ConfigTabKey, Permission>> = {
+  emails: 'emails.manage',
+  categories: 'categories.manage',
+  events: 'categories.manage',
+  badges: 'badges.manage',
+};
 
+/** Administrators see everything; others only the parts their roles are for. */
 export function ConfigurationsPage() {
   const { t } = useTranslation();
+  const { isAdmin, can } = useAuth();
+  const { config } = usePublicConfig();
   const { section } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const adminConfigQuery = useAdminConfig();
 
-  const activeTab = resolveTab(searchParams.get('tab') ?? section);
-
-  const handleTabChange = (nextTab: string) => {
-    const resolved = resolveTab(nextTab);
-    setSearchParams({ tab: resolved }, { replace: true });
-  };
+  const tabs = TABS.filter((key) => {
+    if (key === 'badges' && config.hideBadges) return false;
+    const permission = PERMISSION_OF[key];
+    return permission ? can(permission) : isAdmin;
+  });
+  const wanted = searchParams.get('tab') ?? section;
+  const activeTab = tabs.find((key) => key === wanted) ?? tabs[0];
 
   return (
     <div className="space-y-6">
@@ -54,58 +62,58 @@ export function ConfigurationsPage() {
         <p className="mt-1 text-sm text-muted-foreground">{t('configurations.subtitle')}</p>
       </div>
 
-      {adminConfigQuery.isLoading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
-      ) : adminConfigQuery.error || !adminConfigQuery.data ? (
-        <Alert variant="error">
-          {adminConfigQuery.error?.message ?? 'Failed to load configurations.'}
-        </Alert>
-      ) : (
-        <Tabs value={activeTab} onValueChange={handleTabChange}>
-          <TabsList>
-            <TabsTrigger value="general">{t('configurations.tabs.general')}</TabsTrigger>
-            <TabsTrigger value="modules">{t('configurations.tabs.modules')}</TabsTrigger>
-            <TabsTrigger value="access">{t('configurations.tabs.access')}</TabsTrigger>
-            <TabsTrigger value="emails">{t('configurations.tabs.emails')}</TabsTrigger>
-            <TabsTrigger value="categories">{t('configurations.tabs.categories')}</TabsTrigger>
-            <TabsTrigger value="events">{t('configurations.tabs.events')}</TabsTrigger>
-            {!adminConfigQuery.data.hideBadges && (
-              <TabsTrigger value="badges">{t('configurations.tabs.badges')}</TabsTrigger>
-            )}
-            <TabsTrigger value="privacy">{t('configurations.tabs.privacy')}</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="general">
-            <GeneralBrandingTab config={adminConfigQuery.data} />
+      <Tabs
+        value={activeTab ?? ''}
+        onValueChange={(tab) => setSearchParams({ tab }, { replace: true })}
+      >
+        <TabsList>
+          {tabs.map((key) => (
+            <TabsTrigger key={key} value={key}>
+              {t(`configurations.tabs.${key}`)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {activeTab && (
+          <TabsContent value={activeTab}>
+            <TabBody tab={activeTab} />
           </TabsContent>
-          <TabsContent value="modules">
-            <ModulesFeaturesTab config={adminConfigQuery.data} />
-          </TabsContent>
-          <TabsContent value="access">
-            <RolesAccessTab config={adminConfigQuery.data} />
-          </TabsContent>
-          <TabsContent value="emails">
-            <EmailTemplatesTab />
-          </TabsContent>
-          <TabsContent value="categories">
-            <CategoriesTab />
-          </TabsContent>
-          <TabsContent value="events">
-            <EventsTab />
-          </TabsContent>
-          {!adminConfigQuery.data.hideBadges && (
-            <TabsContent value="badges">
-              <BadgesTab />
-            </TabsContent>
-          )}
-          <TabsContent value="privacy">
-            <PrivacyTab config={adminConfigQuery.data} />
-          </TabsContent>
-        </Tabs>
-      )}
+        )}
+      </Tabs>
     </div>
   );
+}
+
+function TabBody({ tab }: { tab: ConfigTabKey }) {
+  switch (tab) {
+    case 'emails':
+      return <EmailTemplatesTab />;
+    case 'categories':
+      return <CategoriesTab />;
+    case 'events':
+      return <EventsTab />;
+    case 'badges':
+      return <BadgesTab />;
+    case 'roles':
+      return <PermissionRolesTab />;
+    default:
+      return <AdminTab tab={tab} />;
+  }
+}
+
+function AdminTab({ tab }: { tab: 'general' | 'modules' | 'access' | 'privacy' }) {
+  const { data: config, isLoading, error } = useAdminConfig();
+  if (isLoading) return <Skeleton className="h-64 w-full" />;
+  if (!config) {
+    return <Alert variant="error">{error?.message ?? 'Failed to load configurations.'}</Alert>;
+  }
+  switch (tab) {
+    case 'general':
+      return <GeneralBrandingTab config={config} />;
+    case 'modules':
+      return <ModulesFeaturesTab config={config} />;
+    case 'access':
+      return <RolesAccessTab config={config} />;
+    case 'privacy':
+      return <PrivacyTab config={config} />;
+  }
 }

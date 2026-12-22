@@ -48,7 +48,7 @@ export function StandardTopicPage() {
 
 function TopicOverview({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
   const { config } = usePublicConfig();
   const related = useRelatedTopics(topic.id);
   const time = (iso: string) => formatDateTime(iso, config.timezone);
@@ -71,7 +71,7 @@ function TopicOverview({ topic }: { topic: TopicDto }) {
           </p>
         )}
       </div>
-      {isAdmin && <TopicAdminActions topic={topic} />}
+      {can('topics.manage') && <TopicAdminActions topic={topic} />}
       <RichText html={topic.content} />
       {topic.attachments.length > 0 && (
         <section aria-labelledby="topic-attachments" className="space-y-2">

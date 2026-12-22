@@ -58,7 +58,7 @@ export function ReviewList({
 
 function ReviewCard({ application }: { application: ApplicationDto }) {
   const { t } = useTranslation();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
   const { config } = usePublicConfig();
   const [decision, setDecision] = useState<Decision | null>(null);
   const [promoting, setPromoting] = useState(false);
@@ -93,12 +93,15 @@ function ReviewCard({ application }: { application: ApplicationDto }) {
             {t('opportunities.reject')}
           </Button>
         )}
-        {isAdmin && !config.hideQATopics && status === 'APPROVED' && !promotedTopicId && (
-          <Button variant="outline" onClick={() => setPromoting(true)}>
-            {t('opportunities.makeTopic')}
-          </Button>
-        )}
-        {promotedTopicId && isAdmin && (
+        {can('topics.manage') &&
+          !config.hideQATopics &&
+          status === 'APPROVED' &&
+          !promotedTopicId && (
+            <Button variant="outline" onClick={() => setPromoting(true)}>
+              {t('opportunities.makeTopic')}
+            </Button>
+          )}
+        {promotedTopicId && can('topics.manage') && (
           <Link
             to={`/topics/${promotedTopicId}`}
             className={buttonVariants({ variant: 'outline' })}

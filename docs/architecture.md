@@ -23,6 +23,19 @@ browser ── HTTPS ── Caddy ── app (Hono) ──┬── PostgreSQL 1
 
 The web app uses the same schemas and types from `packages/shared`.
 
+## Permissions
+
+A **permission** is one thing somebody may do, such as `voting.run`. The list is in `packages/shared/src/permissions/catalog.ts`. A **role** is a set of permissions that administrators put together under **Configurations > Permission Roles**, so a new team needs no new code.
+
+- Somebody has a role as a member, because of an ESN role, or as a **helper** in one vote only. Roles add up. Administrators have every permission.
+- Scrutineers of a vote have all permissions that exist for a single vote (`SESSION_PERMISSIONS`).
+- `core/permissions/effective.ts` works out what a user may do, on every request. Routes ask for it with `requirePermission` or `requireSessionPermission`, never for the name of a role.
+- The web app gets the result in `user.permissions` and `session.myPermissions`, and hides what somebody cannot do. The server decides.
+- Only administrators can change roles and the general settings. Otherwise a role could give itself more.
+- The five ready-made roles come from migration `0005_permission_roles`. They are examples: they can be changed or deleted, and no code depends on them.
+
+**To add a permission:** add it to the catalog, use it in the policy of the routes, add its label and hint under `permissions` in the translation file, and add its routes to `apps/api/tests/invariants/matrix/permissions.ts`.
+
 ## Voting
 
 - A **session** has ballots (questions) and **tickets** (seats). A ticket belongs to a user or a guest and has a weight.

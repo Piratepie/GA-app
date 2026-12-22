@@ -69,8 +69,8 @@
     "profileTitle": "Your Profile",
     "disabledModuleTitle": "Module Disabled",
     "disabledModuleDescription": "This module is currently turned off by the Assembly administrators.",
-    "adminRequiredTitle": "Administrator Access Required",
-    "adminRequiredDescription": "You do not have administrator permissions to view or edit Assembly configurations."
+    "adminRequiredTitle": "No access to this page",
+    "adminRequiredDescription": "Your roles do not include this page. An administrator can give you access."
   },
   "profile": {
     "accountDetails": "ESN Accounts Details",
@@ -103,7 +103,8 @@
       "categories": "Categories",
       "events": "Events",
       "badges": "Badges",
-      "privacy": "Privacy"
+      "privacy": "Privacy",
+      "roles": "Permission Roles"
     },
     "general": {
       "brandingCardTitle": "Branding & Identity",
@@ -261,6 +262,30 @@
       "removed": "The data of {{name}} is removed.",
       "removeConfirmTitle": "Remove the data of {{name}}?",
       "removeConfirmText": "Their account, applications, drafts, badges and seats are deleted. Their questions and answers stay, under the name \"Former member\". Votes stay counted. Topics about them keep their name, so delete those yourself if needed. This cannot be undone."
+    },
+    "roles": {
+      "description": "Put together roles for the people who help with the assembly, now or later. A role is a set of permissions. Somebody can have several roles, which add up. Administrators can always do everything.",
+      "add": "New role",
+      "editTitle": "Edit role",
+      "name": "Role name",
+      "descriptionLabel": "What this role is for",
+      "save": "Save role",
+      "saved": "Role saved.",
+      "deleted": "Role deleted.",
+      "deleteTitle": "Delete the role {{name}}?",
+      "deleteText": "Everybody who has it loses these permissions at once, also in single votes. Their accounts stay.",
+      "areas": {
+        "topics": "Topics",
+        "voting": "Votes",
+        "other": "The rest of the app"
+      },
+      "members": "Members with this role",
+      "automatic_zero": "Give it automatically by ESN role",
+      "automatic_one": "Give it automatically by ESN role ({{count}} chosen)",
+      "automatic_other": "Give it automatically by ESN role ({{count}} chosen)",
+      "automaticHint": "Everybody with one of these roles in ESN Accounts gets the permissions, for as long as they have that role. Which ESN Accounts roles belong to each is set under Roles & Access.",
+      "nobody": "Nobody has this role yet.",
+      "holders": "Held by {{names}}"
     }
   },
   "errors": {
@@ -307,7 +332,9 @@
     "PERIOD_TOO_LONG": "Choose a shorter period.",
     "USER_NOT_FOUND": "There is no user with this username.",
     "BADGE_NOT_FOUND": "This badge does not exist any more.",
-    "BUILT_IN_BADGE": "Built-in badges cannot be changed or deleted."
+    "BUILT_IN_BADGE": "Built-in badges cannot be changed or deleted.",
+    "ROLE_NAME_TAKEN": "There is already a role with this name.",
+    "ROLE_NOT_FOUND": "This role does not exist any more."
   },
   "voting": {
     "title": "Voting",
@@ -415,7 +442,13 @@
       "scrutineers": "Scrutineers",
       "scrutineersHint": "ESN usernames separated by commas. They can run this session, next to the administrators.",
       "rules": "Majority rules",
-      "customRules": "Use different rules for this session"
+      "customRules": "Use different rules for this session",
+      "helpers": "Helpers in this vote",
+      "helpersHint": "They get one role, and only here. Administrators set up the roles in the settings.",
+      "helperName": "ESN username of helper {{number}}",
+      "helperRole": "Role of helper {{number}}",
+      "removeHelper": "Remove helper {{number}}",
+      "addHelper": "Add helper"
     },
     "tabs": {
       "control": "Control",
@@ -467,7 +500,7 @@
       "missingHolders_one": "{{count}} seat has no holder yet",
       "missingHolders_other": "{{count}} seats have no holder yet",
       "publishTitle": "1. Publish the session",
-      "publishText": "Only administrators and scrutineers can see this draft. Publishing shows it to all members; voting starts later.",
+      "publishText": "Only the people who work on this vote can see this draft. Publishing shows it to all members; voting starts later.",
       "publish": "Publish session",
       "scheduled": "Members will see this session from {{time}}.",
       "startTitle": "2. Start voting",
@@ -498,11 +531,14 @@
       "stopTitle": "Stop voting now?",
       "stopText": "{{remaining}} seat(s) have not voted yet and will not be able to.",
       "reviewTitle": "3. Check and publish the results",
-      "reviewText": "Only administrators and scrutineers can see these results until you publish them.",
+      "reviewText": "Only the people who work on this vote can see these results until you publish them.",
       "publishResults": "Publish results",
       "publishResultsTitle": "Publish the results?",
       "publishResultsText": "All members will see the results. This cannot be undone.",
-      "published": "The results are visible to all members."
+      "published": "The results are visible to all members.",
+      "waitingTitle": "Ready to start",
+      "waitingText": "Somebody who may run votes can start this one.",
+      "resultsHidden": "You can see the results once they are published."
     },
     "immediate": {
       "noBallots": "Add a ballot first, then enter the counts here.",
@@ -574,7 +610,7 @@
     "INTERNATIONAL_SECRETARIAT": "International Secretariat",
     "INTERNATIONAL_GA_CT": "GA Chairing Team",
     "INTERNATIONAL_AB": "Arbitration Board",
-    "INTERNATIONAL_AC": "Audit Committee",
+    "INTERNATIONAL_AC": "Audit Commission",
     "INTERNATIONAL_LEVEL": "Anybody on international level",
     "NATIONAL_BOARD": "National Boards",
     "NATIONAL_LEVEL": "Anybody on national level",
@@ -927,6 +963,92 @@
       "light": "Light gray",
       "dark": "Black",
       "white": "White"
+    }
+  },
+  "permissions": {
+    "topics": {
+      "manage": {
+        "label": "Manage topics",
+        "hint": "Create, edit, open, close, export and delete topics and live walls, drafts included."
+      },
+      "answer": {
+        "label": "Answer questions on every topic",
+        "hint": "Without being named as a person the topic is about."
+      },
+      "moderate": {
+        "label": "Moderate questions and messages",
+        "hint": "Edit or delete what others wrote, mark live questions as done, and block authors."
+      }
+    },
+    "voting": {
+      "view": {
+        "label": "Look into votes",
+        "hint": "See drafts, voter lists and turnout, and results before they are published. Never how an open vote is going."
+      },
+      "create": {
+        "label": "Create votes",
+        "hint": "Whoever creates a vote becomes its scrutineer."
+      },
+      "setup": {
+        "label": "Prepare votes",
+        "hint": "Change details, ballots and the voter list, publish the draft, duplicate and archive."
+      },
+      "run": {
+        "label": "Run votes",
+        "hint": "Start, extend and stop the voting, and enter a show of hands."
+      },
+      "checkin": {
+        "label": "Check people in",
+        "hint": "Show the QR code of a roll call and mark who is present."
+      },
+      "seats": {
+        "label": "Reassign seats",
+        "hint": "Give a seat to somebody else and hand out guest codes, also during the vote. Every change is recorded."
+      },
+      "publish": {
+        "label": "Publish results",
+        "hint": "Make the results of a vote or roll call visible to all members."
+      },
+      "delete": {
+        "label": "Delete votes",
+        "hint": "Remove votes with their results for good. Includes looking into votes."
+      }
+    },
+    "opportunities": {
+      "manage": {
+        "label": "Manage opportunities",
+        "hint": "Create opportunities, and read and decide on all applications."
+      }
+    },
+    "dashboard": {
+      "manage": {
+        "label": "Manage the dashboard",
+        "hint": "Announcements, deadlines and useful links."
+      }
+    },
+    "categories": {
+      "manage": {
+        "label": "Manage categories and events",
+        "hint": "The lists that topics and votes are grouped by."
+      }
+    },
+    "emails": {
+      "manage": {
+        "label": "Edit e-mail texts",
+        "hint": "Change, preview and test the e-mails the app sends."
+      }
+    },
+    "badges": {
+      "manage": {
+        "label": "Manage badges",
+        "hint": "Create badges, and give them to members."
+      }
+    },
+    "statistics": {
+      "view": {
+        "label": "See statistics",
+        "hint": "How many people use which part of the app. Never who."
+      }
     }
   }
 }

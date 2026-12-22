@@ -775,11 +775,9 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
   it.each(PERMISSIONS)('"%s" opens exactly the routes it is meant for', async (permission) => {
     const USER = 'scrutineer';
     const { pool } = bundle.prismaHandle;
-    let fixtures: FixtureIds;
-    let headers: { Cookie: string };
-    const reseed = async () => {
-      fixtures = await seedActorsAndFixtures();
-      headers = { Cookie: (await createSessionCookie(pool, USER)).cookieHeader };
+    const seed = async () => {
+      const fixtures = await seedActorsAndFixtures();
+      const headers = { Cookie: (await createSessionCookie(pool, USER)).cookieHeader };
       await bundle.deps.prisma.permissionRole.create({
         data: {
           name: 'Role under test',
@@ -787,8 +785,9 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
           members: { create: { userId: USER } },
         },
       });
+      return { fixtures, headers };
     };
-    await reseed();
+    let { fixtures, headers } = await seed();
 
     const opened: string[] = [];
     for (const entry of MATRIX) {
@@ -806,7 +805,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
         res.status,
       );
       opened.push(entry.routeKey);
-      if (req.method !== 'GET') await reseed();
+      if (req.method !== 'GET') ({ fixtures, headers } = await seed());
     }
     expect(opened.sort()).toEqual(
       PERMISSION_ROUTES[permission].map((key) => key.replace(' ', ' /api/v1')).sort(),

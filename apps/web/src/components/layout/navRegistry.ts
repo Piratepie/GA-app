@@ -1,4 +1,4 @@
-import type { AuthUser, ModuleKey, PublicConfiguration } from '@ga-app/shared';
+import type { AuthUser, ModuleKey, Permission, PublicConfiguration } from '@ga-app/shared';
 import {
   Briefcase,
   LayoutDashboard,
@@ -18,6 +18,13 @@ export interface NavItem {
   icon: LucideIcon;
   isVisible: (config: PublicConfiguration, user: AuthUser) => boolean;
 }
+
+/** Each of these opens a part of the settings; administrators have all of them. */
+export const SETTINGS_PERMISSIONS = [
+  'emails.manage',
+  'categories.manage',
+  'badges.manage',
+] as const satisfies readonly Permission[];
 
 export const NAV_ITEMS: readonly NavItem[] = [
   {
@@ -61,7 +68,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.configurations',
     shortLabelKey: 'nav.configurationsShort',
     icon: Settings,
-    isVisible: (_config, user) => user.isAdmin,
+    isVisible: (_config, user) =>
+      SETTINGS_PERMISSIONS.some((permission) => user.permissions.includes(permission)),
   },
 ];
 

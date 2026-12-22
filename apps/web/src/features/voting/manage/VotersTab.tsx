@@ -28,6 +28,7 @@ import {
   useTicketHistory,
   useVotingSessions,
 } from '../api';
+import { sessionRights } from '../permissions';
 
 const linkButton = buttonVariants({ variant: 'outline', size: 'sm', className: 'min-h-11' });
 
@@ -37,6 +38,7 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
   // Decided once, so that the form stays open while somebody adds one seat after another.
   const [startsOpen] = useState(session.tickets.length === 0);
   const isLocked = session.startsAt !== null || session.resultsPublished;
+  const { canSetUp } = sessionRights(session);
   const query = search.trim().toLowerCase();
   const tickets = session.tickets.filter((ticket) =>
     [ticket.label, ticket.voterIdentifier, ticket.holderUserId, ticket.holderName]
@@ -50,14 +52,16 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
       {isLocked ? (
         <Alert variant="info">{t('voting.manage.locked')}</Alert>
       ) : (
-        <Card className="p-5">
-          <details open={startsOpen}>
-            <summary className="flex min-h-9 cursor-pointer items-center font-medium">
-              {t('voting.voters.addSection')}
-            </summary>
-            <AddSeats session={session} />
-          </details>
-        </Card>
+        canSetUp && (
+          <Card className="p-5">
+            <details open={startsOpen}>
+              <summary className="flex min-h-9 cursor-pointer items-center font-medium">
+                {t('voting.voters.addSection')}
+              </summary>
+              <AddSeats session={session} />
+            </details>
+          </Card>
+        )
       )}
       <Card className="space-y-4 p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -299,7 +303,8 @@ function SeatRow({
   const [dialog, setDialog] = useState<SeatDialog | null>(null);
   const close = () => setDialog(null);
   const isFinished = session.status === 'ENDED' || session.status === 'PUBLISHED';
-  const canChangeHolder = !ticket.votedAt && !isFinished;
+  const { canSetUp, canChangeSeats } = sessionRights(session);
+  const canChangeHolder = canChangeSeats && !ticket.votedAt && !isFinished;
   const isForm = session.type === 'FORM_PUBLIC' || session.type === 'FORM_SECRET';
 
   const button = (name: SeatDialog, label: string) => (
@@ -345,7 +350,7 @@ function SeatRow({
           button('guest-code', t('voting.voters.guestCode'))}
         {canChangeHolder && button('reassign', t('voting.voters.reassign'))}
         {button('history', t('voting.voters.history'))}
-        {!isLocked && button('remove', t('voting.voters.remove'))}
+        {canSetUp && !isLocked && button('remove', t('voting.voters.remove'))}
       </div>
 
       {dialog === 'reassign' && (

@@ -16,6 +16,7 @@ import type {
   VoteReceiptDto,
   VoterRollDto,
   VotingResultsDto,
+  VotingRolesDto,
   VotingSessionDto,
   VotingSessionSummaryDto,
   VotingTicketDto,
@@ -301,4 +302,13 @@ export function useSessionUpdates(id: string, enabled: boolean): void {
     { 'ticket.updated': patchTicket, 'session.updated': refresh },
     refresh,
   );
+}
+
+/** Roles that can be given to somebody for one vote. */
+export function useVotingRoles(): VotingRolesDto['roles'] {
+  const query = useQuery({
+    queryKey: ['permission-roles', 'voting'],
+    queryFn: () => apiGet<VotingRolesDto>('/permission-roles/voting'),
+  });
+  return query.data?.roles ?? [];
 }

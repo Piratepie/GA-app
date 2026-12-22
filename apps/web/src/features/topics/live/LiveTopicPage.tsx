@@ -37,7 +37,8 @@ export function LiveTopicPage() {
 
 function LiveTopic({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
+  const canManage = can('topics.manage');
   const { config } = usePublicConfig();
   const errorMessage = useErrorMessage();
   const [order, setOrder] = useState<MessageOrder>('newest');
@@ -60,7 +61,7 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
         )}
         <RichText html={topic.content} />
         {topic.attachments.length > 0 && <AttachmentList attachments={topic.attachments} />}
-        {isAdmin && (
+        {(canManage || can('topics.moderate')) && (
           <div className="space-y-2">
             <Link
               to={`/topics/${topic.id}/live/projector`}
@@ -69,7 +70,7 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
               <MonitorPlay className="h-4 w-4" aria-hidden="true" />
               {t('topics.live.projector')}
             </Link>
-            <TopicAdminActions topic={topic} />
+            {canManage && <TopicAdminActions topic={topic} />}
           </div>
         )}
       </Card>
