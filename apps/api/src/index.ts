@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { CasProvider } from './core/auth/cas-provider.js';
 import { DevProvider } from './core/auth/dev-provider.js';
 import { BadgeAwarder } from './core/badges/awarder.js';
+import { ensureDefaults } from './core/db/defaults.js';
 import { createPrismaHandle } from './core/db/prisma.js';
 import { InMemoryJobQueue, PgBossJobQueue } from './core/jobs/queue.js';
 import { createLogger } from './core/logger.js';
@@ -24,6 +25,7 @@ async function main(): Promise<void> {
 
   const logger = createLogger(env.LOG_LEVEL);
   const prismaHandle = createPrismaHandle(env.DATABASE_URL);
+  await ensureDefaults(prismaHandle.prisma);
   const storage = new LocalStorageAdapter(env.STORAGE_LOCAL_DIR);
   const mailTransport = new SmtpMailTransport(env);
   const mail = new MailService(prismaHandle.prisma, mailTransport, env, logger);

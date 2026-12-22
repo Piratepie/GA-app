@@ -9,7 +9,7 @@
     "test:tier3": "playwright test --project=tier3",
     "test:tier4": "playwright test --project=tier4",
     "test:all": "playwright test",
-    "test:built": "playwright test --grep \"@m1|@m2|@m3|@m4\"",
+    "test:built": "playwright test --grep \"@m1|@m2|@m3|@m4|@m5|@m6\"",
     "test:m1": "playwright test --grep @m1",
     "test:m2": "playwright test --grep @m2",
     "test:m3": "playwright test --grep @m3",

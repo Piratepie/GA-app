@@ -1,0 +1,69 @@
+# Installing the app for your organisation
+
+You need:
+
+- a Linux server with [Docker](https://docs.docker.com/engine/install/) (2 CPU cores and 4 GB of memory is a good start), in the EU because it holds personal data;
+- a domain name that points to the server, with ports 80 and 443 open;
+- an SMTP account for sending e-mail, with SPF and DKIM set up for the sender's domain;
+- ESN Accounts to accept logins from your domain. **Ask ESN's IT team well before your assembly**: they have to add `https://<your domain>` to the allowed services.
+
+## Install
+
+Copy the `deploy` folder to the server and run the setup in it:
+
+```bash
+git clone --depth 1 https://github.com/Piratepie/GA-app.git
+cp -r GA-app/deploy ~/assembly && cd ~/assembly
+./setup.sh
+docker compose up -d
+```
+
+The setup asks for the domain, the first administrator and the SMTP account, and writes them to `.env` with fresh secrets. The database is created and Caddy gets an HTTPS certificate by itself. After about a minute, open `https://<your domain>` and sign in as the administrator you named.
+
+Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too.
+
+If the image is not public yet, log in first with `docker login ghcr.io`, or build it on the server with `docker build -t ghcr.io/piratepie/ga-app:latest GA-app`.
+
+## Update
+
+Make a backup first. The app updates its own database when it starts.
+
+```bash
+./backup.sh
+docker compose pull && docker compose up -d
+```
+
+Do not update in the week before an assembly. To stay on one version, set `APP_VERSION` in `.env`. You cannot go back to an older version after a database change; restore the backup instead.
+
+## Back up and restore
+
+`./backup.sh` saves the database and the files in `backups/`. Run it every night with cron, and copy the result **and** `.env` to another machine.
+
+To restore into a new installation with the same `.env`:
+
+```bash
+docker compose up -d postgres
+docker compose exec -T postgres pg_restore -U assembly -d assembly --clean --if-exists < backups/<date>/database.dump
+docker compose run --rm -T --no-deps app tar -C /data -xf - < backups/<date>/files.tar
+docker compose up -d
+```
+
+Try this once before you need it.
+
+## Before an assembly
+
+- Run a trial vote with a few people, including a guest with a code.
+- Test the projector on the venue's screen and Wi-Fi.
+- Check that e-mails arrive and do not land in spam.
+- Make a backup.
+
+## When something is wrong
+
+| What you see                    | What to do                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The site does not open          | `docker compose ps`. All three should be running and `app` healthy.                                     |
+| "SECURITY VIOLATION" in the log | `.env` holds development settings. Use the values from `setup.sh`.                                      |
+| No HTTPS certificate            | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed. |
+| Login fails after ESN Accounts  | Your domain is not on ESN Accounts' list of allowed services.                                           |
+| No e-mails                      | `docker compose logs app`, then check the SMTP settings in `.env` and run `docker compose up -d`.       |
+| Nobody can administer the app   | Set `BOOTSTRAP_ADMIN` in `.env`, run `docker compose up -d` and sign in again.                          |

@@ -1,0 +1,22 @@
+{$APP_DOMAIN} {
+	encode {
+		zstd
+		gzip
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/javascript*
+			header Content-Type application/javascript*
+			header Content-Type application/json*
+			header Content-Type image/svg+xml*
+		}
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy app:3000 {
+		# Live updates must not wait in a buffer
+		flush_interval -1
+	}
+}
