@@ -2,7 +2,7 @@ import { ApiErrorSchema, isEntityDraft } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { notFound, unauthorized } from '../errors.js';
-import { defineRoute, requireAuth, requireSessionManager } from '../permissions/index.js';
+import { defineRoute, requireAuth, requireSessionPermission } from '../permissions/index.js';
 import { realtimeChannels } from './hub.js';
 import { createSseResponse } from './sse.js';
 
@@ -37,7 +37,7 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'get',
     path: '/voting-sessions/{id}',
     tags: ['Realtime'],
-    policy: requireSessionManager('id'),
+    policy: requireSessionPermission(),
     module: 'voting',
     request: { params: z.object({ id: z.string().min(1) }) },
     responses: {
@@ -81,7 +81,7 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       where: { id },
       select: { publishedSince: true },
     });
-    if (!topic || (isEntityDraft(topic) && !c.get('user')?.isAdmin)) {
+    if (!topic || (isEntityDraft(topic) && !c.get('user')?.permissions.has('topics.manage'))) {
       throw notFound('TOPIC_NOT_FOUND', 'Topic not found');
     }
     return createSseResponse(c, deps.realtime, realtimeChannels.topic(id));

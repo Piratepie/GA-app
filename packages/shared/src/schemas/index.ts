@@ -8,6 +8,7 @@ export * from './dashboard.js';
 export * from './events.js';
 export * from './media.js';
 export * from './opportunities.js';
+export * from './roles.js';
 export * from './statistics.js';
 export * from './topics.js';
 export * from './users.js';

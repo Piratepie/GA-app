@@ -27,6 +27,7 @@ import {
 import { createEventsRoutes } from './features/events/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
 import { createOpportunitiesRoutes } from './features/opportunities/routes.js';
+import { createRolesRoutes } from './features/roles/routes.js';
 import { createStatisticsRoutes } from './features/statistics/routes.js';
 import { createDraftsRoutes, createTopicsRoutes } from './features/topics/routes.js';
 import { createUsersRoutes } from './features/users/routes.js';
@@ -149,6 +150,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/users', createUsersRoutes(deps))
     .route('/api/v1/users', createUserBadgesRoutes(deps))
     .route('/api/v1/badges', createBadgesRoutes(deps))
+    .route('/api/v1/permission-roles', createRolesRoutes(deps))
     .route('/api/v1/statistics', createStatisticsRoutes(deps));
 
   // OpenAPI 3.1 document endpoint (explicitly publicRoute)

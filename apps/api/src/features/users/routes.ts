@@ -7,7 +7,13 @@ import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { ensureAppConfiguration, toAuthUserDto } from '../../core/auth/service.js';
 import { conflict, notFound } from '../../core/errors.js';
 import { body, currentUser, errors, json } from '../../core/openapi.js';
-import { defineRoute, requireAdmin, requireAuth } from '../../core/permissions/index.js';
+import {
+  defineRoute,
+  requireAdmin,
+  requireAuth,
+  requirePermission,
+  withPermissions,
+} from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { UsersRepository } from './repository.js';
 
@@ -23,7 +29,7 @@ export function createUsersRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/',
       tags,
-      policy: requireAdmin,
+      policy: requirePermission('badges.manage'),
       request: { query: SearchQuery },
       responses: { 200: json('Matching users', UserSummariesResponseSchema), ...errors },
     }),
@@ -43,7 +49,8 @@ export function createUsersRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       responses: { 200: json('Your account', AuthUserSchema), ...errors },
     }),
     async (c) => {
-      const user = await repo.updatePreferences(currentUser(c).id, c.req.valid('json'));
+      const updated = await repo.updatePreferences(currentUser(c).id, c.req.valid('json'));
+      const user = await withPermissions(deps.prisma, updated);
       return c.json(toAuthUserDto(user, await ensureAppConfiguration(deps.prisma)), 200);
     },
   );

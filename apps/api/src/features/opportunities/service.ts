@@ -20,15 +20,16 @@ import { ensureUserStubs, toUserSummary } from '../../core/db/users.js';
 import { conflict, forbidden, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
 import { paginationMeta } from '../../core/pagination.js';
-import type { Prisma, User } from '../../generated/prisma/client.js';
+import type { CurrentUser } from '../../core/permissions/index.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import type { OpportunitiesRepository, OpportunityRow } from './repository.js';
 
-export type Actor = Pick<User, 'id' | 'isAdmin' | 'isBanned' | 'isOpportunitiesManager'>;
+export type Actor = Pick<CurrentUser, 'id' | 'isBanned' | 'permissions'>;
 
 /** May create, duplicate and delete opportunities, and manage all of them. */
 function canAdminister(actor: Actor): boolean {
-  return actor.isAdmin || actor.isOpportunitiesManager;
+  return actor.permissions.has('opportunities.manage');
 }
 
 export function canManage(opportunity: OpportunityRow, actor: Actor): boolean {
@@ -129,7 +130,7 @@ export class OpportunitiesService {
     };
   }
 
-  async view(id: string, user: User): Promise<OpportunityDto> {
+  async view(id: string, user: CurrentUser): Promise<OpportunityDto> {
     const opportunity = await this.get(id, user);
     await this.deps.statistics.recordRead('OPPORTUNITIES', id, user);
     return opportunity;

@@ -7,7 +7,7 @@ import {
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { body, currentUser, errors, json } from '../../core/openapi.js';
-import { defineRoute, requireAdmin, requireAuth } from '../../core/permissions/index.js';
+import { defineRoute, requireAuth, requirePermission } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { BadgesRepository } from './repository.js';
 import { BadgesService } from './service.js';
@@ -40,7 +40,7 @@ export function createBadgesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/',
       tags,
-      policy: requireAdmin,
+      policy: requirePermission('badges.manage'),
       module,
       request: { body: body(SaveBadgeSchema) },
       responses: { 201: json('Created', BadgeSchema), ...errors },
@@ -53,7 +53,7 @@ export function createBadgesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'put',
       path: '/{id}',
       tags,
-      policy: requireAdmin,
+      policy: requirePermission('badges.manage'),
       module,
       request: { params, body: body(SaveBadgeSchema) },
       responses: { 200: json('Updated', BadgeSchema), ...errors },
@@ -66,7 +66,7 @@ export function createBadgesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'delete',
       path: '/{id}',
       tags,
-      policy: requireAdmin,
+      policy: requirePermission('badges.manage'),
       module,
       request: { params },
       responses: noContent,
@@ -116,7 +116,7 @@ export function createUserBadgesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/{id}/badges',
       tags,
-      policy: requireAdmin,
+      policy: requirePermission('badges.manage'),
       module,
       request: { params },
       responses: { 200: json('Badges of a user', UserBadgesResponseSchema), ...errors },
@@ -129,7 +129,7 @@ export function createUserBadgesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/{id}/badges/{badgeId}',
       tags,
-      policy: requireAdmin,
+      policy: requirePermission('badges.manage'),
       module,
       request: { params: UserBadgeParams },
       responses: { 200: json('Badge of a user, left unseen', UserBadgeSchema), ...errors },
@@ -145,7 +145,7 @@ export function createUserBadgesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/badges/{badgeId}',
       tags,
-      policy: requireAdmin,
+      policy: requirePermission('badges.manage'),
       module,
       request: { params: UserBadgeParams },
       responses: { 201: json('Awarded', UserBadgeSchema), ...errors },
@@ -161,7 +161,7 @@ export function createUserBadgesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'delete',
       path: '/{id}/badges/{badgeId}',
       tags,
-      policy: requireAdmin,
+      policy: requirePermission('badges.manage'),
       module,
       request: { params: UserBadgeParams },
       responses: noContent,

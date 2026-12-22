@@ -89,7 +89,7 @@ describe('entity lifecycle & interaction permissions', () => {
       canAnswerQuestion(
         { type: 'STANDARD', archivedAt: null, acceptAnswersUntil: 'not-a-valid-date' },
         ['subject1'],
-        { id: 'subject1', isAdmin: true },
+        { id: 'subject1', mayActForAll: true },
         now,
       ),
     ).toBe(false);
@@ -100,7 +100,7 @@ describe('entity lifecycle & interaction permissions', () => {
         canAnswerQuestion(
           { type: 'STANDARD', archivedAt: invalidArchivedAt },
           ['subject1'],
-          { id: 'subject1', isAdmin: false },
+          { id: 'subject1', mayActForAll: false },
           now,
         ),
       ).toBe(false);
@@ -142,7 +142,7 @@ describe('entity lifecycle & interaction permissions', () => {
       canEditQuestion(
         { authorUserId: 'alice', answerCount: 0 },
         openTopic,
-        { id: 'alice', isAdmin: false },
+        { id: 'alice', mayActForAll: false },
         now,
       ),
     ).toBe(true);
@@ -150,7 +150,7 @@ describe('entity lifecycle & interaction permissions', () => {
       canEditQuestion(
         { authorUserId: 'alice', answerCount: 1 },
         openTopic,
-        { id: 'alice', isAdmin: true },
+        { id: 'alice', mayActForAll: true },
         now,
       ),
     ).toBe(false);
@@ -158,7 +158,7 @@ describe('entity lifecycle & interaction permissions', () => {
       canEditQuestion(
         { authorUserId: 'alice', answerCount: 0 },
         openTopic,
-        { id: 'bob', isAdmin: false },
+        { id: 'bob', mayActForAll: false },
         now,
       ),
     ).toBe(false);
@@ -167,7 +167,7 @@ describe('entity lifecycle & interaction permissions', () => {
       canAnswerQuestion(
         { type: 'STANDARD', archivedAt: null, acceptAnswersUntil: '2026-06-02T00:00:00Z' },
         ['subject1'],
-        { id: 'subject1', isAdmin: false },
+        { id: 'subject1', mayActForAll: false },
         now,
       ),
     ).toBe(true);
@@ -175,7 +175,7 @@ describe('entity lifecycle & interaction permissions', () => {
       canAnswerQuestion(
         { type: 'STANDARD', archivedAt: null, acceptAnswersUntil: '2026-05-31T00:00:00Z' },
         ['subject1'],
-        { id: 'subject1', isAdmin: true },
+        { id: 'subject1', mayActForAll: true },
         now,
       ),
     ).toBe(false);
@@ -183,7 +183,7 @@ describe('entity lifecycle & interaction permissions', () => {
       canAnswerQuestion(
         { type: 'LIVE', archivedAt: null },
         ['subject1'],
-        { id: 'subject1', isAdmin: true },
+        { id: 'subject1', mayActForAll: true },
         now,
       ),
     ).toBe(false);

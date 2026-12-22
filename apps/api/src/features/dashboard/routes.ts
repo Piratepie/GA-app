@@ -12,14 +12,14 @@ import {
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { body, currentUser, errors, json } from '../../core/openapi.js';
-import { defineRoute, requireAuth, requireDashboardManager } from '../../core/permissions/index.js';
+import { defineRoute, requireAuth, requirePermission } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { DashboardRepository } from './repository.js';
 import { DashboardService } from './service.js';
 
 const tags = ['Dashboard'];
 const module = 'dashboard';
-const manager = requireDashboardManager;
+const manager = requirePermission('dashboard.manage');
 
 const params = z.object({ id: z.string().min(1) });
 const YearQuery = z.object({ year: z.coerce.number().int().min(2000).max(3000).optional() });

@@ -7,7 +7,10 @@ import {
   type HolderCandidateDto,
   MAX_VOTERS_PER_SESSION,
   MIN_SESSION_DURATION_MINUTES,
+  SESSION_PERMISSIONS,
+  type SessionPermission,
   type StartVotingSessionInput,
+  sessionPart,
   type TicketHistoryDto,
   type UpdateVotingSessionInput,
   type VoterInput,
@@ -18,9 +21,9 @@ import {
 import { iso } from '../../core/dates.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
-import { sha256Hex } from '../../core/permissions/index.js';
+import { type CurrentUser, sessionPermissionsOf, sha256Hex } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
-import { Prisma, type User, type VotingSession } from '../../generated/prisma/client.js';
+import { Prisma, type VotingSession } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import {
   isVisibleToMembers,
@@ -37,10 +40,14 @@ import { assertUniqueSeats } from './voter-roll.js';
 
 const ABSTAIN_LABEL = 'Abstain';
 
-export type Actor = Pick<User, 'id' | 'isAdmin'>;
+export type Actor = Pick<CurrentUser, 'id' | 'isAdmin' | 'isBanned' | 'permissions'>;
 
-export function isManagerOf(session: SessionRow, actor: Actor): boolean {
-  return actor.isAdmin || session.scrutineers.some((entry) => entry.userId === actor.id);
+/** Somebody with a role in the session that says something about votes. */
+function helperOf(actor: Actor) {
+  return {
+    userId: actor.id,
+    role: { permissions: { hasSome: [...SESSION_PERMISSIONS] } },
+  };
 }
 
 export function assertFormSession(session: VotingSession): void {
@@ -62,24 +69,30 @@ export class VotingSessionsService {
     filter: { archived: boolean; eventId?: string },
   ): Promise<VotingSessionSummaryDto[]> {
     const now = new Date();
-    const visible: Prisma.VotingSessionWhereInput = actor.isAdmin
-      ? {}
-      : {
-          OR: [{ publishedSince: { lte: now } }, { scrutineers: { some: { userId: actor.id } } }],
-        };
+    const visible: Prisma.VotingSessionWhereInput =
+      sessionPart(actor.permissions).length > 0
+        ? {}
+        : {
+            OR: [
+              { publishedSince: { lte: now } },
+              { scrutineers: { some: { userId: actor.id } } },
+              ...(actor.isBanned ? [] : [{ helpers: { some: helperOf(actor) } }]),
+            ],
+          };
     const rows = await this.repo.listSessions({
       ...visible,
       archivedAt: filter.archived ? { not: null } : null,
       ...(filter.eventId ? { eventId: filter.eventId } : {}),
     });
-    return rows.map((row) => toSummaryDto(row, isManagerOf(row, actor), now));
+    return rows.map((row) => toSummaryDto(row, sessionPermissionsOf(row, actor), now));
   }
 
   /** Loads a session the actor may see; drafts look like they do not exist to everyone else. */
   async requireVisible(id: string, actor: Actor): Promise<SessionRow> {
     const session = await this.repo.findSession(id);
     if (!session) throw this.sessionNotFound();
-    if (!isManagerOf(session, actor) && !isVisibleToMembers(session, new Date())) {
+    const canManage = sessionPermissionsOf(session, actor).size > 0;
+    if (!canManage && !isVisibleToMembers(session, new Date())) {
       throw this.sessionNotFound();
     }
     return session;
@@ -87,7 +100,15 @@ export class VotingSessionsService {
 
   async getDetail(id: string, actor: Actor): Promise<VotingSessionDto> {
     const session = await this.requireVisible(id, actor);
-    const canManage = isManagerOf(session, actor);
+    return this.describe(session, actor, sessionPermissionsOf(session, actor));
+  }
+
+  private async describe(
+    session: SessionRow,
+    actor: Actor,
+    permissions: ReadonlySet<SessionPermission>,
+  ): Promise<VotingSessionDto> {
+    const { id } = session;
     const now = new Date();
     if (sessionStatus(session, now) === 'OPEN') {
       for (const ticket of await this.repo.markSignedIn(id, actor.id, now)) {
@@ -96,10 +117,10 @@ export class VotingSessionsService {
     }
     const [ballots, tickets] = await Promise.all([
       this.repo.listBallots(id),
-      this.repo.listTickets(id, canManage ? {} : { holderUserId: actor.id }),
+      this.repo.listTickets(id, permissions.size > 0 ? {} : { holderUserId: actor.id }),
     ]);
     return {
-      ...toSummaryDto(session, canManage, now),
+      ...toSummaryDto(session, permissions, now),
       ballots: ballots.map(toBallotDto),
       tickets: tickets.map((ticket) => toTicketDto(ticket, actor.id)),
     };
@@ -109,6 +130,9 @@ export class VotingSessionsService {
 
   async create(input: CreateVotingSessionInput, actor: Actor): Promise<VotingSessionDto> {
     await this.assertEventExists(input.eventId);
+    await this.assertRolesExist(input.helpers);
+    // Whoever creates a vote can also run it, whatever else their roles allow.
+    const scrutineers = actor.isAdmin ? input.scrutineers : [...input.scrutineers, actor.id];
     const id = await this.repo.createSession(
       {
         name: input.name,
@@ -120,7 +144,8 @@ export class VotingSessionsService {
         majorityRulesOverride: input.majorityRulesOverride ?? Prisma.DbNull,
         rollCallQrSecret: input.type === 'ROLL_CALL' ? createQrSecret() : null,
       },
-      input.scrutineers,
+      scrutineers,
+      input.helpers,
     );
     return this.getDetail(id, actor);
   }
@@ -131,8 +156,12 @@ export class VotingSessionsService {
     actor: Actor,
   ): Promise<VotingSessionDto> {
     if (input.eventId !== undefined) await this.assertEventExists(input.eventId);
+    const current = await this.repo.findSession(id);
+    if (!current) throw this.sessionNotFound();
+    this.assertMayChangeTeam(current, input, actor);
+    if (input.helpers) await this.assertRolesExist(input.helpers);
     await this.editSetup(id, async (tx) => {
-      const { scrutineers, publishedSince, majorityRulesOverride, ...plain } = input;
+      const { scrutineers, helpers, publishedSince, majorityRulesOverride, ...plain } = input;
       await this.repo.updateSession(
         id,
         {
@@ -147,9 +176,9 @@ export class VotingSessionsService {
         tx,
       );
       if (scrutineers) await this.repo.replaceScrutineers(tx, id, scrutineers);
+      if (helpers) await this.repo.replaceHelpers(tx, id, helpers);
     });
-    // A scrutineer may just have removed themselves, so do not re-check access here.
-    return this.getDetailAsManager(id, actor);
+    return this.describeWith(id, actor, sessionPermissionsOf(current, actor));
   }
 
   async replaceBallots(
@@ -203,6 +232,7 @@ export class VotingSessionsService {
         rollCallQrSecret: source.type === 'ROLL_CALL' ? createQrSecret() : null,
       },
       source.scrutineers.map((entry) => entry.userId),
+      source.helpers,
     );
     await this.repo.transaction(async (tx) => {
       await this.repo.replaceBallots(
@@ -219,7 +249,7 @@ export class VotingSessionsService {
         await this.repo.insertTickets(tx, copyId, tickets.map(toCleanSeat));
       }
     });
-    return this.getDetailAsManager(copyId, actor);
+    return this.describeWith(copyId, actor, sessionPermissionsOf(source, actor));
   }
 
   async start(id: string, input: StartVotingSessionInput, actor: Actor): Promise<VotingSessionDto> {
@@ -365,7 +395,7 @@ export class VotingSessionsService {
   async importFromSession(id: string, sourceId: string, actor: Actor): Promise<VoterRollDto> {
     const source = await this.repo.findSession(sourceId);
     if (!source) throw this.sessionNotFound();
-    if (!isManagerOf(source, actor)) {
+    if (sessionPermissionsOf(source, actor).size === 0) {
       throw forbidden('FORBIDDEN', 'You cannot read the voter roll of the source session');
     }
     const seats = (await this.repo.listTickets(sourceId)).map(toCleanSeat);
@@ -573,8 +603,15 @@ export class VotingSessionsService {
 
   // --- Helpers ---------------------------------------------------------------------------------
 
-  private async getDetailAsManager(id: string, actor: Actor): Promise<VotingSessionDto> {
-    return this.getDetail(id, { id: actor.id, isAdmin: true });
+  /** For a change after which the actor may have lost access, such as leaving the scrutineers. */
+  private async describeWith(
+    id: string,
+    actor: Actor,
+    permissions: ReadonlySet<SessionPermission>,
+  ): Promise<VotingSessionDto> {
+    const session = await this.repo.findSession(id);
+    if (!session) throw this.sessionNotFound();
+    return this.describe(session, actor, permissions);
   }
 
   /** Setup (details, ballots, roll) is frozen as soon as voting starts or results are published. */
@@ -592,6 +629,29 @@ export class VotingSessionsService {
       }
       await fn(tx, session);
     });
+  }
+
+  private async assertRolesExist(helpers: ReadonlyArray<{ roleId: string }>): Promise<void> {
+    const ids = [...new Set(helpers.map((helper) => helper.roleId))];
+    if ((await this.repo.countRoles(ids)) !== ids.length) {
+      throw badRequest('ROLE_NOT_FOUND', 'One of the chosen roles does not exist any more');
+    }
+  }
+
+  /** Otherwise somebody who may only edit the setup could appoint themselves as scrutineer. */
+  private assertMayChangeTeam(
+    session: SessionRow,
+    input: Pick<UpdateVotingSessionInput, 'scrutineers' | 'helpers'>,
+    actor: Actor,
+  ): void {
+    const list = (entries: readonly string[]) => [...new Set(entries)].sort().join();
+    const helper = (entry: { userId: string; roleId: string }) => `${entry.userId}:${entry.roleId}`;
+    const isSame =
+      (!input.scrutineers ||
+        list(input.scrutineers) === list(session.scrutineers.map((entry) => entry.userId))) &&
+      (!input.helpers || list(input.helpers.map(helper)) === list(session.helpers.map(helper)));
+    if (isSame || sessionPermissionsOf(session, actor).size === SESSION_PERMISSIONS.length) return;
+    throw forbidden('FORBIDDEN', 'Only scrutineers can change who works on this voting session');
   }
 
   private async assertEventExists(eventId: string | null): Promise<void> {
