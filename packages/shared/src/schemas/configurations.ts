@@ -90,11 +90,17 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   bannedUsers: z.array(z.string()),
   allowedCountries: z.array(z.string()),
   allowedSections: z.array(z.string()),
+  openLoginConfirmed: z.boolean(),
   roleMapping: RoleMappingSchema,
   votingRules: VotingRulesSchema,
   gaRules: GaRulesSchema,
-  personalDataRetentionMonths: z.number().int().nullable(),
+  personalDataRetentionMonths: z.number().int(),
+  voterAddressMonths: z.number().int(),
+  /** Nothing is deleted before this moment; null while there is nothing to delete. */
+  personalDataDeletionFrom: z.string().nullable(),
   statisticsSmallestGroup: z.number().int(),
+  /** Null keeps accounts that nobody uses. */
+  unusedAccountMonths: z.number().int().nullable(),
   activityLogMonths: z.number().int(),
   updatedAt: z.string(),
 });
@@ -149,14 +155,23 @@ export const UpdateConfigurationSchema = z
     bannedUsers: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
     allowedCountries: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
     allowedSections: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
+    /** Everybody with an ESN account may sign in, on purpose. Left out: it stays as it is. */
+    openLoginConfirmed: z.boolean().optional(),
     roleMapping: RoleMappingSchema,
     votingRules: VotingRulesSchema,
     /** Left out: the rules stay as they are. */
     gaRules: GaRulesSchema.optional(),
-    /** Months after an opportunity is archived or a vote has ended; null keeps everything. */
-    personalDataRetentionMonths: z.number().int().min(1).max(120).nullable().default(null),
+    /** Months until old personal data is deleted. Left out: it stays as it is. */
+    personalDataRetentionMonths: z.number().int().min(6).max(36).optional(),
+    /**
+     * Months until the addresses of voters are forgotten. Three at least, because the Statutes
+     * (38.10) give people 60 days to contest a vote. Left out: it stays as it is.
+     */
+    voterAddressMonths: z.number().int().min(3).max(36).optional(),
     /** Countries and sections with fewer readers are not named. Left out: it stays as it is. */
     statisticsSmallestGroup: z.number().int().min(1).max(50).optional(),
+    /** Months without a login until an account is removed; null keeps it. Left out: it stays as it is. */
+    unusedAccountMonths: z.number().int().min(12).max(120).nullable().optional(),
     /**
      * Months after which names and details are taken out of the activity log. Two years at least,
      * so that nobody can use this to hide what they did. Left out: it stays as it is.

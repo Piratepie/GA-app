@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 132 spec files / 455 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 135 spec files / 458 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -173,7 +173,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Added: a Content-Security-Policy that only allows our own server, refusal of changes sent from other websites (`core/web-security.ts`), and cache headers for the web app.
   - Zod runs with `jitless` in the browser because of that policy (`apps/web/src/lib/zod.ts`).
 - [x] **After the milestones**
-  - Personal data (**Configurations > Privacy**): `personalDataRetentionMonths` is empty by default, which keeps everything. With a period set, the nightly clean-up deletes applications of opportunities archived longer ago, the speakers' lists that are older, and the IP addresses of voters of votes that ended longer ago. "Remove a member's data" keeps their posts and votes under a former member without a name. E-mails already queued are not covered; pg-boss removes those itself.
+  - Personal data (**Configurations > Privacy**): old personal data is deleted every night, 12 months after the opportunity, vote or assembly by default, and the IP addresses of voters after 3 months. Administrators are told 30 days before the first time and can postpone it. See "Old personal data" in `docs/architecture.md`. "Remove a member's data" keeps their posts and votes under a former member without a name. Accounts without a login for three years are removed 30 days after an e-mail, and everybody can download their own data on their profile page. E-mails already queued are not covered; pg-boss removes those itself.
   - A show of hands can be written down per seat. The totals are then derived from the seats (`voting_public_choices`).
   - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
@@ -296,7 +296,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [ ] **Left for people**
   - Fill in and publish the texts under **Privacy and legal**, approved by the person responsible for data protection.
   - Mention the activity log in the privacy policy.
-  - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
+  - Check the periods in **Configurations > Privacy** after which the app deletes personal data, and name them in the privacy policy.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.
   - A trial assembly on a real server, with the projector of the venue, an Android phone and an iPhone.
   - A security review by somebody who did not write the code, of voting and login in particular.

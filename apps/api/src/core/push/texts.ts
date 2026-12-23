@@ -18,6 +18,7 @@ export const PUSH_TEXTS: Record<NotificationEvent, string> = {
   'topic.closed': 'The topic closed',
   'topic.question': 'A new question',
   'topic.answer': 'A new answer',
+  'data.deletion': 'Old personal data will be deleted',
 };
 
 export const DEVICE_ADDED_TEXT = 'Notifications are on for this device';

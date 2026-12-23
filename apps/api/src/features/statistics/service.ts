@@ -5,6 +5,7 @@ import type {
   StatisticsQuery,
 } from '@ga-app/shared';
 import { badRequest } from '../../core/errors.js';
+import { PersonalDataKeeper } from '../../core/personal-data.js';
 import { computeHourBucket } from '../../core/statistics/recorder.js';
 import type { AppDeps } from '../../types.js';
 import { mergeSmallGroups } from './privacy.js';
@@ -64,7 +65,7 @@ function toSeries(rows: readonly SeriesRow[], intervals: readonly string[]) {
 export class StatisticsService {
   constructor(
     private readonly repo: StatisticsRepository,
-    private readonly deps: Pick<AppDeps, 'storage' | 'logger' | 'activity'>,
+    private readonly deps: AppDeps,
   ) {}
 
   async query(query: StatisticsQuery): Promise<StatisticsDto> {
@@ -101,21 +102,13 @@ export class StatisticsService {
     };
   }
 
-  private async deleteOldPersonalData(now: Date): Promise<number> {
-    const months = await this.repo.personalDataRetentionMonths();
-    if (months === null) return 0;
-    const cutoff = new Date(now);
-    cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
-    return this.repo.deletePersonalData(cutoff);
-  }
-
   /** Removes everything that is past its retention period. */
   async cleanUp(now = new Date()): Promise<CleanupResultDto> {
     const deleted = await this.repo.deleteExpired(
       now,
       new Date(now.getTime() - NOTIFICATION_DAYS * DAY_MS),
     );
-    const applications = await this.deleteOldPersonalData(now);
+    const personalData = await new PersonalDataKeeper(this.deps).run(now);
     await this.deps.activity.removeOldPersonalData(now);
     const files = await this.repo.findUnusedPrivateFiles(
       new Date(now.getTime() - UNUSED_FILE_DAYS * DAY_MS),
@@ -133,7 +126,7 @@ export class StatisticsService {
         );
       }
     }
-    const result = { ...deleted, applications, privateFiles };
+    const result = { ...deleted, ...personalData, privateFiles };
     this.deps.logger.info(result, 'Retention clean-up finished');
     return result;
   }

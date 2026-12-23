@@ -7,8 +7,8 @@ work=$(mktemp -d)
 cp "$(dirname "$0")"/../deploy/* "$work/"
 cd "$work"
 
-# Answers for setup.sh: domain, administrator, SMTP server, port, username, password, sender
-printf '%s\n' localhost admin smtp.example.org 587 user 'pa$$ #word' '' | ./setup.sh
+# Answers for setup.sh: domain, administrator, organisation, contact address, SMTP server, port, username, password, sender
+printf '%s\n' localhost admin "Students' Network" contact@example.org smtp.example.org 587 user 'pa$$ #word' '' | ./setup.sh
 {
   echo "APP_IMAGE=${image%:*}"
   echo "APP_VERSION=${image##*:}"

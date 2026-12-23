@@ -1,10 +1,11 @@
 import { TopicSortSchema, type TopicSummaryDto, TopicTypeSchema } from '@ga-app/shared';
-import { BookOpenText, MessageCircleQuestion, Plus } from 'lucide-react';
+import { BookOpenText, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
+import { CategoryBadge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { Field } from '@/components/ui/field';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
@@ -22,7 +23,7 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { useUrlFilter } from '@/lib/useUrlFilter';
 import { useTopics } from './api';
-import { TopicBadges } from './components/TopicBadges';
+import { TopicStatusBadge } from './components/TopicBadges';
 
 export function TopicsListPage() {
   const { t } = useTranslation();
@@ -147,13 +148,13 @@ export function TopicsListPage() {
       {topics.data?.topics.length === 0 && (
         <p className="py-10 text-center text-sm text-muted-foreground">{t('topics.empty')}</p>
       )}
-      <ul className="grid gap-3">
+      <EntryList>
         {topics.data?.topics.map((topic) => (
           <li key={topic.id}>
-            <TopicCard topic={topic} />
+            <TopicRow topic={topic} />
           </li>
         ))}
-      </ul>
+      </EntryList>
       {topics.data && (
         <Pagination meta={topics.data} onPageChange={(page) => change({ page: String(page) })} />
       )}
@@ -161,34 +162,30 @@ export function TopicsListPage() {
   );
 }
 
-function TopicCard({ topic }: { topic: TopicSummaryDto }) {
+function TopicRow({ topic }: { topic: TopicSummaryDto }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const path = topic.type === 'LIVE' ? 'live' : 'standard';
+  const isOpen = !topic.archivedAt && !topic.isDraft && !topic.isClosed;
   return (
-    <Card className="relative space-y-2 p-4 transition-colors hover:border-primary">
-      <TopicBadges topic={topic} />
-      <h2 className="font-semibold break-words text-foreground">
-        <Link to={`/topics/${topic.id}/${path}`} className="after:absolute after:inset-0">
-          {topic.name}
-        </Link>
-      </h2>
-      {topic.subjects.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {topic.subjects.map((subject) => subject.name).join(', ')}
-        </p>
-      )}
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          <MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('topics.questionCount', { count: topic.numOfQuestions })}
-        </span>
-        {!topic.isClosed && topic.willCloseAt && (
-          <span>
-            {t('topics.openUntil', { time: formatDateTime(topic.willCloseAt, config.timezone) })}
-          </span>
-        )}
-      </p>
-    </Card>
+    <EntryRow
+      title={topic.name}
+      to={`/topics/${topic.id}/${path}`}
+      badges={
+        <>
+          {!isOpen && <TopicStatusBadge topic={topic} />}
+          <CategoryBadge color={topic.category.color} name={topic.category.name} />
+        </>
+      }
+      facts={[
+        topic.type === 'LIVE' && t('topics.types.LIVE'),
+        topic.event.name,
+        topic.subjects.map((subject) => subject.name).join(', '),
+        t('topics.questionCount', { count: topic.numOfQuestions }),
+        !topic.isClosed &&
+          topic.willCloseAt &&
+          t('topics.openUntil', { time: formatDateTime(topic.willCloseAt, config.timezone) }),
+      ]}
+    />
   );
 }

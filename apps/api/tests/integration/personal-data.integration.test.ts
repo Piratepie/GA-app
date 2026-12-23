@@ -1,12 +1,13 @@
 import type {
+  AdminConfiguration,
   ApplicationDto,
-  CleanupResultDto,
+  NotificationListDto,
   OpportunityDto,
   TicketHistoryDto,
-  VotingSessionDto,
 } from '@ga-app/shared';
 import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { PersonalDataKeeper } from '../../src/core/personal-data.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
@@ -140,55 +141,148 @@ describe('Personal data (PostgreSQL 18)', () => {
     expect((await admin('DELETE', '/users/nobody')).status).toBe(404);
   });
 
-  it('deletes old applications and addresses only when a period is set', async () => {
-    const { prisma } = bundle.prismaHandle;
-    const longAgo = new Date(Date.now() - 400 * 24 * 60 * 60_000);
-    const oldId = await applyToOpportunity();
-    await applyToOpportunity();
-    await prisma.opportunity.update({ where: { id: oldId }, data: { archivedAt: longAgo } });
-    const session: VotingSessionDto = await createVote(admin, {
-      seats: [{ voterIdentifier: 'NL', label: 'ESN Netherlands', holderUserId: 'delegate_nl' }],
-    });
-    await prisma.votingSession.update({ where: { id: session.id }, data: { endsAt: longAgo } });
-    await prisma.votingTicket.updateMany({ data: { ipAddress: '192.0.2.1', userAgent: 'Phone' } });
-    const event = await prisma.gaEvent.create({
-      data: { name: 'Old GA', agendaItems: { create: { title: 'Budget', sortOrder: 1 } } },
-      include: { agendaItems: true },
-    });
-    const itemId = event.agendaItems[0]?.id ?? '';
-    await prisma.speakerRequest.createMany({
-      data: [longAgo, new Date()].map((requestedAt) => ({
-        itemId,
-        type: 'SPEAK' as const,
-        guestName: 'Guest',
-        requestedAt,
-      })),
-    });
-    await prisma.motion.createMany({
-      data: [longAgo, new Date()].map((createdAt) => ({
-        eventId: event.id,
-        kind: 'EXCLUDE' as const,
-        text: 'Somebody',
-        guestName: 'Guest',
-        createdAt,
-      })),
-    });
-    const cleanUp = async () =>
-      (await expectOk(admin<CleanupResultDto>('POST', '/statistics/cleanup'))).applications;
+  describe('that is old', () => {
+    const DAY = 24 * 60 * 60_000;
+    const now = new Date();
+    const inDays = (days: number) => new Date(now.getTime() + days * DAY);
+    const longAgo = inDays(-400);
+    const run = (days: number) => new PersonalDataKeeper(bundle.deps).run(inDays(days));
+    const settings = () => expectOk(admin<AdminConfiguration>('GET', '/configurations'));
+    const emails = () => bundle.jobQueue.emailJobs;
 
-    expect(await cleanUp()).toBe(0);
-    expect(await prisma.votingTicket.count({ where: { ipAddress: null } })).toBe(0);
-
-    await prisma.appConfiguration.update({
-      where: { id: 1 },
-      data: { personalDataRetentionMonths: 12 },
+    beforeEach(() => {
+      bundle.jobQueue.emailJobs.length = 0;
     });
-    expect(await cleanUp()).toBe(1);
-    expect(await prisma.application.count()).toBe(1);
-    expect(await prisma.speakerRequest.count()).toBe(1);
-    expect(await prisma.motion.count()).toBe(1);
-    expect(await prisma.votingTicket.count({ where: { ipAddress: null, userAgent: null } })).toBe(
-      1,
-    );
+
+    /** One old and one new of everything, and an event without a first day. */
+    const fill = async () => {
+      const { prisma } = bundle.prismaHandle;
+      const [closed, open] = [await applyToOpportunity(), await applyToOpportunity()];
+      await prisma.opportunity.update({ where: { id: closed }, data: { closedAt: longAgo } });
+      const sessions = [];
+      for (const endsAt of [longAgo, inDays(-100), inDays(-10)]) {
+        const session = await createVote(admin, {
+          seats: [{ voterIdentifier: 'NL', label: 'ESN Netherlands', holderUserId: 'delegate_nl' }],
+        });
+        await prisma.votingSession.update({ where: { id: session.id }, data: { endsAt } });
+        sessions.push(session.id);
+      }
+      await prisma.votingTicket.updateMany({
+        data: { ipAddress: '192.0.2.1', userAgent: 'Phone', holderEmail: 'nl@example.org' },
+      });
+      const event = await prisma.gaEvent.create({
+        data: { name: 'Old GA', agendaItems: { create: { title: 'Budget', sortOrder: 1 } } },
+        include: { agendaItems: true },
+      });
+      const guest = { guestName: 'Guest' };
+      const itemId = event.agendaItems[0]?.id ?? '';
+      const eventId = event.id;
+      const organisations = await Promise.all(
+        ['Oldland', 'Newland'].map((name) =>
+          prisma.nationalOrganisation.create({ data: { code: name, name } }),
+        ),
+      );
+      for (const [index, moment] of [longAgo, now].entries()) {
+        await prisma.speakerRequest.create({
+          data: { itemId, type: 'SPEAK', requestedAt: moment, ...guest },
+        });
+        await prisma.motion.create({
+          data: { eventId, kind: 'EXCLUDE', text: 'Somebody', createdAt: moment, ...guest },
+        });
+        await prisma.delegation.create({
+          data: {
+            eventId,
+            organisationId: organisations[index]?.id ?? '',
+            updatedAt: moment,
+          },
+        });
+      }
+      return { open, sessions };
+    };
+
+    it('goes 30 days after administrators were told, and the rest stays', async () => {
+      const { prisma } = bundle.prismaHandle;
+      const { open, sessions } = await fill();
+
+      expect(await run(0)).toMatchObject({ applications: 0 });
+      expect(emails()).toMatchObject([
+        { to: 'admin@esn.org', templateKey: 'notify-data-deletion' },
+      ]);
+      expect(emails()[0]?.variables.detail).toBe(
+        "1 application, 2 IP addresses of voters, 1 e-mail address in a voter list, 1 registration of delegates, 1 entry in a speakers' list, 1 point of order",
+      );
+      const { notifications } = await expectOk(admin<NotificationListDto>('GET', '/notifications'));
+      expect(notifications).toMatchObject([{ event: 'data.deletion' }]);
+      expect((await settings()).personalDataDeletionFrom).toBe(inDays(30).toISOString());
+
+      await run(29);
+      expect(await prisma.application.count()).toBe(2);
+      expect(emails()).toHaveLength(1);
+
+      expect(await run(30)).toEqual({
+        applications: 1,
+        voterAddresses: 2,
+        voterEmails: 1,
+        delegations: 1,
+        speakerRequests: 1,
+        motions: 1,
+      });
+      expect(await prisma.application.findMany({ select: { opportunityId: true } })).toEqual([
+        { opportunityId: open },
+      ]);
+      const tickets = await prisma.votingTicket.findMany();
+      const kept = (id: string | undefined) => {
+        const ticket = tickets.find(({ sessionId }) => sessionId === id);
+        return [ticket?.ipAddress, ticket?.holderEmail, ticket?.holderUserId];
+      };
+      expect(sessions.map(kept)).toEqual([
+        [null, null, 'delegate_nl'],
+        [null, 'nl@example.org', 'delegate_nl'],
+        ['192.0.2.1', 'nl@example.org', 'delegate_nl'],
+      ]);
+      const last = await prisma.activityLogEntry.findFirst({ orderBy: { seq: 'desc' } });
+      expect(last).toMatchObject({ action: 'settings.oldDataDeleted', actorKind: 'SYSTEM' });
+      expect(last?.details).toContain('1 application');
+      expect(await run(31)).toMatchObject({ applications: 0, voterAddresses: 0 });
+    });
+
+    it('says nothing while nothing is old', async () => {
+      await applyToOpportunity();
+      await run(0);
+      expect(emails()).toEqual([]);
+      expect((await settings()).personalDataDeletionFrom).toBeNull();
+      const postpone = await admin<ErrorBody>('POST', '/configurations/postpone-deletion');
+      expect([postpone.status, postpone.body.error.code]).toEqual([409, 'NOTHING_TO_POSTPONE']);
+    });
+
+    it('stays three months longer when an administrator postpones it, with a new warning', async () => {
+      await fill();
+      await run(0);
+      const { personalDataDeletionFrom } = await expectOk(
+        admin<AdminConfiguration>('POST', '/configurations/postpone-deletion'),
+      );
+      const until = Math.round(
+        (new Date(personalDataDeletionFrom ?? 0).getTime() - now.getTime()) / DAY,
+      );
+      expect(until).toBeGreaterThan(117);
+      expect(until).toBeLessThan(123);
+
+      expect(await run(until - 31)).toMatchObject({ applications: 0 });
+      expect(emails()).toHaveLength(1);
+      expect(await run(until - 29)).toMatchObject({ applications: 0 });
+      expect(emails()).toHaveLength(2);
+      expect(await run(until - 2)).toMatchObject({ applications: 0 });
+      expect(await run(until + 2)).toMatchObject({ applications: 1 });
+    });
+
+    it('stays from two weeks before an assembly until 90 days after it', async () => {
+      await fill();
+      const startsOn = new Date(`${inDays(40).toISOString().slice(0, 10)}T00:00:00.000Z`);
+      await bundle.prismaHandle.prisma.gaEvent.create({ data: { name: 'Next GA', startsOn } });
+      await run(-10);
+      expect(await run(30)).toMatchObject({ applications: 0 });
+      expect(await run(128)).toMatchObject({ applications: 0 });
+      expect(await run(131)).toMatchObject({ applications: 1 });
+    });
   });
 });

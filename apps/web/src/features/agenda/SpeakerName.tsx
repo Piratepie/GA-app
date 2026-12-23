@@ -12,7 +12,7 @@ export function SpeakerName({ speaker }: { speaker: SpeakerDto }) {
     <span className="min-w-0 break-words">
       <span className="font-semibold">{speaker.name}</span>
       {details.filter(Boolean).map((detail) => (
-        <span key={String(detail)} className="block text-[0.75em] opacity-90">
+        <span key={String(detail)} className="block text-[max(0.75em,0.875rem)] opacity-90">
           {detail}
         </span>
       ))}

@@ -74,7 +74,7 @@ export class PushSender {
       await this.deliver(
         devices,
         { title: PUSH_TEXTS[event], body: title, navigate: webUrl({ env: this.env }, path), tag },
-        { TTL: KEEP_SECONDS[group], urgency: isUrgent ? 'high' : 'normal' },
+        { TTL: KEEP_SECONDS[group ?? 'topics'], urgency: isUrgent ? 'high' : 'normal' },
       );
     } catch (err) {
       this.logger.warn({ err, event }, 'Could not send notifications to phones');
