@@ -1,14 +1,17 @@
 import type { AdminConfiguration, UserSummaryDto } from '@ga-app/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { apiDelete } from '@/lib/api';
+import { useErrorMessage } from '@/lib/useErrorMessage';
 import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
 import { MemberSearch } from '../MemberSearch';
 
@@ -16,6 +19,7 @@ export function PrivacyTab({ config }: { config: AdminConfiguration }) {
   return (
     <div className="space-y-6">
       <RetentionCard config={config} />
+      <SmallGroupsCard config={config} />
       <RemoveMemberCard />
     </div>
   );
@@ -79,6 +83,58 @@ function RetentionCard({ config }: { config: AdminConfiguration }) {
           onConfirm={save}
           onClose={() => setConfirming(false)}
         />
+      </CardContent>
+    </Card>
+  );
+}
+
+function SmallGroupsCard({ config }: { config: AdminConfiguration }) {
+  const { t } = useTranslation();
+  const { notify } = useToast();
+  const updateConfig = useUpdateConfig();
+  const errorMessage = useErrorMessage();
+  const current = String(config.statisticsSmallestGroup);
+  const [size, setSize] = useState(current);
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    await updateConfig.mutateAsync(
+      toUpdateConfigurationPayload(config, { statisticsSmallestGroup: Number(size) }),
+    );
+    notify(t('configurations.savedSuccess'), 'success');
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('configurations.privacy.smallGroupsTitle')}</CardTitle>
+        <CardDescription>{t('configurations.privacy.smallGroupsDescription')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form className="space-y-4" onSubmit={(event) => void save(event).catch(() => {})}>
+          <div className="max-w-sm">
+            <Field
+              id="smallest-group"
+              label={t('configurations.privacy.smallestGroup')}
+              hint={t('configurations.privacy.smallestGroupHint')}
+            >
+              <Input
+                id="smallest-group"
+                type="number"
+                inputMode="numeric"
+                required
+                min={1}
+                max={50}
+                value={size}
+                onChange={(event) => setSize(event.target.value)}
+              />
+            </Field>
+          </div>
+          {updateConfig.error && <Alert variant="error">{errorMessage(updateConfig.error)}</Alert>}
+          <Button type="submit" disabled={size === current || updateConfig.isPending}>
+            {t('configurations.privacy.saveSmallestGroup')}
+          </Button>
+        </form>
       </CardContent>
     </Card>
   );

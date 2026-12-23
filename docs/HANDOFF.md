@@ -199,6 +199,12 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Phones, tablets and laptops**
   - `e2e/tier1/f38-every-screen-size.spec.ts` opens every screen, tab and main dialog on eight sizes with long names. It fails when something does not fit, is cut off or is too small to tap. **Add a new screen to its list.**
   - It uses Chromium with the size and touch of an iPhone, not Safari itself.
+- [x] **Statistics page**
+  - `/statistics` for people with `statistics.view`: people per country and section next to the number of accounts, over time and compared with the period before, what is read most, what people do, and the turnout of votes. See [architecture.md](./architecture.md#statistics).
+  - Choices worth knowing:
+    - Numbers of small countries and sections are left out. The limit is a setting, and 1 shows every number.
+    - Opening the agenda and proposals is counted from migration `0020_statistics` on, not before.
+    - Voting pages are not counted.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

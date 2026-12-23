@@ -198,6 +198,8 @@ async function createContent(admin: ApiClient) {
       `/voting/${votes[0]}/manage`,
       `/voting/${votes[1]}/manage`,
       `/voting/${votes[1]}`,
+      '/statistics?period=year',
+      '/statistics?period=custom&from=2026-01-01&until=2027-12-31',
       '/profile',
       ...[
         'general',

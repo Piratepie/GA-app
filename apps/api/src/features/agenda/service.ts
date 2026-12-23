@@ -24,7 +24,7 @@ const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 
 export class AgendaService {
   constructor(
     private readonly repo: AgendaRepository,
-    private readonly deps: Pick<AppDeps, 'realtime'>,
+    private readonly deps: Pick<AppDeps, 'realtime' | 'statistics'>,
   ) {}
 
   async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
@@ -57,6 +57,15 @@ export class AgendaService {
         .map((row) => toSpeakerDto(row, actor)),
       now: now.toISOString(),
     };
+  }
+
+  /** For somebody who opens the agenda, and not for the answer to a change. */
+  async read(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
+    const agenda = await this.get(eventId, actor);
+    if (agenda.event && agenda.isPublished) {
+      await this.deps.statistics.recordRead('AGENDA', null, actor);
+    }
+    return agenda;
   }
 
   // --- Items -----------------------------------------------------------------------------------

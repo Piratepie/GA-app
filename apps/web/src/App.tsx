@@ -92,6 +92,10 @@ const EditOpportunityPage = lazyPage(
   'EditOpportunityPage',
 );
 
+const StatisticsPage = lazyPage(
+  () => import('@/features/statistics/StatisticsPage'),
+  'StatisticsPage',
+);
 const CommunicationPage = lazyPage(
   () => import('@/features/dashboard/CommunicationPage'),
   'CommunicationPage',
@@ -241,6 +245,14 @@ function AppRoutes() {
               <Route path=":id/manage" element={<ManageSessionPage />} />
               <Route path=":id/check-in" element={<CheckInPage />} />
             </Route>
+            <Route
+              path="/statistics"
+              element={
+                <RequirePermission anyOf={['statistics.view']}>
+                  <StatisticsPage />
+                </RequirePermission>
+              }
+            />
             <Route path="/profile" element={<ProfilePage />} />
             <Route
               path="/configurations"

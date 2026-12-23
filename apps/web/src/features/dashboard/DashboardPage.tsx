@@ -1,9 +1,9 @@
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LazyEngagementStatistics } from '@/components/statistics/LazyEngagementStatistics';
+import { Link } from 'react-router';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { PendingVotesBanner } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
@@ -58,10 +58,11 @@ export function DashboardPage() {
           <h2 id="statistics" className="text-xl font-bold">
             {t('statistics.title')}
           </h2>
-          <Card className="p-5">
-            <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-              <LazyEngagementStatistics />
-            </Suspense>
+          <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <p className="text-sm text-muted-foreground">{t('statistics.intro')}</p>
+            <Link to="/statistics" className={buttonVariants({ variant: 'outline' })}>
+              {t('statistics.open')}
+            </Link>
           </Card>
         </section>
       )}

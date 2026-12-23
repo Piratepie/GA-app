@@ -139,6 +139,7 @@ export class ConfigurationsService {
       votingRules: parseVotingRules(config.votingRules),
       gaRules: parseGaRules(config.gaRules),
       personalDataRetentionMonths: config.personalDataRetentionMonths,
+      statisticsSmallestGroup: config.statisticsSmallestGroup,
       updatedAt: config.updatedAt.toISOString(),
     };
   }
@@ -204,6 +205,7 @@ export class ConfigurationsService {
       votingRules: parseVotingRules(updated.votingRules),
       gaRules: parseGaRules(updated.gaRules),
       personalDataRetentionMonths: updated.personalDataRetentionMonths,
+      statisticsSmallestGroup: updated.statisticsSmallestGroup,
       updatedAt: updated.updatedAt.toISOString(),
     };
   }

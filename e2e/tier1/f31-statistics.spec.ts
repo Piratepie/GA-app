@@ -13,6 +13,9 @@ import {
   uniqueRunId,
 } from '../fixtures/index.js';
 
+/** Countries and sections with too few readers are together under this name. */
+const SMALL_GROUPS = '*';
+
 interface StatsResponseDto {
   timePoints: string[];
   totals: { countries: number; sections: number; users: number };
@@ -87,7 +90,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
         );
         expect(res.status).toBe(200);
         expect(res.body.totals.users).toBeGreaterThanOrEqual(1);
-        expect(res.body.byCountry.Netherlands).toBeDefined();
+        expect(Object.keys(res.body.byCountry).length).toBeGreaterThanOrEqual(1);
       }
     } finally {
       await adminClient.delete(`/api/v1/topics/${topic.id}`);
@@ -170,8 +173,9 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
         expect(res.status).toBe(200);
         expect(res.body.totals.users).toBe(1);
         expect(res.body.timePoints.length).toBeGreaterThan(0);
-        expect(Object.keys(res.body.byCountry)).toContain(PERSONAS.delegateNL.country);
-        expect(Object.keys(res.body.bySection)).toContain(PERSONAS.delegateNL.section);
+        // One reader is too few to name the country or section.
+        expect(Object.keys(res.body.byCountry)).toEqual([SMALL_GROUPS]);
+        expect(Object.keys(res.body.bySection)).toEqual([SMALL_GROUPS]);
         for (const series of Object.values(res.body.byCountry)) {
           expect(series.length).toBe(res.body.timePoints.length);
         }
@@ -232,7 +236,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     }
   });
 
-  test('T1-F31-05: Admin Engagement Statistics Recharts UI renders and passes WCAG 2.1 AA @m5 @ui @a11y', async ({
+  test('T1-F31-05: An administrator opens the statistics from the dashboard, and the page passes WCAG 2.1 AA @m5 @ui @a11y', async ({
     browser,
   }) => {
     const ctx = await browser.newContext();
@@ -240,9 +244,98 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     try {
       await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/dashboard`);
+      await page.getByRole('link', { name: 'Open the statistics' }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
       await expect(page.locator('.recharts-wrapper').first()).toBeVisible();
-      await assertWcagAA(page, 'Dashboard Engagement Statistics');
+      await expect(page.getByRole('table', { name: 'Countries' })).toBeVisible();
+      await assertWcagAA(page, 'Statistics');
     } finally {
+      await ctx.close();
+    }
+  });
+
+  test('T1-F31-07: The statistics fit on a phone, and chosen dates stay in the address @m5 @ui @a11y', async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 740 } });
+    const page = await ctx.newPage();
+    try {
+      await loginViaCasUI(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/statistics`);
+      await page.getByLabel('Period').selectOption('custom');
+      await expect(page.getByText('Choose a first day')).toBeVisible();
+      const today = new Date().toISOString().slice(0, 10);
+      const [year] = today.split('-');
+      await page.getByLabel('First day').fill(`${Number(year) - 1}-01-01`);
+      await page.getByLabel('Last day').fill(today);
+      await expect(page.getByText('People per month')).toBeVisible();
+      await expect(page).toHaveURL(/period=custom/);
+      await page.reload();
+      await expect(page.getByText('People per month')).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await assertWcagAA(page, 'Statistics on a phone');
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('T1-F31-08: A delegate cannot open the statistics @m5 @security', async ({
+    browser,
+    clientAs,
+  }) => {
+    const now = encodeURIComponent(new Date().toISOString());
+    const client = await clientAs('delegateNL');
+    const path = `/api/v1/statistics/overview?since=${now}&to=${now}&granularity=DAILY`;
+    expect((await client.get(path)).status).toBe(403);
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    try {
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await expect(page.getByRole('link', { name: 'Open the statistics' })).toHaveCount(0);
+      await page.goto(`${e2eEnv.baseUrl}/statistics`);
+      await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toHaveCount(0);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('T1-F31-09: An administrator chooses from which size a group gets a number @m5 @ui', async ({
+    browser,
+    adminClient,
+    clientAs,
+  }) => {
+    await (await clientAs('delegateNL')).get('/api/v1/communications');
+    const minute = 60_000;
+    const query = new URLSearchParams({
+      since: new Date(Date.now() - minute).toISOString(),
+      to: new Date().toISOString(),
+      granularity: 'HOURLY',
+    });
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const save = async (size: string) => {
+      const response = page.waitForResponse(
+        (res) => res.url().endsWith('/configurations') && res.request().method() === 'PUT',
+      );
+      await page.getByLabel('Smallest group with a number').fill(size);
+      await page.getByRole('button', { name: 'Save group size' }).click();
+      expect((await response).status()).toBe(200);
+    };
+    try {
+      await loginViaCasUI(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/configurations/privacy`);
+      await save('1');
+      const { body } = await adminClient.get<{
+        smallestGroup: number;
+        countries: Array<{ name: string; people: number | null }>;
+      }>(`/api/v1/statistics/overview?${query}`);
+      expect(body.smallestGroup).toBe(1);
+      expect(body.countries.every(({ people }) => people !== null)).toBe(true);
+    } finally {
+      await save('3');
       await ctx.close();
     }
   });

@@ -92,6 +92,7 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   votingRules: VotingRulesSchema,
   gaRules: GaRulesSchema,
   personalDataRetentionMonths: z.number().int().nullable(),
+  statisticsSmallestGroup: z.number().int(),
   updatedAt: z.string(),
 });
 
@@ -150,6 +151,8 @@ export const UpdateConfigurationSchema = z
     gaRules: GaRulesSchema.optional(),
     /** Months after an opportunity is archived or a vote has ended; null keeps everything. */
     personalDataRetentionMonths: z.number().int().min(1).max(120).nullable().default(null),
+    /** Countries and sections with fewer readers are not named. Left out: it stays as it is. */
+    statisticsSmallestGroup: z.number().int().min(1).max(50).optional(),
   })
   .refine((d) => d.enabledLanguages.includes(d.defaultLanguage), {
     path: ['defaultLanguage'],

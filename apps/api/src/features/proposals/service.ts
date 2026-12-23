@@ -39,7 +39,7 @@ interface Settings {
 export class ProposalsService {
   constructor(
     private readonly repo: ProposalsRepository,
-    private readonly deps: Pick<AppDeps, 'jobs' | 'logger' | 'env'>,
+    private readonly deps: Pick<AppDeps, 'jobs' | 'logger' | 'env' | 'statistics'>,
   ) {}
 
   async list(eventId: string | undefined, actor: CurrentUser): Promise<ProposalListDto> {
@@ -63,6 +63,15 @@ export class ProposalsService {
   async get(id: string, actor: CurrentUser): Promise<ProposalDto> {
     const [row, settings] = await Promise.all([this.require(id, actor), this.settingsFor(actor)]);
     return toDto(row, actor, settings);
+  }
+
+  /** For somebody who opens a proposal, and not for the answer to a change. */
+  async read(id: string, actor: CurrentUser): Promise<ProposalDto> {
+    const proposal = await this.get(id, actor);
+    if (proposal.status === 'PUBLISHED') {
+      await this.deps.statistics.recordRead('PROPOSALS', id, actor);
+    }
+    return proposal;
   }
 
   /** The team can also enter what came in late or on paper. */

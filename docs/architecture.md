@@ -73,6 +73,12 @@ The browser keeps one `EventSource` connection per channel: the user, a topic, a
 
 Visits are stored with a keyed hash instead of a user id. Without `STATS_HMAC_SECRET` nobody can link them to a person. They are removed after three years and a month.
 
+- `/statistics` shows the whole app (`features/statistics/overview-service.ts`), and a dialog shows one item. Both need the permission `statistics.view`.
+- **Small groups.** A country or section with fewer than `statisticsSmallestGroup` readers gets no number (**Configurations > Privacy**, 3 by default). The page then also leaves out the next smallest if the total would give the number away. The dialog puts the small ones together without their names. The rules are in `features/statistics/privacy.ts`.
+- What people do, such as asking questions, is only counted for the whole app. A number per country could tell who wrote an anonymous message.
+- Turnout counts seats that voted, only after a vote has ended, and only for people who can see votes.
+- **To count something new:** add a value to `StatisticEntityType` with a migration, add it to the schema in `packages/shared`, and call `statistics.recordRead`.
+
 ## Tests
 
 | Kind        | Where                                   | What for                                                   |
