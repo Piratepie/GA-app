@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { apiUrl } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -56,7 +57,7 @@ export function ArticleCard({
   const { id, name, brief, imageMediaId, thumbnailUrl } = article;
   const Heading = `h${headingLevel}` as const;
   // The small version is at most 600 pixels wide, which is not enough for the large picture
-  const picture = isLead && imageMediaId ? `/api/v1/media/images/${imageMediaId}` : thumbnailUrl;
+  const picture = isLead && imageMediaId ? apiUrl(`/media/images/${imageMediaId}`) : thumbnailUrl;
   return (
     <Card
       className={cn(
