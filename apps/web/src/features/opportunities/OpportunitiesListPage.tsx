@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
@@ -70,13 +70,13 @@ export function OpportunitiesListPage() {
           {t('opportunities.empty')}
         </p>
       )}
-      <ul className="grid gap-3">
+      <EntryList>
         {data?.opportunities.map((opportunity) => (
           <li key={opportunity.id}>
-            <OpportunityCard opportunity={opportunity} />
+            <OpportunityRow opportunity={opportunity} />
           </li>
         ))}
-      </ul>
+      </EntryList>
       {data && (
         <Pagination meta={data} onPageChange={(page) => setFilter({ page: String(page) })} />
       )}
@@ -84,34 +84,31 @@ export function OpportunitiesListPage() {
   );
 }
 
-function OpportunityCard({ opportunity }: { opportunity: OpportunitySummaryDto }) {
+function OpportunityRow({ opportunity }: { opportunity: OpportunitySummaryDto }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
+  const isOpen = !opportunity.archivedAt && !opportunity.isDraft && !opportunity.isClosed;
   return (
-    <Card className="relative space-y-2 p-4 transition-colors hover:border-primary">
-      <div className="flex flex-wrap gap-2">
-        <OpportunityStatusBadge opportunity={opportunity} />
-        {opportunity.myApplicationStatus && (
-          <ApplicationStatusBadge status={opportunity.myApplicationStatus} />
-        )}
-      </div>
-      <h2 className="font-semibold break-words">
-        <Link to={`/opportunities/${opportunity.id}`} className="after:absolute after:inset-0">
-          {opportunity.name}
-        </Link>
-      </h2>
-      {!opportunity.isClosed && opportunity.willCloseAt && (
-        <p className="text-sm text-muted-foreground">
-          {t('opportunities.applyUntil', {
+    <EntryRow
+      title={opportunity.name}
+      to={`/opportunities/${opportunity.id}`}
+      badges={
+        <>
+          {!isOpen && <OpportunityStatusBadge opportunity={opportunity} />}
+          {opportunity.myApplicationStatus && (
+            <ApplicationStatusBadge status={opportunity.myApplicationStatus} />
+          )}
+        </>
+      }
+      facts={[
+        !opportunity.isClosed &&
+          opportunity.willCloseAt &&
+          t('opportunities.applyUntil', {
             time: formatDateTime(opportunity.willCloseAt, config.timezone),
-          })}
-        </p>
-      )}
-      {opportunity.numOfApplications !== undefined && (
-        <p className="text-sm text-muted-foreground">
-          {t('opportunities.applicationCount', { count: opportunity.numOfApplications })}
-        </p>
-      )}
-    </Card>
+          }),
+        opportunity.numOfApplications !== undefined &&
+          t('opportunities.applicationCount', { count: opportunity.numOfApplications }),
+      ]}
+    />
   );
 }
