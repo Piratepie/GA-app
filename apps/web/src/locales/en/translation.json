@@ -132,6 +132,7 @@
       "privacy": "Privacy",
       "roles": "Permission Roles",
       "assembly": "Assembly Rules",
+      "rehearsal": "Rehearsal",
       "organisations": "National Organisations",
       "activity": "Activity Log"
     },
@@ -448,9 +449,6 @@
     "INVALID_DATES": "Answers must be accepted at least until the topic closes for questions.",
     "MUST_BE_SIGNED": "Questions on this topic must be signed.",
     "TOO_MANY_MESSAGES": "You are posting too fast. Wait a minute and try again.",
-    "MESSAGE_COMPLETED": "This question was already completed.",
-    "ALREADY_REPORTED": "You already reported this question.",
-    "REPORT_NOT_FOUND": "This report does not exist any more. The question may have been deleted.",
     "CANNOT_BAN_ADMIN": "Administrators cannot be banned.",
     "OPPORTUNITY_NOT_FOUND": "This opportunity does not exist, or is not visible to you.",
     "OPPORTUNITY_CLOSED": "This opportunity is closed.",
@@ -463,8 +461,6 @@
     "PERIOD_TOO_LONG": "Choose a shorter period.",
     "USER_NOT_FOUND": "There is no user with this username.",
     "BADGE_NOT_FOUND": "This badge does not exist any more.",
-    "BADGE_NOT_AUTOMATIC": "This badge can only be given by hand.",
-    "BADGE_GOAL_FIXED": "This badge is for the first time, so it has no number to change.",
     "BUILT_IN_BADGE": "Built-in badges cannot be changed or deleted.",
     "ROLE_NAME_TAKEN": "There is already a role with this name.",
     "ROLE_NOT_FOUND": "This role does not exist any more.",
@@ -482,6 +478,14 @@
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
     "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
+    "REHEARSAL_NOT_RUNNING": "There is no rehearsal at the moment.",
+    "REHEARSAL_BUSY": "The rehearsal is being started or ended right now. Try again in a moment.",
+    "REHEARSAL_FAILED": "The rehearsal could not be started. Ask whoever maintains the server to look at the log.",
+    "MESSAGE_COMPLETED": "This question was already completed.",
+    "ALREADY_REPORTED": "You already reported this question.",
+    "REPORT_NOT_FOUND": "This report does not exist any more. The question may have been deleted.",
+    "BADGE_NOT_AUTOMATIC": "This badge can only be given by hand.",
+    "BADGE_GOAL_FIXED": "This badge is for the first time, so it has no number to change.",
     "FOLLOW_TARGET_NOT_FOUND": "This does not exist any more, or is not published.",
     "PUSH_DISABLED": "Phone notifications are switched off for this app.",
     "UNKNOWN_PUSH_SERVICE": "This browser cannot receive notifications from this app.",
@@ -1466,6 +1470,16 @@
         "hint": "Check and publish what was submitted, also enter late proposals, and record what the assembly decided."
       }
     },
+    "rehearsal": {
+      "join": {
+        "label": "Take part in rehearsals",
+        "hint": "Join a practice GA that somebody started. It has no real sections, votes or members."
+      },
+      "manage": {
+        "label": "Manage rehearsals",
+        "hint": "Start, start over and end a practice GA."
+      }
+    },
     "news": {
       "manage": {
         "label": "Manage the news",
@@ -1736,6 +1750,78 @@
     "vote": {
       "for": "In favour",
       "against": "Against"
+    }
+  },
+  "rehearsal": {
+    "title": "Rehearsal",
+    "intro": "Practise a GA with made-up sections, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
+    "off": "There is no rehearsal at the moment.",
+    "running": "Running since {{date}}",
+    "start": "Start a rehearsal",
+    "starting": "Preparing the practice GA...",
+    "started": "The rehearsal is ready.",
+    "open": "Open the rehearsal",
+    "startOver": "Start over",
+    "startOverTitle": "Start over?",
+    "startOverText": "Everything done in this rehearsal is deleted, and everybody has to choose a person again. You get a new practice GA with your current settings.",
+    "end": "End rehearsal",
+    "endTitle": "End the rehearsal?",
+    "endText": "Everything done in this rehearsal is deleted. The real app does not change.",
+    "ended": "The rehearsal has ended.",
+    "shareTitle": "Let your team join",
+    "shareText": "Scan this code or open the address below. Everybody first signs in with their own account and then chooses who to play.",
+    "shareRights": "Administrators can always join. Others need a role with the permission \"Take part in rehearsals\", which you give under Permission Roles.",
+    "qrTitle": "QR code to join the rehearsal",
+    "invitation": "A rehearsal is running",
+    "join": "Join the rehearsal",
+    "barLabel": "Rehearsal",
+    "barText": "Nothing here is real or counts.",
+    "playing": "You are {{name}}.",
+    "switch": "Choose another person",
+    "leave": "Leave the rehearsal",
+    "whoTitle": "Who do you want to play?",
+    "whoText": "Everybody here is made up. Lead the GA as the chair, or see what a delegate sees. The app can vote, check in and speak for everybody that nobody plays.",
+    "taken": "In use",
+    "you": "You",
+    "play": "Play {{name}}",
+    "signInFirst": "Sign in to the real app first. After that you can choose who to play.",
+    "signIn": "Sign in",
+    "notAllowed": "You cannot take part in rehearsals yet. Ask an administrator for a role with the permission \"Take part in rehearsals\".",
+    "backToApp": "Back to the real app",
+    "kinds": {
+      "CHAIR": "Practice team",
+      "DELEGATE": "Delegates and observer"
+    },
+    "about": {
+      "CHAIR": "Can do everything: lead the agenda, run votes and change settings.",
+      "SCRUTINEER": "Runs the votes and the roll call.",
+      "DELEGATE": "Votes for {{section}}.",
+      "DELEGATE_PROXY": "Votes for {{section}}, and for ESN Neverland as a proxy.",
+      "OBSERVER": "Watches without a vote."
+    },
+    "actions": {
+      "vote": "Let the others vote",
+      "voteShort": "Others vote",
+      "checkIn": "Check in the others",
+      "checkInShort": "Check in",
+      "speak": "Let others ask to speak",
+      "speakShort": "Others speak",
+      "write": "Let others write",
+      "writeShort": "Others write"
+    },
+    "done": {
+      "vote_zero": "Everybody else has already voted.",
+      "vote_one": "{{count}} vote cast.",
+      "vote_other": "{{count}} votes cast.",
+      "checkIn_zero": "Everybody else is already present.",
+      "checkIn_one": "{{count}} seat checked in.",
+      "checkIn_other": "{{count}} seats checked in.",
+      "speak_zero": "Everybody else is already waiting.",
+      "speak_one": "{{count}} person joined the speakers' list.",
+      "speak_other": "{{count}} people joined the speakers' list.",
+      "write_zero": "There is nobody left to write.",
+      "write_one": "{{count}} new message.",
+      "write_other": "{{count}} new messages."
     }
   },
   "notifications": {
@@ -2134,6 +2220,7 @@
       "delegations": "Delegates and proxies",
       "decisions": "Decisions",
       "legal": "Privacy and legal",
+      "rehearsal": "Rehearsal",
       "log": "This log",
       "other": "Other"
     },
@@ -2355,6 +2442,10 @@
         "changed": "Changed a legal document",
         "moved": "Moved a legal document",
         "deleted": "Deleted a legal document"
+      },
+      "rehearsal": {
+        "started": "Started a rehearsal",
+        "ended": "Ended the rehearsal and deleted its data"
       },
       "log": {
         "exported": "Exported the activity log",

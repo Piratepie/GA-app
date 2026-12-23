@@ -11,7 +11,6 @@ import { FixedWindowLimiter } from '../rate-limit.js';
 import { SESSION_ACCESS_INCLUDE, sessionPermissionsOf, withPermissions } from './effective.js';
 import { tagPolicyMiddleware } from './policies.js';
 
-export const SESSION_COOKIE_NAME = 'ga_session';
 const SLIDING_REFRESH_THROTTLE_MS = 60 * 60 * 1000;
 
 export function sha256Hex(value: string): string {
@@ -32,7 +31,7 @@ export function sessionLoaderMiddleware(prisma: PrismaClient, env: Env): Middlew
     c.set('session', null);
     c.set('guestTicketId', null);
 
-    const rawToken = getCookie(c, SESSION_COOKIE_NAME);
+    const rawToken = getCookie(c, env.SESSION_COOKIE_NAME);
     if (!rawToken) {
       await next();
       return;
@@ -52,7 +51,7 @@ export function sessionLoaderMiddleware(prisma: PrismaClient, env: Env): Middlew
     const now = new Date();
     if (session.expiresAt.getTime() <= now.getTime()) {
       await prisma.session.deleteMany({ where: { id: session.id } });
-      deleteCookie(c, SESSION_COOKIE_NAME, {
+      deleteCookie(c, env.SESSION_COOKIE_NAME, {
         path: '/',
         secure: isSecureCookieEnv(env),
         httpOnly: true,
@@ -73,7 +72,7 @@ export function sessionLoaderMiddleware(prisma: PrismaClient, env: Env): Middlew
         data: { lastSeenAt: now, expiresAt: newExpiresAt },
       });
       if (updated.count > 0) {
-        setCookie(c, SESSION_COOKIE_NAME, rawToken, {
+        setCookie(c, env.SESSION_COOKIE_NAME, rawToken, {
           httpOnly: true,
           sameSite: 'Lax',
           path: '/',

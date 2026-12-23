@@ -6,6 +6,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import { ApiError, apiPost } from '@/lib/api';
+import { apiUrl } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { AuthErrorAlert } from './AuthErrorAlert';
@@ -46,7 +47,7 @@ export function LoginPage() {
   }
 
   const loginHref = (protocol: 'cas' | 'oauth') =>
-    `/api/v1/auth/${protocol}/login?returnTo=${encodeURIComponent(returnTo)}`;
+    apiUrl(`/auth/${protocol}/login?returnTo=${encodeURIComponent(returnTo)}`);
 
   return (
     <AuthLayout>

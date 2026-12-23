@@ -97,6 +97,17 @@ The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep ope
 - A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
 - The app prepares the vote, but does not take over its result. A person records the decision.
 
+## Rehearsal
+
+A rehearsal is a practice GA with made-up people, to train on. It is the same app a second time in the same process (`apps/api/src/rehearsal/host.ts`), with a **database of its own** next to the real one, called `<name>_rehearsal`. So no query, export or statistic of the real app can ever include a practice vote.
+
+- It also has its own files, live updates and session cookie. It has no mail server and no background jobs.
+- The web app is opened below `/rehearsal` and then sends its requests to `/rehearsal/api` (`apps/web/src/lib/basePath.ts`). Use `apiUrl` or `lib/api.ts` for every address of the API; a fixed `/api/v1/...` would reach the real app.
+- The real app checks on every request whether somebody has `rehearsal.join`. After that they choose a practice person, and the permissions of that person count.
+- Starting one copies the settings and permission roles, never people. `sample-ga.ts` fills it through the ordinary API, so the example follows the same rules as a real GA.
+- The buttons for the other delegates sign in as the practice people that nobody plays (`practice-service.ts`).
+- Starting over drops the database. A restart of the app keeps the rehearsal, but an update with new migrations ends it. The backup leaves it out.
+
 ## Draft minutes
 
 - `GET /api/v1/minutes/:eventId` makes a document from the agenda, the speakers' lists, the proposals and the votes of one event. Nothing is stored: a new download has what is known at that moment.

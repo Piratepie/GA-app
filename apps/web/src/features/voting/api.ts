@@ -25,6 +25,7 @@ import type {
 } from '@ga-app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiFetch, apiGet, apiPost, apiPut } from '@/lib/api';
+import { apiUrl } from '@/lib/basePath';
 import { useEventSource } from '@/lib/useEventSource';
 
 const POLL_INTERVAL_MS = 15_000;
@@ -316,7 +317,7 @@ export function useSessionUpdates(id: string, enabled: boolean): void {
   };
 
   useEventSource(
-    enabled ? `/api/v1/sse/voting-sessions/${id}` : null,
+    enabled ? apiUrl(`/sse/voting-sessions/${id}`) : null,
     { 'ticket.updated': patchTicket, 'session.updated': refresh },
     refresh,
   );

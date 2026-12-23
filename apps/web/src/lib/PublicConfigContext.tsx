@@ -1,6 +1,7 @@
 import type { PublicConfiguration } from '@ga-app/shared';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, type ReactNode, useContext, useEffect } from 'react';
+import { apiUrl, IS_REHEARSAL } from '@/lib/basePath';
 import { apiGet } from './api';
 
 const DEFAULT_PUBLIC_CONFIG: PublicConfiguration = {
@@ -51,13 +52,14 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
   const config = query.data ?? DEFAULT_PUBLIC_CONFIG;
 
   useEffect(() => {
-    document.title = config.appTitle || 'ESN Assembly';
+    const title = config.appTitle || 'ESN Assembly';
+    document.title = IS_REHEARSAL ? `Rehearsal: ${title}` : title;
   }, [config.appTitle]);
 
   const getLogoUrl = (dark = false, thumb = true): string | null => {
     const mediaId = dark ? config.appLogoDarkMediaId : config.appLogoMediaId;
     if (!mediaId) return null;
-    return `/api/v1/media/images/${mediaId}${thumb ? '?thumb=true' : ''}`;
+    return apiUrl(`/media/images/${mediaId}${thumb ? '?thumb=true' : ''}`);
   };
 
   if (query.isLoading) {

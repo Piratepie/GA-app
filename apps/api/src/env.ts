@@ -30,6 +30,8 @@ const EnvFieldsSchema = z.object({
     .transform((v) => v.toLowerCase())
     .optional(),
   SESSION_SECRET: z.string().trim().min(32),
+  // The practice GA uses another name, so that signing in there leaves the real sign-in alone.
+  SESSION_COOKIE_NAME: z.string().default('ga_session'),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
   STATS_HMAC_SECRET: z.string().trim().min(32),
   STORAGE_DRIVER: z.enum(['local']).default('local'),

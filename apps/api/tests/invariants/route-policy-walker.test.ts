@@ -17,6 +17,7 @@ import { RealtimeHub } from '../../src/core/realtime/hub.js';
 import { StatisticsRecorder } from '../../src/core/statistics/recorder.js';
 import { LocalStorageAdapter } from '../../src/core/storage/local-adapter.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
+import type { RehearsalControls } from '../../src/rehearsal/controls.js';
 import type { AppDeps } from '../../src/types.js';
 import { makeTestEnv } from '../setup/test-app.js';
 
@@ -42,6 +43,7 @@ function makeMockDeps(overrides: Partial<Record<string, string>> = {}): AppDeps 
     devProvider: env.NODE_ENV === 'production' ? null : new DevProvider(env),
     badges: new BadgeAwarder(prisma, logger),
     statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),
+    rehearsal: {} as RehearsalControls,
     activity: new ActivityLog(prisma, logger),
   };
 }
