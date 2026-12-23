@@ -63,9 +63,9 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 ## Draft minutes
 
-- `GET /api/v1/minutes/:eventId` makes a Word document from the agenda, the speakers' lists, the proposals and the votes of one event. Nothing is stored: a new download has what is known at that moment.
+- `GET /api/v1/minutes/:eventId` makes a document from the agenda, the speakers' lists, the proposals and the votes of one event. Nothing is stored: a new download has what is known at that moment.
 - It is for whoever may lead the agenda. Everything in it is on record already: only votes with published results, and names of voters only for public votes and shows of hands.
-- `features/minutes/document.ts` decides what is in it, `core/word.ts` turns that into a .docx file.
+- `features/minutes/document.ts` decides what is in it, in blocks such as headings and tables. `core/markdown.ts` writes them as Markdown (the default) and `core/word.ts` as a .docx file (`?format=docx`). For another format, add a writer next to them.
 - API features do not import each other, so `app.ts` passes the votes to it (`features/voting/vote-records.ts`).
 
 ## Live updates

@@ -6,7 +6,7 @@ import { toUserSummary } from '../../core/db/users.js';
 import { notFound } from '../../core/errors.js';
 import { webUrl } from '../../core/mail/notifications.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
-import { buildDocx } from '../../core/word.js';
+import type { TextDocument } from '../../core/text-document.js';
 import type { UsersOriginDisplay } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import {
@@ -31,7 +31,7 @@ export class MinutesService {
     private readonly deps: Pick<AppDeps, 'env'>,
   ) {}
 
-  async draft(eventId: string, actor: CurrentUser): Promise<{ name: string; file: Buffer }> {
+  async draft(eventId: string, actor: CurrentUser): Promise<TextDocument> {
     const event = await this.repo.findEvent(eventId);
     if (!event) throw notFound('EVENT_NOT_FOUND', 'Event not found');
     const [config, votes] = await Promise.all([
@@ -77,12 +77,7 @@ export class MinutesService {
         .map((row) => ({ ...toProposal(row), amendments: row.amendments.map(toProposal) })),
       votes: votes.filter((vote) => vote.isVisible || actor.permissions.has('voting.view')),
     });
-    const file = await buildDocx({
-      title: `Minutes: ${event.name}`,
-      footer: `Minutes of ${event.name}`,
-      blocks,
-    });
-    return { name: `${event.name} - draft minutes.docx`, file };
+    return { title: `${event.name} - draft minutes`, footer: `Minutes of ${event.name}`, blocks };
   }
 }
 

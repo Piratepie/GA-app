@@ -15,40 +15,13 @@ import {
   TextRun,
   WidthType,
 } from 'docx';
-
-export interface TextPart {
-  text: string;
-  bold?: boolean;
-  italic?: boolean;
-  /** Yellow, for what somebody still has to fill in. */
-  highlight?: boolean;
-  /** An https address. */
-  link?: string;
-}
-/** A plain string is ordinary text. */
-export type Text = string | ReadonlyArray<string | TextPart>;
-
-export type Block =
-  | { type: 'title' | 'subtitle'; text: Text }
-  | { type: 'heading'; level: 1 | 2 | 3; text: string }
-  /** `keepWithNext` keeps it on the same page as what follows. */
-  | { type: 'paragraph'; text: Text; keepWithNext?: boolean }
-  | { type: 'bullets'; items: readonly Text[] }
-  | {
-      type: 'table';
-      header: readonly string[];
-      /** The share of each column in the width of the page. */
-      widths: readonly number[];
-      rows: ReadonlyArray<readonly Text[]>;
-    }
-  | { type: 'pageBreak' };
-
-export interface WordDocument {
-  title: string;
-  /** Next to the page number on every page. */
-  footer: string;
-  blocks: readonly Block[];
-}
+import {
+  type Block,
+  type Text,
+  type TextDocument,
+  type TextPart,
+  withoutControlCharacters,
+} from './text-document.js';
 
 // A4 with margins of 2 cm, in twentieths of a point.
 const PAGE = { width: 11_906, height: 16_838, margin: 1_134 };
@@ -61,13 +34,6 @@ const HEADINGS = {
   2: HeadingLevel.HEADING_2,
   3: HeadingLevel.HEADING_3,
 } as const;
-
-/** Word refuses to open a file with control characters, which people paste by accident. */
-function withoutControlCharacters(text: string): string {
-  return [...text.toWellFormed()]
-    .filter((char) => char >= ' ' || char === '\n' || char === '\t')
-    .join('');
-}
 
 function toRuns(text: Text, isBold = false): Array<TextRun | ExternalHyperlink> {
   const parts = typeof text === 'string' ? [text] : text;
@@ -150,7 +116,7 @@ const headingStyle = (halfPoints: number, before: number) => ({
 });
 
 /** A document that opens in Word, Google Docs and LibreOffice, with real headings and tables. */
-export function buildDocx({ title, footer, blocks }: WordDocument): Promise<Buffer> {
+export function buildDocx({ title, footer, blocks }: TextDocument): Promise<Buffer> {
   const document = new Document({
     title: withoutControlCharacters(title),
     creator: '',

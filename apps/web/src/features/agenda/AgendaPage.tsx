@@ -145,16 +145,26 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           <Presentation className="h-4 w-4" aria-hidden="true" />
           {t('agenda.projector')}
         </Link>
-        <a
-          href={`/api/v1/minutes/${eventId}`}
-          download
-          className={buttonVariants({ variant: 'outline' })}
-        >
-          <FileText className="h-4 w-4" aria-hidden="true" />
-          {t('agenda.minutes')}
-        </a>
       </div>
-      <p className="text-sm text-muted-foreground">{t('agenda.minutesHint')}</p>
+      <section aria-labelledby="draft-minutes" className="space-y-2">
+        <h2 id="draft-minutes" className="font-semibold">
+          {t('agenda.minutes')}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t('agenda.minutesHint')}</p>
+        <div className="flex flex-wrap gap-2">
+          {(['md', 'docx'] as const).map((format) => (
+            <a
+              key={format}
+              href={`/api/v1/minutes/${eventId}?format=${format}`}
+              download
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              {t(`agenda.minutesAs.${format}`)}
+            </a>
+          ))}
+        </div>
+      </section>
       {adding && (
         <AgendaItemDialog eventId={eventId} item={null} onClose={() => setAdding(false)} />
       )}

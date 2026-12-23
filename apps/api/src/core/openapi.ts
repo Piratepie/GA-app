@@ -26,8 +26,6 @@ export const errors = {
 
 export const xlsx = { 200: { description: 'Excel workbook (.xlsx)' }, ...errors };
 
-export const docx = { 200: { description: 'Word document (.docx)' }, ...errors };
-
 /** The signed-in user. Every policy except `publicRoute` and `requireGuestCode` guarantees one. */
 export function currentUser(c: Context<AppEnv>): CurrentUser {
   const user = c.get('user');

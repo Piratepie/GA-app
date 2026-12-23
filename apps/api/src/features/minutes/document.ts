@@ -8,7 +8,7 @@ import {
   type VotingResultsDto,
   type VotingSessionType,
 } from '@ga-app/shared';
-import type { Block, Text, TextPart } from '../../core/word.js';
+import type { Block, Text, TextPart } from '../../core/text-document.js';
 
 export interface MinutesVote {
   id: string;
@@ -100,7 +100,7 @@ function formatDay(day: string): string {
 }
 
 /**
- * The minutes as far as the app knows them. What only people can write is a yellow note between
+ * The minutes as far as the app knows them. What only people can write is a note between
  * brackets, so that nobody has to look for what is missing.
  */
 export function minutesBlocks(input: MinutesInput): Block[] {
@@ -148,7 +148,11 @@ function checklist({ lastDay, sendBy, items, votes }: MinutesInput): Block[] {
     {
       type: 'bullets',
       items: [
-        ['Replace every ', todo('yellow note'), ' and check the rest against your own notes.'],
+        [
+          'Replace every ',
+          todo('note between brackets'),
+          ' and check the rest against your own notes.',
+        ],
         ...(unpublished.length > 0
           ? [
               [

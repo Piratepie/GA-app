@@ -46,7 +46,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
   });
 
   const minutes = async () => {
-    const response = await bundle.app.request(`/api/v1/minutes/${eventId}`, {
+    const response = await bundle.app.request(`/api/v1/minutes/${eventId}?format=docx`, {
       headers: { cookie: admin.cookie ?? '' },
     });
     expect(response.status).toBe(200);
@@ -171,6 +171,22 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     const draft = await minutes();
     expect(draft).toContain('their results are not published: “Budget 2027”');
     expect(draft).not.toContain('77.78%');
+  });
+
+  it('is Markdown unless Word is asked for', async () => {
+    await hold('FORM_SECRET');
+    await addItem({ title: '1. Budget | *2028*', description: '# not a heading\n- not a list' });
+    const response = await bundle.app.request(`/api/v1/minutes/${eventId}`, {
+      headers: { cookie: admin.cookie ?? '' },
+    });
+    expect(response.headers.get('content-type')).toBe('text/markdown; charset=utf-8');
+    expect(response.headers.get('content-disposition')).toContain('GA Spring - draft minutes.md');
+    const text = await response.text();
+    expect(text).toMatch(/^# GA Spring\n\nMinutes\n/);
+    expect(text).toContain('### 1\\. Budget \\| \\*2028\\*\n');
+    expect(text).toContain('\\# not a heading  \n\\- not a list');
+    expect(text).toContain('| **Approve** | **7** | **70.00%** | **77.78%** |');
+    expect(text).toContain('**Outcome:** “Approve” won with 77.78%.');
   });
 
   it('uses the number of days from the settings', async () => {

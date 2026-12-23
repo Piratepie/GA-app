@@ -1168,7 +1168,11 @@
     "editItem": "Edit item",
     "projector": "Projector",
     "minutes": "Draft minutes",
-    "minutesHint": "Draft minutes is a Word document with the attendance, items, speakers, votes and decisions so far. You only add what was said.",
+    "minutesHint": "The attendance, items, speakers, votes and decisions so far. You only add what was said.",
+    "minutesAs": {
+      "md": "Download as Markdown",
+      "docx": "Download for Word"
+    },
     "exitProjector": "Back to the agenda",
     "break": "Break",
     "upNext": "Next: {{title}}",

@@ -197,7 +197,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Deadlines and majorities are settings under **Configurations > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).
   - Not built: transitional procedures (70.6). The team can enter one itself after the deadline.
 - [x] **Draft minutes**
-  - One button on the agenda gives the chair a Word document in the form of the minutes of July 2026. What only people can write is a yellow note. See [architecture.md](./architecture.md#draft-minutes).
+  - The chair downloads them from the agenda as Markdown, because ESN works in Google Docs, or for Word. They have the form of the minutes of July 2026. What only people can write is a note between brackets. See [architecture.md](./architecture.md#draft-minutes).
   - From the ESN Statutes of July 2026: a record of all decisions, signatures, and 30 days to send them (40.1, a setting); technical problems that disturbed a vote (37.3); who voted what in a public vote (38.9).
   - The last day is the last day with a planned time on the agenda, or else the first day of the event.
 - [ ] **Left for people**
