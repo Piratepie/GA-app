@@ -24,7 +24,7 @@ const baseConfig: PublicConfiguration = {
   votingEntityLabel: 'Section',
   privacyPolicyUrl: '',
   legalEntityName: '',
-  authProviders: { cas: true, dev: false },
+  authProviders: { cas: true, oauth: false, dev: false },
 };
 
 const baseUser: AuthUser = {

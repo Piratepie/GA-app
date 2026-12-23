@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-export const EnvSchema = z.object({
+/** Docker Compose passes a setting that is not filled in as an empty text. */
+const optionalText = z
+  .string()
+  .trim()
+  .transform((value) => value || undefined)
+  .optional();
+
+const EnvFieldsSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   HOST: z.string().default('0.0.0.0'),
@@ -13,6 +20,10 @@ export const EnvSchema = z.object({
   CAS_VALIDATE_PATH: z
     .enum(['/serviceValidate', '/p3/serviceValidate'])
     .default('/p3/serviceValidate'),
+  // Login with OAuth 2.0, next to the CAS login. On when both the ID and the secret are filled in.
+  OAUTH_URL: z.url().default('https://accounts.esn.org/oauth'),
+  OAUTH_CLIENT_ID: optionalText,
+  OAUTH_CLIENT_SECRET: optionalText,
   BOOTSTRAP_ADMIN: z
     .string()
     .trim()
@@ -37,6 +48,14 @@ export const EnvSchema = z.object({
   JOBS_ENABLED: z.enum(['true', 'false']).default('true'),
 });
 
+export const EnvSchema = EnvFieldsSchema.refine(
+  (env) => Boolean(env.OAUTH_CLIENT_ID) === Boolean(env.OAUTH_CLIENT_SECRET),
+  {
+    path: ['OAUTH_CLIENT_SECRET'],
+    message: 'Fill in both OAUTH_CLIENT_ID and OAUTH_CLIENT_SECRET, or leave both empty',
+  },
+);
+
 export type Env = z.infer<typeof EnvSchema>;
 
 export function parseEnv(raw: Record<string, string | undefined> = process.env): Env {
@@ -52,6 +71,11 @@ export function assertSafeProductionConfig(env: Env): void {
       'SECURITY VIOLATION: DevProvider (AUTH_PROVIDER=dev or DEV_AUTH_ENABLED=true) is strictly forbidden when NODE_ENV=production.',
     );
   }
+  if (isOAuthEnabled(env) && !env.OAUTH_URL.startsWith('https://')) {
+    throw new Error(
+      'SECURITY VIOLATION: OAUTH_URL must start with https:// when NODE_ENV=production, because the client secret is sent to it.',
+    );
+  }
   if (
     env.SESSION_SECRET.trim().toLowerCase().startsWith('dev-') ||
     env.STATS_HMAC_SECRET.trim().toLowerCase().startsWith('dev-')
@@ -60,6 +84,10 @@ export function assertSafeProductionConfig(env: Env): void {
       'SECURITY VIOLATION: Development placeholder secrets (dev-*) are forbidden when NODE_ENV=production.',
     );
   }
+}
+
+export function isOAuthEnabled(env: Env): boolean {
+  return Boolean(env.OAUTH_CLIENT_ID && env.OAUTH_CLIENT_SECRET);
 }
 
 export function isDevAuthEnabled(env: Env): boolean {

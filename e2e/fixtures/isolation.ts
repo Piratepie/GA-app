@@ -30,7 +30,7 @@ export interface AdminConfigurationDto {
   votingEntityLabel: string;
   privacyPolicyUrl: string;
   legalEntityName: string;
-  authProviders?: { cas: boolean; dev: boolean };
+  authProviders?: { cas: boolean; oauth: boolean; dev: boolean };
   administrators: string[];
   dashboardManagers: string[];
   opportunitiesManagers: string[];

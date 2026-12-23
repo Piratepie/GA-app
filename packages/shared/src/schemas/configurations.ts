@@ -52,6 +52,7 @@ export const RoleMappingSchema = z.record(
 
 export const PublicAuthProvidersSummarySchema = z.object({
   cas: z.boolean(),
+  oauth: z.boolean(),
   dev: z.boolean(),
 });
 

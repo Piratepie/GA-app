@@ -138,6 +138,7 @@ pnpm dev
 ### Dev Login vs. Fake CAS Login
 
 - **Fake CAS (CAS 2/3)**: Always enabled. Clicking **Sign in with ESN Accounts (CAS)** redirects to `${CAS_URL}/login`, where Fake CAS lets you pick any of the 8 seeded personas (or type any configured username from `fake-cas/users.json`) and completes a real CAS ticket validation round-trip (`/p3/serviceValidate`).
+- **Fake OAuth login**: The same server also plays the OAuth login. Set `OAUTH_URL=http://localhost:8080/oauth`, `OAUTH_CLIENT_ID=practice-client` and `OAUTH_CLIENT_SECRET=practice-secret` to try it.
 - **Dev Login (`DevProvider`)**: Available in non-production environments when `AUTH_PROVIDER=dev` or `DEV_AUTH_ENABLED=true`. **Hard-blocked at startup** when `NODE_ENV=production` (the API refuses to start if `AUTH_PROVIDER=dev`, `DEV_AUTH_ENABLED=true`, or `dev-*` secrets are configured in production).
 
 When finished, tear down local containers with:
@@ -152,35 +153,38 @@ pnpm dev:infra:down
 
 Validated strictly at startup by Zod in `apps/api/src/env.ts`:
 
-| Variable            | Required | Default                             | Description                                                                                    |
-| ------------------- | -------- | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `NODE_ENV`          | No       | `development`                       | `development`, `test`, or `production`                                                         |
-| `PORT`              | No       | `3000`                              | HTTP listen port (`1`–`65535`)                                                                 |
-| `HOST`              | No       | `0.0.0.0`                           | HTTP bind address                                                                              |
-| `DATABASE_URL`      | **Yes**  | —                                   | PostgreSQL 18 connection URI                                                                   |
-| `APP_ORIGIN`        | No       | `http://localhost:5173`             | Public browser origin (used for strict CORS and redirects)                                     |
-| `API_ORIGIN`        | No       | _(uses `APP_ORIGIN`)_               | Optional external API origin for CAS callback URL construction                                 |
-| `AUTH_PROVIDER`     | No       | `cas`                               | `cas` or `dev` (`dev` forbidden when `NODE_ENV=production`)                                    |
-| `DEV_AUTH_ENABLED`  | No       | _(unset)_                           | `true` or `false` — enables Dev Login alongside CAS in non-prod (forbidden in prod)            |
-| `CAS_URL`           | No       | `https://accounts.esn.org/cas`      | CAS 2/3 server base URL (`http://localhost:8080` with `fake-cas`)                              |
-| `CAS_VALIDATE_PATH` | No       | `/p3/serviceValidate`               | `/serviceValidate` or `/p3/serviceValidate`                                                    |
-| `BOOTSTRAP_ADMIN`   | No       | _(unset)_                           | Lowercased username auto-promoted to admin on login                                            |
-| `SESSION_SECRET`    | **Yes**  | —                                   | Min 32 chars; `dev-*` prefix forbidden in production                                           |
-| `SESSION_TTL_DAYS`  | No       | `7`                                 | Sliding session lifetime in days (`1`–`30`)                                                    |
-| `STATS_HMAC_SECRET` | **Yes**  | —                                   | Min 32 chars for pseudonymised stats hashing; `dev-*` forbidden in prod                        |
-| `STORAGE_DRIVER`    | No       | `local`                             | File storage backend (`local`)                                                                 |
-| `STORAGE_LOCAL_DIR` | No       | `./data/files`                      | Root directory for uploaded media and private attachments                                      |
-| `SMTP_URL`          | No       | _(unset)_                           | Full SMTP connection URL (overrides host/port/user/pass when set)                              |
-| `SMTP_HOST`         | No       | `localhost`                         | SMTP server host                                                                               |
-| `SMTP_PORT`         | No       | `1025`                              | SMTP server port (`1025` for Mailpit)                                                          |
-| `SMTP_SECURE`       | No       | `false`                             | `true` for implicit TLS (`465`), `false` otherwise                                             |
-| `SMTP_USER`         | No       | _(unset)_                           | Optional SMTP username                                                                         |
-| `SMTP_PASS`         | No       | _(unset)_                           | Optional SMTP password                                                                         |
-| `MAIL_FROM`         | No       | `ESN Assembly <no-reply@localhost>` | Default `From` header for transactional emails                                                 |
-| `LOG_LEVEL`         | No       | `info`                              | Pino level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`)                      |
-| `TRUST_PROXY`       | No       | `false`                             | Set to `true` behind a reverse proxy such as Caddy, so rate limits see the real client address |
-| `STATIC_WEB_DIR`    | No       | _(unset)_                           | Path to built `apps/web/dist` for single-origin production serving                             |
-| `JOBS_ENABLED`      | No       | `true`                              | `true` (uses `pg-boss`) or `false` (in-memory queue for tests)                                 |
+| Variable              | Required | Default                             | Description                                                                                                       |
+| --------------------- | -------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`            | No       | `development`                       | `development`, `test`, or `production`                                                                            |
+| `PORT`                | No       | `3000`                              | HTTP listen port (`1`–`65535`)                                                                                    |
+| `HOST`                | No       | `0.0.0.0`                           | HTTP bind address                                                                                                 |
+| `DATABASE_URL`        | **Yes**  | —                                   | PostgreSQL 18 connection URI                                                                                      |
+| `APP_ORIGIN`          | No       | `http://localhost:5173`             | Public browser origin (used for strict CORS and redirects)                                                        |
+| `API_ORIGIN`          | No       | _(uses `APP_ORIGIN`)_               | Optional external API origin for CAS callback URL construction                                                    |
+| `AUTH_PROVIDER`       | No       | `cas`                               | `cas` or `dev` (`dev` forbidden when `NODE_ENV=production`)                                                       |
+| `DEV_AUTH_ENABLED`    | No       | _(unset)_                           | `true` or `false` — enables Dev Login alongside CAS in non-prod (forbidden in prod)                               |
+| `CAS_URL`             | No       | `https://accounts.esn.org/cas`      | CAS 2/3 server base URL (`http://localhost:8080` with `fake-cas`)                                                 |
+| `OAUTH_URL`           | No       | `https://accounts.esn.org/oauth`    | OAuth 2.0 server base URL (`http://localhost:8080/oauth` with `fake-cas`); HTTPS required in production           |
+| `OAUTH_CLIENT_ID`     | No       | _(unset)_                           | Fill in together with the secret to offer the OAuth login too; see [`docs/oauth-login.md`](./docs/oauth-login.md) |
+| `OAUTH_CLIENT_SECRET` | No       | _(unset)_                           | Belongs to `OAUTH_CLIENT_ID`; keep it out of Git                                                                  |
+| `CAS_VALIDATE_PATH`   | No       | `/p3/serviceValidate`               | `/serviceValidate` or `/p3/serviceValidate`                                                                       |
+| `BOOTSTRAP_ADMIN`     | No       | _(unset)_                           | Lowercased username auto-promoted to admin on login                                                               |
+| `SESSION_SECRET`      | **Yes**  | —                                   | Min 32 chars; `dev-*` prefix forbidden in production                                                              |
+| `SESSION_TTL_DAYS`    | No       | `7`                                 | Sliding session lifetime in days (`1`–`30`)                                                                       |
+| `STATS_HMAC_SECRET`   | **Yes**  | —                                   | Min 32 chars for pseudonymised stats hashing; `dev-*` forbidden in prod                                           |
+| `STORAGE_DRIVER`      | No       | `local`                             | File storage backend (`local`)                                                                                    |
+| `STORAGE_LOCAL_DIR`   | No       | `./data/files`                      | Root directory for uploaded media and private attachments                                                         |
+| `SMTP_URL`            | No       | _(unset)_                           | Full SMTP connection URL (overrides host/port/user/pass when set)                                                 |
+| `SMTP_HOST`           | No       | `localhost`                         | SMTP server host                                                                                                  |
+| `SMTP_PORT`           | No       | `1025`                              | SMTP server port (`1025` for Mailpit)                                                                             |
+| `SMTP_SECURE`         | No       | `false`                             | `true` for implicit TLS (`465`), `false` otherwise                                                                |
+| `SMTP_USER`           | No       | _(unset)_                           | Optional SMTP username                                                                                            |
+| `SMTP_PASS`           | No       | _(unset)_                           | Optional SMTP password                                                                                            |
+| `MAIL_FROM`           | No       | `ESN Assembly <no-reply@localhost>` | Default `From` header for transactional emails                                                                    |
+| `LOG_LEVEL`           | No       | `info`                              | Pino level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`)                                         |
+| `TRUST_PROXY`         | No       | `false`                             | Set to `true` behind a reverse proxy such as Caddy, so rate limits see the real client address                    |
+| `STATIC_WEB_DIR`      | No       | _(unset)_                           | Path to built `apps/web/dist` for single-origin production serving                                                |
+| `JOBS_ENABLED`        | No       | `true`                              | `true` (uses `pg-boss`) or `false` (in-memory queue for tests)                                                    |
 
 Additional helper variables:
 

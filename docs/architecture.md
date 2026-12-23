@@ -6,7 +6,7 @@ One Node process serves the API, the web app and the background jobs. PostgreSQL
 browser ── HTTPS ── Caddy ── app (Hono) ──┬── PostgreSQL 18  (data, login sessions, job queue)
                                           ├── /data/files    (uploads)
                                           ├── SMTP server
-                                          └── ESN Accounts   (CAS login)
+                                          └── ESN Accounts   (CAS and OAuth login)
 ```
 
 **Run one app container.** Live updates go through memory (`core/realtime/hub.ts`) and so do rate limits, so a second container would miss events. One process handles a large assembly: see [load-tests](../load-tests/README.md).
@@ -22,6 +22,17 @@ browser ── HTTPS ── Caddy ── app (Hono) ──┬── PostgreSQL 1
 5. Errors all have the same shape: `{ error: { code, message, details? } }`.
 
 The web app uses the same schemas and types from `packages/shared`.
+
+## Signing in
+
+People sign in through ESN Accounts. There are two ways, and `core/auth/sign-in.ts` is the last step of both:
+
+- **CAS** (`cas-provider.ts`) is always on. It tells the username, section, country and roles.
+- **OAuth 2.0 with PKCE** (`oauth-provider.ts`) is on when `OAUTH_CLIENT_ID` and `OAUTH_CLIENT_SECRET` are filled in. See [oauth-login.md](./oauth-login.md).
+
+`oauth-account.ts` decides which account belongs to somebody who comes in with OAuth. The permanent ID of ESN Accounts (`users.oauth_subject`) goes first. Only the first time does it look at the username, and an account with personal data must then also have the same confirmed e-mail address. **Do not make this looser:** whoever is matched to an account gets its permissions and voting seats.
+
+OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `NATIONAL_ORGANISATION:president`. The app stores them as they are and never translates them, so a new name gives no permissions until an administrator adds it under **Configurations > Roles & Access**.
 
 ## Permissions
 

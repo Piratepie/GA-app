@@ -13,6 +13,11 @@ export interface FakeCasUser {
   first: string;
   last: string;
   roles: string[];
+  /** Only for the OAuth login, which names roles differently. */
+  groups?: Record<string, string>;
+  /** Only for the OAuth login: the ID of this person, by default derived from the username. */
+  sub?: string;
+  emailVerified?: boolean;
   section: string;
   country: string;
   picture: string;
@@ -21,11 +26,14 @@ export interface FakeCasUser {
 export interface StartedFakeCas {
   url: string;
   users: FakeCasUser[];
+  oauth: { url: string; clientId: string; clientSecret: string };
   issueTicket: (username: string, serviceUrl: string) => string | null;
   stop: () => Promise<void>;
 }
 
 interface FakeCasModule {
+  OAUTH_CLIENT_ID: string;
+  OAUTH_CLIENT_SECRET: string;
   DEFAULT_USERS: FakeCasUser[];
   createFakeCasServer: (users?: FakeCasUser[]) => {
     server: http.Server;
@@ -57,6 +65,11 @@ export async function startInProcessFakeCas(users?: FakeCasUser[]): Promise<Star
   return {
     url,
     users: activeUsers,
+    oauth: {
+      url: `${url}/oauth`,
+      clientId: mod.OAUTH_CLIENT_ID,
+      clientSecret: mod.OAUTH_CLIENT_SECRET,
+    },
     issueTicket,
     stop: async () => {
       await new Promise<void>((resolve, reject) => {

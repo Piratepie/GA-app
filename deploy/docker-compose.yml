@@ -31,6 +31,10 @@ services:
       STATS_HMAC_SECRET: ${STATS_HMAC_SECRET:?run setup.sh first}
       BOOTSTRAP_ADMIN: ${BOOTSTRAP_ADMIN:?run setup.sh first}
       CAS_URL: ${CAS_URL:-https://accounts.esn.org/cas}
+      # The newer login, next to the one above; see docs/oauth-login.md
+      OAUTH_URL: ${OAUTH_URL:-https://accounts.esn.org/oauth}
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID:-}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}

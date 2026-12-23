@@ -12,6 +12,7 @@ export DATABASE_URL="${DATABASE_URL:-postgresql://assembly:assembly@localhost:54
 export SESSION_SECRET="${SESSION_SECRET:-dev-session-secret-change-me-at-least-32-chars}"
 export STATS_HMAC_SECRET="${STATS_HMAC_SECRET:-dev-stats-hmac-secret-change-me-at-least-32-chars}"
 export CAS_URL="${CAS_URL:-http://localhost:8080}"
+export OAUTH_URL="${OAUTH_URL:-$CAS_URL/oauth}" OAUTH_CLIENT_ID=practice-client OAUTH_CLIENT_SECRET=practice-secret
 export APP_ORIGIN="${APP_ORIGIN:-http://localhost:3000}"
 export AUTH_PROVIDER=dev DEV_AUTH_ENABLED=true BOOTSTRAP_ADMIN=admin
 export STATIC_WEB_DIR="$PWD/apps/web/dist"

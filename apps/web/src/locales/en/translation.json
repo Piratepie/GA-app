@@ -68,6 +68,8 @@
     "decisions": "Decisions"
   },
   "auth": {
+    "signInWithOAuth": "Sign in with ESN Accounts",
+    "signInWithOlderCas": "Use the older sign-in",
     "signInWithCas": "Sign in with ESN Accounts (CAS)",
     "devLoginTitle": "Development Login",
     "devLoginBadge": "Disabled in production",
@@ -79,6 +81,11 @@
     "errorGeneric": "We could not complete your sign-in request. Please try again.",
     "errorCasFailed": "Your ESN Accounts CAS ticket could not be validated or has expired. Please try signing in again.",
     "errorCasUnavailable": "ESN Accounts CAS is temporarily unreachable. Please try again shortly.",
+    "errorOAuthFailed": "The sign-in was cancelled or took too long. Please try again.",
+    "errorOAuthUnavailable": "ESN Accounts could not complete the sign-in. Try again shortly, or use the older sign-in.",
+    "errorOAuthEmailUnverified": "ESN Accounts has not confirmed your e-mail address. Confirm it there, or use the older sign-in.",
+    "errorOAuthAccountConflict": "There is already an account with your username, but its e-mail address is different. Use the older sign-in once to update it. After that, both buttons work.",
+    "errorOAuthOriginUnknown": "Only some countries or sections can sign in here, and we do not know yours yet. Use the older sign-in once. After that, both buttons work.",
     "contactSupport": "Contact support",
     "privacyPolicy": "Privacy Policy",
     "bannedBanner": "Your account is currently restricted from posting questions, live messages, upvotes, and claps. You can still read content and cast any assigned statutory votes."
@@ -98,6 +105,7 @@
     "country": "Country",
     "mappedRoles": "Mapped Assembly Roles",
     "noMappedRoles": "No mapped roles",
+    "rolesInEsnAccounts": "Your roles as ESN Accounts names them: {{roles}}",
     "privileges": "Platform Privileges",
     "adminBadge": "Administrator",
     "dashboardManagerBadge": "Dashboard Manager",

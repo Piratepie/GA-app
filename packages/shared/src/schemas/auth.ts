@@ -55,6 +55,7 @@ export type DevLoginRequest = z.infer<typeof DevLoginRequestSchema>;
 
 export const AuthProvidersSchema = z.object({
   casEnabled: z.boolean(),
+  oauthEnabled: z.boolean(),
   devEnabled: z.boolean(),
   casLoginUrl: z.string(),
 });

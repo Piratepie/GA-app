@@ -102,6 +102,7 @@ export async function completeLogin(
     where: { id: profile.userId },
     create: {
       id: profile.userId,
+      ...(profile.oauthSubject ? { oauthSubject: profile.oauthSubject } : {}),
       email: profile.email,
       firstName: profile.firstName,
       lastName: profile.lastName,
@@ -114,6 +115,7 @@ export async function completeLogin(
       lastLoginAt: now,
     },
     update: {
+      ...(profile.oauthSubject ? { oauthSubject: profile.oauthSubject } : {}),
       email: profile.email,
       firstName: profile.firstName,
       lastName: profile.lastName,

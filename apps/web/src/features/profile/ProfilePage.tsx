@@ -122,6 +122,11 @@ export function ProfilePage() {
                     </span>
                   )}
                 </div>
+                {user.roles.length > 0 && (
+                  <p className="mt-2 break-words text-xs text-muted-foreground">
+                    {t('profile.rolesInEsnAccounts', { roles: user.roles.join(', ') })}
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>

@@ -26,7 +26,7 @@ import {
   renderEmailTemplate,
 } from '../../core/mail/index.js';
 import type { RealtimeHub } from '../../core/realtime/hub.js';
-import { type Env, isDevAuthEnabled } from '../../env.js';
+import { type Env, isDevAuthEnabled, isOAuthEnabled } from '../../env.js';
 import type { AppConfiguration, EmailTemplate, User } from '../../generated/prisma/client.js';
 import type { ConfigurationsRepository } from './repository.js';
 
@@ -83,6 +83,7 @@ function buildPublicProjection(config: AppConfiguration, env: Env): PublicConfig
     legalEntityName: config.legalEntityName,
     authProviders: {
       cas: true,
+      oauth: isOAuthEnabled(env),
       dev: isDevAuthEnabled(env),
     },
   };

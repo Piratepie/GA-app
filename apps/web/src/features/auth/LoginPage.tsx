@@ -54,7 +54,8 @@ export function LoginPage() {
   }
 
   const logoUrl = getLogoUrl(false, true);
-  const casLoginHref = `/api/v1/auth/cas/login?returnTo=${encodeURIComponent(returnTo)}`;
+  const loginHref = (protocol: 'cas' | 'oauth') =>
+    `/api/v1/auth/${protocol}/login?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">
@@ -82,12 +83,28 @@ export function LoginPage() {
               <AuthErrorAlert code={activeError} supportEmail={config.supportEmail} />
             )}
 
+            {config.authProviders.oauth && (
+              <a
+                href={loginHref('oauth')}
+                className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full')}
+              >
+                <LogIn className="h-5 w-5" aria-hidden="true" />
+                {t('auth.signInWithOAuth')}
+              </a>
+            )}
+
             <a
-              href={casLoginHref}
-              className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'w-full')}
+              href={loginHref('cas')}
+              className={cn(
+                buttonVariants({
+                  variant: config.authProviders.oauth ? 'outline' : 'default',
+                  size: 'lg',
+                }),
+                'w-full',
+              )}
             >
               <LogIn className="h-5 w-5" aria-hidden="true" />
-              {t('auth.signInWithCas')}
+              {t(config.authProviders.oauth ? 'auth.signInWithOlderCas' : 'auth.signInWithCas')}
             </a>
 
             {config.authProviders.dev && (

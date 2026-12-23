@@ -173,6 +173,8 @@ enum StatisticEntityType {
 
 model User {
   id                        String    @id @map("id")
+  /// What ESN Accounts calls this person in its OAuth login; null until the first one
+  oauthSubject              String?   @unique @map("oauth_subject")
   email                     String    @map("email")
   firstName                 String    @map("first_name")
   lastName                  String    @map("last_name")

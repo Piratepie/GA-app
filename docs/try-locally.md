@@ -17,11 +17,11 @@ This starts the whole app with example accounts, so you can click through everyt
 
 Under **Development Login**, click the person you want to be. Leave the terminal window open while you test.
 
-| Address                 | What it is                                                       |
-| ----------------------- | ---------------------------------------------------------------- |
-| <http://localhost:3000> | The app                                                          |
-| <http://localhost:8025> | Every e-mail the app sends. Nothing goes to real people.         |
-| <http://localhost:8080> | A fake ESN Accounts, used by **Sign in with ESN Accounts (CAS)** |
+| Address                 | What it is                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| <http://localhost:3000> | The app                                                                           |
+| <http://localhost:8025> | Every e-mail the app sends. Nothing goes to real people.                          |
+| <http://localhost:8080> | A fake ESN Accounts, used by both buttons **with ESN Accounts** on the login page |
 
 **Stop:** press Ctrl+C in the terminal. **Start again:** the same command; your data is still there. **Start over with an empty app:** `docker compose -f compose.local.yml down -v` deletes all test data.
 
@@ -46,7 +46,7 @@ Ada does everything, unless it says Nora. Use the event **Spring General Assembl
 
 ## What you cannot test this way
 
-- The login with the real ESN Accounts. The fake one uses the same protocol, but only ESN Accounts itself can show that the real one works.
+- The login with the real ESN Accounts. The fake one uses the same protocols, CAS and OAuth, but only ESN Accounts itself can show that the real one works.
 - Scanning QR codes with a phone. The codes point to `localhost`, which on a phone is the phone itself. Open the link in a second browser instead.
 - Many people at the same time. See `load-tests/` for that.
 
