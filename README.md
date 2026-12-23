@@ -165,6 +165,8 @@ Validated strictly at startup by Zod in `apps/api/src/env.ts`:
 | `CAS_URL`           | No       | `https://accounts.esn.org/cas`      | CAS 2/3 server base URL (`http://localhost:8080` with `fake-cas`)                              |
 | `CAS_VALIDATE_PATH` | No       | `/p3/serviceValidate`               | `/serviceValidate` or `/p3/serviceValidate`                                                    |
 | `BOOTSTRAP_ADMIN`   | No       | _(unset)_                           | Lowercased username auto-promoted to admin on login                                            |
+| `ORGANISATION_NAME` | No       | _(unset)_                           | Who runs the app, shown to everybody; read once, when the database is new                      |
+| `CONTACT_EMAIL`     | No       | _(unset)_                           | Where people can ask questions; read once, when the database is new                            |
 | `SESSION_SECRET`    | **Yes**  | —                                   | Min 32 chars; `dev-*` prefix forbidden in production                                           |
 | `SESSION_TTL_DAYS`  | No       | `7`                                 | Sliding session lifetime in days (`1`–`30`)                                                    |
 | `STATS_HMAC_SECRET` | **Yes**  | —                                   | Min 32 chars for pseudonymised stats hashing; `dev-*` forbidden in prod                        |
