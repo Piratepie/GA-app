@@ -18,7 +18,7 @@ export function AgendaProjectorPage() {
   const agenda = useAgenda(eventId);
 
   return (
-    <main className="flex min-h-screen flex-col gap-8 bg-slate-950 p-6 text-white lg:p-10">
+    <main className="flex min-h-screen flex-col gap-8 dark bg-background p-6 text-foreground lg:p-10">
       {agenda.data ? (
         <Screen agenda={agenda.data} />
       ) : (
@@ -28,7 +28,7 @@ export function AgendaProjectorPage() {
       )}
       <Link
         to={eventId ? `/agenda?event=${eventId}` : '/agenda'}
-        className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-slate-400 px-4 text-sm font-semibold hover:bg-slate-800"
+        className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-input-border px-4 text-sm font-semibold hover:bg-surface"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t('agenda.exitProjector')}
@@ -47,12 +47,12 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
   return (
     <div className="flex flex-1 flex-col gap-10">
       <header className="space-y-3">
-        <p className="text-xl text-sky-300 lg:text-3xl">{agenda.event?.name}</p>
+        <p className="text-xl text-esn-cyan lg:text-3xl">{agenda.event?.name}</p>
         <h1 className="text-4xl font-bold break-words lg:text-6xl">
           {current ? `${index + 1}. ${current.title}` : t('agenda.break')}
         </h1>
         {next && (
-          <p className="text-lg text-slate-300 lg:text-2xl">
+          <p className="text-lg text-muted-foreground lg:text-2xl">
             {t('agenda.upNext', { title: next.title })}
           </p>
         )}
@@ -60,7 +60,7 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
       {current && (
         <div className="grid flex-1 items-start gap-10 lg:grid-cols-2">
           <section className="space-y-4">
-            <h2 className="text-2xl font-semibold text-sky-300">{t('agenda.speakingNow')}</h2>
+            <h2 className="text-2xl font-semibold text-esn-cyan">{t('agenda.speakingNow')}</h2>
             <div className="text-3xl lg:text-5xl">
               {speaking ? <SpeakerName speaker={speaking} /> : t('agenda.nobodySpeaking')}
             </div>
@@ -75,7 +75,7 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
             )}
           </section>
           <section className="space-y-4">
-            <h2 className="text-2xl font-semibold text-sky-300">
+            <h2 className="text-2xl font-semibold text-esn-cyan">
               {t('agenda.waiting', { count: waiting.length })}
               {!agenda.isListOpen && ` (${t('agenda.listClosed')})`}
             </h2>

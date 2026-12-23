@@ -69,7 +69,7 @@ All 6 architectural and product decisions from the initial `/grill-me` alignment
 
 - Mobile-first React 19 + Vite SPA built with `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4.
 - **WCAG 2.1 AA compliance** (`0` critical/serious `@axe-core/playwright` violations).
-- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics.
+- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/lato` and `@fontsource/oswald` (Poppins until 2026-12-23), ESN branding defaults applied locally, no external CDNs/fonts/analytics.
 
 ---
 
@@ -199,6 +199,9 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Phones, tablets and laptops**
   - `e2e/tier1/f38-every-screen-size.spec.ts` opens every screen, tab and main dialog on eight sizes with long names. It fails when something does not fit, is cut off or is too small to tap. **Add a new screen to its list.**
   - It uses Chromium with the size and touch of an iPhone, not Safari itself.
+- [x] **Style of the Visual Identity Manual**
+  - Colours, fonts, star and section bands follow ESN's manual; [visual-style.md](./visual-style.md) lists where we depart from it and why.
+  - The new look of the e-mails only reaches new installations by itself, because the app never overwrites stored templates. In an existing one, reset them under **Configurations > Email Templates**.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

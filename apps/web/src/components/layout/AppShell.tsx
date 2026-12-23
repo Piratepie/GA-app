@@ -1,7 +1,7 @@
 import { LogOut } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -12,12 +12,14 @@ import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useUserSse } from '@/lib/useUserSse';
 import { getVisibleNavItems } from './navRegistry';
+import { sectionColor } from './sectionColor';
 
 export function AppShell() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const { config, getLogoUrl } = usePublicConfig();
   const navigate = useNavigate();
+  const color = sectionColor(useLocation().pathname);
 
   useUserSse();
 
@@ -32,7 +34,11 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground lg:pl-3">
+      <div
+        className={cn('fixed inset-y-0 left-0 z-40 hidden w-3 lg:block', color)}
+        aria-hidden="true"
+      />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
@@ -41,22 +47,22 @@ export function AppShell() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
-        <div className="h-1 w-full bg-esn-cyan" aria-hidden="true" />
+        <div className={cn('h-1.5 w-full lg:hidden', color)} aria-hidden="true" />
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2">
           <Link
             to="/dashboard"
-            className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg pr-2"
+            className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg pr-2"
           >
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt={config.appTitle}
-                className="h-9 w-9 shrink-0 rounded-lg object-contain"
+                className="h-10 w-auto max-w-32 shrink-0 object-contain"
               />
             ) : (
               <EsnBrandMark className="h-9 w-9 shrink-0" />
             )}
-            <span className="truncate text-base font-bold tracking-tight text-foreground">
+            <span className="truncate font-display text-lg font-semibold text-foreground">
               {config.appTitle}
             </span>
           </Link>

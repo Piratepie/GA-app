@@ -10,11 +10,11 @@ function wrapMjml(heading: string, bodyBlocks: string, ctaLabel: string): string
   return `<mjml>
   <mj-head>
     <mj-attributes>
-      <mj-all font-family="Helvetica, Arial, sans-serif" />
-      <mj-text color="#0f172a" font-size="15px" line-height="1.6" />
+      <mj-all font-family="Lato, Helvetica, Arial, sans-serif" />
+      <mj-text color="#000000" font-size="15px" line-height="1.6" />
     </mj-attributes>
   </mj-head>
-  <mj-body background-color="#f8fafc">
+  <mj-body background-color="#f2fbfe">
     <mj-section background-color="#2e3192" padding="20px 24px">
       <mj-column>
         <mj-text color="#ffffff" font-size="20px" font-weight="700" padding="0">
@@ -25,14 +25,14 @@ function wrapMjml(heading: string, bodyBlocks: string, ctaLabel: string): string
     <mj-section background-color="#ffffff" padding="24px">
       <mj-column>
 ${bodyBlocks}
-        <mj-button background-color="#2e3192" color="#ffffff" border-radius="6px" font-weight="600" href="{{url}}" padding-top="16px">
+        <mj-button background-color="#2e3192" color="#ffffff" border-radius="4px" font-weight="600" href="{{url}}" padding-top="16px">
           ${ctaLabel}
         </mj-button>
       </mj-column>
     </mj-section>
     <mj-section padding="12px 24px">
       <mj-column>
-        <mj-text color="#475569" font-size="12px" align="center">
+        <mj-text color="#525252" font-size="12px" align="center">
           Sent automatically by ESN Assembly. Please do not reply directly to this message.
         </mj-text>
       </mj-column>
@@ -49,7 +49,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'New Question Posted',
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>A new question has been submitted on the topic <strong>{{title}}</strong>:</mj-text>
-        <mj-text background-color="#f8fafc" padding="12px 16px">{{detail}}</mj-text>`,
+        <mj-text background-color="#f2fbfe" padding="12px 16px">{{detail}}</mj-text>`,
       'View Topic & Answer',
     ),
   },
@@ -60,7 +60,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'New Answer Available',
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>An answer has been posted to your question on <strong>{{title}}</strong>:</mj-text>
-        <mj-text background-color="#f8fafc" padding="12px 16px">{{detail}}</mj-text>`,
+        <mj-text background-color="#f2fbfe" padding="12px 16px">{{detail}}</mj-text>`,
       'Read the Answer',
     ),
   },
@@ -71,7 +71,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Application Approved',
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>Good news! Your application for <strong>{{title}}</strong> has been approved.</mj-text>
-        <mj-text background-color="#f8fafc" padding="12px 16px">{{message}}</mj-text>`,
+        <mj-text background-color="#f2fbfe" padding="12px 16px">{{message}}</mj-text>`,
       'View Opportunity',
     ),
   },
@@ -82,7 +82,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Application Update',
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>Your application for <strong>{{title}}</strong> was not approved at this time.</mj-text>
-        <mj-text background-color="#f8fafc" padding="12px 16px">{{message}}</mj-text>
+        <mj-text background-color="#f2fbfe" padding="12px 16px">{{message}}</mj-text>
         <mj-text>While the opportunity remains open, you may revise and resubmit your application.</mj-text>`,
       'Review & Resubmit',
     ),
@@ -105,7 +105,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Assembly Communication',
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>A new communication has been published: <strong>{{title}}</strong></mj-text>
-        <mj-text background-color="#f8fafc" padding="12px 16px">{{detail}}</mj-text>`,
+        <mj-text background-color="#f2fbfe" padding="12px 16px">{{detail}}</mj-text>`,
       'Read Communication',
     ),
   },
@@ -116,7 +116,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Deadline Reminder',
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>This is a reminder about an upcoming deadline: <strong>{{title}}</strong></mj-text>
-        <mj-text background-color="#f8fafc" padding="12px 16px">{{detail}}</mj-text>`,
+        <mj-text background-color="#f2fbfe" padding="12px 16px">{{detail}}</mj-text>`,
       'Open Dashboard',
     ),
   },
@@ -138,7 +138,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Your Proposal Was Checked',
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>There is news about your proposal <strong>{{title}}</strong>:</mj-text>
-        <mj-text background-color="#f8fafc" padding="12px 16px">{{detail}}</mj-text>`,
+        <mj-text background-color="#f2fbfe" padding="12px 16px">{{detail}}</mj-text>`,
       'Open the Proposal',
     ),
   },
