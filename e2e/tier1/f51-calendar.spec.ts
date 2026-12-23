@@ -64,10 +64,9 @@ test.describe('Tier 1 — F51: Calendar', () => {
 
       await loginViaCasUI(phone, PERSONAS.delegateNL.id);
       await phone.goto(`${e2eEnv.baseUrl}/dashboard`);
-      await phone
-        .getByRole('navigation', { name: 'Mobile bottom navigation' })
-        .getByRole('link', { name: 'Calendar' })
-        .click();
+      const phoneNav = phone.getByRole('navigation', { name: 'Mobile bottom navigation' });
+      await phoneNav.getByRole('button', { name: 'More' }).click();
+      await phoneNav.getByRole('link', { name: 'Calendar' }).click();
       await expect(phone.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible();
       await expect(phone.getByRole('link', { name: 'Add to calendar' })).toHaveCount(0);
       await phone.goto(`${e2eEnv.baseUrl}/calendar?day=2031-08-01`);
