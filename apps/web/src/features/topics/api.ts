@@ -130,6 +130,14 @@ export function useQuestions(topicId: string, filter: QuestionFilter) {
   });
 }
 
+/** One question by itself, for links that point at it. */
+export function useQuestion(topicId: string, id: string) {
+  return useQuery({
+    queryKey: [...topicKeys.questions(topicId), 'one', id],
+    queryFn: () => apiGet<QuestionDto>(questionPath(topicId, id)),
+  });
+}
+
 function useQuestionsMutation<TInput, TOutput>(
   topicId: string,
   mutationFn: (input: TInput) => Promise<TOutput>,

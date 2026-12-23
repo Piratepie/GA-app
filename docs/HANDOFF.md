@@ -199,6 +199,9 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Phones, tablets and laptops**
   - `e2e/tier1/f38-every-screen-size.spec.ts` opens every screen, tab and main dialog on eight sizes with long names. It fails when something does not fit, is cut off or is too small to tap. **Add a new screen to its list.**
   - It uses Chromium with the size and touch of an iPhone, not Safari itself.
+- [x] **Links to questions, answers and live messages**
+  - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/links.ts`, and `qa-service.ts` uses the same in e-mails.
+  - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

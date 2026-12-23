@@ -1,9 +1,10 @@
-import { type QuestionSort, QuestionSortSchema, type TopicDto } from '@ga-app/shared';
-import { useState } from 'react';
+import { QuestionSortSchema, type TopicDto } from '@ga-app/shared';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { Alert } from '@/components/ui/alert';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -16,8 +17,10 @@ import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useUrlFilter } from '@/lib/useUrlFilter';
 import {
   useDrafts,
+  useQuestion,
   useQuestions,
   useRelatedTopics,
   useStandardTopicUpdates,
@@ -26,6 +29,7 @@ import {
 import { Subjects } from '../components/Subjects';
 import { TopicAdminActions } from '../components/TopicAdminActions';
 import { TopicBadges } from '../components/TopicBadges';
+import { goToElement } from '../links';
 import { QuestionCard } from './QuestionCard';
 import { QuestionForm } from './QuestionForm';
 
@@ -33,6 +37,8 @@ export function StandardTopicPage() {
   const { id = '' } = useParams();
   const errorMessage = useErrorMessage();
   const topic = useTopic(id);
+  const [params] = useSearchParams();
+  const linkedQuestion = params.get('question');
   useStandardTopicUpdates(id);
 
   if (topic.error) return <Alert variant="error">{errorMessage(topic.error)}</Alert>;
@@ -41,7 +47,16 @@ export function StandardTopicPage() {
   return (
     <div className="space-y-6">
       <TopicOverview topic={topic.data} />
-      <Questions topic={topic.data} />
+      {linkedQuestion ? (
+        <LinkedQuestion
+          key={params.toString()}
+          topic={topic.data}
+          id={linkedQuestion}
+          answerId={params.get('answer')}
+        />
+      ) : (
+        <Questions topic={topic.data} />
+      )}
     </div>
   );
 }
@@ -104,17 +119,68 @@ function TopicOverview({ topic }: { topic: TopicDto }) {
   );
 }
 
+/** What a link to one question shows: only that one, wherever it is in the list. */
+function LinkedQuestion({
+  topic,
+  id,
+  answerId,
+}: {
+  topic: TopicDto;
+  id: string;
+  answerId: string | null;
+}) {
+  const { t } = useTranslation();
+  const errorMessage = useErrorMessage();
+  const drafts = useDrafts(topic.id);
+  const question = useQuestion(topic.id, id);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const isLoading = question.isLoading;
+
+  // The description of the topic comes first and can be long.
+  useEffect(() => {
+    if (isLoading) return;
+    const answer = answerId ? document.getElementById(`answer-${answerId}`) : null;
+    goToElement(answer ?? heading.current);
+  }, [isLoading, answerId]);
+
+  return (
+    <section aria-labelledby="topic-question" className="space-y-4">
+      <h2
+        id="topic-question"
+        ref={heading}
+        tabIndex={-1}
+        className="scroll-mt-24 text-xl font-bold tracking-tight"
+      >
+        {t('topics.questions.linked')}
+      </h2>
+      {isLoading && <Skeleton className="h-40 w-full" />}
+      {question.error && <Alert variant="error">{errorMessage(question.error)}</Alert>}
+      {question.data && (
+        <QuestionCard
+          topic={topic}
+          question={question.data}
+          linkedAnswerId={answerId}
+          answerDraft={drafts.data?.drafts.find(
+            (draft) => draft.type === 'ANSWER' && draft.refId === id,
+          )}
+        />
+      )}
+      <Link to={`/topics/${topic.id}/standard`} className={buttonVariants({ variant: 'outline' })}>
+        {t('topics.questions.showAll')}
+      </Link>
+    </section>
+  );
+}
+
 function Questions({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
   const drafts = useDrafts(topic.id);
-  const [filter, setFilter] = useState({
-    search: '',
-    sort: 'activity' as QuestionSort,
-    page: 1,
-  });
+  const [filter, setFilter] = useUrlFilter({ search: '', sort: 'activity', page: '1' });
   const questions = useQuestions(topic.id, {
-    ...filter,
+    // An address can be typed by hand
+    sort: QuestionSortSchema.catch('activity').parse(filter.sort),
+    page: Number(filter.page) || 1,
     search: useDebounced(filter.search.trim()),
   });
 
@@ -138,20 +204,14 @@ function Questions({ topic }: { topic: TopicDto }) {
               id="questions-search"
               type="search"
               value={filter.search}
-              onChange={(event) => setFilter({ ...filter, search: event.target.value, page: 1 })}
+              onChange={(event) => setFilter({ search: event.target.value, page: '1' })}
             />
           </Field>
           <Field id="questions-sort" label={t('topics.filters.sort')}>
             <Select
               id="questions-sort"
               value={filter.sort}
-              onChange={(event) =>
-                setFilter({
-                  ...filter,
-                  sort: QuestionSortSchema.parse(event.target.value),
-                  page: 1,
-                })
-              }
+              onChange={(event) => setFilter({ sort: event.target.value, page: '1' })}
             >
               {QuestionSortSchema.options.map((sort) => (
                 <option key={sort} value={sort}>
@@ -183,7 +243,10 @@ function Questions({ topic }: { topic: TopicDto }) {
         ))}
       </ul>
       {questions.data && (
-        <Pagination meta={questions.data} onPageChange={(page) => setFilter({ ...filter, page })} />
+        <Pagination
+          meta={questions.data}
+          onPageChange={(page) => setFilter({ page: String(page) })}
+        />
       )}
     </section>
   );
