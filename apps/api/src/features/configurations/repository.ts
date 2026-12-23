@@ -156,6 +156,7 @@ export class ConfigurationsRepository {
           hideQATopics: input.hideQATopics,
           hideOpportunities: input.hideOpportunities,
           hideVoting: input.hideVoting,
+          hideAgenda: input.hideAgenda,
           hideBadges: input.hideBadges,
           enabledLanguages: input.enabledLanguages,
           defaultLanguage: input.defaultLanguage,

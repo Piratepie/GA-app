@@ -1,0 +1,169 @@
+import type { AgendaDto } from '@ga-app/shared';
+import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { type ApiClient, apiAs } from '../setup/api-client.js';
+import { expectOk } from '../setup/expect-ok.js';
+import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+import { createStandardTopic, createTopicContext } from '../setup/topics.js';
+
+interface ErrorBody {
+  error: { code: string };
+}
+
+describe('Agenda (PostgreSQL 18)', () => {
+  let bundle: TestAppBundle;
+  let chair: ApiClient;
+  let nl: ApiClient;
+  let it_: ApiClient;
+  let path: string;
+  let eventId: string;
+
+  beforeAll(async () => {
+    const dbUrl = process.env.TEST_DATABASE_URL;
+    if (!dbUrl) throw new Error('TEST_DATABASE_URL not set');
+    bundle = await createTestAppBundle(dbUrl);
+  });
+
+  afterAll(async () => {
+    await resetDatabase(bundle.prismaHandle.pool);
+    await bundle.cleanup();
+  });
+
+  beforeEach(async () => {
+    const { pool } = bundle.prismaHandle;
+    await resetDatabase(pool);
+    await seedBaseFixtures(pool);
+    [chair, nl, it_] = (await Promise.all(
+      ['admin', 'delegate_nl', 'delegate_it'].map((id) => apiAs(bundle, id)),
+    )) as [ApiClient, ApiClient, ApiClient];
+    eventId = (await createGaEventRow(pool, { name: 'GA' })).id;
+    path = `/agenda/${eventId}`;
+  });
+
+  const get = (client: ApiClient) =>
+    expectOk(client<AgendaDto>('GET', `/agenda?eventId=${eventId}`));
+  const addItem = async (title: string, extra: object = {}) => {
+    const { items } = await expectOk(
+      chair<AgendaDto>('POST', `${path}/items`, { title, ...extra }),
+    );
+    return items.at(-1)?.id ?? '';
+  };
+  const setCurrent = (itemId: string | null) =>
+    expectOk(chair<AgendaDto>('PUT', `${path}/current`, { itemId }));
+  const publish = () => expectOk(chair('PUT', path, { isPublished: true }));
+  const ask = (client: ApiClient, body: object = {}) =>
+    client<AgendaDto & ErrorBody>('POST', `${path}/speakers`, body);
+  const names = (agenda: AgendaDto) => agenda.waiting.map((speaker) => speaker.name);
+
+  it('stays hidden from members until it is published', async () => {
+    await setCurrent(await addItem('Opening'));
+    expect(await get(nl)).toMatchObject({ isPublished: false, items: [], currentItemId: null });
+    expect((await ask(nl)).body.error.code).toBe('NO_CURRENT_ITEM');
+
+    await publish();
+    const agenda = await get(nl);
+    expect(agenda.items.map((item) => item.title)).toEqual(['Opening']);
+    expect(agenda.canManage).toBe(false);
+  });
+
+  it('gives the floor in the order of asking, after procedural proposals and responses', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    await expectOk(ask(nl));
+    await expectOk(ask(chair, { name: 'Guest' }));
+    await expectOk(ask(it_, { type: 'RESPONSE' }));
+    await expectOk(ask(chair, { name: 'Parliamentarian', type: 'PROCEDURAL' }));
+
+    const agenda = await get(nl);
+    const [first, second] = agenda.waiting;
+    expect(agenda.waiting.map((speaker) => speaker.type)).toEqual([
+      'PROCEDURAL',
+      'RESPONSE',
+      'SPEAK',
+      'SPEAK',
+    ]);
+    expect(agenda.waiting.map((speaker) => speaker.isOwn)).toEqual([false, false, true, false]);
+    expect(names(agenda)[3]).toBe('Guest');
+
+    await expectOk(chair('POST', `${path}/speakers/${first?.id}/call`));
+    const next = await expectOk(chair<AgendaDto>('POST', `${path}/speakers/${second?.id}/call`));
+    expect(next.speaking?.id).toBe(second?.id);
+    expect(next.waiting).toHaveLength(2);
+
+    const ended = await expectOk(chair<AgendaDto>('POST', `${path}/speakers/finish`));
+    expect(ended.speaking).toBeNull();
+    const again = await chair<ErrorBody>('POST', `${path}/speakers/${first?.id}/call`);
+    expect(again.body.error.code).toBe('SPEAKER_NOT_FOUND');
+  });
+
+  it('puts somebody on the list once, also after two taps at the same time', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    const answers = await Promise.all([ask(nl), ask(nl), ask(nl)]);
+    expect(answers.map((answer) => answer.status).sort()).toEqual([200, 409, 409]);
+    expect((await get(nl)).waiting).toHaveLength(1);
+  });
+
+  it('takes only procedural proposals and responses on a closed list', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    await expectOk(chair('PUT', path, { isListOpen: false }));
+    expect((await ask(nl)).body.error.code).toBe('SPEAKERS_LIST_CLOSED');
+    await expectOk(ask(nl, { type: 'PROCEDURAL' }));
+    await expectOk(ask(chair, { name: 'Forgotten hand' }));
+
+    // The next item starts with a new, open list.
+    const next = await setCurrent(await addItem('Elections'));
+    expect(next).toMatchObject({ isListOpen: true, waiting: [], speaking: null });
+  });
+
+  it('lets members take back only their own request, and add nobody else', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    const own = (await expectOk(ask(nl))).waiting[0]?.id;
+    expect((await it_('DELETE', `${path}/speakers/${own}`)).status).toBe(403);
+    expect((await ask(it_, { name: 'A friend' })).status).toBe(403);
+    expect((await expectOk(nl<AgendaDto>('DELETE', `${path}/speakers/${own}`))).waiting).toEqual(
+      [],
+    );
+  });
+
+  it('ticks off items, takes them up again, and keeps the order of the chair', async () => {
+    const [a, b, c] = [await addItem('A'), await addItem('B'), await addItem('C')];
+    await setCurrent(a);
+    await setCurrent(b);
+    const done = async () =>
+      (await get(chair)).items.filter((item) => item.isDone).map((item) => item.id);
+    expect(await done()).toEqual([a]);
+    await setCurrent(a);
+    expect(await done()).toEqual([b]);
+
+    const moved = await expectOk(chair<AgendaDto>('PUT', `${path}/order`, { itemIds: [c, a, b] }));
+    expect(moved.items.map((item) => item.title)).toEqual(['C', 'A', 'B']);
+    const outdated = await chair<ErrorBody>('PUT', `${path}/order`, { itemIds: [a, b] });
+    expect(outdated.body.error.code).toBe('AGENDA_CHANGED');
+
+    // Deleting the current item is a break, not an error.
+    await expectOk(chair('DELETE', `/agenda/items/${a}`));
+    expect((await get(chair)).currentItemId).toBeNull();
+  });
+
+  it('does not tell members the name of a topic that is still a draft', async () => {
+    const { categoryId } = await createTopicContext(chair);
+    const topic = await createStandardTopic(
+      chair,
+      { categoryId, eventId },
+      { name: 'Secret plan', publishedSince: null },
+    );
+    await addItem('Plans', { topicId: topic.id });
+    await publish();
+    expect((await get(chair)).items[0]?.topic?.name).toBe('Secret plan');
+    expect((await get(nl)).items[0]?.topic).toEqual({ id: topic.id, name: null });
+  });
+
+  it('refuses to delete an event with an agenda', async () => {
+    await addItem('Opening');
+    const refused = await chair<ErrorBody>('DELETE', `/events/${eventId}`);
+    expect(refused.body.error.code).toBe('EVENT_IN_USE');
+  });
+});

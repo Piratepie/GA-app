@@ -5,6 +5,7 @@ export interface RealtimeSubscriber {
 
 export const realtimeChannels = {
   user: (userId: string) => `user:${userId}`,
+  agenda: (eventId: string) => `agenda:${eventId}`,
   topic: (topicId: string) => `topic:${topicId}`,
   votingSession: (sessionId: string) => `voting-session:${sessionId}`,
 } as const;

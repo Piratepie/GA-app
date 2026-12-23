@@ -30,6 +30,7 @@ export async function ensureDefaults(prisma: PrismaClient): Promise<void> {
       hideQATopics: false,
       hideOpportunities: false,
       hideVoting: false,
+      hideAgenda: false,
       hideBadges: false,
       enabledLanguages: ['en'],
       defaultLanguage: 'en',

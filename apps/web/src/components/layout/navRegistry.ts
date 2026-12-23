@@ -2,10 +2,10 @@ import type { AuthUser, ModuleKey, Permission, PublicConfiguration } from '@ga-a
 import {
   Briefcase,
   LayoutDashboard,
+  ListOrdered,
   type LucideIcon,
   MessageSquareText,
   Settings,
-  UserCircle,
   Vote,
 } from 'lucide-react';
 
@@ -26,6 +26,7 @@ export const SETTINGS_PERMISSIONS = [
   'badges.manage',
 ] as const satisfies readonly Permission[];
 
+/** The profile is not here: it has its own link at the top right, on every screen size. */
 export const NAV_ITEMS: readonly NavItem[] = [
   {
     key: 'dashboard',
@@ -33,6 +34,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.dashboard',
     icon: LayoutDashboard,
     isVisible: () => true,
+  },
+  {
+    key: 'agenda',
+    path: '/agenda',
+    labelKey: 'nav.agenda',
+    icon: ListOrdered,
+    isVisible: (config) => !config.hideAgenda,
   },
   {
     key: 'topics',
@@ -45,6 +53,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: 'opportunities',
     path: '/opportunities',
     labelKey: 'nav.opportunities',
+    shortLabelKey: 'nav.opportunitiesShort',
     icon: Briefcase,
     isVisible: (config) => !config.hideOpportunities,
   },
@@ -54,13 +63,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.voting',
     icon: Vote,
     isVisible: (config) => !config.hideVoting,
-  },
-  {
-    key: 'profile',
-    path: '/profile',
-    labelKey: 'nav.profile',
-    icon: UserCircle,
-    isVisible: () => true,
   },
   {
     key: 'configurations',

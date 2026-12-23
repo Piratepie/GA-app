@@ -27,12 +27,15 @@ export class EventsRepository {
     return this.prisma.gaEvent.update({ where: { id }, data: { archivedAt } });
   }
 
-  async countReferences(id: string): Promise<{ topics: number; votingSessions: number }> {
-    const [topics, votingSessions] = await Promise.all([
+  async countReferences(
+    id: string,
+  ): Promise<Record<'topics' | 'votingSessions' | 'agendaItems', number>> {
+    const [topics, votingSessions, agendaItems] = await Promise.all([
       this.prisma.topic.count({ where: { eventId: id } }),
       this.prisma.votingSession.count({ where: { eventId: id } }),
+      this.prisma.agendaItem.count({ where: { eventId: id } }),
     ]);
-    return { topics, votingSessions };
+    return { topics, votingSessions, agendaItems };
   }
 
   async delete(id: string): Promise<void> {

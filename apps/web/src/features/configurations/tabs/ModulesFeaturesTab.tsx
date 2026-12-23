@@ -20,6 +20,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
   const { notify } = useToast();
   const updateConfig = useUpdateConfig();
 
+  const [hideAgenda, setHideAgenda] = useState(config.hideAgenda);
   const [hideQATopics, setHideQATopics] = useState(config.hideQATopics);
   const [hideOpportunities, setHideOpportunities] = useState(config.hideOpportunities);
   const [hideVoting, setHideVoting] = useState(config.hideVoting);
@@ -27,6 +28,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    setHideAgenda(config.hideAgenda);
     setHideQATopics(config.hideQATopics);
     setHideOpportunities(config.hideOpportunities);
     setHideVoting(config.hideVoting);
@@ -39,6 +41,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
     try {
       await updateConfig.mutateAsync(
         toUpdateConfigurationPayload(config, {
+          hideAgenda,
           hideQATopics,
           hideOpportunities,
           hideVoting,
@@ -52,6 +55,13 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
   };
 
   const rows = [
+    {
+      id: 'toggle-hide-agenda',
+      label: t('configurations.modules.hideAgenda'),
+      description: t('configurations.modules.hideAgendaDesc'),
+      checked: hideAgenda,
+      onChange: setHideAgenda,
+    },
     {
       id: 'toggle-hide-qa',
       label: t('configurations.modules.hideQATopics'),

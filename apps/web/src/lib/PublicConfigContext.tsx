@@ -16,6 +16,7 @@ const DEFAULT_PUBLIC_CONFIG: PublicConfiguration = {
   hideQATopics: false,
   hideOpportunities: false,
   hideVoting: false,
+  hideAgenda: false,
   hideBadges: false,
   enabledLanguages: ['en'],
   defaultLanguage: 'en',

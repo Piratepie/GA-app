@@ -20,6 +20,7 @@ export interface AdminConfigurationDto {
   hideQATopics: boolean;
   hideOpportunities: boolean;
   hideVoting: boolean;
+  hideAgenda: boolean;
   hideBadges: boolean;
   enabledLanguages: string[];
   defaultLanguage: string;
@@ -61,6 +62,7 @@ export function toUpdateConfigurationPayload(
     hideQATopics: cfg.hideQATopics,
     hideOpportunities: cfg.hideOpportunities,
     hideVoting: cfg.hideVoting,
+    hideAgenda: cfg.hideAgenda,
     hideBadges: cfg.hideBadges,
     enabledLanguages: [...cfg.enabledLanguages],
     defaultLanguage: cfg.defaultLanguage,

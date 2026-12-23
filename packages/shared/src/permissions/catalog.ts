@@ -3,6 +3,7 @@
  * bans, members' data and the settings of the app stays with them.
  */
 export const PERMISSIONS = [
+  'agenda.manage',
   'topics.manage',
   'topics.answer',
   'topics.moderate',

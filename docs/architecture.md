@@ -46,9 +46,16 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - The **quorum** comes from the roll call of the same event in which somebody was checked in last (`features/voting/quorum.ts`). Seats are matched by their voter identifier. The app warns but never blocks, because the chair decides. What it was when voting started is stored with the results.
 - Guests sign in with a one-time code. Only a hash of it is stored.
 
+## Agenda
+
+- An event has one agenda with items. At most one item is the current one, and each item has its own speakers' list.
+- Every change locks the row of the agenda first (`withLockedAgenda`), so two taps or two chairs cannot get in each other's way. The answer is always the whole agenda.
+- The order of the speakers' list is worked out when it is read: procedural proposals, then responses, then the others, each in the order of asking.
+- The speaking time counts from the clock of the server, so every screen shows the same.
+
 ## Live updates
 
-The browser keeps one `EventSource` connection per channel: the user, a topic or a voting session. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
+The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
 
 ## Background jobs
 

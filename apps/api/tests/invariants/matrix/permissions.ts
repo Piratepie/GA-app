@@ -54,6 +54,17 @@ const VOTER_EXPORT = `GET ${SESSION}/voters/export`;
  * be used by administrators only. The test fails when a permission opens more, or less.
  */
 export const PERMISSION_ROUTES: Record<Permission, string[]> = {
+  'agenda.manage': [
+    'PUT /agenda/items/:id',
+    'DELETE /agenda/items/:id',
+    'PUT /agenda/:eventId',
+    'POST /agenda/:eventId/items',
+    'PUT /agenda/:eventId/order',
+    'PUT /agenda/:eventId/current',
+    'POST /agenda/:eventId/speakers/finish',
+    'POST /agenda/:eventId/speakers/:id/call',
+    'DELETE /agenda/:eventId/speakers/:id',
+  ],
   'topics.manage': [
     'POST /media/images',
     'POST /topics',

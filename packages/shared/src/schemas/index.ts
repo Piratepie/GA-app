@@ -1,3 +1,4 @@
+export * from './agenda.js';
 export * from './attachments.js';
 export * from './auth.js';
 export * from './badges.js';
