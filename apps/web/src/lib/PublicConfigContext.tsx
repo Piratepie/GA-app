@@ -20,6 +20,7 @@ const DEFAULT_PUBLIC_CONFIG: PublicConfiguration = {
   hideAgenda: false,
   hideProposals: false,
   hideBadges: false,
+  hidePush: false,
   enabledLanguages: ['en'],
   defaultLanguage: 'en',
   votingEntityLabel: 'Section',

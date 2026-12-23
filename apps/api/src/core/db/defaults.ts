@@ -45,7 +45,7 @@ export async function ensureDefaults(prisma: PrismaClient): Promise<void> {
     },
   });
 
-  // All 19 built-in badges
+  // The built-in badges. What administrators chose for the goals stays.
   for (const badge of BUILT_IN_BADGES) {
     await prisma.badge.upsert({
       where: { id: badge.id },

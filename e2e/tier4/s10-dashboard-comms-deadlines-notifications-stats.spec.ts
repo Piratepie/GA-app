@@ -35,9 +35,9 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
       notifyScheduledAt: new Date(Date.now() + 2_000).toISOString(),
     });
     expect(comm.status).toBe(201);
-    const pastDead = await dashClient.post<{ id: string }>('/api/v1/deadlines', {
+    const pastDead = await dashClient.post<{ id: string }>('/api/v1/calendar', {
       name: `PastDead ${runId}`,
-      at: pastIso(86_400),
+      startsAt: pastIso(86_400),
       target: 'NRs',
       action: 'Check',
       actionColor: 'ESNcyan',
@@ -45,18 +45,18 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
     expect(pastDead.status).toBe(201);
     expect(
       (
-        await dashClient.put(`/api/v1/deadlines/${pastDead.body.id}`, {
+        await dashClient.put(`/api/v1/calendar/${pastDead.body.id}`, {
           name: `PastDead Edited ${runId}`,
-          at: pastIso(86_400),
+          startsAt: pastIso(86_400),
           target: 'All',
           action: 'Verified',
           actionColor: 'ESNgreen',
         })
       ).status,
     ).toBe(200);
-    const futureDead = await dashClient.post<{ id: string }>('/api/v1/deadlines', {
+    const futureDead = await dashClient.post<{ id: string }>('/api/v1/calendar', {
       name: `UpcomingDead ${runId}`,
-      at: futureIso(48 * 60),
+      startsAt: futureIso(48 * 60),
       target: 'Delegates',
       action: 'Submit',
       actionColor: 'ESNorange',
@@ -98,8 +98,10 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
 
       await loginViaCasUI(adminPage, PERSONAS.admin.id);
       await adminPage.goto(`${e2eEnv.baseUrl}/dashboard`);
-      await expect(adminPage.locator('.recharts-wrapper').first()).toBeVisible();
       await assertWcagAA(adminPage, 'S10 Dashboard Desktop Admin');
+      await adminPage.getByRole('link', { name: 'Open the statistics' }).click();
+      await expect(adminPage.locator('.recharts-wrapper').first()).toBeVisible();
+      await assertWcagAA(adminPage, 'S10 Statistics Desktop Admin');
 
       nlGuard.assertNoThirdPartyRequests();
       adminGuard.assertNoThirdPartyRequests();
@@ -109,8 +111,8 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
       await nlCtx.close();
       await adminCtx.close();
       if (comm.body?.id) await dashClient.delete(`/api/v1/communications/${comm.body.id}`);
-      if (pastDead.body?.id) await dashClient.delete(`/api/v1/deadlines/${pastDead.body.id}`);
-      if (futureDead.body?.id) await dashClient.delete(`/api/v1/deadlines/${futureDead.body.id}`);
+      if (pastDead.body?.id) await dashClient.delete(`/api/v1/calendar/${pastDead.body.id}`);
+      if (futureDead.body?.id) await dashClient.delete(`/api/v1/calendar/${futureDead.body.id}`);
       if (link.body?.id) await dashClient.delete(`/api/v1/useful-links/${link.body.id}`);
     }
   });

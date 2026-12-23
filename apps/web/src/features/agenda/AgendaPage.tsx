@@ -1,5 +1,5 @@
 import type { AgendaDto } from '@ga-app/shared';
-import { Plus, Presentation } from 'lucide-react';
+import { Dices, FileText, MonitorPlay, Plus, Presentation } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -11,13 +11,19 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { apiUrl } from '@/lib/basePath';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
+import { useLinkedElement } from '@/lib/useLinkedElement';
 import { AgendaItemDialog } from './AgendaItemDialog';
 import { AgendaItems } from './AgendaItems';
 import { useAgenda, useChangeAgenda } from './api';
 import { FloorCard } from './FloorCard';
 import { ItemLinks } from './ItemLinks';
+import { LiveStream } from './LiveStream';
+import { LiveStreamDialog } from './LiveStreamDialog';
+import { MotionsCard } from './MotionsCard';
 
 /** One screen for everybody in the plenary; the chair has more buttons on it. */
 export function AgendaPage() {
@@ -62,25 +68,35 @@ export function AgendaPage() {
 function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   const { t } = useTranslation();
   const current = agenda.items.find((item) => item.id === agenda.currentItemId);
+  const linkedId = useLinkedElement('item', true);
+  const isGone = linkedId !== null && !agenda.items.some((item) => item.id === linkedId);
 
   if (!agenda.canManage && !agenda.isPublished) {
     return <Alert variant="info">{t('agenda.notPublished')}</Alert>;
   }
   return (
     <>
+      {isGone && <Alert variant="warning">{t('agenda.itemGone')}</Alert>}
       {agenda.canManage && <ManageBar agenda={agenda} eventId={eventId} />}
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        {current && (
-          <div className="space-y-4">
-            <Card className="space-y-2 border-2 border-primary p-5">
-              <p className="text-sm font-semibold text-muted-foreground">{t('agenda.now')}</p>
-              <h2 className="text-xl font-bold break-words">{current.title}</h2>
-              {current.description && (
-                <p className="break-words whitespace-pre-wrap">{current.description}</p>
-              )}
-              <ItemLinks item={current} />
-            </Card>
-            <FloorCard agenda={agenda} eventId={eventId} />
+        {(current || agenda.streamUrl) && (
+          <div className="min-w-0 space-y-4">
+            {/* Stays in place between two items, so that the video does not start again */}
+            <LiveStream url={agenda.streamUrl} />
+            {current && (
+              <>
+                <Card className="space-y-2 border-2 border-primary p-5">
+                  <p className="text-sm font-semibold text-muted-foreground">{t('agenda.now')}</p>
+                  <h2 className="text-xl font-bold break-words">{current.title}</h2>
+                  {current.description && (
+                    <p className="break-words whitespace-pre-wrap">{current.description}</p>
+                  )}
+                  <ItemLinks item={current} />
+                </Card>
+                <MotionsCard agenda={agenda} eventId={eventId} />
+                <FloorCard agenda={agenda} eventId={eventId} />
+              </>
+            )}
           </div>
         )}
         <section aria-labelledby="agenda-items" className="space-y-3">
@@ -90,7 +106,7 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
           {agenda.items.length === 0 && (
             <p className="text-sm text-muted-foreground">{t('agenda.empty')}</p>
           )}
-          <AgendaItems agenda={agenda} eventId={eventId} />
+          <AgendaItems agenda={agenda} eventId={eventId} linkedId={linkedId} />
         </section>
       </div>
     </>
@@ -100,7 +116,9 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
 function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   const { t } = useTranslation();
   const change = useChangeAgenda(eventId);
+  const { config } = usePublicConfig();
   const [adding, setAdding] = useState(false);
+  const [editingStream, setEditingStream] = useState(false);
   const currentIndex = agenda.items.findIndex((item) => item.id === agenda.currentItemId);
   const next = agenda.items.slice(currentIndex + 1).find((item) => !item.isDone);
 
@@ -139,6 +157,10 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           <Plus className="h-4 w-4" aria-hidden="true" />
           {t('agenda.newItem')}
         </Button>
+        <Button variant="outline" onClick={() => setEditingStream(true)}>
+          <MonitorPlay className="h-4 w-4" aria-hidden="true" />
+          {t('stream.title')}
+        </Button>
         <Link
           to={`/agenda/projector?event=${eventId}`}
           className={buttonVariants({ variant: 'outline' })}
@@ -146,9 +168,44 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           <Presentation className="h-4 w-4" aria-hidden="true" />
           {t('agenda.projector')}
         </Link>
+        {!config?.hideVoting && (
+          <Link
+            to={`/voting/starting-country?event=${eventId}`}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            <Dices className="h-4 w-4" aria-hidden="true" />
+            {t('startingCountry.title')}
+          </Link>
+        )}
       </div>
+      <section aria-labelledby="draft-minutes" className="space-y-2">
+        <h2 id="draft-minutes" className="font-semibold">
+          {t('agenda.minutes')}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t('agenda.minutesHint')}</p>
+        <div className="flex flex-wrap gap-2">
+          {(['md', 'docx'] as const).map((format) => (
+            <a
+              key={format}
+              href={apiUrl(`/minutes/${eventId}?format=${format}`)}
+              download
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              {t(`agenda.minutesAs.${format}`)}
+            </a>
+          ))}
+        </div>
+      </section>
       {adding && (
         <AgendaItemDialog eventId={eventId} item={null} onClose={() => setAdding(false)} />
+      )}
+      {editingStream && (
+        <LiveStreamDialog
+          eventId={eventId}
+          streamUrl={agenda.streamUrl}
+          onClose={() => setEditingStream(false)}
+        />
       )}
     </div>
   );

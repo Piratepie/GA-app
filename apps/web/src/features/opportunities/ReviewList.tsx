@@ -2,6 +2,7 @@ import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
+import { CopyLinkButton } from '@/components/CopyLinkButton';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/AuthContext';
 import { apiUrl } from '@/lib/basePath';
+import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCategoryOptions } from '@/lib/useCategoryOptions';
@@ -26,9 +28,12 @@ type Decision = 'approve' | 'reject';
 export function ReviewList({
   opportunity,
   applications,
+  linkedId,
 }: {
   opportunity: OpportunityDto;
   applications: ApplicationDto[];
+  /** The application a link points at. */
+  linkedId: string | null;
 }) {
   const { t } = useTranslation();
   return (
@@ -49,7 +54,7 @@ export function ReviewList({
       <ul className="space-y-4">
         {applications.map((application) => (
           <li key={application.id}>
-            <ReviewCard application={application} />
+            <ReviewCard application={application} isLinked={application.id === linkedId} />
           </li>
         ))}
       </ul>
@@ -57,7 +62,7 @@ export function ReviewList({
   );
 }
 
-function ReviewCard({ application }: { application: ApplicationDto }) {
+function ReviewCard({ application, isLinked }: { application: ApplicationDto; isLinked: boolean }) {
   const { t } = useTranslation();
   const { can } = useAuth();
   const { config } = usePublicConfig();
@@ -66,7 +71,11 @@ function ReviewCard({ application }: { application: ApplicationDto }) {
   const { applicant, status, promotedTopicId } = application;
 
   return (
-    <Card className="space-y-4 p-5">
+    <Card
+      id={`application-${application.id}`}
+      tabIndex={-1}
+      className={cn('scroll-mt-24 space-y-4 p-5', isLinked && 'ring-2 ring-primary')}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 text-sm">
           <Avatar name={applicant.name} />
@@ -110,6 +119,10 @@ function ReviewCard({ application }: { application: ApplicationDto }) {
             {t('opportunities.viewTopic')}
           </Link>
         )}
+        <CopyLinkButton
+          path={`/opportunities/${application.opportunityId}?application=${application.id}`}
+          to={applicant.name}
+        />
       </div>
       {decision && (
         <DecisionDialog

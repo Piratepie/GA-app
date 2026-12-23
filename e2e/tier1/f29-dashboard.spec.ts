@@ -117,25 +117,24 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     }
   });
 
-  test('T1-F29-03: Deadlines CRUD, year archive, and editing a PAST deadline succeeds (Bug #8) @m5 @bug-fix', async ({
+  test('T1-F29-03: Deadlines in the calendar, by period, and editing a PAST deadline succeeds (Bug #8) @m5 @bug-fix', async ({
     clientAs,
   }) => {
     const runId = uniqueRunId('dead1');
     const dashClient = await clientAs('dashboardMgr');
-    const year = new Date().getUTCFullYear();
 
-    const dFuture = await dashClient.post<{ id: string }>('/api/v1/deadlines', {
+    const dFuture = await dashClient.post<{ id: string }>('/api/v1/calendar', {
       name: `Future ${runId}`,
-      at: futureIso(5 * 24 * 60),
+      startsAt: futureIso(5 * 24 * 60),
       target: 'NRs',
       action: 'Submit motions',
       actionColor: 'ESNorange',
     });
     expect(dFuture.status).toBe(201);
 
-    const dPast = await dashClient.post<{ id: string }>('/api/v1/deadlines', {
+    const dPast = await dashClient.post<{ id: string }>('/api/v1/calendar', {
       name: `Past ${runId}`,
-      at: pastIso(2 * 86_400),
+      startsAt: pastIso(2 * 86_400),
       target: 'NRs',
       action: 'Original',
       actionColor: 'ESNcyan',
@@ -145,10 +144,10 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     try {
       // Bug #8 fix: editing a past deadline MUST return 200 OK
       const editPast = await dashClient.put<{ name: string; target: string }>(
-        `/api/v1/deadlines/${dPast.body.id}`,
+        `/api/v1/calendar/${dPast.body.id}`,
         {
           name: `Updated Past ${runId}`,
-          at: pastIso(2 * 86_400),
+          startsAt: pastIso(2 * 86_400),
           target: 'All sections',
           action: 'Updated',
           actionColor: 'ESNgreen',
@@ -158,19 +157,21 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       expect(editPast.body.name).toBe(`Updated Past ${runId}`);
       expect(editPast.body.target).toBe('All sections');
 
-      const upcoming = await dashClient.get<{ deadlines: Array<{ id: string }> }>(
-        '/api/v1/deadlines',
-      );
-      expect(upcoming.body.deadlines.some((d) => d.id === dFuture.body.id)).toBe(true);
-      expect(upcoming.body.deadlines.some((d) => d.id === dPast.body.id)).toBe(false);
-
-      const allYear = await dashClient.get<{ deadlines: Array<{ id: string }> }>(
-        `/api/v1/deadlines?year=${year}`,
-      );
-      expect(allYear.body.deadlines.some((d) => d.id === dPast.body.id)).toBe(true);
+      const idsBetween = async (from: string, to: string) => {
+        const query = new URLSearchParams({ from, to });
+        const { body } = await dashClient.get<{ items: { id: string }[] }>(
+          `/api/v1/calendar?${query}`,
+        );
+        return body.items.map((item) => item.id);
+      };
+      const now = new Date().toISOString();
+      const upcoming = await idsBetween(now, futureIso(10 * 24 * 60));
+      expect(upcoming).toContain(dFuture.body.id);
+      expect(upcoming).not.toContain(dPast.body.id);
+      expect(await idsBetween(pastIso(3 * 86_400), now)).toContain(dPast.body.id);
     } finally {
-      await dashClient.delete(`/api/v1/deadlines/${dFuture.body.id}`);
-      await dashClient.delete(`/api/v1/deadlines/${dPast.body.id}`);
+      await dashClient.delete(`/api/v1/calendar/${dFuture.body.id}`);
+      await dashClient.delete(`/api/v1/calendar/${dPast.body.id}`);
     }
   });
 
@@ -182,9 +183,9 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     const dashClient = await clientAs('dashboardMgr');
     const since = new Date();
 
-    const dead = await dashClient.post<{ id: string }>('/api/v1/deadlines', {
+    const dead = await dashClient.post<{ id: string }>('/api/v1/calendar', {
       name: `Reminder ${runId}`,
-      at: futureIso(24 * 60),
+      startsAt: futureIso(24 * 60),
       target: 'Delegates',
       action: 'Register',
       actionColor: 'ESNcyan',
@@ -201,7 +202,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       });
       expect(email.HTML).toContain('Delegates');
     } finally {
-      await dashClient.delete(`/api/v1/deadlines/${dead.body.id}`);
+      await dashClient.delete(`/api/v1/calendar/${dead.body.id}`);
     }
   });
 
@@ -317,7 +318,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     }
   });
 
-  test('T1-F29-07: Dashboard Edit Mode toggle and Admin Statistics visibility differ cleanly by role @m5 @ui', async ({
+  test('T1-F29-07: Edit mode of the links and Admin Statistics visibility differ cleanly by role @m5 @ui', async ({
     browser,
   }) => {
     const delCtx = await browser.newContext();
@@ -327,18 +328,37 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       const delPage = await delCtx.newPage();
       await loginViaCasUI(delPage, PERSONAS.delegateNL.id);
       await delPage.goto(`${e2eEnv.baseUrl}/dashboard`);
-      await expect(delPage.getByRole('switch', { name: /edit mode/i })).toHaveCount(0);
+      await expect(delPage.getByRole('heading', { name: 'Next dates' })).toBeVisible();
+      await expect(delPage.getByText(/statistics|engagement/i)).toHaveCount(0);
 
       const dashPage = await dashCtx.newPage();
       await loginViaCasUI(dashPage, PERSONAS.dashboardMgr.id);
-      await dashPage.goto(`${e2eEnv.baseUrl}/dashboard`);
-      await expect(dashPage.getByRole('switch', { name: /edit mode/i })).toBeVisible();
 
       const adminPage = await adminCtx.newPage();
       await loginViaCasUI(adminPage, PERSONAS.admin.id);
       await adminPage.goto(`${e2eEnv.baseUrl}/dashboard`);
-      await expect(adminPage.getByRole('switch', { name: /edit mode/i })).toBeVisible();
-      await expect(adminPage.getByText(/statistics|engagement/i).first()).toBeVisible();
+      await expect(adminPage.getByRole('heading', { name: 'Statistics' })).toBeVisible();
+
+      // The useful links have their own page, which a phone reaches through "More"
+      await delPage.setViewportSize({ width: 360, height: 740 });
+      const phoneNav = delPage.getByRole('navigation', { name: 'Mobile bottom navigation' });
+      await phoneNav.getByRole('button', { name: 'More' }).click();
+      await phoneNav.getByRole('link', { name: 'Useful links' }).click();
+      await expect(delPage.getByRole('heading', { level: 1, name: 'Useful links' })).toBeVisible();
+      await expect(phoneNav.getByRole('link', { name: 'Useful links' })).toBeHidden();
+      await expect(delPage.getByRole('switch', { name: /edit mode/i })).toHaveCount(0);
+
+      const name = `Link ${uniqueRunId('ui')}`;
+      await dashPage.goto(`${e2eEnv.baseUrl}/links`);
+      await dashPage.getByRole('switch', { name: /edit mode/i }).click();
+      await dashPage.getByRole('button', { name: 'New link' }).click();
+      await dashPage.getByLabel('Title').fill(name);
+      await dashPage.getByLabel('Web address').fill('https://esn.org/handbook');
+      await dashPage.getByRole('button', { name: 'Create' }).click();
+      await expect(dashPage.getByRole('link', { name })).toBeVisible();
+      await dashPage.getByRole('button', { name: `Delete ${name}` }).click();
+      await dashPage.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(dashPage.getByRole('link', { name })).toHaveCount(0);
     } finally {
       await delCtx.close();
       await dashCtx.close();

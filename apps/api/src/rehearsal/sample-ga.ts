@@ -59,6 +59,8 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
       where: { id },
       data: {
         ...copied,
+        // A practice GA must not send anything to the phones of real people
+        hidePush: true,
         roleMapping: copied.roleMapping as Prisma.InputJsonValue,
         votingRules: copied.votingRules as Prisma.InputJsonValue,
         gaRules: copied.gaRules as Prisma.InputJsonValue,

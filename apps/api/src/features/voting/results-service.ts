@@ -8,6 +8,7 @@ import {
   type VotingSessionDto,
   type VotingTicketDto,
 } from '@ga-app/shared';
+import type { BadgeAwarder } from '../../core/badges/awarder.js';
 import { badRequest, conflict, forbidden } from '../../core/errors.js';
 import { sessionPermissionsOf } from '../../core/permissions/index.js';
 import { buildXlsx, type SheetSpec } from '../../core/spreadsheet.js';
@@ -23,7 +24,7 @@ import type {
   Tx,
   VotingRepository,
 } from './repository.js';
-import { computeResults } from './results.js';
+import { loadResults } from './results-loader.js';
 import { issueQrToken, verifyQrToken } from './roll-call-qr.js';
 import type { Actor, VotingSessionsService } from './service.js';
 
@@ -48,6 +49,7 @@ export class VotingResultsService {
   constructor(
     private readonly repo: VotingRepository,
     private readonly sessions: VotingSessionsService,
+    private readonly badges: BadgeAwarder,
   ) {}
 
   // --- Results ---------------------------------------------------------------------------------
@@ -55,7 +57,7 @@ export class VotingResultsService {
   async getResults(id: string, actor: Actor): Promise<VotingResultsDto> {
     const session = await this.sessions.requireVisible(id, actor);
     this.assertMayReadResults(session, actor);
-    return this.compute(session);
+    return loadResults(this.repo, session);
   }
 
   /** Who is present now; the results have who was present at the time of the vote. */
@@ -76,33 +78,6 @@ export class VotingResultsService {
     }
   }
 
-  private async compute(session: SessionRow): Promise<VotingResultsDto> {
-    const [defaults, ballots, totals, ticketTotals] = await Promise.all([
-      this.repo.getDefaults(),
-      this.repo.listBallots(session.id),
-      this.repo.listTotals(session.id),
-      this.repo.ticketTotals(session.id),
-    ]);
-    const attendance =
-      session.type === 'ROLL_CALL'
-        ? await this.repo.listTickets(session.id).then((tickets) => ({
-            present: tickets.filter((t) => t.presentAt).map((t) => t.label),
-            absent: tickets.filter((t) => !t.presentAt).map((t) => t.label),
-          }))
-        : undefined;
-    return computeResults({
-      session,
-      rules: resolveRules(session, defaults?.votingRules),
-      ballots,
-      totals,
-      ticketTotals,
-      ...(session.type === 'FORM_PUBLIC' || session.type === 'IMMEDIATE'
-        ? { publicChoices: await this.repo.listPublicChoices(session.id) }
-        : {}),
-      ...(attendance ? { attendance } : {}),
-    });
-  }
-
   async publish(id: string, actor: Actor): Promise<VotingSessionDto> {
     await this.repo.withLockedSession(id, async (tx, session) => {
       if (!session) throw this.sessions.sessionNotFound();
@@ -116,6 +91,7 @@ export class VotingResultsService {
       }
       await this.markPublished(tx, session);
     });
+    await this.awardBadges(id);
     await this.sessions.notifySessionChanged(id);
     return this.sessions.getDetail(id, actor);
   }
@@ -184,6 +160,7 @@ export class VotingResultsService {
       await this.repo.setPresentSeats(tx, id, participants, new Date());
       if (input.publish) await this.markPublished(tx, session);
     });
+    if (input.publish) await this.awardBadges(id);
     await this.sessions.notifySessionChanged(id);
     return this.getResults(id, actor);
   }
@@ -218,6 +195,7 @@ export class VotingResultsService {
     const first = seats.find((seat) => seat.presentAt)?.presentAt;
     if (!first) throw forbidden('NOT_SEAT_HOLDER', 'You do not hold a seat in this roll call');
     for (const seat of seats) this.sessions.publishTicket(id, seat);
+    await this.badges.awardIfEligible(actor.id, 'PRESENT');
     return { presentAt: first.toISOString(), seats: seats.map((seat) => seat.label) };
   }
 
@@ -250,8 +228,29 @@ export class VotingResultsService {
       }
       if (input.publish) await this.markPublished(tx, session);
     });
+    if (input.publish) await this.awardBadges(id);
     await this.sessions.notifySessionChanged(id);
     return this.getResults(id, actor);
+  }
+
+  /**
+   * After publishing. A vote only counts for its scrutineers: who took part in it is not for others
+   * to see. A roll call counts for who was present, also for seats that were ticked off by hand.
+   * Those wait until now, because a wrong tick can be cleared, but a badge stays.
+   */
+  private async awardBadges(id: string): Promise<void> {
+    const session = await this.repo.findSession(id);
+    if (!session) return;
+    if (session.type !== 'ROLL_CALL') {
+      const team = [...session.scrutineers, ...session.helpers].map(({ userId }) => userId);
+      for (const userId of new Set(team)) {
+        await this.badges.awardIfEligible(userId, 'SCRUTINEER', 'MASTER_COUNTER');
+      }
+      return;
+    }
+    const seats = await this.repo.listTickets(id);
+    const present = seats.flatMap((seat) => (seat.presentAt && seat.holderUserId) || []);
+    for (const userId of new Set(present)) await this.badges.awardIfEligible(userId, 'PRESENT');
   }
 
   private async assertMayCheckIn(id: string, actor: Actor): Promise<void> {
@@ -293,7 +292,7 @@ export class VotingResultsService {
   async exportResults(id: string, actor: Actor): Promise<{ name: string; file: Buffer }> {
     const session = await this.sessions.requireVisible(id, actor);
     this.assertMayReadResults(session, actor);
-    const results = await this.compute(session);
+    const results = await loadResults(this.repo, session);
 
     const sheets: SheetSpec[] = [
       {

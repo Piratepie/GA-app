@@ -30,7 +30,7 @@ function VoterList({ title, voters }: { title: string; voters: string[] }) {
   );
 }
 
-function BallotResult({ ballot }: { ballot: BallotResultDto }) {
+export function BallotResult({ ballot }: { ballot: BallotResultDto }) {
   const { t } = useTranslation();
   const isPublic = ballot.options.some((option) => option.voters);
 

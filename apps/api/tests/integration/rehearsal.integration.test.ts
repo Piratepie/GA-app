@@ -196,7 +196,7 @@ describe('Rehearsal (PostgreSQL 18)', () => {
       seats: [{ voterIdentifier: 'NL', label: 'ESN Leiden', holderUserId: 'delegate_nl' }],
     });
     bundle.mailTransport.clear();
-    const before = await realRows();
+    const { activity_log: _before, ...before } = await realRows();
     await start();
 
     const chair = await play('practice_chair');
@@ -263,7 +263,16 @@ describe('Rehearsal (PostgreSQL 18)', () => {
     );
     expect(wall.messages).toHaveLength(3);
 
-    expect(await realRows()).toEqual(before);
+    const minutes = await chair.raw('GET', `/minutes/${eventId}?format=md`);
+    expect(minutes.headers.get('content-disposition')).toContain('filename="REHEARSAL-');
+
+    const { activity_log: _after, ...after } = await realRows();
+    expect(after).toEqual(before);
+    // The real log says that there is a rehearsal, and nothing about what happens in it
+    const newest = await bundle.deps.prisma.activityLogEntry.findFirst({
+      orderBy: { seq: 'desc' },
+    });
+    expect(newest?.action).toBe('rehearsal.started');
     expect(bundle.mailTransport.messages).toEqual([]);
     expect(bundle.jobQueue.emailJobs).toEqual([]);
     // Practice votes are not reachable through the real app, and the other way round

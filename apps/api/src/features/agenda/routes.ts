@@ -1,10 +1,12 @@
 import {
   AgendaSchema,
   OrderAgendaSchema,
+  ProposeMotionSchema,
   RequestFloorSchema,
   SaveAgendaItemSchema,
   SetCurrentAgendaItemSchema,
   UpdateAgendaSchema,
+  UpdateMotionSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { body, currentUser, errors, json } from '../../core/openapi.js';
@@ -20,9 +22,11 @@ import { AgendaService } from './service.js';
 
 const tags = ['Agenda'];
 const chair = requirePermission('agenda.manage');
+const proposer = requirePermission('agenda.propose');
 const EventParam = z.object({ eventId: z.string().min(1) });
 const ItemParam = z.object({ id: z.string().min(1) });
 const SpeakerParam = EventParam.extend({ id: z.string().min(1) });
+const MotionParam = SpeakerParam;
 /** Every change answers with the whole agenda, so that the screen is right at once. */
 const responses = { 200: json('The agenda of the event', AgendaSchema), ...errors };
 
@@ -40,7 +44,7 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       request: { query: z.object({ eventId: z.string().min(1).optional() }) },
       responses,
     }),
-    async (c) => c.json(await service.get(c.req.valid('query').eventId, currentUser(c)), 200),
+    async (c) => c.json(await service.read(c.req.valid('query').eventId, currentUser(c)), 200),
   );
 
   router.openapi(
@@ -211,6 +215,84 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       return c.json(await service.removeSpeaker(eventId, id, currentUser(c)), 200);
     },
   );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{eventId}/motions',
+      tags,
+      policy: proposer,
+      module: 'agenda',
+      request: { params: EventParam, body: body(ProposeMotionSchema) },
+      responses,
+    }),
+    async (c) =>
+      c.json(
+        await service.motions.propose(
+          c.req.valid('param').eventId,
+          c.req.valid('json'),
+          currentUser(c),
+        ),
+        200,
+      ),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'put',
+      path: '/{eventId}/motions/{id}',
+      tags,
+      policy: chair,
+      module: 'agenda',
+      request: { params: MotionParam, body: body(UpdateMotionSchema) },
+      responses,
+    }),
+    async (c) => {
+      const { eventId, id } = c.req.valid('param');
+      return c.json(
+        await service.motions.update(eventId, id, c.req.valid('json'), currentUser(c)),
+        200,
+      );
+    },
+  );
+
+  // Only for the person who made it; the chair dismisses one with the route above.
+  router.openapi(
+    defineRoute({
+      method: 'delete',
+      path: '/{eventId}/motions/{id}',
+      tags,
+      policy: proposer,
+      module: 'agenda',
+      request: { params: MotionParam },
+      responses,
+    }),
+    async (c) => {
+      const { eventId, id } = c.req.valid('param');
+      return c.json(await service.motions.withdraw(eventId, id, currentUser(c)), 200);
+    },
+  );
+
+  for (const [method, isObjecting] of [
+    ['put', true],
+    ['delete', false],
+  ] as const) {
+    router.openapi(
+      defineRoute({
+        method,
+        path: '/{eventId}/motions/{id}/objection',
+        tags,
+        policy: proposer,
+        module: 'agenda',
+        request: { params: MotionParam },
+        responses,
+      }),
+      async (c) => {
+        const { eventId, id } = c.req.valid('param');
+        return c.json(await service.motions.object(eventId, id, isObjecting, currentUser(c)), 200);
+      },
+    );
+  }
 
   return router;
 }

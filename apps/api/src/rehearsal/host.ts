@@ -2,13 +2,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { REHEARSAL_PATH, type RehearsalStatusDto } from '@ga-app/shared';
 import type { OpenAPIHono } from '@hono/zod-openapi';
+import { ActivityLog } from '../core/activity/index.js';
 import { BadgeAwarder } from '../core/badges/awarder.js';
 import { createPrismaHandle } from '../core/db/prisma.js';
 import { AppError, conflict, notFound } from '../core/errors.js';
-import { XLSX_MIME } from '../core/http.js';
 import type { JobQueue } from '../core/jobs/queue.js';
 import { MailService } from '../core/mail/service.js';
 import type { MailTransport } from '../core/mail/transport.js';
+import { Notifier } from '../core/notifications/notifier.js';
+import { PushSender } from '../core/push/sender.js';
 import { RealtimeHub } from '../core/realtime/hub.js';
 import { StatisticsRecorder } from '../core/statistics/recorder.js';
 import { LocalStorageAdapter } from '../core/storage/local-adapter.js';
@@ -142,6 +144,8 @@ export class RehearsalHost implements RehearsalControls {
     handle.pool.on('error', (err) => logger.warn({ err }, 'Lost a connection of the practice GA'));
     const { prisma } = handle;
     const realtime = new RealtimeHub();
+    // The practice settings have notifications on phones switched off, see sample-ga.ts
+    const push = new PushSender(prisma, env, logger);
     const deps: AppDeps = {
       env,
       logger,
@@ -150,11 +154,14 @@ export class RehearsalHost implements RehearsalControls {
       mail: new MailService(prisma, noMail, env, logger),
       realtime,
       jobs: noJobs,
+      notifier: new Notifier(prisma, realtime, push, logger),
+      push,
       casProvider,
       devProvider: null,
       badges: new BadgeAwarder(prisma, logger),
       statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),
       rehearsal: null,
+      activity: new ActivityLog(prisma, logger),
     };
     const { app } = this.createApp(deps);
     app.route('/api/v1/practice', createPracticeRoutes(deps, app.request));
@@ -214,7 +221,7 @@ export class RehearsalHost implements RehearsalControls {
 /** Results of a practice vote must not pass for real ones once they are in somebody's downloads. */
 function labelDownload(response: Response): Response {
   const disposition = response.headers.get('content-disposition');
-  if (!disposition || response.headers.get('content-type') !== XLSX_MIME) return response;
+  if (!disposition?.startsWith('attachment')) return response;
   const headers = new Headers(response.headers);
   headers.set(
     'content-disposition',

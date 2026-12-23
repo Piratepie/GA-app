@@ -15,7 +15,7 @@ Designed for **single-instance-per-National-Organisation (NO)** self-hosting: on
 | **M2 — In-App Voting**                       | `FORM_SECRET`, `FORM_PUBLIC`, `IMMEDIATE` (show-of-hands), and 30s rotating-QR `ROLL_CALL`; integer weights, proxies, ExcelJS voter rolls & result exports, live scrutineer SSE cockpit, ticket reassignment audit trail, 128-bit guest voting codes/QR, atomic secret/public ballot transactions, exact BigInt majority math (`SIMPLE`, `TWO_THIRDS`, `RELATIVE`)                                                                                                                    | **Done**          |
 | **M3 — Live Wall & Projector Mode**          | `LIVE` topics with `< 1s` SSE updates, 2-column Questions & Appreciations wall, signed & anonymous-to-attendees messages (internal moderation + atomic delete-and-ban), full-screen Projector Mode + QR                                                                                                                                                                                                                                                                               | **Done**          |
 | **M4 — Standard Q&A & Opportunities**        | `STANDARD` Q&A topics with Tiptap rich text, PostgreSQL `tsvector` FTS, related topics, drafts (365d TTL), auto-close (`pg-boss`), `.xlsx` export, Opportunities & Applications with private attachments, review emails, and promote-to-topic                                                                                                                                                                                                                                         | **Done**          |
-| **M5 — Dashboard, Profile, Badges & Stats**  | Communications, Deadlines, Useful Links, Pending Votes banner, scheduled notifications, ESN Profile, 19 built-in clean-room SVG badges + custom badges + 7 auto-triggers, HMAC-SHA256 engagement statistics + daily retention cleanup                                                                                                                                                                                                                                                 | **Done**          |
+| **M5 — Dashboard, Profile, Badges & Stats**  | Communications, Deadlines, Useful Links, Pending Votes banner, scheduled notifications, ESN Profile, 35 built-in clean-room SVG badges (25 given automatically) + custom badges, HMAC-SHA256 engagement statistics + daily retention cleanup                                                                                                                                                                                                                                          | **Done**          |
 | **M6 — Packaging, CI/CD & Load Testing**     | Multi-arch non-root Dockerfile (`ghcr.io/piratepie/ga-app`), `deploy/` Compose + Caddy + `setup.sh`, `.devcontainer/`, GitHub Actions CI + CODEOWNERS, `k6` load test (1,000 voters + 1,000 SSE)                                                                                                                                                                                                                                                                                      | **Done**          |
 
 For the complete feature inventory (`#1`–`#32`), locked architectural decisions, and live handoff status, see [`docs/HANDOFF.md`](./docs/HANDOFF.md).
@@ -26,7 +26,7 @@ For the complete feature inventory (`#1`–`#32`), locked architectural decision
 
 - **Runtime**: Node.js 24 LTS (`>=24.0.0`), pnpm 10+ workspaces (`>=10.0.0`), strict TypeScript (`5.9`)
 - **Backend (`apps/api`)**: Hono 5 (`@hono/zod-openapi`), PostgreSQL 18 + Prisma 7 (`@prisma/adapter-pg`), `pg-boss` job queue, Hono `streamSSE`, Nodemailer + MJML + Handlebars, `sharp` inline image thumbnails, Pino structured logging
-- **Frontend (`apps/web`)**: React 19, Vite 8, React Router 8, TanStack Query 5, React Hook Form + Zod 4, `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4, `i18next` (`en` + NO translation scaffolding), self-hosted `@fontsource/poppins`
+- **Frontend (`apps/web`)**: React 19, Vite 8, React Router 8, TanStack Query 5, React Hook Form + Zod 4, `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4, `i18next` (`en` + NO translation scaffolding), self-hosted `@fontsource/lato` and `@fontsource/oswald`
 - **Quality & Guardrails**: Biome (`@biomejs/biome`), `dependency-cruiser`, Vitest + Testcontainers + `fast-check`, Playwright + `@axe-core/playwright`
 
 ---
@@ -48,10 +48,17 @@ GA-app/
 ├── docs/                    # Architecture, installation, handover and decisions
 ├── Dockerfile               # The image that serves API and web app
 ├── compose.dev.yml          # Local PostgreSQL 18, Mailpit, and Fake CAS stack
+├── compose.local.yml        # The whole app on your own computer, to try it out
 ├── biome.json               # Formatter & linter configuration
 ├── .dependency-cruiser.cjs  # Strict module boundary rules
 └── LICENSE                  # European Union Public Licence v1.2 (EUPL-1.2)
 ```
+
+---
+
+## Try It on Your Own Computer
+
+With only Docker installed, `docker compose -f compose.local.yml up --build` starts the whole app with example accounts on <http://localhost:3000>. [`docs/try-locally.md`](./docs/try-locally.md) has the steps for Windows and a tour of the features.
 
 ---
 
@@ -84,7 +91,7 @@ This starts the services defined in `compose.dev.yml`:
 
 ### 3. Configure Environment Variables
 
-Export the required environment variables (or load them via your shell / `.env` runner — note that `apps/api/src/index.ts` reads directly from `process.env` and does not auto-load `.env` files):
+Export the required environment variables in Bash (on Windows, use WSL or Git Bash; or load them via your shell / `.env` runner — note that `apps/api/src/index.ts` reads directly from `process.env` and does not auto-load `.env` files):
 
 ```bash
 export DATABASE_URL="postgresql://assembly:assembly@localhost:5432/assembly"
@@ -104,7 +111,7 @@ pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
 ```
-`pnpm db:seed` initializes the default `AppConfiguration`, all 19 built-in badges, all 8 default English MJML email templates, sample event/categories, and 8 development personas (in non-production or when `SEED_DEV_USERS=true`):
+`pnpm db:seed` initializes the default `AppConfiguration`, all 35 built-in badges, all 8 default English MJML email templates, sample event/categories, and 8 development personas (in non-production or when `SEED_DEV_USERS=true`):
 
 | Username          | Role / Persona                                                      | Country / Section           |
 | ----------------- | ------------------------------------------------------------------- | --------------------------- |
@@ -130,7 +137,7 @@ pnpm dev
 
 ### Dev Login vs. Fake CAS Login
 
-- **Fake CAS (CAS 2/3)**: Always enabled. Clicking **Sign in with ESN Accounts (CAS)** redirects to `${CAS_URL}/login`, where Fake CAS lets you pick any of the 8 seeded personas (or type any configured username from `fake-cas/users.json`) and completes a real CAS ticket validation round-trip (`/p3/serviceValidate`).
+- **Fake CAS (CAS 2/3)**: Always enabled. Clicking **Sign in with ESN Accounts** redirects to `${CAS_URL}/login`, where Fake CAS lets you pick any of the 8 seeded personas (or type any configured username from `fake-cas/users.json`) and completes a real CAS ticket validation round-trip (`/p3/serviceValidate`).
 - **Dev Login (`DevProvider`)**: Available in non-production environments when `AUTH_PROVIDER=dev` or `DEV_AUTH_ENABLED=true`. **Hard-blocked at startup** when `NODE_ENV=production` (the API refuses to start if `AUTH_PROVIDER=dev`, `DEV_AUTH_ENABLED=true`, or `dev-*` secrets are configured in production).
 
 When finished, tear down local containers with:
@@ -244,4 +251,4 @@ The production setup is deliberately simple and self-hostable by any ESN Nationa
 
 ## Licence
 
-ESN Assembly v2 (`GA-app`) is a clean-room implementation licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**. See [`LICENSE`](./LICENSE) for the full licence text.
+ESN Assembly v2 (`GA-app`) is a clean-room implementation licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**. See [`LICENSE`](./LICENSE) for the full licence text. The licence does not cover the ESN name and star, which belong to the Erasmus Student Network.

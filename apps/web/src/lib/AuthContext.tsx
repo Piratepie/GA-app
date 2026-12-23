@@ -2,6 +2,7 @@ import type { AuthUser, Permission } from '@ga-app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useCallback, useContext } from 'react';
 import { apiGet, apiPost } from './api';
+import { switchPushOff } from './push';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -26,6 +27,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const logout = useCallback(async () => {
+    // Nobody who uses this device later reads the notifications of this person.
+    await switchPushOff().catch(() => undefined);
     try {
       await apiPost('/auth/logout');
     } finally {

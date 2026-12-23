@@ -4,6 +4,7 @@ import { adminOnly, entriesFor, type MatrixEntry, signedIn } from './types.js';
 const entry = entriesFor((ctx) => ctx.agenda());
 const event = (f: AgendaFixtures) => [f.eventId];
 const item = (f: AgendaFixtures) => [f.itemId];
+const motion = (f: AgendaFixtures) => [f.eventId, f.motionId];
 const waiting = (f: AgendaFixtures) => [f.eventId, f.waitingId];
 
 export const AGENDA_MATRIX: MatrixEntry[] = [
@@ -19,6 +20,13 @@ export const AGENDA_MATRIX: MatrixEntry[] = [
   })),
   entry('POST /agenda/:eventId/speakers/finish', adminOnly(200), event),
   entry('POST /agenda/:eventId/speakers/:id/call', adminOnly(200), waiting),
+  entry('GET /minutes/:eventId', adminOnly(200), event),
   // Members can only take back their own request
   entry('DELETE /agenda/:eventId/speakers/:id', adminOnly(200), waiting),
+  entry('POST /agenda/:eventId/motions', adminOnly(200), event, () => ({ kind: 'SECRET_VOTE' })),
+  entry('PUT /agenda/:eventId/motions/:id', adminOnly(200), motion, () => ({ status: 'VOTING' })),
+  entry('PUT /agenda/:eventId/motions/:id/objection', adminOnly(200), motion),
+  entry('DELETE /agenda/:eventId/motions/:id/objection', adminOnly(200), motion),
+  // Only whoever made a proposal can withdraw it, not even the chair
+  entry('DELETE /agenda/:eventId/motions/:id', adminOnly(403), motion),
 ];
