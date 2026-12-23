@@ -1,4 +1,5 @@
 export * from './constants/index.js';
+export * from './delegations/voters.js';
 export * from './organisations/own-organisation.js';
 export * from './permissions/catalog.js';
 export * from './permissions/index.js';

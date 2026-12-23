@@ -52,6 +52,9 @@ export function VotingListPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('voting.title')}</h1>
         <div className="flex flex-wrap gap-2">
+          <Link to="/voting/delegates" className={buttonVariants({ variant: 'outline' })}>
+            {t('delegations.title')}
+          </Link>
           <Link to="/voting/weights" className={buttonVariants({ variant: 'outline' })}>
             {t('voting.weights.title')}
           </Link>

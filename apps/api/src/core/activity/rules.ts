@@ -259,6 +259,14 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'DELETE /voting-weights/:eventId': on('voting.weightsWithdrawn', load.votingWeights, agenda),
   [`POST ${SESSION}/voters/from-weights`]: on('voting.votersImported', load.voters),
 
+  // Without the names, because the address does not say which registration it is.
+  'PUT /delegations/:eventId/:organisationId': on('delegations.registered', load.organisation, {
+    idFrom: 'organisationId',
+  }),
+  'POST /delegations/:id/review': on('delegations.reviewed', load.delegation),
+  'DELETE /delegations/:id': on('delegations.deleted', load.delegation),
+  [`POST ${SESSION}/registered-voters`]: on('voting.registeredVotersSeated', load.voters),
+
   'GET /activity/export': exported('log.exported'),
 };
 

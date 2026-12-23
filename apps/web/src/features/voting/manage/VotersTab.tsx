@@ -29,6 +29,7 @@ import {
   useVotingSessions,
 } from '../api';
 import { sessionRights } from '../permissions';
+import { RegisteredVoters } from './RegisteredVoters';
 import { WeightsSeats } from './WeightsSeats';
 
 const linkButton = buttonVariants({ variant: 'outline', size: 'sm', className: 'min-h-11' });
@@ -39,7 +40,8 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
   // Decided once, so that the form stays open while somebody adds one seat after another.
   const [startsOpen] = useState(session.tickets.length === 0);
   const isLocked = session.startsAt !== null || session.resultsPublished;
-  const { canSetUp, canExportVoters } = sessionRights(session);
+  const { canSetUp, canChangeSeats, canExportVoters } = sessionRights(session);
+  const isFinished = session.status === 'ENDED' || session.status === 'PUBLISHED';
   const query = search.trim().toLowerCase();
   const tickets = session.tickets.filter((ticket) =>
     [ticket.label, ticket.voterIdentifier, ticket.holderUserId, ticket.holderName]
@@ -65,6 +67,7 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
           </Card>
         )
       )}
+      {canChangeSeats && !isFinished && session.eventId && <RegisteredVoters session={session} />}
       <Card className="space-y-4 p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="w-full sm:w-72">

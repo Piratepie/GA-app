@@ -267,8 +267,8 @@
       "months_other": "{{count}} months",
       "retentionConfirmTitle": "Change automatic deletion?",
       "retentionConfirmKeep": "Applications and their documents are kept until somebody deletes them by hand.",
-      "retentionConfirmDelete_one": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} month ago, the speakers' lists that are older than {{count}} month, and the IP addresses of votes that ended more than {{count}} month ago. This also applies to what is there already, and cannot be undone.",
-      "retentionConfirmDelete_other": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} months ago, the speakers' lists that are older than {{count}} months, and the IP addresses of votes that ended more than {{count}} months ago. This also applies to what is there already, and cannot be undone.",
+      "retentionConfirmDelete_one": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} month ago, the speakers' lists that are older than {{count}} month, the registrations of delegates for events that started more than {{count}} month ago, and the IP addresses of votes that ended more than {{count}} month ago. This also applies to what is there already, and cannot be undone.",
+      "retentionConfirmDelete_other": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} months ago, the speakers' lists that are older than {{count}} months, the registrations of delegates for events that started more than {{count}} months ago, and the IP addresses of votes that ended more than {{count}} months ago. This also applies to what is there already, and cannot be undone.",
       "removeTitle": "Remove a member's data",
       "removeDescription": "For somebody who asks you to delete their personal data.",
       "remove": "Remove data",
@@ -333,10 +333,18 @@
         "otherMajority": "Statutes 33.5: relative majority",
         "amendmentMajority": "Statutes 70.4 and 71.3: simple majority",
         "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly.",
+        "delegationSubmitDays": "Statutes 34.1 and 38.4: before the meeting begins, so 1 day",
+        "maxDelegates": "Statutes 34.1: 3 delegates",
+        "maxProxies": "Statutes 38.4: 2 proxies. There is no maximum for decisions that a notary has to certify, so raise it for those.",
+        "delegationDocumentRequired": "Statutes 34.1 asks for a notice signed by the legal representative, and 38.4 for a written proxy.",
         "weightReferenceDays": "Statutes 38.3: 30 days",
         "weightReferenceOnlineDays": "Statutes 38.3: 15 days",
         "weightPublishDays": "Statutes 38.3: 7 days"
       },
+      "delegationSubmitDays": "National Organisations: register delegates and proxies",
+      "maxDelegates": "Delegates per National Organisation",
+      "maxProxies": "Proxies that one holder can have",
+      "delegationDocumentRequired": "National Organisations have to add a signed letter",
       "weightReferenceDays": "Voting weights: reference date",
       "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
       "weightPublishDays": "Voting weights: publish"
@@ -427,6 +435,15 @@
     "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
     "ORGANISATION_EXISTS": "There is already a National Organisation with this code or name.",
     "ORGANISATION_NOT_FOUND": "This National Organisation is not in the list any more.",
+    "DELEGATION_CHANGED": "Somebody else changed this registration in the meantime. Open it again to see the change.",
+    "DELEGATION_NOT_FOUND": "This registration does not exist any more.",
+    "REGISTRATION_CLOSED": "Registration is closed. Contact the GA team.",
+    "NO_VOTING_RIGHT": "This National Organisation does not have the right to vote.",
+    "TOO_MANY_DELEGATES": "There are more delegates than spots.",
+    "TOO_MANY_PROXIES": "The holder would have too many proxies. Choose another holder.",
+    "DELEGATE_ELSEWHERE": "One of these people is already a delegate of another National Organisation.",
+    "DOCUMENT_REQUIRED": "Add the signed letter.",
+    "ORGANISATION_IN_USE": "This National Organisation registered delegates or holds a proxy, so it cannot be deleted. Take away its right to vote instead.",
     "WEIGHTS_CHANGED": "Somebody changed the list of National Organisations in the meantime. Check the new weights and try again.",
     "WEIGHTS_NOT_PUBLISHED": "The voting weights for this event are not published yet.",
     "ASSEMBLY_DATE_MISSING": "Set the first day of this event first.",
@@ -735,6 +752,17 @@
         "FOUR_FIFTHS_OF_SEATS": "Four fifths of the seats (dissolving the association)",
         "NONE": "No quorum (second meeting for the same purpose)"
       }
+    },
+    "registered": {
+      "title": "Registered delegates and proxies",
+      "changes_one": "{{count}} seat is not held by who was registered and confirmed.",
+      "changes_other": "{{count}} seats are not held by who was registered and confirmed.",
+      "change": "from {{from}} to {{to}}",
+      "proxy": "proxy: {{name}}",
+      "missing": "Without a confirmed Voting Delegate or proxy: {{names}}.",
+      "open": "Open the registrations",
+      "assign": "Give them their seats",
+      "done": "The seats now follow the registrations."
     },
     "weights": {
       "title": "Voting weights",
@@ -1240,6 +1268,16 @@
         "hint": "Keep the list of National Organisations, their number of Sections and their right to vote, and publish the voting weights."
       }
     },
+    "delegations": {
+      "submit": {
+        "label": "Register delegates",
+        "hint": "Name the delegates and the Voting Delegate of their own National Organisation, or give a proxy, before the deadline."
+      },
+      "manage": {
+        "label": "Check delegates and proxies",
+        "hint": "See, confirm, send back and delete all registrations, open the signed letters, and enter late ones."
+      }
+    },
     "activity": {
       "view": {
         "label": "Read the activity log",
@@ -1417,6 +1455,86 @@
       "against": "Against"
     }
   },
+  "delegations": {
+    "title": "Delegates and proxies",
+    "back": "All votes",
+    "intro": "Each National Organisation says here who represents it at the assembly and who casts its vote.",
+    "until": "National Organisations can register until {{date}}.",
+    "closed": "Registration closed on {{date}}. The GA team can still change it.",
+    "noStart": "The date of this assembly is not known yet, so registration is not open.",
+    "noStartManage": "Fill in the first day of this event under Configurations > Events. Until then only your team can register National Organisations.",
+    "noOrganisations": "There are no National Organisations with the right to vote yet. Add them under Configurations.",
+    "nothing": "You are not a delegate or proxy holder for this assembly. National boards register their delegates here.",
+    "notRegistered": "{{name}} has not registered yet.",
+    "register": "Register",
+    "enter": "Enter",
+    "groups": {
+      "SUBMITTED": "To check",
+      "RETURNED": "Sent back",
+      "CONFIRMED": "Confirmed",
+      "missing": "Not registered yet",
+      "others": "You also have a part in"
+    },
+    "status": {
+      "SUBMITTED": "Waiting for a check",
+      "RETURNED": "To be changed",
+      "CONFIRMED": "Confirmed"
+    },
+    "proxy": "Proxy",
+    "proxyTo": "Proxy given to",
+    "voter": "Casts the vote",
+    "nobody": "Nobody yet",
+    "delegates": "Delegates",
+    "letter": "Signed letter",
+    "toChange": "What has to change",
+    "remark": "Remark from the GA team",
+    "problems": {
+      "NO_VOTER": "The account of the person who would vote does not exist any more. Choose somebody else.",
+      "HOLDER_NOT_REGISTERED": "The holder of this proxy has not registered its own Voting Delegate yet.",
+      "HOLDER_GAVE_PROXY": "The holder of this proxy gave its own vote to somebody else. A proxy cannot be passed on, so choose another holder."
+    },
+    "ways": {
+      "DELEGATE": "Our own Voting Delegate",
+      "ORGANISATION": "Another National Organisation, by proxy",
+      "PERSON": "Another participant, by proxy"
+    },
+    "form": {
+      "title": "Delegates of {{name}}",
+      "way": "Who casts your vote?",
+      "choose": "Choose",
+      "holder": "National Organisation that votes for you",
+      "holderHint_one": "Its Voting Delegate casts your vote. It can hold {{count}} proxy at most.",
+      "holderHint_other": "Its Voting Delegate casts your vote. It can hold {{count}} proxies at most.",
+      "person": "Person who votes for you",
+      "personHint_one": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxy at most.",
+      "personHint_other": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxies at most.",
+      "delegates": "Your delegates ({{count}} of {{max}})",
+      "addDelegate": "Add a delegate",
+      "addDelegateHint": "Search by name, section or ESN username. They have to sign in to this app once before you can find them.",
+      "remove": "Remove",
+      "votingDelegate": "Voting Delegate",
+      "votingDelegateHint": "The delegate who votes for your National Organisation.",
+      "letterOptional": "Signed letter (optional)",
+      "letterHint": "A PDF or photo, signed by the legal representative of your National Organisation. Only you and the GA team can open it.",
+      "keepsLetter": "Leave this empty to keep {{name}}.",
+      "send": "Send to the GA team",
+      "sent": "Sent. It counts once the GA team has confirmed it.",
+      "saved": "The registration is saved and confirmed.",
+      "checkedAgain": "The GA team has confirmed this registration. If you change it, they have to check it again.",
+      "needsDelegate": "Add at least one delegate, who then casts your vote.",
+      "needsPerson": "Search for the person who votes for you, and choose them from the list."
+    },
+    "review": {
+      "confirm": "Confirm",
+      "return": "Send back",
+      "confirmed": "The registration is confirmed.",
+      "returned": "The registration is sent back.",
+      "returnTitle": "Send back the registration of {{name}}?",
+      "returnText": "Whoever sent it gets your message by e-mail."
+    },
+    "deleteTitle": "Delete the registration of {{name}}?",
+    "deleteText": "It then counts as not registered. Seats that were already given stay as they are. This cannot be undone."
+  },
   "activity": {
     "description": "Who did what in the app, newest first. Nobody can change this list, administrators included. Who voted, reactions and anonymous messages are left out on purpose.",
     "search": "Name of a person or thing",
@@ -1447,6 +1565,7 @@
       "opportunities": "Opportunities",
       "voting": "Voting",
       "organisations": "National Organisations",
+      "delegations": "Delegates and proxies",
       "log": "This log",
       "other": "Other"
     },
@@ -1634,7 +1753,8 @@
         "resultsPublished": "Published the results of a vote",
         "resultsExported": "Exported results that were not published yet",
         "weightsPublished": "Published the voting weights",
-        "weightsWithdrawn": "Withdrew the published voting weights"
+        "weightsWithdrawn": "Withdrew the published voting weights",
+        "registeredVotersSeated": "Gave the registered voters their seats"
       },
       "organisations": {
         "added": "Added a National Organisation",
@@ -1642,6 +1762,11 @@
         "deleted": "Deleted a National Organisation",
         "imported": "Imported the list of National Organisations",
         "listChanged": "Changed the list of National Organisations"
+      },
+      "delegations": {
+        "registered": "Registered the delegates of a National Organisation",
+        "reviewed": "Checked a registration of delegates",
+        "deleted": "Deleted a registration of delegates"
       },
       "log": {
         "exported": "Exported the activity log",

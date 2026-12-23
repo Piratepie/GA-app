@@ -29,6 +29,7 @@ enum EmailTemplateKey {
   NOTIFY_UPCOMING_DEADLINE    @map("notify-upcoming-deadline")
   NOTIFY_GUEST_VOTING_CODE    @map("notify-guest-voting-code")
   NOTIFY_PROPOSAL_REVIEWED    @map("notify-proposal-reviewed")
+  NOTIFY_DELEGATION_REVIEWED  @map("notify-delegation-reviewed")
 
   @@map("email_template_key")
 }
@@ -185,6 +186,10 @@ model User {
   userBadges             UserBadge[]
   speakerRequests        SpeakerRequest[]
   proposals              Proposal[]
+  delegations            DelegationMember[]
+  votingDelegations      Delegation[]             @relation("VotingDelegate")
+  proxies                Delegation[]             @relation("ProxyPerson")
+  submittedDelegations   Delegation[]             @relation("DelegationSubmitter")
   publishedVotingWeights PublishedVotingWeights[]
 
   @@map("users")
@@ -283,6 +288,7 @@ model GaEvent {
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   proposals      Proposal[]
+  delegations    Delegation[]
   topics         Topic[]
   votingSessions VotingSession[]
   communications Communication[]
@@ -307,6 +313,9 @@ model NationalOrganisation {
   hasVotingRight Boolean  @default(true) @map("has_voting_right")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  delegations Delegation[] @relation("OwnDelegation")
+  heldProxies Delegation[] @relation("ProxyHolder")
 
   @@map("national_organisations")
 }
@@ -345,6 +354,7 @@ model MediaFile {
   topicAttachments       TopicAttachment[]
   opportunityAttachments OpportunityAttachment[]
   applicationAttachments ApplicationAttachment[]
+  delegations            Delegation[]
   communications         Communication[]
   badges                 Badge[]
 
@@ -1087,6 +1097,56 @@ model Proposal {
   @@index([parentId])
   @@index([submittedById])
   @@map("proposals")
+}
+
+enum DelegationStatus {
+  SUBMITTED
+  RETURNED
+  CONFIRMED
+
+  @@map("delegation_status")
+}
+
+/// Who represents a National Organisation at one assembly. At most one of `votingDelegateId`,
+/// `proxyOrganisationId` and `proxyUserId` is filled in: that is who casts its vote.
+model Delegation {
+  id                  String           @id @default(cuid()) @map("id")
+  eventId             String           @map("event_id")
+  organisationId      String           @map("organisation_id")
+  status              DelegationStatus @default(SUBMITTED) @map("status")
+  votingDelegateId    String?          @map("voting_delegate_id")
+  proxyOrganisationId String?          @map("proxy_organisation_id")
+  proxyUserId         String?          @map("proxy_user_id")
+  /// The signed letter, a private file
+  documentId          String?          @map("document_id")
+  reviewNote          String?          @map("review_note")
+  submittedById       String?          @map("submitted_by_id")
+  submittedAt         DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  event             GaEvent               @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  organisation      NationalOrganisation  @relation("OwnDelegation", fields: [organisationId], references: [id], onDelete: Restrict)
+  delegates         DelegationMember[]
+  votingDelegate    User?                 @relation("VotingDelegate", fields: [votingDelegateId], references: [id], onDelete: SetNull)
+  proxyOrganisation NationalOrganisation? @relation("ProxyHolder", fields: [proxyOrganisationId], references: [id], onDelete: Restrict)
+  proxyPerson       User?                 @relation("ProxyPerson", fields: [proxyUserId], references: [id], onDelete: SetNull)
+  document          MediaFile?            @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  submittedBy       User?                 @relation("DelegationSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, organisationId])
+  @@map("delegations")
+}
+
+model DelegationMember {
+  delegationId String @map("delegation_id")
+  userId       String @map("user_id")
+
+  delegation Delegation @relation(fields: [delegationId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([delegationId, userId])
+  @@index([userId])
+  @@map("delegation_members")
 }
 
 enum ActivityActorKind {

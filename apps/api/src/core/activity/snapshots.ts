@@ -520,3 +520,34 @@ export const votingWeights: Loader = async (prisma, eventId) => {
     },
   };
 };
+
+export const delegation: Loader = async (prisma, id) => {
+  const row = await prisma.delegation.findUnique({
+    where: { id },
+    select: {
+      status: true,
+      reviewNote: true,
+      votingDelegateId: true,
+      proxyUserId: true,
+      event: { select: { name: true } },
+      organisation: { select: { name: true } },
+      proxyOrganisation: { select: { name: true } },
+      delegates: { select: { userId: true } },
+    },
+  });
+  if (!row) return null;
+  const { votingDelegateId, proxyUserId, status, reviewNote } = row;
+  const delegates = ids(row.delegates);
+  return {
+    label: `${row.event.name}: ${row.organisation.name}`,
+    mayMention: [...delegates, votingDelegateId, proxyUserId].filter((userId) => userId !== null),
+    values: {
+      status,
+      reviewNote,
+      delegates,
+      votingDelegate: votingDelegateId,
+      proxyOrganisation: row.proxyOrganisation?.name,
+      proxyPerson: proxyUserId,
+    },
+  };
+};

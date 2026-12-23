@@ -13,7 +13,9 @@ import {
 } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
@@ -25,6 +27,7 @@ const DAYS = [
   'publishDays',
   'amendmentSubmitDays',
   'amendmentPublishDays',
+  'delegationSubmitDays',
   'weightReferenceDays',
   'weightReferenceOnlineDays',
   'weightPublishDays',
@@ -36,6 +39,11 @@ const MAJORITIES = [
   'otherMajority',
   'amendmentMajority',
 ] as const satisfies readonly (keyof GaRules)[];
+
+const NUMBERS = [
+  ['maxDelegates', 1, 50],
+  ['maxProxies', 0, 100],
+] as const satisfies readonly [keyof GaRules, min: number, max: number][];
 
 /** The numbers from the Statutes, for when the assembly changes them. */
 export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
@@ -112,6 +120,44 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
                   </Select>
                 </Field>
               ))}
+            </div>
+          </fieldset>
+          <fieldset className="space-y-4">
+            <legend className="font-semibold">{t('delegations.title')}</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {NUMBERS.map(([key, min, max]) => (
+                <Field
+                  key={key}
+                  id={key}
+                  label={t(`configurations.assembly.${key}`)}
+                  hint={t(`configurations.assembly.sources.${key}`)}
+                >
+                  <Input
+                    id={key}
+                    type="number"
+                    min={min}
+                    max={max}
+                    required
+                    value={rules[key]}
+                    onChange={(event) => change({ [key]: event.target.valueAsNumber || 0 })}
+                  />
+                </Field>
+              ))}
+            </div>
+            <div className="space-y-1">
+              <div className="flex min-h-11 items-center gap-3">
+                <Switch
+                  id="delegationDocumentRequired"
+                  checked={rules.delegationDocumentRequired}
+                  onCheckedChange={(checked) => change({ delegationDocumentRequired: checked })}
+                />
+                <Label htmlFor="delegationDocumentRequired">
+                  {t('configurations.assembly.delegationDocumentRequired')}
+                </Label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t('configurations.assembly.sources.delegationDocumentRequired')}
+              </p>
             </div>
           </fieldset>
           <fieldset className="space-y-4">
