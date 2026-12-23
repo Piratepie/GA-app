@@ -120,9 +120,65 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
     const { id } = await createCommunication();
     await expectOk(manager('POST', `/communications/${id}/archive`));
     const list = (query: string) => nl<CommunicationsListDto>('GET', `/communications${query}`);
-    expect((await list('')).body).toEqual({ communications: [], years: [2025] });
+    expect((await list('')).body).toMatchObject({ communications: [], years: [2025] });
     expect((await list('?year=2025')).body.communications.map((item) => item.id)).toEqual([id]);
     expect((await list('?year=2024')).body.communications).toEqual([]);
+  });
+
+  it('shows drafts and scheduled articles only to those who manage the news', async () => {
+    const draft = await createCommunication({ name: 'Draft', isDraft: true });
+    const scheduled = await createCommunication({ name: 'Later', date: inMinutes(60) });
+    const names = async (client: ApiClient) =>
+      (await client<CommunicationsListDto>('GET', '/communications')).body.communications.map(
+        ({ name }) => name,
+      );
+    expect(await names(nl)).toEqual([]);
+    expect(await names(manager)).toEqual(['Later', 'Draft']);
+    expect((await nl<CommunicationsListDto>('GET', '/communications')).body.years).toEqual([]);
+    for (const { id } of [draft, scheduled]) {
+      expect((await nl('GET', `/communications/${id}`)).status).toBe(404);
+      expect((await manager('GET', `/communications/${id}`)).status).toBe(200);
+    }
+    expect(scheduled.isScheduled).toBe(true);
+  });
+
+  it('does not send the e-mail before members can read the article', async () => {
+    const plan = { notifyScheduledAt: inMinutes(5) };
+    const { id } = await createCommunication({ ...plan, isDraft: true });
+    await createCommunication({ ...plan, date: inMinutes(60) });
+    await sendDueNotifications(bundle.deps, new Date(inMinutes(6)));
+    expect(emails()).toHaveLength(0);
+
+    await sendDueNotifications(bundle.deps, new Date(inMinutes(61)));
+    const sent = emails().length;
+    expect(sent).toBeGreaterThan(0);
+    await expectOk(
+      manager('PUT', `/communications/${id}`, {
+        name: 'Ready',
+        content: '<p>Text</p>',
+        date: '2025-03-01T10:00:00Z',
+        ...plan,
+      }),
+    );
+    await sendDueNotifications(bundle.deps, new Date(inMinutes(62)));
+    expect(emails()).toHaveLength(sent * 2);
+  });
+
+  it('puts pinned articles first, and searches titles and texts page by page', async () => {
+    await createCommunication({
+      name: 'Old but important',
+      date: '2024-01-01T00:00:00Z',
+      isPinned: true,
+    });
+    await createCommunication({ name: 'Venue', content: '<p>We chose Ljubljana</p>' });
+    await createCommunication({ name: 'Newest', date: '2025-05-01T00:00:00Z' });
+    const find = async (query: string) => {
+      const { body } = await nl<CommunicationsListDto>('GET', `/communications${query}`);
+      return { names: body.communications.map(({ name }) => name), total: body.total };
+    };
+    expect((await find('')).names).toEqual(['Old but important', 'Newest', 'Venue']);
+    expect(await find('?pageSize=1&page=2')).toEqual({ names: ['Newest'], total: 3 });
+    expect((await find('?search=ljubljana')).names).toEqual(['Venue']);
   });
 
   it('keeps past deadlines editable and out of the upcoming list', async () => {

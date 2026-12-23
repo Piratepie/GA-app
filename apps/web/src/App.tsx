@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Suspense } from 'react';
-import { createBrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
@@ -96,18 +96,19 @@ const UsefulLinksPage = lazyPage(
   () => import('@/features/dashboard/UsefulLinksPage'),
   'UsefulLinksPage',
 );
-const CommunicationPage = lazyPage(
-  () => import('@/features/dashboard/CommunicationPage'),
-  'CommunicationPage',
+const NewsPage = lazyPage(() => import('@/features/news/NewsPage'), 'NewsPage');
+const ArticlePage = lazyPage(() => import('@/features/news/ArticlePage'), 'ArticlePage');
+const NewArticlePage = lazyPage(() => import('@/features/news/ArticleFormPage'), 'NewArticlePage');
+const EditArticlePage = lazyPage(
+  () => import('@/features/news/ArticleFormPage'),
+  'EditArticlePage',
 );
-const NewCommunicationPage = lazyPage(
-  () => import('@/features/dashboard/CommunicationFormPage'),
-  'NewCommunicationPage',
-);
-const EditCommunicationPage = lazyPage(
-  () => import('@/features/dashboard/CommunicationFormPage'),
-  'EditCommunicationPage',
-);
+
+/** E-mails sent before news had its own section link to this address. */
+function OldArticleAddress() {
+  const { id = '' } = useParams();
+  return <Navigate to={`/news/${id}`} replace />;
+}
 
 function AppRoutes() {
   return (
@@ -188,9 +189,11 @@ function AppRoutes() {
               <Route path=":id/edit" element={<EditProposalPage />} />
             </Route>
             <Route path="/links" element={<UsefulLinksPage />} />
-            <Route path="/communications/new" element={<NewCommunicationPage />} />
-            <Route path="/communications/:id" element={<CommunicationPage />} />
-            <Route path="/communications/:id/edit" element={<EditCommunicationPage />} />
+            <Route path="/news" element={<NewsPage />} />
+            <Route path="/news/new" element={<NewArticlePage />} />
+            <Route path="/news/:id" element={<ArticlePage />} />
+            <Route path="/news/:id/edit" element={<EditArticlePage />} />
+            <Route path="/communications/:id" element={<OldArticleAddress />} />
             <Route
               path="/topics"
               element={

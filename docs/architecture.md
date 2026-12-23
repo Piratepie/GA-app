@@ -65,6 +65,13 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone has room for six places and a laptop for seven. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.
 
+## News
+
+- In the API and the database an article is a **communication**; people see it as news at `/news`.
+- Members see an article from its date on, unless it is a draft. A later date schedules it. Nothing has to run for that: it is checked on each request.
+- The e-mail about an article waits until members can read it.
+- `news.manage` is enough to write. `dashboard.manage` includes it.
+
 ## Live updates
 
 The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.

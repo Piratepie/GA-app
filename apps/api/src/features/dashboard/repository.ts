@@ -1,10 +1,13 @@
 import type {
+  PaginationQuery,
   SaveCommunicationInput,
   SaveDeadlineInput,
   SaveUsefulLinkInput,
 } from '@ga-app/shared';
 import { toDate } from '../../core/dates.js';
-import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import { searchCondition } from '../../core/db/search.js';
+import { paginate } from '../../core/pagination.js';
+import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 
 const EVENT = { event: { select: { name: true } } } as const;
 
@@ -25,6 +28,10 @@ const notification = (notifyScheduledAt: string | null | undefined, now: Date) =
   return { notifyScheduledAt: at, ...(at && at > now ? { notifiedAt: null } : {}) };
 };
 
+/** What members can read. */
+const isPublished = (now: Date) =>
+  ({ isDraft: false, date: { lte: now } }) satisfies Prisma.CommunicationWhereInput;
+
 const isDue = (now: Date) => ({ notifiedAt: null, notifyScheduledAt: { lte: now } });
 
 export class DashboardRepository {
@@ -32,18 +39,49 @@ export class DashboardRepository {
 
   // --- Communications --------------------------------------------------------------------------
 
-  listCommunications(year?: number): Promise<CommunicationRow[]> {
-    return this.prisma.communication.findMany({
-      where: year ? { date: inYear(year) } : { archivedAt: null },
-      orderBy: [{ date: 'desc' }, { id: 'asc' }],
-      include: EVENT,
-    });
+  async listCommunications(
+    filter: {
+      year?: number | undefined;
+      search?: string | undefined;
+      eventId?: string | undefined;
+      /** Left out: also drafts and what is scheduled. */
+      publishedAt?: Date | undefined;
+    },
+    page: PaginationQuery,
+  ): Promise<{ rows: CommunicationRow[]; total: number }> {
+    const where: Prisma.CommunicationWhereInput = {
+      AND: [
+        filter.year ? { date: inYear(filter.year) } : { archivedAt: null },
+        filter.publishedAt ? isPublished(filter.publishedAt) : {},
+        filter.eventId ? { eventId: filter.eventId } : {},
+        filter.search ? { id: { in: await this.searchCommunicationIds(filter.search) } } : {},
+      ],
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.communication.findMany({
+        where,
+        orderBy: [{ isPinned: 'desc' }, { date: 'desc' }, { id: 'asc' }],
+        include: EVENT,
+        ...paginate(page),
+      }),
+      this.prisma.communication.count({ where }),
+    ]);
+    return { rows, total };
   }
 
-  async communicationYears(): Promise<number[]> {
+  private async searchCommunicationIds(search: string): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "communications" WHERE ${searchCondition(Prisma.sql`"name"`, search)}`;
+    return rows.map((row) => row.id);
+  }
+
+  async communicationYears(publishedAt?: Date): Promise<number[]> {
+    const published = publishedAt
+      ? Prisma.sql`WHERE NOT is_draft AND date <= ${publishedAt}`
+      : Prisma.empty;
     const rows = await this.prisma.$queryRaw<Array<{ year: number }>>`
       SELECT DISTINCT extract(year FROM date AT TIME ZONE 'UTC')::int AS year
-      FROM communications ORDER BY year DESC`;
+      FROM communications ${published} ORDER BY year DESC`;
     return rows.map(({ year }) => year);
   }
 
@@ -181,7 +219,7 @@ export class DashboardRepository {
   /** Marks what is due as sent and returns it, so that two workers never send the same twice. */
   async claimDueCommunications(now: Date): Promise<CommunicationRow[]> {
     const claimed = await this.prisma.communication.updateManyAndReturn({
-      where: { archivedAt: null, ...isDue(now) },
+      where: { archivedAt: null, ...isPublished(now), ...isDue(now) },
       data: { notifiedAt: now },
       include: EVENT,
     });

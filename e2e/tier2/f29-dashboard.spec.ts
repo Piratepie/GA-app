@@ -138,7 +138,9 @@ test.describe
         await loginViaCasUI(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/dashboard`);
         await page.getByText(`XssComm ${runId}`).click();
-        await expect(page.getByText('News')).toBeVisible();
+        await expect(
+          page.getByRole('heading', { level: 1, name: `XssComm ${runId}` }),
+        ).toBeVisible();
         expect(
           await page.evaluate(() => (window as unknown as Record<string, unknown>).__commXss),
         ).toBeUndefined();

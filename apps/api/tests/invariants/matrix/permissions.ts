@@ -167,6 +167,14 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /useful-links/:id/swap-sort',
     'DELETE /useful-links/:id',
   ],
+  'news.manage': [
+    'POST /media/images',
+    'POST /communications',
+    'PUT /communications/:id',
+    'POST /communications/:id/archive',
+    'POST /communications/:id/unarchive',
+    'DELETE /communications/:id',
+  ],
   'categories.manage': ['/categories', '/events'].flatMap((path) => [
     `POST ${path}`,
     `PUT ${path}/:id`,

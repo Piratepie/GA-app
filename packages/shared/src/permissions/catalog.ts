@@ -19,6 +19,7 @@ export const PERMISSIONS = [
   'voting.delete',
   'opportunities.manage',
   'dashboard.manage',
+  'news.manage',
   'categories.manage',
   'emails.manage',
   'badges.manage',
@@ -47,6 +48,7 @@ export function toPermissionSet(names: Iterable<string>): Set<Permission> {
   const result = new Set([...names].filter(isPermission));
   if (result.has('voting.delete')) result.add('voting.view');
   if (result.has('proposals.manage')) result.add('proposals.submit');
+  if (result.has('dashboard.manage')) result.add('news.manage');
   return result;
 }
 
