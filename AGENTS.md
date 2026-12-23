@@ -53,3 +53,4 @@ Changes to voting, authentication, permissions and the database schema need a re
 - New behaviour has a test that fails without your change.
 - Text is in the translation file, and names say what they mean.
 - `docs/` still tells the truth.
+- The pull request uses the headings of `.github/pull_request_template.md`. Tools that open one through the API do not fill it in by themselves.
