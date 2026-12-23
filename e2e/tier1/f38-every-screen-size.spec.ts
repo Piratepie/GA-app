@@ -220,6 +220,7 @@ async function createContent(admin: ApiClient) {
         'organisations',
         'badges',
         'privacy',
+        'activity',
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {

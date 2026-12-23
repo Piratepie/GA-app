@@ -38,7 +38,7 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
   // Decided once, so that the form stays open while somebody adds one seat after another.
   const [startsOpen] = useState(session.tickets.length === 0);
   const isLocked = session.startsAt !== null || session.resultsPublished;
-  const { canSetUp } = sessionRights(session);
+  const { canSetUp, canExportVoters } = sessionRights(session);
   const query = search.trim().toLowerCase();
   const tickets = session.tickets.filter((ticket) =>
     [ticket.label, ticket.voterIdentifier, ticket.holderUserId, ticket.holderName]
@@ -75,13 +75,15 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
               />
             </Field>
           </div>
-          <a
-            className={linkButton}
-            href={`/api/v1/voting-sessions/${session.id}/voters/export`}
-            download
-          >
-            {t('voting.voters.export')}
-          </a>
+          {canExportVoters && (
+            <a
+              className={linkButton}
+              href={`/api/v1/voting-sessions/${session.id}/voters/export`}
+              download
+            >
+              {t('voting.voters.export')}
+            </a>
+          )}
         </div>
         {tickets.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t('common.noResults')}</p>

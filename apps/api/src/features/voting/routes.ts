@@ -287,7 +287,8 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/{id}/voters/export',
       tags: TAGS,
-      policy: requireSessionPermission(),
+      // With e-mail and IP addresses, so running a vote or checking people in is not enough
+      policy: requireSessionPermission('voting.setup', 'voting.view'),
       module: 'voting',
       request: { params: IdParam },
       responses: xlsx,

@@ -58,7 +58,7 @@ export async function completeLogin(
   env: Env,
   profile: AuthenticatedProfile,
   meta: { ipAddress?: string | null; userAgent?: string | null },
-): Promise<{ user: User; authUser: AuthUser; rawToken: string }> {
+): Promise<{ user: User; authUser: AuthUser; rawToken: string; becameAdmin: boolean }> {
   const config = await ensureAppConfiguration(prisma);
   const existingUser = await prisma.user.findUnique({ where: { id: profile.userId } });
 
@@ -145,5 +145,6 @@ export async function completeLogin(
     user,
     authUser: toAuthUserDto(await withPermissions(prisma, user), config),
     rawToken,
+    becameAdmin: isBootstrapAdmin && !existingUser?.isAdmin,
   };
 }
