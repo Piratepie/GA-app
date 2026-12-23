@@ -14,11 +14,13 @@ import { RealtimeHub } from '../../src/core/realtime/hub.js';
 import { StatisticsRecorder } from '../../src/core/statistics/recorder.js';
 import { LocalStorageAdapter } from '../../src/core/storage/local-adapter.js';
 import { type Env, isDevAuthEnabled, parseEnv } from '../../src/env.js';
+import { RehearsalHost } from '../../src/rehearsal/host.js';
 import type { AppDeps } from '../../src/types.js';
 
 export interface TestAppBundle {
   app: ReturnType<typeof createApp>['app'];
   deps: AppDeps;
+  rehearsal: RehearsalHost;
   prismaHandle: PrismaHandle;
   mailTransport: InMemoryMailTransport;
   jobQueue: InMemoryJobQueue;
@@ -79,6 +81,9 @@ export async function createTestAppBundle(
   const badges = new BadgeAwarder(prismaHandle.prisma, logger);
   const statistics = new StatisticsRecorder(prismaHandle.prisma, env.STATS_HMAC_SECRET, logger);
 
+  const { prisma } = prismaHandle;
+  const rehearsal = new RehearsalHost({ env, logger, prisma, casProvider }, createApp);
+
   const deps: AppDeps = {
     env,
     logger,
@@ -91,6 +96,7 @@ export async function createTestAppBundle(
     devProvider,
     badges,
     statistics,
+    rehearsal,
   };
 
   const { app } = createApp(deps);
@@ -98,12 +104,14 @@ export async function createTestAppBundle(
   return {
     app,
     deps,
+    rehearsal,
     prismaHandle,
     mailTransport,
     jobQueue,
     storageDir,
     cleanup: async () => {
       realtime.closeAll();
+      await rehearsal.closeRunning();
       await prismaHandle.disconnect();
       await fsp.rm(storageDir, { recursive: true, force: true });
     },

@@ -36,6 +36,20 @@ export const ROLES_MATRIX: MatrixEntry[] = [
   },
 ];
 
+const REHEARSAL = '/api/v1/rehearsal';
+
+export const REHEARSAL_MATRIX: MatrixEntry[] = (
+  [
+    ['GET', 200],
+    ['POST', 200],
+    ['DELETE', 204],
+  ] as const
+).map(([method, status]) => ({
+  routeKey: `${method} ${REHEARSAL}`,
+  expected: adminOnly(status),
+  buildRequest: async () => ({ method, path: REHEARSAL }),
+}));
+
 const SESSION = '/voting-sessions/:id';
 const QUESTION = '/topics/:id/questions/:questionId';
 const MESSAGE = '/topics/:id/messages/:messageId';
@@ -194,4 +208,6 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'DELETE /users/:id/badges/:badgeId',
   ],
   'statistics.view': ['GET /statistics'],
+  'rehearsal.join': ['GET /rehearsal'],
+  'rehearsal.manage': ['GET /rehearsal', 'POST /rehearsal', 'DELETE /rehearsal'],
 };

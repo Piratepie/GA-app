@@ -23,6 +23,8 @@ export const PERMISSIONS = [
   'emails.manage',
   'badges.manage',
   'statistics.view',
+  'rehearsal.join',
+  'rehearsal.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -47,6 +49,7 @@ export function toPermissionSet(names: Iterable<string>): Set<Permission> {
   const result = new Set([...names].filter(isPermission));
   if (result.has('voting.delete')) result.add('voting.view');
   if (result.has('proposals.manage')) result.add('proposals.submit');
+  if (result.has('rehearsal.manage')) result.add('rehearsal.join');
   return result;
 }
 

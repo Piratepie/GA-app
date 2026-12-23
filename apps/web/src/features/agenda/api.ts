@@ -9,6 +9,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/toast';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
+import { apiUrl } from '@/lib/basePath';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventSource } from '@/lib/useEventSource';
 
@@ -30,7 +31,7 @@ export function useAgenda(eventId: string) {
   const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
   const shownEventId = query.data?.event?.id;
   useEventSource(
-    shownEventId ? `/api/v1/sse/agenda/${shownEventId}` : null,
+    shownEventId ? apiUrl(`/sse/agenda/${shownEventId}`) : null,
     { 'agenda.updated': () => setTimeout(refresh, Math.random() * MAX_DELAY_MS) },
     refresh,
   );

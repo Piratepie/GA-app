@@ -175,8 +175,12 @@ async function createContent(admin: ApiClient) {
     votingSessionId: votes[0],
   });
 
+  const rehearsal = await admin.post('/api/v1/rehearsal');
+  expect(rehearsal.status).toBe(200);
+
   return {
     paths: [
+      '/rehearsal/',
       '/dashboard',
       `/agenda?event=${event.id}`,
       `/agenda/projector?event=${event.id}`,
@@ -210,9 +214,11 @@ async function createContent(admin: ApiClient) {
         'events',
         'badges',
         'privacy',
+        'rehearsal',
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {
+      await admin.delete('/api/v1/rehearsal');
       await admin.delete(`/api/v1/proposals/${proposal.body.id}`);
       for (const id of votes) await admin.delete(`/api/v1/voting-sessions/${id}`);
       await admin.delete(`/api/v1/opportunities/${opportunity.id}`);

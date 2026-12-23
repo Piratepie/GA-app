@@ -17,6 +17,7 @@ import type {
 } from '@ga-app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
+import { apiUrl } from '@/lib/basePath';
 import { useEventSource } from '@/lib/useEventSource';
 
 const POLL_INTERVAL_MS = 30_000;
@@ -193,7 +194,7 @@ export function useStandardTopicUpdates(topicId: string): void {
   const refreshQuestions = () =>
     void queryClient.invalidateQueries({ queryKey: topicKeys.questions(topicId) });
   useEventSource(
-    `/api/v1/sse/topics/${topicId}`,
+    apiUrl(`/sse/topics/${topicId}`),
     {
       'topic.updated': refreshTopic,
       'topic.deleted': refreshTopic,
@@ -363,7 +364,7 @@ export function useLiveTopicUpdates(topicId: string, enabled: boolean): void {
   };
 
   useEventSource(
-    enabled ? `/api/v1/sse/topics/${topicId}` : null,
+    enabled ? apiUrl(`/sse/topics/${topicId}`) : null,
     {
       'message.created': upsert,
       'message.updated': upsert,

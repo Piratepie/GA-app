@@ -11,6 +11,7 @@ import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/AuthContext';
+import { apiUrl } from '@/lib/basePath';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCategoryOptions } from '@/lib/useCategoryOptions';
@@ -38,7 +39,7 @@ export function ReviewList({
         </h2>
         {applications.length > 0 && (
           <a
-            href={`/api/v1/opportunities/${opportunity.id}/applications/export`}
+            href={apiUrl(`/opportunities/${opportunity.id}/applications/export`)}
             className={buttonVariants({ size: 'sm', variant: 'outline' })}
           >
             {t('topics.admin.export')}

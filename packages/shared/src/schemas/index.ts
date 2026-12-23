@@ -11,6 +11,7 @@ export * from './ga-rules.js';
 export * from './media.js';
 export * from './opportunities.js';
 export * from './proposals.js';
+export * from './rehearsal.js';
 export * from './roles.js';
 export * from './statistics.js';
 export * from './topics.js';

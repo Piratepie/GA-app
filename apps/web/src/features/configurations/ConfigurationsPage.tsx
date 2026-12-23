@@ -4,7 +4,9 @@ import { useParams, useSearchParams } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { RehearsalSettings } from '@/features/rehearsal';
 import { useAuth } from '@/lib/AuthContext';
+import { IS_REHEARSAL } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useAdminConfig } from './api';
 import { AssemblyRulesTab } from './tabs/AssemblyRulesTab';
@@ -29,6 +31,7 @@ const TABS = [
   'events',
   'badges',
   'privacy',
+  'rehearsal',
 ] as const;
 type ConfigTabKey = (typeof TABS)[number];
 
@@ -37,6 +40,7 @@ const PERMISSION_OF: Partial<Record<ConfigTabKey, Permission>> = {
   categories: 'categories.manage',
   events: 'categories.manage',
   badges: 'badges.manage',
+  rehearsal: 'rehearsal.manage',
 };
 
 /** Administrators see everything; others only the parts their roles are for. */
@@ -48,6 +52,7 @@ export function ConfigurationsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabs = TABS.filter((key) => {
+    if (key === 'rehearsal' && IS_REHEARSAL) return false;
     if (key === 'badges' && config.hideBadges) return false;
     const permission = PERMISSION_OF[key];
     return permission ? can(permission) : isAdmin;
@@ -95,6 +100,8 @@ function TabBody({ tab }: { tab: ConfigTabKey }) {
       return <EventsTab />;
     case 'badges':
       return <BadgesTab />;
+    case 'rehearsal':
+      return <RehearsalSettings />;
     case 'roles':
       return <PermissionRolesTab />;
     default:

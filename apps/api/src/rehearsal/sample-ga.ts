@@ -1,0 +1,198 @@
+import type {
+  AgendaDto,
+  BallotInput,
+  CreateTopicPayload,
+  CreateVotingSessionPayload,
+  ProposalDto,
+  SubmitProposalPayload,
+} from '@ga-app/shared';
+import { ensureDefaults } from '../core/db/defaults.js';
+import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
+import type { AppDeps } from '../types.js';
+import {
+  CHAIR_ID,
+  emailOf,
+  PRACTICE_PEOPLE,
+  PRACTICE_SEATS,
+  type PracticeSeat,
+  SCRUTINEER_ID,
+} from './people.js';
+import { asPerson, type PracticeCall, type PracticeRequest } from './practice-client.js';
+
+/** Fills an empty practice database: the people, a short GA to lead, and the real settings. */
+export async function createSampleGa(
+  deps: AppDeps,
+  request: PracticeRequest,
+  real: PrismaClient,
+): Promise<void> {
+  await ensureDefaults(deps.prisma);
+  await addPeople(deps.prisma);
+  await asPerson(deps, request, CHAIR_ID, prepareGa);
+  // Last, because a part of the app that is switched off could not be filled
+  await copySettings(real, deps.prisma);
+}
+
+async function addPeople(prisma: PrismaClient): Promise<void> {
+  await prisma.user.createMany({
+    data: PRACTICE_PEOPLE.map((person) => ({
+      id: person.id,
+      email: emailOf(person),
+      firstName: person.firstName,
+      lastName: person.lastName,
+      roles: [person.esnRole],
+      section: person.section,
+      country: person.country,
+      isAdmin: person.kind === 'CHAIR',
+      // Seats can only be given to people who signed in before
+      lastLoginAt: new Date(),
+    })),
+  });
+}
+
+/** Majorities, switched-off parts and permission roles are the real ones; people never are. */
+async function copySettings(real: PrismaClient, practice: PrismaClient): Promise<void> {
+  const settings = await real.appConfiguration.findUnique({ where: { id: 1 } });
+  if (settings) {
+    // The logos are files of the real app
+    const { id, appLogoMediaId: _logo, appLogoDarkMediaId: _darkLogo, ...copied } = settings;
+    await practice.appConfiguration.update({
+      where: { id },
+      data: {
+        ...copied,
+        roleMapping: copied.roleMapping as Prisma.InputJsonValue,
+        votingRules: copied.votingRules as Prisma.InputJsonValue,
+        gaRules: copied.gaRules as Prisma.InputJsonValue,
+        allowedCountries: [],
+        allowedSections: [],
+      },
+    });
+  }
+  const roles = await real.permissionRole.findMany();
+  await practice.permissionRole.deleteMany();
+  await practice.permissionRole.createMany({ data: roles });
+  await practice.permissionRole.create({
+    data: {
+      name: 'Practice scrutineer',
+      description: 'Lets the other practice delegates vote, check in and ask to speak.',
+      permissions: ['rehearsal.manage'],
+      members: { create: { userId: SCRUTINEER_ID } },
+    },
+  });
+}
+
+const APPROVE_OR_REJECT = ['Approve', 'Reject'];
+
+async function prepareGa(call: PracticeCall): Promise<void> {
+  const published = new Date(Date.now() - 60_000).toISOString();
+  const event = await call<{ id: string }>('POST', '/events', {
+    name: 'Practice GA',
+    startsOn: published.slice(0, 10),
+  });
+  const category = await call<{ id: string }>('POST', '/categories', {
+    name: 'Practice',
+    color: 'ESNorange',
+  });
+
+  const addVote = async (
+    vote: Pick<CreateVotingSessionPayload, 'name' | 'description' | 'type' | 'quorumRule'>,
+    ballots: BallotInput[],
+    seats: readonly PracticeSeat[] = PRACTICE_SEATS,
+  ): Promise<string> => {
+    const { id } = await call<{ id: string }>('POST', '/voting-sessions', {
+      ...vote,
+      isWeighted: true,
+      eventId: event.id,
+      publishedSince: published,
+      scrutineers: [SCRUTINEER_ID],
+    } satisfies CreateVotingSessionPayload);
+    if (ballots.length > 0) await call('PUT', `/voting-sessions/${id}/ballots`, { ballots });
+    await call('POST', `/voting-sessions/${id}/voters`, { voters: seats });
+    return id;
+  };
+
+  const rollCall = await addVote(
+    {
+      name: 'Roll call',
+      description: 'Check who is present before the first vote.',
+      type: 'ROLL_CALL',
+    },
+    [],
+  );
+  const showOfHands = await addVote(
+    { name: 'Approval of the agenda', description: 'A show of hands.', type: 'IMMEDIATE' },
+    [{ text: 'Approve the agenda?', majorityType: 'SIMPLE', options: APPROVE_OR_REJECT }],
+  );
+  const budget = await addVote(
+    {
+      name: 'Practice budget',
+      description: 'A secret vote. Nobody can see who chose what.',
+      type: 'FORM_SECRET',
+    },
+    [
+      { text: 'Approve the practice budget?', majorityType: 'SIMPLE', options: APPROVE_OR_REJECT },
+      {
+        text: 'Where should the next practice GA take place?',
+        majorityType: 'RELATIVE',
+        options: ['Atlantis', 'Camelot', 'Moonbase'],
+      },
+    ],
+  );
+  const statutes = await addVote(
+    {
+      name: 'Practice change of the Statutes',
+      description:
+        'A public vote that needs a two-thirds majority and more than half of the members.',
+      type: 'FORM_PUBLIC',
+      quorumRule: 'HALF_OF_SEATS',
+    },
+    [{ text: 'Approve the change?', majorityType: 'TWO_THIRDS', options: APPROVE_OR_REJECT }],
+  );
+
+  const wall = await call<{ id: string }>('POST', '/topics', {
+    type: 'LIVE',
+    name: 'Questions to the practice board',
+    content: '<p>Open this topic when the plenary gets to it.</p>',
+    categoryId: category.id,
+    eventId: event.id,
+    publishedSince: published,
+    mustBeSigned: false,
+    appreciations: true,
+  } satisfies CreateTopicPayload);
+
+  const proposal = await call<ProposalDto>('POST', '/proposals', {
+    eventId: event.id,
+    kind: 'STATUTES',
+    title: 'Longer breaks',
+    rationale: 'Nobody can finish a coffee in ten minutes.',
+    currentText: 'A break takes at least ten minutes.',
+    proposedText: 'A break takes at least twenty minutes.',
+    proposerName: 'ESN Moonbase',
+  } satisfies SubmitProposalPayload);
+  await call('POST', `/proposals/${proposal.id}/review`, {
+    decision: 'PUBLISH',
+    updatedAt: proposal.updatedAt,
+  });
+  await call('PUT', `/proposals/${proposal.id}/decision`, { votingSessionId: statutes });
+
+  const items: Array<{
+    title: string;
+    minutes: number;
+    topicId?: string;
+    votingSessionId?: string;
+    proposalId?: string;
+  }> = [
+    { title: 'Opening and roll call', minutes: 15, votingSessionId: rollCall },
+    { title: 'Approval of the agenda', minutes: 5, votingSessionId: showOfHands },
+    { title: 'Questions to the board', minutes: 20, topicId: wall.id },
+    { title: 'Vote on the practice budget', minutes: 15, votingSessionId: budget },
+    {
+      title: 'Vote on a change of the Statutes',
+      minutes: 15,
+      votingSessionId: statutes,
+      proposalId: proposal.id,
+    },
+    { title: 'Closing', minutes: 5 },
+  ];
+  for (const item of items) await call<AgendaDto>('POST', `/agenda/${event.id}/items`, item);
+  await call('PUT', `/agenda/${event.id}`, { isPublished: true, speakingSeconds: 120 });
+}

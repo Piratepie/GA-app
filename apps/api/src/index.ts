@@ -17,6 +17,7 @@ import { registerDashboardJobs } from './features/dashboard/notifications.js';
 import { registerOpportunityJobs } from './features/opportunities/jobs.js';
 import { registerRetentionJob } from './features/statistics/jobs.js';
 import { registerTopicJobs } from './features/topics/jobs.js';
+import { RehearsalHost } from './rehearsal/host.js';
 import type { AppDeps } from './types.js';
 
 async function main(): Promise<void> {
@@ -42,6 +43,9 @@ async function main(): Promise<void> {
   const badges = new BadgeAwarder(prismaHandle.prisma, logger);
   const statistics = new StatisticsRecorder(prismaHandle.prisma, env.STATS_HMAC_SECRET, logger);
 
+  const { prisma } = prismaHandle;
+  const rehearsal = new RehearsalHost({ env, logger, prisma, casProvider }, createApp);
+
   await jobs.start();
 
   const deps: AppDeps = {
@@ -56,11 +60,17 @@ async function main(): Promise<void> {
     devProvider,
     badges,
     statistics,
+    rehearsal,
   };
   await registerTopicJobs(deps);
   await registerOpportunityJobs(deps);
   await registerDashboardJobs(deps);
   await registerRetentionJob(deps);
+
+  // The real app has to start, whatever is wrong with the practice GA
+  await rehearsal
+    .resume()
+    .catch((err) => logger.error({ err }, 'Could not resume the practice GA'));
 
   const { app } = createApp(deps);
 
@@ -93,6 +103,7 @@ async function main(): Promise<void> {
     server.close();
     realtime.closeAll();
     await jobs.stop().catch((err) => logger.error({ err }, 'Error stopping job queue'));
+    await rehearsal.closeRunning().catch((err) => logger.error({ err }, 'Error closing rehearsal'));
     await prismaHandle.disconnect().catch((err) => logger.error({ err }, 'Error closing DB'));
     process.exit(0);
   };
