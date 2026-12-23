@@ -4,6 +4,14 @@ Thank you for helping build ESN Assembly v2! This guide covers local setup, Git 
 
 ---
 
+## Questions, Ideas and Bugs
+
+- **A question or an idea**: start a [discussion](https://github.com/Piratepie/GA-app/discussions). For a larger change, do this before you write code.
+- **Something is broken, or work that is agreed**: open an [issue](https://github.com/Piratepie/GA-app/issues).
+- **A security problem**: [report it privately](https://github.com/Piratepie/GA-app/security/advisories/new), never in a discussion or an issue.
+
+---
+
 ## 1. Prerequisites & Local Setup
 
 ### Requirements

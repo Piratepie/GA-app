@@ -1,0 +1,24 @@
+# The form for the category Ideas. GitHub matches it by file name.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No technical knowledge needed. Look first if somebody already had the same idea, and give it an upvote if so.
+        Everybody on the internet can read this, so leave out personal data.
+  - type: textarea
+    id: situation
+    attributes:
+      label: What is difficult now?
+      description: Describe a moment before, during or after a General Assembly.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: A rough idea is fine.
+  - type: input
+    id: who
+    attributes:
+      label: Who would use it?
+      placeholder: For example delegates, the chairing team or the organising committee

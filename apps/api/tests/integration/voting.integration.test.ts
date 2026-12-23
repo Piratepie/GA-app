@@ -254,6 +254,27 @@ describe('Voting (PostgreSQL 18)', () => {
         expect(await linkedSeats(allRowsOnDisk)).toEqual([]);
       });
 
+      it('leaves nothing either while something else in the database takes long', async () => {
+        const session = await createVote(admin, { seats: SEATS });
+        const other = await bundle.prismaHandle.pool.connect();
+        try {
+          // PostgreSQL keeps old rows that this transaction might still ask for.
+          await other.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+          await other.query('SELECT * FROM categories');
+          await vote(nl, session, 'NL', 0);
+          await vote(it_, session, 'IT', 0);
+          const before = await closeAndCount(session);
+          await eraseVoteTrails(bundle.deps);
+
+          expect(await linkedSeats(allRowsOnDisk)).toEqual([]);
+          const after = await admin('GET', `/voting-sessions/${session.id}/results`);
+          expect(after.body).toEqual(before);
+        } finally {
+          await other.query('ROLLBACK');
+          other.release();
+        }
+      });
+
       it('tries again when a backup is reading the table', async () => {
         const session = await createVote(admin, { seats: SEATS });
         await vote(nl, session, 'NL', 0);
