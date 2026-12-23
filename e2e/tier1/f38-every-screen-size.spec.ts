@@ -287,6 +287,7 @@ async function createContent(admin: ApiClient) {
       `/decisions/${decision.body.id}/edit`,
       '/topics',
       '/topics/new',
+      `/topics/overview?eventId=${event.id}`,
       `/topics/${standard.id}`,
       `/topics/${standard.id}/standard?question=${question.body.id}`,
       `/topics/${standard.id}/edit`,

@@ -9,11 +9,14 @@ import {
   LiveMessageSchema,
   LiveMessagesResponseSchema,
   PaginationQuerySchema,
+  QaOverviewSchema,
   QuestionInputSchema,
   QuestionSchema,
   QuestionSortSchema,
   QuestionsListResponseSchema,
   RelatedTopicsResponseSchema,
+  SimilarQuestionsInputSchema,
+  SimilarQuestionsResponseSchema,
   TopicFromApplicationSchema,
   TopicSchema,
   TopicSortSchema,
@@ -36,6 +39,7 @@ import { buildXlsx } from '../../core/spreadsheet.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { DraftsService } from './drafts-service.js';
 import { LiveMessagesService } from './live-service.js';
+import { QuestionLookupService } from './lookup-service.js';
 import { PromotionService } from './promotion-service.js';
 import { QuestionsService } from './qa-service.js';
 import { TopicsRepository } from './repository.js';
@@ -62,6 +66,7 @@ const TopicsQuerySchema = PaginationQuerySchema.extend({
     .transform((value) => value === 'true'),
   sort: TopicSortSchema.default('newest'),
 });
+const OverviewQuerySchema = TopicsQuerySchema.pick({ eventId: true, archived: true });
 const QuestionsQuerySchema = PaginationQuerySchema.extend({
   search: searchQuery,
   sort: QuestionSortSchema.default('activity'),
@@ -75,6 +80,7 @@ function createServices(deps: AppDeps) {
   return {
     topics,
     questions: new QuestionsService(repo, topics, deps),
+    lookup: new QuestionLookupService(repo, topics),
     live: new LiveMessagesService(repo, topics, deps),
     drafts: new DraftsService(repo, topics),
     promotion: new PromotionService(repo, topics, deps),
@@ -83,7 +89,7 @@ function createServices(deps: AppDeps) {
 
 export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
-  const { topics, questions, live, promotion } = createServices(deps);
+  const { topics, questions, lookup, live, promotion } = createServices(deps);
 
   // --- Topics ----------------------------------------------------------------------------------
 
@@ -127,6 +133,43 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       responses: { 201: json('The new draft topic', TopicSchema), ...errors },
     }),
     async (c) => c.json(await promotion.promote(c.req.valid('json'), currentUser(c)), 201),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/overview',
+      tags: TAGS,
+      policy: requireAuth,
+      module: 'topics',
+      request: { query: OverviewQuerySchema },
+      responses: {
+        200: json('All written questions and answers of published topics', QaOverviewSchema),
+        ...errors,
+      },
+    }),
+    async (c) => c.json(await lookup.overview(c.req.valid('query')), 200),
+  );
+
+  // POST, so that a question nobody has posted yet does not end up in the logs of a web server.
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/similar-questions',
+      tags: TAGS,
+      policy: requireAuth,
+      module: 'topics',
+      request: { body: body(SimilarQuestionsInputSchema) },
+      responses: {
+        200: json(
+          'Written questions like this one, answered first',
+          SimilarQuestionsResponseSchema,
+        ),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json({ questions: await lookup.similar(c.req.valid('json'), currentUser(c)) }, 200),
   );
 
   router.openapi(

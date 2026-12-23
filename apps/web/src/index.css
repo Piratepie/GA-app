@@ -107,6 +107,17 @@ details[open] > summary::after {
   margin-bottom: -0.2rem;
 }
 
+/* On paper only the page itself, without the menus around it. Outside a layer, so it wins. */
+@media print {
+  :is(header, nav):not(main *) {
+    display: none;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

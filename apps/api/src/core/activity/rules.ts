@@ -318,6 +318,7 @@ export const NOT_LOGGED: Record<string, string> = {
   'PUT /notifications/push': 'A choice about what somebody hears themselves',
   'POST /notifications/push/check': 'Only looks whether this phone is still known',
   'POST /notifications/push/remove': 'A choice about what somebody hears themselves',
+  'POST /topics/similar-questions': 'Only looks up questions while somebody types',
   'PUT /users/me/preferences': 'Only about their own account',
   'POST /media/images': 'Appears with the thing the file is used in',
   'POST /media/attachments': 'Appears with the thing the file is used in',

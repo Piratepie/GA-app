@@ -1,5 +1,5 @@
 import { TopicSortSchema, type TopicSummaryDto, TopicTypeSchema } from '@ga-app/shared';
-import { MessageCircleQuestion, Plus } from 'lucide-react';
+import { BookOpenText, MessageCircleQuestion, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
@@ -47,12 +47,18 @@ export function TopicsListPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('topics.title')}</h1>
-        {can('topics.manage') && (
-          <Link to="/topics/new" className={buttonVariants()}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('topics.new')}
+        <div className="flex flex-wrap gap-2">
+          <Link to="/topics/overview" className={buttonVariants({ variant: 'outline' })}>
+            <BookOpenText className="h-4 w-4" aria-hidden="true" />
+            {t('topics.overview.title')}
           </Link>
-        )}
+          {can('topics.manage') && (
+            <Link to="/topics/new" className={buttonVariants()}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('topics.new')}
+            </Link>
+          )}
+        </div>
       </div>
 
       <FilterPanel

@@ -191,6 +191,64 @@ export type QuestionInput = z.infer<typeof QuestionInputSchema>;
 
 export const AnswerInputSchema = z.object({ text: longText.min(1, 'An answer is required') });
 
+// --- Overview and similar questions -------------------------------------------------------------
+
+/** Everything that was asked and answered in writing, for reading and printing in one go. */
+export const QaOverviewSchema = z.object({
+  topics: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      categoryId: z.string(),
+      category: TopicSummarySchema.shape.category,
+      event: TopicSummarySchema.shape.event,
+      subjects: z.array(z.string()),
+      questions: z.array(
+        z.object({
+          id: z.string(),
+          author: UserSummarySchema,
+          summary: z.string(),
+          text: z.string(),
+          createdAt: z.string(),
+          numOfUpvotes: z.number().int(),
+          answers: z.array(
+            z.object({
+              id: z.string(),
+              author: UserSummarySchema,
+              text: z.string(),
+              createdAt: z.string(),
+            }),
+          ),
+        }),
+      ),
+    }),
+  ),
+});
+export type QaOverviewDto = z.infer<typeof QaOverviewSchema>;
+export type QaOverviewTopicDto = QaOverviewDto['topics'][number];
+export type QaOverviewQuestionDto = QaOverviewTopicDto['questions'][number];
+
+export const SimilarQuestionsInputSchema = z.object({
+  /** The topic somebody is writing in, STANDARD or LIVE. */
+  topicId: z.string().min(1),
+  text: z.string().trim().min(1).max(MAX_SUMMARY_LENGTH),
+});
+export type SimilarQuestionsInput = z.infer<typeof SimilarQuestionsInputSchema>;
+
+export const SimilarQuestionSchema = z.object({
+  id: z.string(),
+  summary: z.string(),
+  topic: z.object({ id: z.string(), name: z.string() }),
+  event: z.object({ name: z.string() }),
+  /** The start of the first answer, or `null` while nobody has answered. */
+  answer: z.string().nullable(),
+});
+export type SimilarQuestionDto = z.infer<typeof SimilarQuestionSchema>;
+
+export const SimilarQuestionsResponseSchema = z.object({
+  questions: z.array(SimilarQuestionSchema),
+});
+
 // --- Live messages ------------------------------------------------------------------------------
 
 export const LiveMessageTypeSchema = z.enum(['QUESTION', 'APPRECIATION']);

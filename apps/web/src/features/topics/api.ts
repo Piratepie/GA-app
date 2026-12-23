@@ -6,10 +6,12 @@ import type {
   DraftType,
   LiveMessageDto,
   LiveMessageEventDto,
+  QaOverviewDto,
   QuestionDto,
   QuestionInput,
   QuestionSort,
   QuestionsListDto,
+  SimilarQuestionDto,
   TopicDto,
   TopicSummaryDto,
   TopicsListDto,
@@ -135,6 +137,27 @@ export function useQuestion(topicId: string, id: string) {
   return useQuery({
     queryKey: [...topicKeys.questions(topicId), 'one', id],
     queryFn: () => apiGet<QuestionDto>(questionPath(topicId, id)),
+  });
+}
+
+export function useQaOverview(filter: { eventId: string; archived: string }) {
+  return useQuery({
+    queryKey: [...topicKeys.all, 'overview', filter],
+    queryFn: () => apiGet<QaOverviewDto>(`/topics/overview?${toQuery(filter)}`),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** Written questions that look like `text`, which somebody is typing in this topic. */
+export function useSimilarQuestions(topicId: string, text: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...topicKeys.all, 'similar', topicId, text],
+    queryFn: () =>
+      apiPost<{ questions: SimilarQuestionDto[] }>('/topics/similar-questions', { topicId, text }),
+    enabled,
+    placeholderData: (previous) => previous,
+    // Only a hint: a failure must not get in the way of asking.
+    retry: false,
   });
 }
 

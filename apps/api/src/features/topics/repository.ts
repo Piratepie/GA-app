@@ -40,6 +40,31 @@ const messageInclude = (viewerId: string) =>
     _count: { select: { upvotes: true } },
   }) satisfies Prisma.LiveMessageInclude;
 
+const OVERVIEW_SELECT = {
+  id: true,
+  name: true,
+  categoryId: true,
+  category: { select: { name: true, color: true } },
+  event: { select: { name: true } },
+  subjects: { select: { name: true }, orderBy: { sortOrder: 'asc' } },
+  questions: {
+    select: {
+      id: true,
+      author: authorSelect,
+      summary: true,
+      text: true,
+      createdAt: true,
+      _count: { select: { upvotes: true } },
+      answers: {
+        select: { id: true, author: authorSelect, text: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+} satisfies Prisma.TopicSelect;
+
+export type OverviewRow = Prisma.TopicGetPayload<{ select: typeof OVERVIEW_SELECT }>;
 export type TopicRow = Prisma.TopicGetPayload<{ include: typeof TOPIC_INCLUDE }>;
 export type SubjectRow = TopicRow['subjects'][number];
 export type QuestionRow = Prisma.QuestionGetPayload<{
@@ -251,6 +276,64 @@ export class TopicsRepository {
       this.prisma.question.count({ where }),
     ]);
     return { rows, total };
+  }
+
+  listOverview(where: Prisma.TopicWhereInput): Promise<OverviewRow[]> {
+    return this.prisma.topic.findMany({
+      where: { ...where, type: 'STANDARD', questions: { some: {} } },
+      select: OVERVIEW_SELECT,
+      orderBy: [{ category: { name: 'asc' } }, { name: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  /**
+   * Questions on published topics that share enough words with `words`, best match first. Words are
+   * compared by stem and common ones ("what", "the") do not count. At least half of the words have
+   * to match, and at least two when there are that many. Answered questions come first; after that
+   * the same topic and the same event weigh a little more.
+   */
+  async findSimilarQuestionIds(
+    words: readonly string[],
+    from: { topicId: string; eventId: string },
+    now: Date,
+    limit: number,
+  ): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      WITH words AS (
+        SELECT DISTINCT plainto_tsquery('english', word) AS query
+        FROM unnest(${[...words]}::text[]) AS word
+        WHERE numnode(plainto_tsquery('english', word)) > 0
+      ),
+      total AS (SELECT count(*) AS words FROM words)
+      SELECT q."id"
+      FROM words
+      JOIN "questions" q ON q."search_vector" @@ words.query
+      JOIN "topics" t ON t."id" = q."topic_id"
+      CROSS JOIN total
+      WHERE t."type" = 'STANDARD' AND t."published_since" <= ${now}
+      GROUP BY q."id", t."id", total.words
+      HAVING count(*) * 2 >= total.words AND count(*) >= least(2, total.words)
+      ORDER BY
+        EXISTS (SELECT 1 FROM "answers" a WHERE a."question_id" = q."id") DESC,
+        count(*)::float / total.words
+          + CASE WHEN t."id" = ${from.topicId} THEN 0.3
+                 WHEN t."event_id" = ${from.eventId} THEN 0.15
+                 ELSE 0 END DESC,
+        q."created_at" DESC
+      LIMIT ${limit}`;
+    return rows.map((row) => row.id);
+  }
+
+  findQuestionPreviews(ids: readonly string[]) {
+    return this.prisma.question.findMany({
+      where: { id: { in: [...ids] } },
+      select: {
+        id: true,
+        summary: true,
+        topic: { select: { id: true, name: true, event: { select: { name: true } } } },
+        answers: { select: { text: true }, orderBy: { createdAt: 'asc' }, take: 1 },
+      },
+    });
   }
 
   findQuestion(topicId: string, id: string, viewerId: string): Promise<QuestionRow | null> {
