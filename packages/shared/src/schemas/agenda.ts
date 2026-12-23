@@ -86,6 +86,12 @@ export type SaveAgendaItemInput = z.infer<typeof SaveAgendaItemSchema>;
 export const AgendaItemContextSchema = z.object({ content: z.string().max(50_000) });
 export type AgendaItemContextDto = z.infer<typeof AgendaItemContextSchema>;
 
+export const SaveAgendaItemContextSchema = AgendaItemContextSchema.extend({
+  /** What the writer started from, so that two writers cannot overwrite each other unseen. */
+  previous: z.string(),
+});
+export type SaveAgendaItemContextInput = z.infer<typeof SaveAgendaItemContextSchema>;
+
 export const UpdateAgendaSchema = z
   .object({
     isPublished: z.boolean(),

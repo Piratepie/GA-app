@@ -7,6 +7,7 @@ import type {
   ProposeMotionPayload,
   ReplaceBallotsInput,
   RequestFloorInput,
+  SaveAgendaItemContextInput,
   SaveAgendaItemInput,
   UpdateAgendaInput,
   UpdateMotionInput,
@@ -126,18 +127,27 @@ export function useSaveAgendaItem(eventId: string, itemId: string | null) {
 const contextPath = (itemId: string) => `/agenda/items/${itemId}/context`;
 
 /** The explanation of an item. A change of the agenda refreshes it too. */
-export function useItemContext(itemId: string, isOpen: boolean) {
+export function useItemContext(itemId: string) {
   return useQuery({
     queryKey: [...KEY, 'context', itemId],
     queryFn: () => apiGet<AgendaItemContextDto>(contextPath(itemId)),
-    enabled: isOpen,
+  });
+}
+
+/** A fresh copy to edit. It does not change while somebody is writing. */
+export function useItemContextToEdit(itemId: string) {
+  return useQuery({
+    queryKey: ['agenda-context-to-edit', itemId],
+    queryFn: () => apiGet<AgendaItemContextDto>(contextPath(itemId)),
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
   });
 }
 
 export function useSaveItemContext(itemId: string) {
   const queryClient = useQueryClient();
-  return useMutation<AgendaItemContextDto, Error, string>({
-    mutationFn: (content) => apiPut(contextPath(itemId), { content }),
+  return useMutation<AgendaItemContextDto, Error, SaveAgendaItemContextInput>({
+    mutationFn: (input) => apiPut(contextPath(itemId), input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }

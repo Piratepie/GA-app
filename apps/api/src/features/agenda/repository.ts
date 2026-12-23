@@ -9,7 +9,7 @@ import type {
 } from '../../generated/prisma/client.js';
 
 const ITEM_INCLUDE = {
-  proposal: { select: { id: true, title: true, status: true, submittedById: true } },
+  proposal: { select: { id: true, title: true, status: true, outcome: true, submittedById: true } },
   topic: { select: { id: true, name: true, publishedSince: true } },
   votingSession: { select: { id: true, name: true, publishedSince: true } },
 } satisfies Prisma.AgendaItemInclude;
@@ -134,8 +134,10 @@ export class AgendaRepository {
     return tx.agendaItem.update({ where: { id: itemId }, data: toItemData(input) });
   }
 
-  updateContext(tx: Tx, itemId: string, context: string): Promise<unknown> {
-    return tx.agendaItem.update({ where: { id: itemId }, data: { context } });
+  /** Changes nothing and returns false when the text is not what the writer started from. */
+  async updateContext(tx: Tx, itemId: string, context: string, previous: string) {
+    const where = { id: itemId, context: previous };
+    return (await tx.agendaItem.updateMany({ where, data: { context } })).count > 0;
   }
 
   deleteItem(tx: Tx, itemId: string): Promise<unknown> {

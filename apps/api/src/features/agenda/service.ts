@@ -3,6 +3,7 @@ import type {
   AgendaItemContextDto,
   AgendaItemDto,
   RequestFloorInput,
+  SaveAgendaItemContextInput,
   SaveAgendaItemInput,
   SetCurrentAgendaItemInput,
   SpeakerDto,
@@ -105,7 +106,7 @@ export class AgendaService {
 
   async updateContext(
     itemId: string,
-    { content }: AgendaItemContextDto,
+    { content, previous }: SaveAgendaItemContextInput,
     actor: CurrentUser,
   ): Promise<AgendaItemContextDto> {
     const item = await this.requireVisibleItem(itemId, actor);
@@ -113,7 +114,11 @@ export class AgendaService {
       throw forbidden('FORBIDDEN', 'Only the chair and whoever made the proposal can change this');
     }
     const context = sanitizeRichText(content);
-    await this.change(item.eventId, actor, (tx) => this.repo.updateContext(tx, itemId, context));
+    await this.change(item.eventId, actor, async (tx) => {
+      if (!(await this.repo.updateContext(tx, itemId, context, previous))) {
+        throw conflict('CONTEXT_CHANGED', 'Somebody else changed this text in the meantime');
+      }
+    });
     return { content: context };
   }
 
@@ -307,10 +312,16 @@ function toProposalLink(
   return { id: proposal.id, name: isVisible ? proposal.title : null };
 }
 
-/** The chair, and whoever submitted the proposal that the item is about. */
+/** The chair, and until the decision also whoever submitted the proposal that the item is about. */
 function canEditContext(item: AgendaItemRow, actor: CurrentUser): boolean {
   if (actor.permissions.has('agenda.manage')) return true;
-  return item.proposal?.submittedById === actor.id && !actor.isBanned;
+  const { proposal } = item;
+  return (
+    proposal?.submittedById === actor.id &&
+    proposal.status === 'PUBLISHED' &&
+    proposal.outcome === null &&
+    !actor.isBanned
+  );
 }
 
 function toItemDto(item: AgendaItemRow, actor: CurrentUser, now: Date): AgendaItemDto {

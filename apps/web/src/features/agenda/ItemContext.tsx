@@ -9,7 +9,7 @@ import { RichText } from '@/components/ui/rich-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import { loadWithRetry } from '@/lib/lazyPage';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useItemContext, useSaveItemContext } from './api';
+import { useItemContext, useItemContextToEdit, useSaveItemContext } from './api';
 
 /** Loaded on demand, because the editor is large and few people write. */
 const RichTextEditor = lazy(async () => {
@@ -18,7 +18,13 @@ const RichTextEditor = lazy(async () => {
 });
 
 /** The explanation and links of an item, which open in place, and the button to write them. */
-export function ItemContext({ item }: { item: AgendaItemDto }) {
+export function ItemContext({
+  item,
+  isReadOnly = false,
+}: {
+  item: AgendaItemDto;
+  isReadOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -33,7 +39,7 @@ export function ItemContext({ item }: { item: AgendaItemDto }) {
           {isOpen && <ContextText itemId={item.id} />}
         </details>
       )}
-      {item.canEditContext && (
+      {!isReadOnly && item.canEditContext && (
         <Button
           variant="ghost"
           className="-ml-4"
@@ -51,7 +57,7 @@ export function ItemContext({ item }: { item: AgendaItemDto }) {
 
 function ContextText({ itemId }: { itemId: string }) {
   const errorMessage = useErrorMessage();
-  const { data, error } = useItemContext(itemId, true);
+  const { data, error } = useItemContext(itemId);
   if (data) return <RichText html={data.content} />;
   if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
   return <Skeleton className="h-16 w-full" />;
@@ -60,13 +66,15 @@ function ContextText({ itemId }: { itemId: string }) {
 function ContextDialog({ item, onClose }: { item: AgendaItemDto; onClose: () => void }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
-  const { data, error } = useItemContext(item.id, true);
+  const { data, error } = useItemContextToEdit(item.id);
   const save = useSaveItemContext(item.id);
   const [draft, setDraft] = useState<string | null>(null);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate(draft ?? data?.content ?? '', { onSuccess: onClose });
+    if (!data) return;
+    const previous = data.content;
+    save.mutate({ content: draft ?? previous, previous }, { onSuccess: onClose });
   };
 
   return (

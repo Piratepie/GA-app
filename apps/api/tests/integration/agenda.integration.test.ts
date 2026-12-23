@@ -101,8 +101,8 @@ describe('Agenda (PostgreSQL 18)', () => {
     const about = await addItem('Change of the Statutes', { proposalId: proposal.id });
     const other = await addItem('Budget');
     const context = (id: string) => `/agenda/items/${id}/context`;
-    const write = (client: ApiClient, id: string, content = '<p>Hello</p>') =>
-      client<AgendaItemContextDto & ErrorBody>('PUT', context(id), { content });
+    const write = (client: ApiClient, id: string, content = '<p>Hello</p>', previous = '') =>
+      client<AgendaItemContextDto & ErrorBody>('PUT', context(id), { content, previous });
 
     // Nobody but the chair knows about an agenda that is not published
     expect((await nl('GET', context(about))).status).toBe(404);
@@ -134,6 +134,14 @@ describe('Agenda (PostgreSQL 18)', () => {
       [true, false],
       [true, false],
     ]);
+    // The chair still had the empty text open, and must not wipe what is there now
+    const late = await write(chair, about, '<p>Late</p>');
+    expect(late.body.error.code).toBe('CONTEXT_CHANGED');
+    expect(await expectOk(it_<AgendaItemContextDto>('GET', context(about)))).toEqual(saved);
+
+    // After the decision it is up to the chair
+    await expectOk(chair('PUT', `/proposals/${proposal.id}/decision`, { outcome: 'REJECTED' }));
+    expect((await write(nl, about, '<p>But</p>', saved.content)).status).toBe(403);
     // Changing the item itself keeps the context
     await expectOk(chair('PUT', `/agenda/items/${other}`, { title: 'The budget' }));
     expect((await get(chair)).items.every((item) => item.hasContext)).toBe(true);

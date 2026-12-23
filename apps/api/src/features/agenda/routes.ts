@@ -4,6 +4,7 @@ import {
   OrderAgendaSchema,
   ProposeMotionSchema,
   RequestFloorSchema,
+  SaveAgendaItemContextSchema,
   SaveAgendaItemSchema,
   SetCurrentAgendaItemSchema,
   UpdateAgendaSchema,
@@ -90,7 +91,7 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       tags,
       policy: requireNotBanned,
       module: 'agenda',
-      request: { params: ItemParam, body: body(AgendaItemContextSchema) },
+      request: { params: ItemParam, body: body(SaveAgendaItemContextSchema) },
       responses: contextResponses,
     }),
     async (c) =>
