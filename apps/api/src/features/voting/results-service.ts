@@ -23,7 +23,7 @@ import type {
   Tx,
   VotingRepository,
 } from './repository.js';
-import { computeResults } from './results.js';
+import { loadResults } from './results-loader.js';
 import { issueQrToken, verifyQrToken } from './roll-call-qr.js';
 import type { Actor, VotingSessionsService } from './service.js';
 
@@ -55,7 +55,7 @@ export class VotingResultsService {
   async getResults(id: string, actor: Actor): Promise<VotingResultsDto> {
     const session = await this.sessions.requireVisible(id, actor);
     this.assertMayReadResults(session, actor);
-    return this.compute(session);
+    return loadResults(this.repo, session);
   }
 
   /** Who is present now; the results have who was present at the time of the vote. */
@@ -74,33 +74,6 @@ export class VotingResultsService {
     if (sessionStatus(session, new Date()) === 'OPEN') {
       throw conflict('SESSION_ACTIVE', 'Results are available once voting has ended');
     }
-  }
-
-  private async compute(session: SessionRow): Promise<VotingResultsDto> {
-    const [defaults, ballots, totals, ticketTotals] = await Promise.all([
-      this.repo.getDefaults(),
-      this.repo.listBallots(session.id),
-      this.repo.listTotals(session.id),
-      this.repo.ticketTotals(session.id),
-    ]);
-    const attendance =
-      session.type === 'ROLL_CALL'
-        ? await this.repo.listTickets(session.id).then((tickets) => ({
-            present: tickets.filter((t) => t.presentAt).map((t) => t.label),
-            absent: tickets.filter((t) => !t.presentAt).map((t) => t.label),
-          }))
-        : undefined;
-    return computeResults({
-      session,
-      rules: resolveRules(session, defaults?.votingRules),
-      ballots,
-      totals,
-      ticketTotals,
-      ...(session.type === 'FORM_PUBLIC' || session.type === 'IMMEDIATE'
-        ? { publicChoices: await this.repo.listPublicChoices(session.id) }
-        : {}),
-      ...(attendance ? { attendance } : {}),
-    });
   }
 
   async publish(id: string, actor: Actor): Promise<VotingSessionDto> {
@@ -293,7 +266,7 @@ export class VotingResultsService {
   async exportResults(id: string, actor: Actor): Promise<{ name: string; file: Buffer }> {
     const session = await this.sessions.requireVisible(id, actor);
     this.assertMayReadResults(session, actor);
-    const results = await this.compute(session);
+    const results = await loadResults(this.repo, session);
 
     const sheets: SheetSpec[] = [
       {

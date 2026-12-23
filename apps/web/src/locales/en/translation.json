@@ -314,6 +314,7 @@
       "internalRulesMajority": "Changes to the Internal Rules",
       "otherMajority": "Other proposals",
       "amendmentMajority": "Amendments to proposals",
+      "minutesDays": "Days after the assembly to send the minutes",
       "speakingSeconds": "Speaking time of a new agenda, in seconds",
       "sources": {
         "boardSubmitDays": "Statutes 70.1a and 71.1: 61 days",
@@ -326,6 +327,7 @@
         "internalRulesMajority": "Statutes 71.2: simple majority",
         "otherMajority": "Statutes 33.5: relative majority",
         "amendmentMajority": "Statutes 70.4 and 71.3: simple majority",
+        "minutesDays": "Statutes 40.1: 30 days. The draft minutes show the date.",
         "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly."
       }
     }
@@ -1165,6 +1167,8 @@
     "newItem": "New item",
     "editItem": "Edit item",
     "projector": "Projector",
+    "minutes": "Draft minutes",
+    "minutesHint": "Draft minutes is a Word document with the attendance, items, speakers, votes and decisions so far. You only add what was said.",
     "exitProjector": "Back to the agenda",
     "break": "Break",
     "upNext": "Next: {{title}}",

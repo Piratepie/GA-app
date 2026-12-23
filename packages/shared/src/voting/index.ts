@@ -23,7 +23,8 @@ export interface BallotEvaluationResult {
   absentRawPercentage: number;
 }
 
-function toPercentage(numerator: bigint, denominator: bigint): number {
+/** With two decimals, for showing only. A majority is never decided with it. */
+export function toPercentage(numerator: bigint, denominator: bigint): number {
   if (denominator <= 0n || numerator <= 0n) return 0;
   // Round half-up to 2 decimal places using integer arithmetic: (num * 10000 + denom/2) / denom
   const scaled = (numerator * 10_000n + denominator / 2n) / denominator;

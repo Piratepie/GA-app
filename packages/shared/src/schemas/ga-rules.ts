@@ -26,6 +26,8 @@ export const GaRulesSchema = z.object({
   otherMajority: MajorityTypeSchema.default('RELATIVE'),
   /** Statutes 70.4 and 71.3. */
   amendmentMajority: MajorityTypeSchema.default('SIMPLE'),
+  /** Statutes 40.1: days after the last day in which the minutes are sent to all members. */
+  minutesDays: daysBefore.default(30),
   /** Speaking time that a new agenda starts with; null is no limit. */
   speakingSeconds: z.number().int().min(10).max(3_600).nullable().default(null),
 });

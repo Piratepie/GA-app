@@ -61,6 +61,13 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
 - The app prepares the vote, but does not take over its result. A person records the decision.
 
+## Draft minutes
+
+- `GET /api/v1/minutes/:eventId` makes a Word document from the agenda, the speakers' lists, the proposals and the votes of one event. Nothing is stored: a new download has what is known at that moment.
+- It is for whoever may lead the agenda. Everything in it is on record already: only votes with published results, and names of voters only for public votes and shows of hands.
+- `features/minutes/document.ts` decides what is in it, `core/word.ts` turns that into a .docx file.
+- API features do not import each other, so `app.ts` passes the votes to it (`features/voting/vote-records.ts`).
+
 ## Live updates
 
 The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.

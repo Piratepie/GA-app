@@ -196,6 +196,10 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
   - Deadlines and majorities are settings under **Configurations > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).
   - Not built: transitional procedures (70.6). The team can enter one itself after the deadline.
+- [x] **Draft minutes**
+  - One button on the agenda gives the chair a Word document in the form of the minutes of July 2026. What only people can write is a yellow note. See [architecture.md](./architecture.md#draft-minutes).
+  - From the ESN Statutes of July 2026: a record of all decisions, signatures, and 30 days to send them (40.1, a setting); technical problems that disturbed a vote (37.3); who voted what in a public vote (38.9).
+  - The last day is the last day with a planned time on the agenda, or else the first day of the event.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

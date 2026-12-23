@@ -113,7 +113,7 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
           </fieldset>
           <fieldset className="space-y-4">
             <legend className="font-semibold">{t('nav.agenda')}</legend>
-            <div className="sm:w-1/2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="speakingSeconds"
                 label={t('configurations.assembly.speakingSeconds')}
@@ -128,6 +128,21 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
                   onChange={(event) =>
                     change({ speakingSeconds: event.target.valueAsNumber || null })
                   }
+                />
+              </Field>
+              <Field
+                id="minutesDays"
+                label={t('configurations.assembly.minutesDays')}
+                hint={t('configurations.assembly.sources.minutesDays')}
+              >
+                <Input
+                  id="minutesDays"
+                  type="number"
+                  min={0}
+                  max={365}
+                  required
+                  value={rules.minutesDays}
+                  onChange={(event) => change({ minutesDays: event.target.valueAsNumber || 0 })}
                 />
               </Field>
             </div>

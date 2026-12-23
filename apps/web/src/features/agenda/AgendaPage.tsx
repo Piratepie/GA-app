@@ -1,5 +1,5 @@
 import type { AgendaDto } from '@ga-app/shared';
-import { Plus, Presentation } from 'lucide-react';
+import { FileText, Plus, Presentation } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -145,7 +145,16 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           <Presentation className="h-4 w-4" aria-hidden="true" />
           {t('agenda.projector')}
         </Link>
+        <a
+          href={`/api/v1/minutes/${eventId}`}
+          download
+          className={buttonVariants({ variant: 'outline' })}
+        >
+          <FileText className="h-4 w-4" aria-hidden="true" />
+          {t('agenda.minutes')}
+        </a>
       </div>
+      <p className="text-sm text-muted-foreground">{t('agenda.minutesHint')}</p>
       {adding && (
         <AgendaItemDialog eventId={eventId} item={null} onClose={() => setAdding(false)} />
       )}
