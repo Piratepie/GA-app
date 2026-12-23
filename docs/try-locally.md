@@ -17,11 +17,11 @@ This starts the whole app with example accounts, so you can click through everyt
 
 Under **Development Login**, click the person you want to be. Leave the terminal window open while you test.
 
-| Address                 | What it is                                                                        |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| <http://localhost:3000> | The app                                                                           |
-| <http://localhost:8025> | Every e-mail the app sends. Nothing goes to real people.                          |
-| <http://localhost:8080> | A fake ESN Accounts, used by both buttons **with ESN Accounts** on the login page |
+| Address                 | What it is                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| <http://localhost:3000> | The app                                                                                                |
+| <http://localhost:8025> | Every e-mail the app sends. Nothing goes to real people.                                               |
+| <http://localhost:8080> | A fake ESN Accounts, used by **Sign in with ESN Accounts** (OAuth) and **Use the older sign-in** (CAS) |
 
 **Stop:** press Ctrl+C in the terminal. **Start again:** the same command; your data is still there. **Start over with an empty app:** `docker compose -f compose.local.yml down -v` deletes all test data.
 

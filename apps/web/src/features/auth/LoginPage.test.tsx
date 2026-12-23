@@ -1,6 +1,6 @@
 import type { PublicConfiguration } from '@ga-app/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/toast';
@@ -135,14 +135,16 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).not.toHaveTextContent(/could not complete your/i);
   });
 
-  it('shows Dev Login picker when authProviders.dev is true', async () => {
+  it('folds the Dev Login picker away when authProviders.dev is true', async () => {
     renderLogin(
       '/auth',
       makePublicConfig({ authProviders: { cas: true, oauth: false, dev: true } }),
     );
 
-    expect(await screen.findByText(/Development Login/i)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /Ada Admin/i })).toBeInTheDocument();
+    const account = await screen.findByText(/Ada Admin/i);
+    expect(account).not.toBeVisible();
+    fireEvent.click(screen.getByText('Development Login'));
+    expect(account).toBeVisible();
   });
 
   it('displays LOGIN_RESTRICTED alert with support email mailto link', async () => {

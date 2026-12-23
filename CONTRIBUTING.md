@@ -182,7 +182,7 @@ All contributions must preserve all 8 invariants (detailed in [`docs/HANDOFF.md`
 
 - **Mobile-first UI**: Build components with `shadcn/ui` (`@base-ui/react`) and Tailwind CSS v4. Every screen must work cleanly on mobile (`390×844`) and desktop (`1280×800`), plus `1920×1080` for Live Wall Projector Mode.
 - **WCAG 2.1 AA**: Zero critical or serious `@axe-core/playwright` violations (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`). Ensure proper landmarks, form labels, focus management, keyboard navigation, and color contrast.
-- **Zero third-party browser requests**: Never load external fonts, scripts, stylesheets, images, or analytics from third-party origins. Typography uses self-hosted `@fontsource/poppins`.
+- **Zero third-party browser requests**: Never load external fonts, scripts, stylesheets, images, or analytics from third-party origins. Typography uses self-hosted `@fontsource/lato` and `@fontsource/oswald`.
 - **Localization (`i18next`)**: Never hardcode user-facing English copy inside React components when adding new screens; add keys to `apps/web/src/locales/en/translation.json` and render through `useTranslation()` so National Organisations can translate the UI cleanly.
 
 ---

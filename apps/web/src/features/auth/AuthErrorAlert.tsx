@@ -1,7 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 
-export function AuthErrorAlert({ code, supportEmail }: { code: string; supportEmail?: string }) {
+export function AuthErrorAlert({
+  code,
+  supportEmail,
+  showTitle = true,
+}: {
+  code: string;
+  supportEmail?: string;
+  /** False where the page already has this title. */
+  showTitle?: boolean;
+}) {
   const { t } = useTranslation();
 
   let title = t('auth.errorTitle');
@@ -27,7 +36,7 @@ export function AuthErrorAlert({ code, supportEmail }: { code: string; supportEm
   }
 
   return (
-    <Alert variant="error" title={title}>
+    <Alert variant="error" title={showTitle ? title : undefined}>
       <p>{description}</p>
       {supportEmail && (
         <p className="mt-2">

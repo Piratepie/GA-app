@@ -28,7 +28,7 @@ They have to register it exactly like that. Ask for the scope `oauth2_access_to_
 
 3. Run `docker compose up -d`.
 
-The login page now has two buttons: **Sign in with ESN Accounts** (the newer one) and **Use the older sign-in**. To switch it off again, empty the two lines and run `docker compose up -d`. Nobody loses their account.
+On the login page, **Sign in with ESN Accounts** now uses the newer login. Below it is a link, **Use the older sign-in**. To switch it off again, empty the two lines and run `docker compose up -d`. Nobody loses their account.
 
 Never send the client secret by chat or e-mail, and never put it on GitHub.
 
@@ -36,8 +36,8 @@ Never send the client secret by chat or e-mail, and never put it on GitHub.
 
 Do this with two people who have used the app before, of whom one is not an administrator.
 
-1. Sign in with the older button, and look at your **username**, section and country on your profile. Sign out.
-2. Sign in with the newer button. You should come back to the same account: the same username, section and country.
+1. Sign in with **Use the older sign-in**, and look at your **username**, section and country on your profile. Sign out.
+2. Sign in with the button **Sign in with ESN Accounts**. You should come back to the same account: the same username, section and country.
 3. If the username is different, or you got a new empty account, **switch the newer login off** and [report it](https://github.com/Piratepie/GA-app/issues). The app counts on ESN Accounts giving the same username in both.
 4. Ask the people who manage ESN Accounts one question: "Is `preferred_username` the ESN Accounts username, and can nobody change it to somebody else's?" The answer must be yes. The app uses it the first time somebody signs in, also for administrators and voters whose username you typed in beforehand.
 
@@ -45,9 +45,9 @@ Do this with two people who have used the app before, of whom one is not an admi
 
 The two logins use different names for the same role. The older one says `national.regularboardmember`, the newer one something like `NATIONAL_ORGANISATION:president`. The app does not guess that these mean the same, because a wrong guess would give somebody rights they should not have.
 
-So after signing in with the newer button, people can miss rights that came from their role, such as sending in proposals. Rights that you gave to a person by name stay. To solve it:
+So after signing in with the newer login, people can miss rights that came from their role, such as sending in proposals. Rights that you gave to a person by name stay. To solve it:
 
-1. Ask somebody with the role to sign in with the newer button. Their profile shows how ESN Accounts names their roles.
+1. Ask somebody with the role to sign in with the newer login. Their profile shows how ESN Accounts names their roles.
 2. Add those names under **Configurations > Roles & Access**, next to the ones that are there. A `*` at the end means "everything that starts with this".
 
 Three team badges, for the GA Chair, Administrator and Secretary, look at the older names only.
