@@ -1,0 +1,403 @@
+import type { Browser, Page } from '@playwright/test';
+import {
+  type ApiClient,
+  createCategory,
+  createEvent,
+  createOpportunity,
+  createTopic,
+  createVotingSession,
+  e2eEnv,
+  expect,
+  futureIso,
+  loginViaCasUI,
+  PERSONAS,
+  test,
+  uniqueRunId,
+} from '../fixtures/index.js';
+
+/** Common sizes: small and large Android phones, iPhones, a tablet both ways, and laptops. */
+const TOUCH_SIZES = [
+  { width: 360, height: 740 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+  { width: 740, height: 360 },
+  { width: 820, height: 1180 },
+];
+const LAPTOP_SIZES = [
+  { width: 1024, height: 768 },
+  { width: 1280, height: 720 },
+  { width: 1536, height: 864 },
+];
+
+const LONG_NAME = 'Erasmus Student Network Universidad Politécnica de Valencia';
+const LONG_WORD =
+  'https://example.org/a-very-long-address-without-any-space-in-it-at-all/document.pdf';
+
+/** Screens with a dialog to look at as well, and the button that opens it. */
+const DIALOGS = [
+  ['/agenda?', 'New item'],
+  ['/agenda?', 'Live stream'],
+  ['/voting', 'New voting session'],
+  ['/configurations?tab=events', 'New event'],
+  ['/configurations?tab=organisations', 'New NO'],
+  ['/configurations?tab=roles', 'New role'],
+] as const;
+
+/** What does not fit on the screen, in words that point to the element. */
+async function findProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const problems: string[] = [];
+    const name = (element: Element) =>
+      `<${element.tagName.toLowerCase()}> "${(element.getAttribute('aria-label') ?? element.textContent ?? '').trim().slice(0, 40)}"`;
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth > clientWidth || window.innerWidth > window.screen.width) {
+      problems.push(`the page scrolls sideways (${scrollWidth} > ${clientWidth})`);
+    }
+    const isInScroller = (element: Element | null): boolean => {
+      if (!element || element === document.body) return false;
+      return (
+        ['auto', 'scroll'].includes(getComputedStyle(element).overflowX) ||
+        isInScroller(element.parentElement)
+      );
+    };
+    for (const element of Array.from(
+      document.querySelectorAll('a, button, input, select, textarea, h1, h2, h3, dialog'),
+    )) {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      if (box.width <= 1 || box.height <= 1 || style.visibility === 'hidden') continue;
+      if ((box.right > clientWidth + 1 || box.left < -1) && !isInScroller(element)) {
+        problems.push(`${name(element)} is partly outside the screen`);
+      }
+      if (
+        element.matches('a, button') &&
+        element.scrollWidth > element.clientWidth + 1 &&
+        style.display !== 'inline'
+      ) {
+        problems.push(`the text of ${name(element)} is cut off`);
+      }
+      // WCAG 2.2, 2.5.8: links inside a sentence are the exception.
+      if (
+        element.matches('button, a') &&
+        style.display !== 'inline' &&
+        Math.min(box.width, box.height) < 24
+      ) {
+        problems.push(`${name(element)} is too small to tap`);
+      }
+    }
+    for (const field of Array.from(
+      document.querySelectorAll('input, select, textarea, [contenteditable="true"]'),
+    )) {
+      const isTyped = !field.matches(
+        '[type="checkbox"], [type="radio"], [type="file"], [type="color"]',
+      );
+      const isShown = field.getBoundingClientRect().width > 1;
+      const fontSize = Number.parseFloat(getComputedStyle(field).fontSize);
+      if (isTyped && isShown && fontSize < 16 && matchMedia('(pointer: coarse)').matches) {
+        problems.push(`an iPhone zooms in on ${name(field)}, because its letters are small`);
+      }
+    }
+    return problems;
+  });
+}
+
+async function createContent(admin: ApiClient) {
+  const run = uniqueRunId('size');
+  const now = new Date().toISOString();
+  const content = `<h2>${LONG_NAME}</h2><p>${LONG_WORD}</p><table><tr>${'<td>Column with text</td>'.repeat(8)}</tr></table>`;
+  const event = await createEvent(admin, `${LONG_NAME} ${run}`);
+  const category = await createCategory(admin, `Long category name ${run}`);
+  // Made-up codes, because the list is shared with the other tests.
+  const organisation = await admin.post<{ id: string }>('/api/v1/national-organisations', {
+    code: 'QX',
+    name: `${LONG_NAME} ${run}`,
+    sectionCount: 500,
+    hasVotingRight: true,
+  });
+  expect(organisation.status).toBe(201);
+  const topic = { categoryId: category.id, eventId: event.id, content, publishedSince: now };
+  const standard = await createTopic(admin, {
+    ...topic,
+    type: 'STANDARD',
+    subjects: [{ type: 'SECTION', name: LONG_NAME }],
+    name: `${LONG_NAME} ${run}`,
+  });
+  const live = await createTopic(admin, {
+    ...topic,
+    type: 'LIVE',
+    name: `${LONG_NAME} live ${run}`,
+  });
+  const opportunity = await createOpportunity(admin, {
+    name: `${LONG_NAME} ${run}`,
+    content,
+    contactEmail: 'elections@esn.test',
+    publishedSince: now,
+    expectedAttachments: [{ name: 'Motivation letter', required: true, sortOrder: 0 }],
+  });
+  const votes: string[] = [];
+  for (const started of [false, true]) {
+    const vote = await createVotingSession(admin, {
+      name: `${LONG_NAME} ${run}`,
+      type: 'FORM_PUBLIC',
+      isWeighted: true,
+      eventId: event.id,
+      publishedSince: now,
+    });
+    await admin.put(`/api/v1/voting-sessions/${vote.id}/ballots`, {
+      ballots: [{ text: LONG_NAME, majorityType: 'SIMPLE', options: ['In favour', LONG_NAME] }],
+    });
+    await admin.post(`/api/v1/voting-sessions/${vote.id}/voters`, {
+      voters: ['A', 'B'].map((letter) => ({
+        voterIdentifier: `${letter}-${run}-a-long-identifier`,
+        label: `${LONG_NAME} ${letter}`,
+        weight: 50,
+        holderUserId: PERSONAS.admin.id,
+      })),
+    });
+    if (started) {
+      const start = await admin.post(`/api/v1/voting-sessions/${vote.id}/start`, {
+        endsAt: futureIso(30),
+        timezone: 'Europe/Brussels',
+        sendOpenEmail: false,
+      });
+      expect(start.status).toBe(200);
+    }
+    votes.push(vote.id);
+  }
+  await admin.put(`/api/v1/events/${event.id}`, {
+    name: event.name,
+    startsOn: futureIso(90 * 24 * 60).slice(0, 10),
+  });
+  const published = await admin.get<{ organisations: object[] }>('/api/v1/national-organisations');
+  const weights = await admin.put(`/api/v1/voting-weights/${event.id}`, {
+    hasOnlineVoting: false,
+    basis: published.body.organisations,
+  });
+  expect(weights.status).toBe(200);
+  const proposal = await admin.post<{ id: string; updatedAt: string }>('/api/v1/proposals', {
+    eventId: event.id,
+    kind: 'STATUTES',
+    proposer: 'ORGANISATION',
+    proposerName: LONG_NAME,
+    title: LONG_NAME,
+    rationale: LONG_WORD,
+    currentText: `${LONG_NAME} ${LONG_WORD}`,
+    proposedText: LONG_WORD,
+  });
+  expect(proposal.status).toBe(201);
+  const article = await admin.post<{ id: string }>('/api/v1/communications', {
+    name: `${LONG_NAME} ${LONG_WORD}`,
+    brief: LONG_WORD,
+    content,
+    date: now,
+    authorName: LONG_NAME,
+    isPinned: true,
+    eventId: event.id,
+  });
+  expect(article.status).toBe(201);
+  const entry = await admin.post<{ id: string }>('/api/v1/calendar', {
+    type: 'TASK',
+    name: `${LONG_NAME} ${LONG_WORD}`,
+    startsAt: now,
+    endsAt: futureIso(3 * 24 * 60),
+    location: LONG_WORD,
+    target: LONG_NAME,
+    action: LONG_NAME,
+    description: content,
+    eventId: event.id,
+    links: [
+      { type: 'COMMUNICATION', id: article.body.id },
+      { type: 'TOPIC', id: standard.id },
+      { type: 'OPPORTUNITY', id: opportunity.id },
+    ],
+  });
+  expect(entry.status).toBe(201);
+  const delegation = await admin.put<{ id: string }>(
+    `/api/v1/delegations/${event.id}/${organisation.body.id}`,
+    { delegateIds: [PERSONAS.delegateNL.id], votingDelegateId: PERSONAS.delegateNL.id },
+  );
+  expect(delegation.status).toBe(200);
+  // A seat that does not follow the registrations yet, so that the voter list says so.
+  await admin.post(`/api/v1/voting-sessions/${votes[0]}/voters`, {
+    voters: [{ voterIdentifier: 'QX', label: `${LONG_NAME} QX`, weight: 50 }],
+  });
+  const agenda = `/api/v1/agenda/${event.id}`;
+  const item = await admin.post<{ items: { id: string }[] }>(`${agenda}/items`, {
+    title: LONG_NAME,
+    topicId: standard.id,
+    votingSessionId: votes[0],
+  });
+  await admin.put(`${agenda}/current`, { itemId: item.body.items[0]?.id });
+  for (const status of ['OPEN', null]) {
+    const { body } = await admin.post<{ motions: { waiting: { id: string }[] } }>(
+      `${agenda}/motions`,
+      { kind: 'CHANGE_AGENDA', name: LONG_NAME, text: `${LONG_NAME} ${LONG_WORD}` },
+    );
+    if (status) await admin.put(`${agenda}/motions/${body.motions.waiting[0]?.id}`, { status });
+  }
+  await admin.put(`/api/v1/agenda/${event.id}`, { streamUrl: 'https://youtu.be/aB3_-xyz789' });
+
+  const legal = await admin.post<{ id: string }>('/api/v1/legal-documents', {
+    title: `${LONG_NAME} ${LONG_WORD}`,
+    content: `<h2>${LONG_NAME}</h2><p>${LONG_WORD}</p>`,
+    isPublished: true,
+  });
+  expect(legal.status).toBe(201);
+
+  const decision = await admin.post<{ id: string }>('/api/v1/decisions', {
+    decidedOn: '2019-04-14',
+    assembly: `${LONG_NAME} ${run}`,
+    title: `${LONG_NAME} ${LONG_WORD}`,
+    outcome: 'ADOPTED',
+    result: LONG_WORD,
+    inFavour: 1_234_567,
+    against: 1_234_567,
+    abstentions: 1_234_567,
+    text: LONG_WORD,
+    sourceUrl: LONG_WORD,
+  });
+  expect(decision.status).toBe(201);
+
+  return {
+    paths: [
+      '/dashboard',
+      '/links',
+      `/now?event=${event.id}`,
+      '/legal',
+      '/legal/new',
+      `/legal/${legal.body.id}`,
+      `/legal/${legal.body.id}/edit`,
+      `/agenda?event=${event.id}`,
+      `/agenda/projector?event=${event.id}`,
+      `/voting/starting-country?event=${event.id}`,
+      `/proposals?event=${event.id}`,
+      `/proposals/new?event=${event.id}`,
+      `/proposals/${proposal.body.id}`,
+      `/proposals/${proposal.body.id}/edit`,
+      '/decisions',
+      '/decisions/new',
+      `/decisions/${decision.body.id}`,
+      `/decisions/${decision.body.id}/edit`,
+      '/topics',
+      '/topics/new',
+      `/topics/${standard.id}`,
+      `/topics/${standard.id}/edit`,
+      `/topics/${live.id}/live`,
+      `/topics/${live.id}/live/projector`,
+      '/opportunities',
+      '/opportunities/new',
+      `/opportunities/${opportunity.id}`,
+      '/calendar',
+      '/calendar?view=list',
+      `/calendar/new?linkType=COMMUNICATION&linkId=${article.body.id}&linkName=${LONG_NAME}`,
+      `/calendar/${entry.body.id}`,
+      `/calendar/${entry.body.id}/edit`,
+      '/news',
+      '/news/new',
+      `/news/${article.body.id}`,
+      `/news/${article.body.id}/edit`,
+      '/voting',
+      `/voting/delegates?event=${event.id}`,
+      `/voting/delegates/edit?event=${event.id}&organisation=${organisation.body.id}`,
+      `/voting/weights?event=${event.id}`,
+      `/voting/${votes[0]}/manage`,
+      `/voting/${votes[1]}/manage`,
+      `/voting/${votes[1]}`,
+      '/notifications',
+      '/profile',
+      ...[
+        'general',
+        'modules',
+        'assembly',
+        'access',
+        'roles',
+        'emails',
+        'categories',
+        'events',
+        'organisations',
+        'badges',
+        'privacy',
+        'activity',
+      ].map((tab) => `/configurations?tab=${tab}`),
+    ],
+    remove: async () => {
+      await admin.delete(`/api/v1/legal-documents/${legal.body.id}`);
+      await admin.delete(`/api/v1/calendar/${entry.body.id}`);
+      await admin.delete(`/api/v1/communications/${article.body.id}`);
+      await admin.delete(`/api/v1/decisions/${decision.body.id}`);
+      await admin.delete(`/api/v1/proposals/${proposal.body.id}`);
+      for (const id of votes) await admin.delete(`/api/v1/voting-sessions/${id}`);
+      await admin.delete(`/api/v1/opportunities/${opportunity.id}`);
+      for (const { id } of [standard, live]) await admin.delete(`/api/v1/topics/${id}`);
+      await admin.delete(`/api/v1/categories/${category.id}`);
+      await admin.delete(`/api/v1/delegations/${delegation.body.id}`);
+      await admin.delete(`/api/v1/national-organisations/${organisation.body.id}`);
+      // An event with an agenda or proposals cannot be deleted.
+      await admin.post(`/api/v1/events/${event.id}/archive`);
+    },
+  };
+}
+
+async function checkAll(
+  browser: Browser,
+  paths: string[],
+  sizes: { width: number; height: number }[],
+  isMobile: boolean,
+): Promise<string[]> {
+  const context = await browser.newContext({ viewport: sizes[0], isMobile, hasTouch: isMobile });
+  const problems: string[] = [];
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
+    await loginViaCasUI(page, PERSONAS.admin.id);
+    for (const path of paths) {
+      await page.goto(`${e2eEnv.baseUrl}${path}`);
+      await expect(page.locator('h1').first(), path).toBeVisible();
+      await expect(page.locator('.animate-pulse')).toHaveCount(0);
+      const check = async (where: string) => {
+        for (const size of sizes) {
+          await page.setViewportSize(size);
+          const found = await findProblems(page);
+          problems.push(...found.map((problem) => `${size.width}px ${where}: ${problem}`));
+        }
+      };
+      await check(path);
+      if (path.endsWith('/manage')) {
+        for (const tab of (await page.getByRole('tab').all()).slice(1)) {
+          await tab.click();
+          await check(`${path}, tab "${await tab.textContent()}"`);
+        }
+      }
+      const dialogButton = DIALOGS.find(
+        ([start]) => path === start || (start.includes('?') && path.startsWith(start)),
+      )?.[1];
+      if (dialogButton) {
+        await page.getByRole('button', { name: dialogButton }).first().click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check(`${path}, "${dialogButton}"`);
+      }
+    }
+  } finally {
+    await context.close();
+  }
+  return problems;
+}
+
+test.describe('Tier 1 — F38: Phones, tablets and laptops', () => {
+  test('T1-F38-01: Every screen fits on every common size, with long names @m6 @ui', async ({
+    adminClient,
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    const { paths, remove } = await createContent(adminClient);
+    try {
+      const problems = await Promise.all([
+        checkAll(browser, paths, TOUCH_SIZES, true),
+        checkAll(browser, paths, LAPTOP_SIZES, false),
+      ]);
+      expect(problems.flat()).toEqual([]);
+    } finally {
+      await remove();
+    }
+  });
+});

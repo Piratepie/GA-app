@@ -49,6 +49,8 @@ services:
   postgres:
     image: postgres:18
     restart: unless-stopped
+    # Deletes old change logs instead of reusing the files, so no trace of a secret vote stays in them
+    command: ["postgres", "-c", "wal_recycle=off"]
     environment:
       POSTGRES_DB: assembly
       POSTGRES_USER: assembly
