@@ -22,6 +22,8 @@ The setup asks for the domain, the first administrator and the SMTP account, and
 
 Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. Under **Privacy** you choose after how many months applications and other personal data are deleted; until you do, everything is kept.
 
+In the menu, open **Privacy and legal** and add your own privacy policy and data protection information, or link to them. People can read these before they sign in. The app comes with empty drafts only.
+
 If the image is not public yet, log in first with `docker login ghcr.io`, or build it on the server with `docker build -t ghcr.io/piratepie/ga-app:latest GA-app`.
 
 ## Update
@@ -33,7 +35,7 @@ Make a backup first. The app updates its own database when it starts.
 docker compose pull && docker compose up -d
 ```
 
-Do not update in the week before an assembly. To stay on one version, set `APP_VERSION` in `.env`. You cannot go back to an older version after a database change; restore the backup instead.
+Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `2.1.0`. `edge` is the newest state of `main`, for test installations only. You cannot go back to an older version after a database change; restore the backup instead.
 
 ## Back up and restore
 

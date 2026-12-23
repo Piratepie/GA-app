@@ -13,6 +13,7 @@ import {
   PendingVotesResponseSchema,
   QuorumResponseSchema,
   ReassignTicketSchema,
+  RegisteredVotersSchema,
   ReplaceBallotsSchema,
   RollCallCheckInResponseSchema,
   RollCallCheckInSchema,
@@ -287,7 +288,8 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/{id}/voters/export',
       tags: TAGS,
-      policy: requireSessionPermission(),
+      // With e-mail and IP addresses, so running a vote or checking people in is not enough
+      policy: requireSessionPermission('voting.setup', 'voting.view'),
       module: 'voting',
       request: { params: IdParam },
       responses: xlsx,
@@ -346,6 +348,23 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
   router.openapi(
     defineRoute({
+      method: 'post',
+      path: '/{id}/voters/from-weights',
+      tags: TAGS,
+      policy: requireSessionPermission('voting.setup'),
+      module: 'voting',
+      request: { params: IdParam },
+      responses: {
+        200: json('Voter roll with the published voting weights', VoterRollResponseSchema),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json(await sessions.fillFromWeights(c.req.valid('param').id, currentUser(c)), 200),
+  );
+
+  router.openapi(
+    defineRoute({
       method: 'delete',
       path: '/{id}/voters/{ticketId}',
       tags: TAGS,
@@ -375,6 +394,39 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     }),
     async (c) =>
       c.json({ users: await sessions.findHolderCandidates(c.req.query('q') ?? '') }, 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/{id}/registered-voters',
+      tags: TAGS,
+      policy: requireSessionPermission('voting.seats'),
+      module: 'voting',
+      request: { params: IdParam },
+      responses: {
+        200: json('What the registered delegates and proxies would change', RegisteredVotersSchema),
+        ...errors,
+      },
+    }),
+    async (c) => c.json(await sessions.registeredVoters(c.req.valid('param').id), 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/registered-voters',
+      tags: TAGS,
+      policy: requireSessionPermission('voting.seats'),
+      module: 'voting',
+      request: { params: IdParam },
+      responses: {
+        200: json('What is left after giving them their seats', RegisteredVotersSchema),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json(await sessions.assignRegisteredVoters(c.req.valid('param').id, currentUser(c)), 200),
   );
 
   // --- Running a session -----------------------------------------------------------------------

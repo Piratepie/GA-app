@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 108 spec files / 423 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 119 spec files / 437 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -166,7 +166,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Choices worth knowing:
     - The app creates its settings, badges and e-mail templates itself at each start and never overwrites changes. `pnpm db:seed` only adds test users on top.
     - Run one app container: live updates and rate limits are in memory.
-    - CI publishes `ghcr.io/piratepie/ga-app` after a push to `main` (`latest`) or a tag such as `v2.1.0`. The first time, set the package to public in GitHub so that others can install it.
+    - CI publishes `ghcr.io/piratepie/ga-app` as `edge` after a push to `main`, and as `2.1.0` and `latest` after a release with the tag `v2.1.0`. Installations use `latest`, so nothing can be installed from GitHub before the first release. The first time, set the package to public in GitHub so that others can install it.
   - Load test on 2026-12-22, everything on one machine with 4 cores: 1,000 open live connections and 1,000 voters in 30 seconds. All votes counted once, 95% of the requests within 25 ms.
 - [x] **Final hardening**
   - All 413 browser tests and everything in `pnpm check` passed on 2026-12-22.
@@ -178,7 +178,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
 - [x] **Permission roles**
-  - 20 permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
+  - Permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
   - Choices worth knowing:
     - The ready-made International Board role has no access to votes, and the Audit Commission can look but not change. Both can be edited in the app.
     - Nobody has a ready-made role until an administrator adds members.
@@ -199,6 +199,11 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
   - Deadlines and majorities are settings under **Configurations > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).
   - Not built: transitional procedures (70.6). The team can enter one itself after the deadline.
+- [x] **Delegates and proxies**
+  - National boards register who represents their organisation at an event and who casts its vote, the GA CT confirms it, and the voter lists and roll calls can take it over. See [architecture.md](./architecture.md#delegates-and-proxies).
+  - The number of delegates and proxies, the last day and the signed letter are settings under **Configurations > Assembly Rules**. The defaults follow the Statutes of July 2026 (34.1 and 38.4).
+  - Raise the number of proxies by hand for a decision that needs a notarial deed. The app does not know which decisions those are.
+  - Members of the International Board, Arbitration Board, Audit Commission and GA CT cannot be a delegate or hold a proxy.
 - [x] **Phones, tablets and laptops**
   - `e2e/tier1/f38-every-screen-size.spec.ts` opens every screen, tab and main dialog on eight sizes with long names. It fails when something does not fit, is cut off or is too small to tap. **Add a new screen to its list.**
   - It uses Chromium with the size and touch of an iPhone, not Safari itself.
@@ -208,7 +213,29 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Live stream**
   - The chair pastes the address of the stream on the agenda, and people watch it next to the agenda and the speakers' list. See [architecture.md](./architecture.md#agenda).
   - A stream alone does not make a semi-virtual assembly. Statutes 37.3(c) also asks for speaking to each other and checking who takes part, which needs a meeting tool. Problems that disturbed the participation belong in the minutes (37.3(d)).
+- [x] **Privacy and legal**
+  - `/legal` shows the privacy policy, data protection information and other legal texts, also without signing in. Administrators write them there or link to another website.
+  - Nothing is written for you: a new installation has two empty drafts, which only administrators see. Each organisation is responsible for its own texts.
+- [x] **News**
+  - News has its own section (`/news`) with full articles, an author, drafts, scheduled and pinned articles, and search. The dashboard shows the latest three. See [architecture.md](./architecture.md#news).
+  - Existing announcements became articles, and links in e-mails that were already sent still work. An announcement with a date in the future used to be visible at once; it now appears on that date.
+- [x] **Calendar**
+  - Deadlines moved from the dashboard to a full calendar (`/calendar`) with a month and a list. The dashboard shows the next four dates. Every existing deadline became an entry. See [architecture.md](./architecture.md#calendar).
+  - The API `/api/v1/calendar` replaces `/api/v1/deadlines`.
+  - Not built: a subscription for Google or Apple Calendar.
+- [x] **Register of decisions**
+  - Everybody can search what the assemblies decided, with the vote and the text. Published votes and decided proposals appear by themselves; the team adds older decisions by hand or from a spreadsheet. See [architecture.md](./architecture.md#register-of-decisions).
+  - The signed minutes and their register (ESN Statutes of July 2026, 40.2) stay the official record.
+- [x] **Activity log**
+  - Shows who changed what, under **Configurations > Activity Log**. See [architecture.md](./architecture.md#activity-log).
+  - Choices worth knowing:
+    - Administrators and the ready-made Audit Commission role can read it (`activity.view`). Nobody can change it.
+    - Names and details are taken out after 36 months. Administrators can change that under **Configurations > Privacy**, to 24 months at least, so that it cannot be used to hide something.
+    - Removing a member's data takes them out of the log, except for their username at what they did with extra rights. That stays until the period is over.
+    - What members read is not logged. Opening and exporting confidential lists is.
 - [ ] **Left for people**
+  - Fill in and publish the texts under **Privacy and legal**, approved by the person responsible for data protection.
+  - Mention the activity log in the privacy policy.
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.
   - A trial assembly on a real server, with the projector of the venue, an Android phone and an iPhone.

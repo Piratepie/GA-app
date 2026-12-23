@@ -1,0 +1,60 @@
+import type {
+  CalendarEntryType,
+  CalendarItemDto,
+  CalendarLinkType,
+  PublicConfiguration,
+} from '@ga-app/shared';
+import type { TFunction } from 'i18next';
+import { CalendarDays, Hourglass, ListTodo, type LucideIcon } from 'lucide-react';
+
+export const TYPE_ICONS: Record<CalendarEntryType, LucideIcon> = {
+  EVENT: CalendarDays,
+  DEADLINE: Hourglass,
+  TASK: ListTodo,
+};
+
+/** The look of each type, for labels and for the small marks on a phone. The icon says it too. */
+export const TYPE_STYLES: Record<CalendarEntryType, string> = {
+  EVENT: 'border-primary bg-primary text-primary-foreground',
+  DEADLINE: 'border-[#d4620d] bg-[#f47b20] text-slate-900',
+  TASK: 'border-input-border bg-background text-foreground',
+};
+
+const LINK_PATHS: Record<CalendarLinkType, string> = {
+  OPPORTUNITY: '/opportunities',
+  TOPIC: '/topics',
+  PROPOSAL: '/proposals',
+  VOTE: '/voting',
+  COMMUNICATION: '/news',
+};
+
+export const linkPath = ({ type, id }: { type: CalendarLinkType; id: string }) =>
+  `${LINK_PATHS[type]}/${id}`;
+
+/** Automatic items get their name here, so that it can be translated. */
+export function itemTitle(item: CalendarItemDto, t: TFunction): string {
+  if (item.source === 'MANUAL') return item.name;
+  const count = item.links.length || 1;
+  return t(`calendar.automatic.${item.source}`, { name: item.name, count });
+}
+
+/** The page with more about an item, or null when there is none. */
+export function itemPath(item: CalendarItemDto, config: PublicConfiguration): string | null {
+  switch (item.source) {
+    case 'MANUAL':
+      return `/calendar/${item.id}`;
+    case 'ASSEMBLY':
+      return config.hideAgenda ? null : `/agenda?event=${item.eventId}`;
+    case 'PROPOSALS_BOARD':
+    case 'PROPOSALS_GENERAL':
+    case 'PROPOSALS_AMENDMENT':
+      return `/proposals?event=${item.eventId}`;
+    case 'OPPORTUNITY':
+    case 'TOPIC':
+    case 'LIVE_TOPIC': {
+      const [link, ...others] = item.links;
+      if (!link) return null;
+      return others.length > 0 ? LINK_PATHS[link.type] : linkPath(link);
+    }
+  }
+}

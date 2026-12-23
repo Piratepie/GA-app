@@ -8,6 +8,7 @@ import type {
   ImmediateResultsPayload,
   PendingVotesDto,
   QuorumDto,
+  RegisteredVotersDto,
   RollCallCheckInDto,
   RollCallQrTokenDto,
   StartVotingSessionInput,
@@ -178,6 +179,10 @@ export function useCopyVoters(id: string) {
   );
 }
 
+export function useFillFromWeights(id: string) {
+  return useVotingMutation(() => apiPost<VoterRollDto>(`${base(id)}/voters/from-weights`));
+}
+
 export function useRemoveVoter(id: string) {
   return useVotingMutation((ticketId: string) =>
     apiDelete<VoterRollDto>(`${base(id)}/voters/${ticketId}`),
@@ -207,6 +212,18 @@ export function useSaveImmediateResults(id: string) {
   return useVotingMutation((input: ImmediateResultsPayload) =>
     apiPost<VotingResultsDto>(`${base(id)}/immediate-results`, input),
   );
+}
+
+/** What the confirmed registrations of delegates and proxies would change on the voter list. */
+export function useRegisteredVoters(id: string) {
+  return useQuery({
+    queryKey: ['voting', 'session', id, 'registered'],
+    queryFn: () => apiGet<RegisteredVotersDto>(`${base(id)}/registered-voters`),
+  });
+}
+
+export function useAssignRegisteredVoters(id: string) {
+  return useVotingMutation(() => apiPost<RegisteredVotersDto>(`${base(id)}/registered-voters`));
 }
 
 export function useRollCallQr(id: string) {
