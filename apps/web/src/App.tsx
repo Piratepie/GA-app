@@ -32,12 +32,28 @@ const ManageSessionPage = lazyPage(
   () => import('@/features/voting/manage/ManageSessionPage'),
   'ManageSessionPage',
 );
+const StartingOrganisationPage = lazyPage(
+  () => import('@/features/starting-organisation/StartingOrganisationPage'),
+  'StartingOrganisationPage',
+);
 const VotingListPage = lazyPage(() => import('@/features/voting/VotingListPage'), 'VotingListPage');
 const VotingSessionPage = lazyPage(
   () => import('@/features/voting/VotingSessionPage'),
   'VotingSessionPage',
 );
+const VotingWeightsPage = lazyPage(
+  () => import('@/features/voting/weights/VotingWeightsPage'),
+  'VotingWeightsPage',
+);
 
+const DelegatesPage = lazyPage(
+  () => import('@/features/delegations/DelegatesPage'),
+  'DelegatesPage',
+);
+const DelegationFormPage = lazyPage(
+  () => import('@/features/delegations/DelegationFormPage'),
+  'DelegationFormPage',
+);
 const AgendaPage = lazyPage(() => import('@/features/agenda/AgendaPage'), 'AgendaPage');
 const AgendaProjectorPage = lazyPage(
   () => import('@/features/agenda/AgendaProjectorPage'),
@@ -151,6 +167,16 @@ function AppRoutes() {
             }
           />
           <Route
+            path="/voting/starting-country"
+            element={
+              <RequireAuth>
+                <RequireModuleEnabled moduleKey="voting">
+                  <StartingOrganisationPage />
+                </RequireModuleEnabled>
+              </RequireAuth>
+            }
+          />
+          <Route
             element={
               <RequireAuth>
                 <AppShell />
@@ -242,6 +268,16 @@ function AppRoutes() {
               }
             >
               <Route index element={<VotingListPage />} />
+              <Route path="delegates" element={<DelegatesPage />} />
+              <Route
+                path="delegates/edit"
+                element={
+                  <RequirePermission anyOf={['delegations.submit']}>
+                    <DelegationFormPage />
+                  </RequirePermission>
+                }
+              />
+              <Route path="weights" element={<VotingWeightsPage />} />
               <Route path=":id" element={<VotingSessionPage />} />
               <Route path=":id/manage" element={<ManageSessionPage />} />
               <Route path=":id/check-in" element={<CheckInPage />} />
