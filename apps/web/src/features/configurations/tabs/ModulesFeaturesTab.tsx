@@ -21,6 +21,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
   const updateConfig = useUpdateConfig();
 
   const [hideAgenda, setHideAgenda] = useState(config.hideAgenda);
+  const [hideProposals, setHideProposals] = useState(config.hideProposals);
   const [hideQATopics, setHideQATopics] = useState(config.hideQATopics);
   const [hideOpportunities, setHideOpportunities] = useState(config.hideOpportunities);
   const [hideVoting, setHideVoting] = useState(config.hideVoting);
@@ -29,6 +30,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
 
   useEffect(() => {
     setHideAgenda(config.hideAgenda);
+    setHideProposals(config.hideProposals);
     setHideQATopics(config.hideQATopics);
     setHideOpportunities(config.hideOpportunities);
     setHideVoting(config.hideVoting);
@@ -42,6 +44,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
       await updateConfig.mutateAsync(
         toUpdateConfigurationPayload(config, {
           hideAgenda,
+          hideProposals,
           hideQATopics,
           hideOpportunities,
           hideVoting,
@@ -61,6 +64,13 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
       description: t('configurations.modules.hideAgendaDesc'),
       checked: hideAgenda,
       onChange: setHideAgenda,
+    },
+    {
+      id: 'toggle-hide-proposals',
+      label: t('configurations.modules.hideProposals'),
+      description: t('configurations.modules.hideProposalsDesc'),
+      checked: hideProposals,
+      onChange: setHideProposals,
     },
     {
       id: 'toggle-hide-qa',

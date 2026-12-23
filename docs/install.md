@@ -53,6 +53,9 @@ Try this once before you need it.
 ## Before an assembly
 
 - Give the people who help their role under **Configurations > Permission Roles**, such as Scrutineer or Audit Commission.
+- Fill in the first day of the event under **Configurations > Events**. The deadlines for proposals count back from it.
+- Check the deadlines and majorities under **Configurations > Assembly Rules**, for when the Statutes have changed.
+- Check who can submit proposals. The ready-made Proposers role gives it to national boards and the International Board.
 - Prepare the **Agenda** of the event and publish it. The chair needs the permission "Lead the agenda", which the ready-made Chairing Team role has. Open the projector screen from there.
 - Put the roll call and the votes in the same event and give their seats the same identifiers, so that the app can check the quorum.
 - Run a trial vote with a few people, including a guest with a code.

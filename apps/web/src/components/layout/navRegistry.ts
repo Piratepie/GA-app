@@ -1,6 +1,7 @@
 import type { AuthUser, ModuleKey, Permission, PublicConfiguration } from '@ga-app/shared';
 import {
   Briefcase,
+  FileText,
   LayoutDashboard,
   ListOrdered,
   type LucideIcon,
@@ -32,6 +33,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: 'dashboard',
     path: '/dashboard',
     labelKey: 'nav.dashboard',
+    shortLabelKey: 'nav.dashboardShort',
     icon: LayoutDashboard,
     isVisible: () => true,
   },
@@ -41,6 +43,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.agenda',
     icon: ListOrdered,
     isVisible: (config) => !config.hideAgenda,
+  },
+  {
+    key: 'proposals',
+    path: '/proposals',
+    labelKey: 'nav.proposals',
+    icon: FileText,
+    isVisible: (config) => !config.hideProposals,
   },
   {
     key: 'topics',

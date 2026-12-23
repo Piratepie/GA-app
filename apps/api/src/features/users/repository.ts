@@ -57,6 +57,10 @@ export class UsersRepository {
       await tx.question.updateMany(byMember);
       await tx.answer.updateMany(byMember);
       await tx.liveMessage.updateMany(byMember);
+      await tx.proposal.updateMany({
+        where: { submittedById: id },
+        data: { submittedById: FORMER_MEMBER_ID },
+      });
       await tx.application.deleteMany({ where: { userId: id } });
       await tx.topicSubject.updateMany({
         where: { userId: id },

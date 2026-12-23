@@ -33,6 +33,7 @@ export function toUpdateConfigurationPayload(
     hideOpportunities: config.hideOpportunities,
     hideVoting: config.hideVoting,
     hideAgenda: config.hideAgenda,
+    hideProposals: config.hideProposals,
     hideBadges: config.hideBadges,
     enabledLanguages: config.enabledLanguages,
     defaultLanguage: config.defaultLanguage,
@@ -47,6 +48,7 @@ export function toUpdateConfigurationPayload(
     allowedSections: config.allowedSections,
     roleMapping: config.roleMapping,
     votingRules: config.votingRules,
+    gaRules: config.gaRules,
     personalDataRetentionMonths: config.personalDataRetentionMonths,
     ...patch,
   };

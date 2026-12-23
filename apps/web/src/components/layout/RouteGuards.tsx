@@ -74,6 +74,7 @@ export function RequireModuleEnabled({
     (moduleKey === 'live' && config.hideQATopics) ||
     (moduleKey === 'opportunities' && config.hideOpportunities) ||
     (moduleKey === 'voting' && config.hideVoting) ||
+    (moduleKey === 'proposals' && config.hideProposals) ||
     (moduleKey === 'agenda' && config.hideAgenda) ||
     (moduleKey === 'badges' && config.hideBadges);
 

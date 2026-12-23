@@ -28,6 +28,7 @@ enum EmailTemplateKey {
   NOTIFY_NEW_COMMUNICATION    @map("notify-new-communication")
   NOTIFY_UPCOMING_DEADLINE    @map("notify-upcoming-deadline")
   NOTIFY_GUEST_VOTING_CODE    @map("notify-guest-voting-code")
+  NOTIFY_PROPOSAL_REVIEWED @map("notify-proposal-reviewed")
 
   @@map("email_template_key")
 }
@@ -183,6 +184,7 @@ model User {
   initiatedTicketChanges TicketHolderChange[] @relation("TicketChangedBy")
   userBadges             UserBadge[]
   speakerRequests        SpeakerRequest[]
+  proposals              Proposal[]
 
   @@map("users")
 }
@@ -216,6 +218,7 @@ model AppConfiguration {
   hideOpportunities  Boolean            @default(false) @map("hide_opportunities")
   hideVoting         Boolean            @default(false) @map("hide_voting")
   hideAgenda         Boolean            @default(false) @map("hide_agenda")
+  hideProposals      Boolean            @default(false) @map("hide_proposals")
   hideBadges         Boolean            @default(false) @map("hide_badges")
   enabledLanguages   String[]           @default(["en"]) @map("enabled_languages")
   defaultLanguage    String             @default("en") @map("default_language")
@@ -224,6 +227,8 @@ model AppConfiguration {
   allowedSections    String[]           @default([]) @map("allowed_sections")
   roleMapping        Json               @map("role_mapping")
   votingRules        Json               @map("voting_rules")
+  /// Deadlines, majorities and other numbers; what is missing has the default of GaRulesSchema
+  gaRules            Json               @default("{}") @map("ga_rules")
   privacyPolicyUrl   String             @default("") @map("privacy_policy_url")
   legalEntityName    String             @default("") @map("legal_entity_name")
   /// Months after which applications and the addresses of voters are deleted; null keeps them
@@ -268,10 +273,13 @@ model Category {
 model GaEvent {
   id         String    @id @default(cuid()) @map("id")
   name       String    @map("name")
+  /// First day of the assembly
+  startsOn   DateTime? @map("starts_on") @db.Date
   archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  proposals      Proposal[]
   topics         Topic[]
   votingSessions VotingSession[]
   communications Communication[]
@@ -637,6 +645,7 @@ model VotingSession {
   results       VotingResult[]
   publicChoices VotingPublicChoice[]
   agendaItems   AgendaItem[]
+  proposals     Proposal[]
 
   @@index([archivedAt, eventId])
   @@index([startsAt, endsAt])
@@ -926,10 +935,12 @@ model AgendaItem {
   startsAt        DateTime? @map("starts_at") @db.Timestamptz(3)
   minutes         Int?      @map("minutes")
   doneAt          DateTime? @map("done_at") @db.Timestamptz(3)
+  proposalId      String?   @map("proposal_id")
   topicId         String?   @map("topic_id")
   votingSessionId String?   @map("voting_session_id")
 
   event         GaEvent          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  proposal      Proposal?        @relation(fields: [proposalId], references: [id], onDelete: SetNull)
   topic         Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
   votingSession VotingSession?   @relation(fields: [votingSessionId], references: [id], onDelete: SetNull)
   currentIn     Agenda?
@@ -972,4 +983,71 @@ model SpeakerRequest {
   @@index([itemId, finishedAt])
   @@index([userId])
   @@map("speaker_requests")
+}
+
+enum ProposalKind {
+  STATUTES
+  INTERNAL_RULES
+  OTHER
+
+  @@map("proposal_kind")
+}
+
+enum ProposerType {
+  BOARD
+  ORGANISATION
+
+  @@map("proposer_type")
+}
+
+enum ProposalStatus {
+  SUBMITTED
+  RETURNED
+  PUBLISHED
+  WITHDRAWN
+
+  @@map("proposal_status")
+}
+
+enum ProposalOutcome {
+  ADOPTED
+  REJECTED
+
+  @@map("proposal_outcome")
+}
+
+/// A proposal, or with a parent an amendment to that proposal.
+model Proposal {
+  id              String           @id @default(cuid()) @map("id")
+  eventId         String           @map("event_id")
+  parentId        String?          @map("parent_id")
+  kind            ProposalKind     @map("kind")
+  /// Counts within the event, or within the parent; set when it is published
+  number          Int?             @map("number")
+  title           String           @map("title")
+  rationale       String           @map("rationale")
+  currentText     String           @default("") @map("current_text")
+  proposedText    String           @default("") @map("proposed_text")
+  proposer        ProposerType     @map("proposer")
+  proposerName    String           @map("proposer_name")
+  submittedById   String           @map("submitted_by_id")
+  status          ProposalStatus   @default(SUBMITTED) @map("status")
+  reviewNote      String?          @map("review_note")
+  outcome         ProposalOutcome? @map("outcome")
+  votingSessionId String?          @map("voting_session_id")
+  submittedAt     DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  publishedAt     DateTime?        @map("published_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  event         GaEvent        @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  parent        Proposal?      @relation("Amendments", fields: [parentId], references: [id], onDelete: Restrict)
+  amendments    Proposal[]     @relation("Amendments")
+  submittedBy   User           @relation(fields: [submittedById], references: [id], onDelete: Restrict)
+  votingSession VotingSession? @relation(fields: [votingSessionId], references: [id], onDelete: SetNull)
+  agendaItems   AgendaItem[]
+
+  @@index([eventId, status])
+  @@index([parentId])
+  @@index([submittedById])
+  @@map("proposals")
 }

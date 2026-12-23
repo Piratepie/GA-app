@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useAdminConfig } from './api';
+import { AssemblyRulesTab } from './tabs/AssemblyRulesTab';
 import { BadgesTab } from './tabs/BadgesTab';
 import { CategoriesTab } from './tabs/CategoriesTab';
 import { EmailTemplatesTab } from './tabs/EmailTemplatesTab';
@@ -20,6 +21,7 @@ import { RolesAccessTab } from './tabs/RolesAccessTab';
 const TABS = [
   'general',
   'modules',
+  'assembly',
   'access',
   'roles',
   'emails',
@@ -100,7 +102,7 @@ function TabBody({ tab }: { tab: ConfigTabKey }) {
   }
 }
 
-function AdminTab({ tab }: { tab: 'general' | 'modules' | 'access' | 'privacy' }) {
+function AdminTab({ tab }: { tab: 'general' | 'modules' | 'assembly' | 'access' | 'privacy' }) {
   const { data: config, isLoading, error } = useAdminConfig();
   if (isLoading) return <Skeleton className="h-64 w-full" />;
   if (!config) {
@@ -111,6 +113,8 @@ function AdminTab({ tab }: { tab: 'general' | 'modules' | 'access' | 'privacy' }
       return <GeneralBrandingTab config={config} />;
     case 'modules':
       return <ModulesFeaturesTab config={config} />;
+    case 'assembly':
+      return <AssemblyRulesTab config={config} />;
     case 'access':
       return <RolesAccessTab config={config} />;
     case 'privacy':

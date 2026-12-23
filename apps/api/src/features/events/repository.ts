@@ -1,5 +1,7 @@
 import type { GaEvent, PrismaClient } from '../../generated/prisma/client.js';
 
+type EventData = Pick<GaEvent, 'name'> & { startsOn: Date | null | undefined };
+
 export class EventsRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -15,12 +17,12 @@ export class EventsRepository {
     return this.prisma.gaEvent.findUnique({ where: { id } });
   }
 
-  async create(name: string): Promise<GaEvent> {
-    return this.prisma.gaEvent.create({ data: { name } });
+  async create(data: EventData): Promise<GaEvent> {
+    return this.prisma.gaEvent.create({ data });
   }
 
-  async update(id: string, name: string): Promise<GaEvent> {
-    return this.prisma.gaEvent.update({ where: { id }, data: { name } });
+  async update(id: string, data: EventData): Promise<GaEvent> {
+    return this.prisma.gaEvent.update({ where: { id }, data });
   }
 
   async setArchivedAt(id: string, archivedAt: Date | null): Promise<GaEvent> {
@@ -29,13 +31,14 @@ export class EventsRepository {
 
   async countReferences(
     id: string,
-  ): Promise<Record<'topics' | 'votingSessions' | 'agendaItems', number>> {
-    const [topics, votingSessions, agendaItems] = await Promise.all([
+  ): Promise<Record<'topics' | 'votingSessions' | 'agendaItems' | 'proposals', number>> {
+    const [topics, votingSessions, agendaItems, proposals] = await Promise.all([
       this.prisma.topic.count({ where: { eventId: id } }),
       this.prisma.votingSession.count({ where: { eventId: id } }),
       this.prisma.agendaItem.count({ where: { eventId: id } }),
+      this.prisma.proposal.count({ where: { eventId: id } }),
     ]);
-    return { topics, votingSessions, agendaItems };
+    return { topics, votingSessions, agendaItems, proposals };
   }
 
   async delete(id: string): Promise<void> {

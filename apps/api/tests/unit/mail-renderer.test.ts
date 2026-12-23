@@ -11,8 +11,8 @@ import { InMemoryMailTransport } from '../../src/core/mail/transport.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { makeTestEnv } from '../setup/test-app.js';
 
-describe('mail renderer & all 8 default MJML templates', () => {
-  it('compiles all 8 default MJML templates strictly with sample variables', async () => {
+describe('mail renderer & all default MJML templates', () => {
+  it('compiles all default MJML templates strictly with sample variables', async () => {
     const vars = getSampleEmailVariables('https://ga.example.org', 'Ada Admin');
 
     for (const key of EMAIL_TEMPLATE_KEYS) {
