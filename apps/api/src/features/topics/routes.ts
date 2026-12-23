@@ -4,16 +4,22 @@ import {
   CreateDraftSchema,
   CreateLiveMessageSchema,
   CreateTopicSchema,
+  DismissReportsSchema,
   DraftSchema,
   DraftsResponseSchema,
+  LiveMessageReportsResponseSchema,
   LiveMessageSchema,
   LiveMessagesResponseSchema,
   PaginationQuerySchema,
+  QaOverviewSchema,
   QuestionInputSchema,
   QuestionSchema,
   QuestionSortSchema,
   QuestionsListResponseSchema,
   RelatedTopicsResponseSchema,
+  ReportAnsweredSchema,
+  SimilarQuestionsInputSchema,
+  SimilarQuestionsResponseSchema,
   TopicFromApplicationSchema,
   TopicSchema,
   TopicSortSchema,
@@ -36,6 +42,7 @@ import { buildXlsx } from '../../core/spreadsheet.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { DraftsService } from './drafts-service.js';
 import { LiveMessagesService } from './live-service.js';
+import { QuestionLookupService } from './lookup-service.js';
 import { PromotionService } from './promotion-service.js';
 import { QuestionsService } from './qa-service.js';
 import { TopicsRepository } from './repository.js';
@@ -49,6 +56,7 @@ const RelatedParams = IdParam.extend({ otherId: z.string().min(1) });
 const QuestionParams = IdParam.extend({ questionId: z.string().min(1) });
 const AnswerParams = QuestionParams.extend({ answerId: z.string().min(1) });
 const MessageParams = IdParam.extend({ messageId: z.string().min(1) });
+const ReportParams = IdParam.extend({ reportId: z.string().min(1) });
 
 const searchQuery = z.string().max(200).optional();
 const TopicsQuerySchema = PaginationQuerySchema.extend({
@@ -62,6 +70,7 @@ const TopicsQuerySchema = PaginationQuerySchema.extend({
     .transform((value) => value === 'true'),
   sort: TopicSortSchema.default('newest'),
 });
+const OverviewQuerySchema = TopicsQuerySchema.pick({ eventId: true, archived: true });
 const QuestionsQuerySchema = PaginationQuerySchema.extend({
   search: searchQuery,
   sort: QuestionSortSchema.default('activity'),
@@ -75,6 +84,7 @@ function createServices(deps: AppDeps) {
   return {
     topics,
     questions: new QuestionsService(repo, topics, deps),
+    lookup: new QuestionLookupService(repo, topics),
     live: new LiveMessagesService(repo, topics, deps),
     drafts: new DraftsService(repo, topics),
     promotion: new PromotionService(repo, topics, deps),
@@ -83,7 +93,7 @@ function createServices(deps: AppDeps) {
 
 export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
-  const { topics, questions, live, promotion } = createServices(deps);
+  const { topics, questions, lookup, live, promotion } = createServices(deps);
 
   // --- Topics ----------------------------------------------------------------------------------
 
@@ -127,6 +137,43 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       responses: { 201: json('The new draft topic', TopicSchema), ...errors },
     }),
     async (c) => c.json(await promotion.promote(c.req.valid('json'), currentUser(c)), 201),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/overview',
+      tags: TAGS,
+      policy: requireAuth,
+      module: 'topics',
+      request: { query: OverviewQuerySchema },
+      responses: {
+        200: json('All written questions and answers of published topics', QaOverviewSchema),
+        ...errors,
+      },
+    }),
+    async (c) => c.json(await lookup.overview(c.req.valid('query')), 200),
+  );
+
+  // POST, so that a question nobody has posted yet does not end up in the logs of a web server.
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/similar-questions',
+      tags: TAGS,
+      policy: requireAuth,
+      module: 'topics',
+      request: { body: body(SimilarQuestionsInputSchema) },
+      responses: {
+        200: json(
+          'Written questions like this one, answered first',
+          SimilarQuestionsResponseSchema,
+        ),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json({ questions: await lookup.similar(c.req.valid('json'), currentUser(c)) }, 200),
   );
 
   router.openapi(
@@ -658,6 +705,75 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       const { id, messageId } = c.req.valid('param');
       await live.setUpvote(id, messageId, false, currentUser(c));
       return c.body(null, 204);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/messages/{messageId}/reports',
+      tags: LIVE_TAGS,
+      policy: requireNotBanned,
+      module: 'live',
+      request: { params: MessageParams, body: body(ReportAnsweredSchema) },
+      responses: {
+        201: json('Reported to the moderators as already answered', LiveMessageSchema),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { id, messageId } = c.req.valid('param');
+      return c.json(await live.report(id, messageId, c.req.valid('json'), currentUser(c)), 201);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/{id}/reports',
+      tags: LIVE_TAGS,
+      policy: requirePermission('topics.moderate'),
+      module: 'live',
+      request: { params: IdParam },
+      responses: {
+        200: json('Open reports, oldest first', LiveMessageReportsResponseSchema),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json({ reports: await live.openReports(c.req.valid('param').id, currentUser(c)) }, 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/reports/dismiss',
+      tags: LIVE_TAGS,
+      policy: requirePermission('topics.moderate'),
+      module: 'live',
+      request: { params: IdParam, body: body(DismissReportsSchema) },
+      responses: noContent,
+    }),
+    async (c) => {
+      const { reportIds } = c.req.valid('json');
+      await live.dismissReports(c.req.valid('param').id, reportIds, currentUser(c));
+      return c.body(null, 204);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/reports/{reportId}/confirm',
+      tags: LIVE_TAGS,
+      policy: requirePermission('topics.moderate'),
+      module: 'live',
+      request: { params: ReportParams },
+      responses: { 200: json('Question completed', LiveMessageSchema), ...errors },
+    }),
+    async (c) => {
+      const { id, reportId } = c.req.valid('param');
+      return c.json(await live.confirmReport(id, reportId, currentUser(c)), 200);
     },
   );
 

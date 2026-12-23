@@ -1,0 +1,30 @@
+import type { DecisionSummaryDto } from '@ga-app/shared';
+import { useTranslation } from 'react-i18next';
+import { Badge } from '@/components/ui/badge';
+
+export function DecisionBadges({ decision }: { decision: DecisionSummaryDto }) {
+  const { t } = useTranslation();
+  const { reference, kind, outcome, isIncluded } = decision;
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {reference && <Badge>{reference}</Badge>}
+      <Badge variant="outline">{t(`decisions.kinds.${kind}`)}</Badge>
+      {outcome && (
+        <Badge variant={outcome === 'ADOPTED' ? 'success' : 'destructive'}>
+          {t(`proposals.outcomes.${outcome}`)}
+        </Badge>
+      )}
+      {!isIncluded && <Badge variant="destructive">{t('decisions.leftOut')}</Badge>}
+    </span>
+  );
+}
+
+/** What came out of it in words, next to or instead of "Adopted" or "Rejected". */
+export function useResultText(): (decision: DecisionSummaryDto) => string | null {
+  const { t } = useTranslation();
+  return ({ source, result, isWithoutWinner }) => {
+    if (isWithoutWinner) return t('decisions.noWinner');
+    if (!result) return null;
+    return source === 'PAST' ? result : t('decisions.winner', { name: result });
+  };
+}

@@ -24,51 +24,66 @@
   --color-esn-green: var(--esn-green);
   --color-esn-green-text: var(--esn-green-text);
   --color-ring: var(--ring);
-  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Lato", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Oswald", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+  /* The shapes in the manual are flat blocks with straight corners; these are nearly straight. */
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
+  /* Oswald is narrow already. */
+  --tracking-tight: 0;
 }
 
 :root {
+  /* The five ESN colours, exactly as in the Visual Identity Manual. Do not alter them. */
+  --esn-cyan: #00aeef;
+  --esn-pink: #ec008c;
+  --esn-green: #7ac143;
+  --esn-orange: #f47b20;
+  --esn-dark-blue: #2e3192;
+
   --background: #ffffff;
-  --surface: #f8fafc;
-  --muted: #f8fafc;
-  --foreground: #0f172a;
-  --muted-foreground: #475569;
-  --border: #cbd5e1;
-  --input-border: #64748b;
-  --primary: #2e3192;
+  /* 5% ESN cyan, like the panels in the manual. */
+  --surface: #f2fbfe;
+  --muted: #f2fbfe;
+  --foreground: #000000;
+  --muted-foreground: #525252;
+  --border: #d4d4d4;
+  --input-border: #737373;
+  --primary: var(--esn-dark-blue);
   --primary-hover: #232673;
   --primary-foreground: #ffffff;
   --destructive: #c81e1e;
   --destructive-foreground: #ffffff;
-  --esn-dark-blue: #2e3192;
-  --esn-cyan: #00aeef;
-  --esn-cyan-text: #00709e;
-  --esn-cyan-hover: #005a80;
-  --esn-orange: #f47b20;
+  --ring: var(--esn-dark-blue);
+
+  /* For text. The bright ESN colours are too light to read on white, so links are dark blue. */
+  --esn-cyan-text: var(--esn-dark-blue);
+  --esn-cyan-hover: #000000;
   --esn-orange-text: #b85000;
-  --esn-pink: #ec008c;
   --esn-pink-text: #b8006e;
-  --esn-green: #7ac143;
   --esn-green-text: #2f6b11;
-  --ring: #2e3192;
 }
 
+/* Black with ESN cyan, for the screens on a projector. */
 .dark {
-  --background: #0b1120;
-  --surface: #111827;
-  --muted: #1e293b;
-  --foreground: #f8fafc;
-  --muted-foreground: #cbd5e1;
-  --border: #334155;
-  --input-border: #94a3b8;
-  --primary: #00aeef;
-  --primary-hover: #38bdf8;
-  --primary-foreground: #0f172a;
+  --background: #000000;
+  --surface: #1a1a1a;
+  --muted: #262626;
+  --foreground: #ffffff;
+  --muted-foreground: #d4d4d4;
+  --border: #525252;
+  --input-border: #a3a3a3;
+  --primary: var(--esn-cyan);
+  --primary-hover: #ffffff;
+  --primary-foreground: #000000;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --esn-cyan-text: #38bdf8;
-  --esn-cyan-hover: #7dd3fc;
-  --ring: #38bdf8;
+  --ring: var(--esn-cyan);
+  --esn-cyan-text: var(--esn-cyan);
+  --esn-cyan-hover: #ffffff;
+  --esn-orange-text: var(--esn-orange);
+  --esn-pink-text: var(--esn-pink);
+  --esn-green-text: var(--esn-green);
 }
 
 @layer base {
@@ -78,6 +93,17 @@
     background-color: var(--background);
     color: var(--foreground);
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* Browsers make a fieldset at least as wide as its content, which does not fit on a phone. */
+  fieldset {
+    min-width: 0;
+  }
+
+  /* Titles in the display font; smaller headings are bold Lato, as in the manual. */
+  h1,
+  h2 {
+    font-family: var(--font-display);
   }
 
   :focus-visible {
@@ -102,6 +128,17 @@ details[open] > summary::after {
   margin-bottom: -0.2rem;
 }
 
+/* On paper only the page itself, without the menus around it. Outside a layer, so it wins. */
+@media print {
+  :is(header, nav):not(main *) {
+    display: none;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -119,12 +156,19 @@ details[open] > summary::after {
     overflow-wrap: anywhere;
     line-height: 1.65;
   }
+  /* The iPhone zooms in on a text field with letters smaller than 16 px. */
+  @media (pointer: coarse) {
+    .rich-text[contenteditable="true"] {
+      font-size: 1rem;
+    }
+  }
   .rich-text > * + * {
     margin-top: 0.75rem;
   }
   .rich-text :is(h1, h2) {
+    font-family: var(--font-display);
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .rich-text :is(h3, h4) {
     font-size: 1.05rem;

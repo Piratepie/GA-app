@@ -1,13 +1,18 @@
+import { STREAM_PLAYER_ORIGINS } from '@ga-app/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 import type { AppEnv } from '../types.js';
 import { forbidden } from './errors.js';
 
-/** Everything comes from our own server. Inline styles are needed by the editor and the charts. */
+/**
+ * Everything comes from our own server, except the player of the live stream, which loads only after
+ * somebody chooses to watch. Inline styles are needed by the editor and the charts.
+ */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
+  `frame-src ${Object.values(STREAM_PLAYER_ORIGINS).join(' ')}`,
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",

@@ -66,18 +66,35 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(agenda.canManage).toBe(false);
   });
 
-  it('gives the floor in the order of asking, after procedural proposals and responses', async () => {
+  it('shows the live stream with the published agenda, and only takes a safe address', async () => {
+    const streamUrl = 'https://youtu.be/aB3_-xyz789';
+    expect((await expectOk(chair<AgendaDto>('PUT', path, { streamUrl }))).streamUrl).toBe(
+      streamUrl,
+    );
+    expect((await get(nl)).streamUrl).toBeNull();
+    await publish();
+    expect((await get(nl)).streamUrl).toBe(streamUrl);
+
+    for (const unsafe of ['javascript:alert(1)', 'http://example.org', 'youtube']) {
+      expect((await chair('PUT', path, { streamUrl: unsafe })).status).toBe(400);
+    }
+    expect(
+      (await expectOk(chair<AgendaDto>('PUT', path, { streamUrl: null }))).streamUrl,
+    ).toBeNull();
+  });
+
+  it('gives the floor in the order of asking, after those who were named', async () => {
     await publish();
     await setCurrent(await addItem('Budget'));
     await expectOk(ask(nl));
     await expectOk(ask(chair, { name: 'Guest' }));
     await expectOk(ask(it_, { type: 'RESPONSE' }));
-    await expectOk(ask(chair, { name: 'Parliamentarian', type: 'PROCEDURAL' }));
+    await expectOk(ask(chair, { name: 'Board member', type: 'RESPONSE' }));
 
     const agenda = await get(nl);
     const [first, second] = agenda.waiting;
     expect(agenda.waiting.map((speaker) => speaker.type)).toEqual([
-      'PROCEDURAL',
+      'RESPONSE',
       'RESPONSE',
       'SPEAK',
       'SPEAK',
@@ -104,12 +121,12 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect((await get(nl)).waiting).toHaveLength(1);
   });
 
-  it('takes only procedural proposals and responses on a closed list', async () => {
+  it('takes only responses on a closed list', async () => {
     await publish();
     await setCurrent(await addItem('Budget'));
     await expectOk(chair('PUT', path, { isListOpen: false }));
     expect((await ask(nl)).body.error.code).toBe('SPEAKERS_LIST_CLOSED');
-    await expectOk(ask(nl, { type: 'PROCEDURAL' }));
+    await expectOk(ask(nl, { type: 'RESPONSE' }));
     await expectOk(ask(chair, { name: 'Forgotten hand' }));
 
     // The next item starts with a new, open list.

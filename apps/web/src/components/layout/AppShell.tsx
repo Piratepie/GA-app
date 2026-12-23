@@ -1,7 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { NotificationsLink } from '@/components/notifications/NotificationsLink';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -10,20 +12,28 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useUserSse } from '@/lib/useUserSse';
-import { getVisibleNavItems } from './navRegistry';
+import { isPushOn } from '@/lib/push';
+import { PUSH_STATUS, useUserSse } from '@/lib/useUserSse';
+import { MoreMenu } from './MoreMenu';
+import { getVisibleNavItems, LAPTOP_PLACES, PHONE_PLACES, splitNavItems } from './navRegistry';
+import { sectionColor } from './sectionColor';
 
 export function AppShell() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const { config, getLogoUrl } = usePublicConfig();
   const navigate = useNavigate();
+  const color = sectionColor(useLocation().pathname);
 
   useUserSse();
+  // On every start, so that a shared device forgets who used it before.
+  useQuery({ queryKey: PUSH_STATUS, queryFn: isPushOn, retry: false });
 
   if (!user) return null;
 
   const visibleNav = getVisibleNavItems(config, user);
+  const laptop = splitNavItems(visibleNav, LAPTOP_PLACES);
+  const phone = splitNavItems(visibleNav, PHONE_PLACES);
   const logoUrl = getLogoUrl(false, true);
 
   const handleLogout = async () => {
@@ -32,7 +42,11 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground lg:pl-3">
+      <div
+        className={cn('fixed inset-y-0 left-0 z-40 hidden w-3 lg:block', color)}
+        aria-hidden="true"
+      />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
@@ -41,28 +55,28 @@ export function AppShell() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
-        <div className="h-1 w-full bg-esn-cyan" aria-hidden="true" />
+        <div className={cn('h-1.5 w-full lg:hidden', color)} aria-hidden="true" />
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2">
           <Link
             to="/dashboard"
-            className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg pr-2"
+            className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg pr-2"
           >
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt={config.appTitle}
-                className="h-9 w-9 shrink-0 rounded-lg object-contain"
+                className="h-10 w-auto max-w-32 shrink-0 object-contain"
               />
             ) : (
               <EsnBrandMark className="h-9 w-9 shrink-0" />
             )}
-            <span className="truncate text-base font-bold tracking-tight text-foreground">
+            <span className="truncate font-display text-lg font-semibold text-foreground">
               {config.appTitle}
             </span>
           </Link>
 
           <nav aria-label={t('nav.primaryNavLabel')} className="hidden items-center gap-1 lg:flex">
-            {visibleNav.map((item) => {
+            {laptop.bar.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
@@ -70,7 +84,7 @@ export function AppShell() {
                   to={item.path}
                   className={({ isActive }) =>
                     cn(
-                      'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      'inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors xl:px-3',
                       isActive
                         ? 'bg-primary text-primary-foreground font-semibold'
                         : 'text-foreground hover:bg-surface',
@@ -82,9 +96,11 @@ export function AppShell() {
                 </NavLink>
               );
             })}
+            <MoreMenu items={laptop.more} variant="laptop" />
           </nav>
 
           <div className="flex items-center gap-2">
+            <NotificationsLink />
             <NavLink
               to="/profile"
               title={t('nav.profile')}
@@ -105,7 +121,9 @@ export function AppShell() {
               className="min-h-11 whitespace-nowrap"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">{t('common.signOut')}</span>
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                {t('common.signOut')}
+              </span>
             </Button>
           </div>
         </div>
@@ -131,7 +149,7 @@ export function AppShell() {
         aria-label={t('nav.mobileNavLabel')}
         className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-background px-1 py-1 lg:hidden"
       >
-        {visibleNav.map((item) => {
+        {phone.bar.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -149,6 +167,7 @@ export function AppShell() {
             </NavLink>
           );
         })}
+        <MoreMenu items={phone.more} variant="phone" />
       </nav>
     </div>
   );

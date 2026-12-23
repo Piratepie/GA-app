@@ -1,5 +1,5 @@
 export type {
-  BadgeAutoTrigger,
+  AutomaticBadgeId,
   BuiltInBadgeDefinition,
   CategoryColor,
   EmailTemplateKey,

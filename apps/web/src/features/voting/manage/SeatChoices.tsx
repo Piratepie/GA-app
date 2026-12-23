@@ -17,6 +17,7 @@ export function SeatChoices({
   onChange,
 }: {
   ballot: VotingBallotDto;
+  /** In the order in which they are called out. */
   seats: readonly VotingTicketDto[];
   isWeighted: boolean;
   choices: SeatChoiceMap;
@@ -25,8 +26,7 @@ export function SeatChoices({
   const { t } = useTranslation();
   const list = useRef<HTMLUListElement>(null);
   const options = [...ballot.options, { id: ABSTAIN, label: t('voting.abstain') }];
-  const sorted = [...seats].sort((a, b) => a.label.localeCompare(b.label));
-  const open = sorted.filter((seat) => !choices[seat.id]);
+  const open = seats.filter((seat) => !choices[seat.id]);
   const weightOf = (optionId: string) =>
     seats.reduce((sum, seat) => sum + (choices[seat.id] === optionId ? seat.weight : 0), 0);
 
@@ -84,7 +84,7 @@ export function SeatChoices({
         {t('voting.immediate.keyboardHint')}
       </p>
       <ul ref={list} className="divide-y divide-border border-y border-border">
-        {sorted.map((seat, index) => (
+        {seats.map((seat, index) => (
           <li key={seat.id} className="py-2">
             <fieldset
               className="flex flex-wrap items-center gap-2"

@@ -75,6 +75,7 @@ function buildPublicProjection(config: AppConfiguration, env: Env): PublicConfig
     hideAgenda: config.hideAgenda,
     hideProposals: config.hideProposals,
     hideBadges: config.hideBadges,
+    hidePush: config.hidePush,
     enabledLanguages: config.enabledLanguages,
     defaultLanguage: config.defaultLanguage,
     votingEntityLabel: config.votingEntityLabel,
@@ -139,6 +140,8 @@ export class ConfigurationsService {
       votingRules: parseVotingRules(config.votingRules),
       gaRules: parseGaRules(config.gaRules),
       personalDataRetentionMonths: config.personalDataRetentionMonths,
+      statisticsSmallestGroup: config.statisticsSmallestGroup,
+      activityLogMonths: config.activityLogMonths,
       updatedAt: config.updatedAt.toISOString(),
     };
   }
@@ -204,6 +207,8 @@ export class ConfigurationsService {
       votingRules: parseVotingRules(updated.votingRules),
       gaRules: parseGaRules(updated.gaRules),
       personalDataRetentionMonths: updated.personalDataRetentionMonths,
+      statisticsSmallestGroup: updated.statisticsSmallestGroup,
+      activityLogMonths: updated.activityLogMonths,
       updatedAt: updated.updatedAt.toISOString(),
     };
   }

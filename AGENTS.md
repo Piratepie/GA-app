@@ -4,6 +4,7 @@ ESN Assembly: topics, live wall, opportunities and statutory voting for ESN Gene
 
 - [docs/architecture.md](./docs/architecture.md): how it fits together. Read this before changing code.
 - [docs/HANDOFF.md](./docs/HANDOFF.md): decisions that are final, status, and choices worth knowing.
+- [docs/visual-style.md](./docs/visual-style.md): colours, fonts and logo, after ESN's Visual Identity Manual. Read this before building a screen.
 - [CONTRIBUTING.md](./CONTRIBUTING.md): setup, git workflow, code style.
 
 ## Commands
@@ -32,7 +33,7 @@ scripts/e2e.sh --grep @m2     # one milestone; or a test id such as T1-F25-01
 
 ## Rules
 
-1. **Every route declares who may use it.** Use `defineRoute` with a `policy` and, for a feature that can be switched off, a `module`. Add the route to the matrix in `apps/api/tests/invariants/matrix`. Tests fail otherwise. Ask for a permission, never for the name of a role: see [Permissions](./docs/architecture.md#permissions).
+1. **Every route declares who may use it.** Use `defineRoute` with a `policy` and, for a feature that can be switched off, a `module`. Add the route to the matrix in `apps/api/tests/invariants/matrix`. Tests fail otherwise. A route that changes something also needs a line in `apps/api/src/core/activity/rules.ts`. Ask for a permission, never for the name of a role: see [Permissions](./docs/architecture.md#permissions).
 2. **A secret vote stays secret.** Never store, log or return who chose what in a `FORM_SECRET` session. Not in statistics, not in error reports.
 3. **Vote maths uses BigInt fractions** from `packages/shared/src/voting`. Never floating point.
 4. **Never reveal who wrote an anonymous live message**, in REST, SSE, exports or HTML. Administrators can ban the author without seeing the name.
@@ -41,7 +42,7 @@ scripts/e2e.sh --grep @m2     # one milestone; or a test id such as T1-F25-01
 7. **Features do not import each other** in the API; share through `core`. In the web app, import another feature only through its `index.ts`. `pnpm lint:deps` checks this.
 8. **No `any`, no lint suppressions, no skipped tests.**
 9. **Accessible:** WCAG 2.1 AA. Label every control and make it work with a keyboard. Browser tests run axe.
-10. **No requests to third parties** from the browser: no CDN, web fonts or analytics.
+10. **No requests to third parties** from the browser: no CDN, web fonts or analytics. The only exception is the player of the live stream, after somebody chooses to watch.
 11. **Do not copy code, templates or images from the old `esn-assembly`.** Its licence does not allow it.
 12. **Never commit secrets** or `.env` files.
 

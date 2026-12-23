@@ -26,7 +26,12 @@ export function MyApplication({
   const canChange = !opportunity.isClosed && !user?.isBanned && application.status !== 'APPROVED';
 
   return (
-    <Card className="space-y-4 p-5">
+    <Card
+      // Somebody who manages this opportunity finds it in the list of applications.
+      id={opportunity.canManage ? undefined : `application-${application.id}`}
+      tabIndex={-1}
+      className="scroll-mt-24 space-y-4 p-5"
+    >
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-xl font-bold">{t('opportunities.myApplication')}</h2>
         <ApplicationStatusBadge status={application.status} />

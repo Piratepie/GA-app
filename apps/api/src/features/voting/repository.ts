@@ -1,5 +1,6 @@
 import type { BallotInput, VoterInput } from '@ga-app/shared';
 import { ensureUserStubs } from '../../core/db/users.js';
+import { confirmedVoters, type RegisteredVoter } from '../../core/delegations.js';
 import { SESSION_ACCESS_INCLUDE } from '../../core/permissions/index.js';
 import {
   Prisma,
@@ -260,6 +261,10 @@ export class VotingRepository {
     `;
   }
 
+  async setTicketWeight(tx: Tx, ticketId: string, weight: number): Promise<void> {
+    await tx.votingTicket.update({ where: { id: ticketId }, data: { weight } });
+  }
+
   async deleteTicket(tx: Tx, sessionId: string, ticketId: string): Promise<number> {
     return (await tx.votingTicket.deleteMany({ where: { id: ticketId, sessionId } })).count;
   }
@@ -490,6 +495,11 @@ export class VotingRepository {
 
   async userExists(id: string): Promise<boolean> {
     return (await this.prisma.user.count({ where: { id } })) > 0;
+  }
+
+  /** Who casts the vote of each National Organisation at the event, by its code. */
+  confirmedVoters(eventId: string, tx: Tx = this.prisma): Promise<Map<string, RegisteredVoter>> {
+    return confirmedVoters(tx, eventId);
   }
 
   async reassignTicket(
