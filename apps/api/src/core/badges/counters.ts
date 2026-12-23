@@ -86,4 +86,6 @@ export const BADGE_COUNTERS: Record<AutomaticBadgeId, Counter> = {
 
   LAWMAKER: (prisma, submittedById) =>
     prisma.proposal.count({ where: { submittedById, status: 'PUBLISHED' } }),
+  CHANGE_MAKER: (prisma, submittedById) =>
+    prisma.proposal.count({ where: { submittedById, status: 'PUBLISHED', outcome: 'ADOPTED' } }),
 };

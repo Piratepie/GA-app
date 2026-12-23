@@ -154,6 +154,7 @@ export class ProposalsService {
       throw badRequest('LINK_NOT_FOUND', 'The linked vote does not exist any more');
     }
     await this.save(row, input);
+    await this.deps.badges.awardIfEligible(row.submittedById, 'CHANGE_MAKER');
     return this.get(id, actor);
   }
 

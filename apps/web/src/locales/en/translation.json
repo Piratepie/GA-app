@@ -985,7 +985,8 @@
       "FIRST_SPEECH": "Get the floor for the first time through the speakers' list.",
       "MIC_CATCHER_one": "Get the floor {{count}} time through the speakers' list.",
       "MIC_CATCHER_other": "Get the floor {{count}} times through the speakers' list.",
-      "LAWMAKER": "Have a proposal or amendment of yours published."
+      "LAWMAKER": "Have a proposal or amendment of yours published.",
+      "CHANGE_MAKER": "Have a proposal or amendment of yours adopted by the assembly."
     }
   },
   "statistics": {
