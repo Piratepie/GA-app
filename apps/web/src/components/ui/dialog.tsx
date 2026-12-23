@@ -32,7 +32,7 @@ export function DialogContent({
       <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
         <BaseDialog.Popup
           className={cn(
-            'relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-background p-6 shadow-xl',
+            'relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-background p-6 shadow-xl',
             className,
           )}
         >

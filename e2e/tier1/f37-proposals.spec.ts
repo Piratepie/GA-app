@@ -131,7 +131,8 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       ).toBeVisible();
     } finally {
       await phoneContext.close();
-      await adminClient.delete(`/api/v1/events/${event.id}`);
+      // An event with published proposals cannot be deleted.
+      await adminClient.post(`/api/v1/events/${event.id}/archive`);
       if (sessionId) await adminClient.delete(`/api/v1/voting-sessions/${sessionId}`);
     }
   });
