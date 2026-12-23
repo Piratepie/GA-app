@@ -7,6 +7,7 @@ import type {
   HolderCandidateDto,
   ImmediateResultsPayload,
   PendingVotesDto,
+  QuorumDto,
   RollCallCheckInDto,
   RollCallQrTokenDto,
   StartVotingSessionInput,
@@ -302,6 +303,15 @@ export function useSessionUpdates(id: string, enabled: boolean): void {
     { 'ticket.updated': patchTicket, 'session.updated': refresh },
     refresh,
   );
+}
+
+/** Who is present now. Asks again every few seconds, because the roll call is another session. */
+export function useQuorum(id: string) {
+  return useQuery({
+    queryKey: [...votingKeys.session(id), 'quorum'],
+    queryFn: () => apiGet<{ quorum: QuorumDto | null }>(`${base(id)}/quorum`),
+    refetchInterval: POLL_INTERVAL_MS,
+  });
 }
 
 /** Roles that can be given to somebody for one vote. */

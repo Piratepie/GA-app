@@ -33,6 +33,35 @@ export type VotingSessionStatus = z.infer<typeof VotingSessionStatusSchema>;
 export const VotingTicketStatusSchema = z.enum(['NOT_SIGNED_IN', 'SIGNED_IN', 'VOTED']);
 export type VotingTicketStatus = z.infer<typeof VotingTicketStatusSchema>;
 
+/**
+ * How many must be present. ESN Statutes: more than half of the votes (33.6 with 38.5), more than
+ * half of the members to amend the Statutes or Internal Rules (70.3, 71.1), four fifths of the
+ * members to dissolve (73.2), and none at a second meeting for the same purpose.
+ */
+export const QuorumRuleSchema = z.enum([
+  'HALF_OF_VOTES',
+  'HALF_OF_SEATS',
+  'FOUR_FIFTHS_OF_SEATS',
+  'NONE',
+]);
+export type QuorumRule = z.infer<typeof QuorumRuleSchema>;
+
+export const QuorumSchema = z.object({
+  rule: QuorumRuleSchema,
+  isMet: z.boolean(),
+  presentSeats: z.number().int(),
+  totalSeats: z.number().int(),
+  presentWeight: z.number().int(),
+  totalWeight: z.number().int(),
+  /** Seats of the vote that the roll call does not have. They count as absent. */
+  seatsNotOnRollCall: z.number().int(),
+  rollCallName: z.string(),
+});
+export type QuorumDto = z.infer<typeof QuorumSchema>;
+
+/** Null when nobody was checked in at a roll call of the same event. */
+export const QuorumResponseSchema = z.object({ quorum: QuorumSchema.nullable() });
+
 export const MajorityRulesSchema = z.object({
   excludeAbstentions: z.boolean(),
   simpleStrict: z.boolean(),
@@ -98,6 +127,7 @@ export const VotingSessionSummarySchema = z.object({
   /** People with one role in this session only. Empty for those who cannot manage it. */
   helpers: z.array(z.object({ userId: z.string(), roleId: z.string(), roleName: z.string() })),
   majorityRulesOverride: MajorityRulesSchema.nullable(),
+  quorumRule: QuorumRuleSchema,
 });
 export type VotingSessionSummaryDto = z.infer<typeof VotingSessionSummarySchema>;
 
@@ -131,6 +161,7 @@ const sessionFields = {
   scrutineers: z.array(userId).max(100),
   helpers: z.array(z.object({ userId, roleId: z.string().min(1) })).max(200),
   majorityRulesOverride: MajorityRulesSchema.nullable(),
+  quorumRule: QuorumRuleSchema,
 };
 
 export const CreateVotingSessionSchema = z.object({
@@ -143,6 +174,7 @@ export const CreateVotingSessionSchema = z.object({
   scrutineers: sessionFields.scrutineers.default([]),
   helpers: sessionFields.helpers.default([]),
   majorityRulesOverride: sessionFields.majorityRulesOverride.default(null),
+  quorumRule: sessionFields.quorumRule.default('HALF_OF_VOTES'),
 });
 export type CreateVotingSessionInput = z.infer<typeof CreateVotingSessionSchema>;
 export type CreateVotingSessionPayload = z.input<typeof CreateVotingSessionSchema>;
@@ -332,6 +364,8 @@ export const VotingResultsSchema = z.object({
   castWeight: z.number(),
   absentWeight: z.number(),
   rules: MajorityRulesSchema,
+  /** When voting started, or a show of hands was published. Null when it was not known. */
+  quorum: QuorumSchema.nullable(),
   ballots: z.array(BallotResultSchema),
   /** Only present for ROLL_CALL sessions. */
   attendance: z.object({ present: z.array(z.string()), absent: z.array(z.string()) }).optional(),

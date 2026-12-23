@@ -34,6 +34,7 @@ import {
   toSummaryDto,
   toTicketDto,
 } from './mappers.js';
+import { findQuorum } from './quorum.js';
 import type { SessionRow, TicketRow, Tx, VotingRepository } from './repository.js';
 import { createQrSecret } from './roll-call-qr.js';
 import { assertUniqueSeats } from './voter-roll.js';
@@ -142,6 +143,7 @@ export class VotingSessionsService {
         eventId: input.eventId,
         publishedSince: input.publishedSince ? new Date(input.publishedSince) : null,
         majorityRulesOverride: input.majorityRulesOverride ?? Prisma.DbNull,
+        quorumRule: input.quorumRule,
         rollCallQrSecret: input.type === 'ROLL_CALL' ? createQrSecret() : null,
       },
       scrutineers,
@@ -229,6 +231,7 @@ export class VotingSessionsService {
         isWeighted: source.isWeighted,
         eventId: source.eventId,
         majorityRulesOverride: source.majorityRulesOverride ?? Prisma.DbNull,
+        quorumRule: source.quorumRule,
         rollCallQrSecret: source.type === 'ROLL_CALL' ? createQrSecret() : null,
       },
       source.scrutineers.map((entry) => entry.userId),
@@ -289,6 +292,7 @@ export class VotingSessionsService {
           endsAt,
           timezone: input.timezone ?? defaults?.timezone ?? 'UTC',
           appliedMajorityRules: { ...resolveRules(session, defaults?.votingRules) },
+          appliedQuorum: (await findQuorum(this.repo, session, tx)) ?? Prisma.DbNull,
         },
         tx,
       );

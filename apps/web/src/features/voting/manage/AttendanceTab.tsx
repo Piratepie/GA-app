@@ -1,4 +1,4 @@
-import type { VotingSessionDto } from '@ga-app/shared';
+import { evaluateQuorum, type VotingSessionDto } from '@ga-app/shared';
 import { Maximize } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useRef, useState } from 'react';
@@ -17,6 +17,7 @@ import {
   useUpdateSession,
   useVotingResults,
 } from '../api';
+import { QuorumNotice } from '../components/QuorumNotice';
 import { ResultsView } from '../components/ResultsView';
 import { sessionRights } from '../permissions';
 
@@ -73,6 +74,18 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
         <p className="text-2xl font-bold text-foreground tabular-nums" aria-live="polite">
           {t('voting.rollCall.presentCount', { present, total: session.tickets.length })}
         </p>
+        <QuorumNotice
+          quorum={{
+            rule: session.quorumRule,
+            ...evaluateQuorum(
+              session.quorumRule,
+              session.tickets.map(({ weight, presentAt }) => ({
+                weight,
+                isPresent: presentAt !== null,
+              })),
+            ),
+          }}
+        />
         <ul className="max-h-[28rem] overflow-y-auto">
           {session.tickets.map((ticket) => (
             <li key={ticket.id}>

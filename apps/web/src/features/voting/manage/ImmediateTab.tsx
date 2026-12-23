@@ -14,6 +14,7 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { useSaveImmediateResults, useVotingResults } from '../api';
 import { sessionRights } from '../permissions';
+import { CurrentQuorum } from './CurrentQuorum';
 import { ResultsStep } from './ResultsStep';
 import { ABSTAIN, type SeatChoiceMap, SeatChoices } from './SeatChoices';
 
@@ -57,12 +58,15 @@ function Counting({ session }: { session: VotingSessionDto }) {
   if (results.isLoading) return <Skeleton className="h-48 w-full" />;
   if (!results.data) return <Alert variant="error">{errorMessage(results.error)}</Alert>;
   return (
-    <CountForm
-      // Start over when the ballots themselves were edited, not on every background refresh.
-      key={session.ballots.map((ballot) => ballot.id).join()}
-      session={session}
-      results={results.data}
-    />
+    <div className="space-y-4">
+      <CurrentQuorum session={session} />
+      <CountForm
+        // Start over when the ballots themselves were edited, not on every background refresh.
+        key={session.ballots.map((ballot) => ballot.id).join()}
+        session={session}
+        results={results.data}
+      />
+    </div>
   );
 }
 

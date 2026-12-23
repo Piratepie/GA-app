@@ -74,6 +74,7 @@ export function toSummaryDto(
           }))
         : [],
     majorityRulesOverride: parseRules(session.majorityRulesOverride),
+    quorumRule: session.quorumRule,
   };
 }
 

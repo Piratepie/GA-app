@@ -96,6 +96,7 @@ export const VOTING_MATRIX: MatrixEntry[] = [
   })),
   onSession('GET /tickets/:ticketId/history', 'open', adminOnly(200)),
   onSession('POST /tickets/:ticketId/guest-code', 'open', adminOnly(201), () => ({})),
+  onSession('GET /quorum', 'open', adminOnly(200)),
   onSession('GET /results', 'published', signedIn(200)),
   onSession('GET /results/export', 'published', signedIn(200)),
   onSession('POST /publish-results', 'ended', adminOnly(200)),

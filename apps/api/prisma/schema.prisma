@@ -100,6 +100,15 @@ enum VotingSessionType {
   @@map("voting_session_type")
 }
 
+enum QuorumRule {
+  HALF_OF_VOTES
+  HALF_OF_SEATS
+  FOUR_FIFTHS_OF_SEATS
+  NONE
+
+  @@map("quorum_rule")
+}
+
 enum MajorityType {
   RELATIVE
   SIMPLE
@@ -600,6 +609,9 @@ model VotingSession {
   majorityRulesOverride Json?             @map("majority_rules_override")
   /// Copy of the rules in force when voting started; null before that
   appliedMajorityRules  Json?             @map("applied_majority_rules")
+  quorumRule            QuorumRule        @default(HALF_OF_VOTES) @map("quorum_rule")
+  /// Who was present when voting started or a show of hands was published; null when not known
+  appliedQuorum         Json?             @map("applied_quorum")
   rollCallQrSecret      String?           @map("roll_call_qr_secret")
   createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)

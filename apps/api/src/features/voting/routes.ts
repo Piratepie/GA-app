@@ -11,6 +11,7 @@ import {
   ImmediateResultsSchema,
   ImportVotersFromSessionSchema,
   PendingVotesResponseSchema,
+  QuorumResponseSchema,
   ReassignTicketSchema,
   ReplaceBallotsSchema,
   RollCallCheckInResponseSchema,
@@ -522,6 +523,19 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       c.header('Cache-Control', 'no-store');
       return c.json(await sessions.createGuestCode(id, ticketId, c.req.valid('json')), 201);
     },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/{id}/quorum',
+      tags: TAGS,
+      policy: requireSessionPermission(),
+      module: 'voting',
+      request: { params: IdParam },
+      responses: { 200: json('Who is present now', QuorumResponseSchema), ...errors },
+    }),
+    async (c) => c.json({ quorum: await results.getQuorum(c.req.valid('param').id) }, 200),
   );
 
   // --- Results ---------------------------------------------------------------------------------

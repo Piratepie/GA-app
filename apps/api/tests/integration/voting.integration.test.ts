@@ -1,5 +1,6 @@
 import type {
   GuestCodeDto,
+  QuorumDto,
   VoteReceiptDto,
   VoterRollDto,
   VotingResultsDto,
@@ -11,6 +12,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
+
+interface QuorumBody {
+  quorum: QuorumDto | null;
+}
 
 interface ErrorBody {
   error: { code: string };
@@ -411,6 +416,35 @@ describe('Voting (PostgreSQL 18)', () => {
     expect(body.attendance).toEqual({ present: ['ESN Netherlands'], absent: ['ESN Italy'] });
     // Being present or absent never changes who may vote elsewhere, and check-in is closed now.
     expect((await it_('POST', `${path}/roll-call/check-in`, { token: qr.token })).status).toBe(409);
+  });
+
+  it('checks the quorum with the last roll call of the event, and keeps what it was', async () => {
+    const budget = await createVote(admin, { seats: SEATS, isWeighted: true, start: false });
+    const path = `/voting-sessions/${budget.id}`;
+    const quorum = async () => (await admin<QuorumBody>('GET', `${path}/quorum`)).body.quorum;
+    const rollCall = await createVote(admin, { type: 'ROLL_CALL', seats: SEATS, start: false });
+    expect(await quorum()).toBeNull();
+
+    const setPresent = (seat: string, present: boolean) =>
+      admin('PUT', `/voting-sessions/${rollCall.id}/tickets/${seatOf(rollCall, seat)}/presence`, {
+        present,
+      });
+    await setPresent('IT', true);
+    // The roll call counts seats only, but the vote counts 2 of 5 votes.
+    expect(await quorum()).toMatchObject({ isMet: false, presentWeight: 2, totalWeight: 5 });
+    await setPresent('IT', false);
+    await setPresent('NL', true);
+    expect(await quorum()).toMatchObject({ isMet: true, presentWeight: 3, seatsNotOnRollCall: 0 });
+    await admin('PUT', path, { quorumRule: 'HALF_OF_SEATS' });
+    expect(await quorum()).toMatchObject({ isMet: false, presentSeats: 1, totalSeats: 2 });
+
+    // It warns, but the chair decides: the vote can still start.
+    const start = await admin('POST', `${path}/start`, { endsAt: inMinutes(30) });
+    expect(start.status).toBe(200);
+    await setPresent('IT', true);
+    const results = await closeAndCount(budget);
+    expect(results.quorum).toMatchObject({ isMet: false, presentSeats: 1 });
+    expect((await nl('GET', `${path}/quorum`)).status).toBe(403);
   });
 
   it('streams turnout to managers only, and 404s for unknown sessions', async () => {
