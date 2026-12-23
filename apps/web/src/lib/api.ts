@@ -1,4 +1,5 @@
 import type { MediaFileDto } from '@ga-app/shared';
+import { apiUrl, withBasePath, withoutBasePath } from './basePath';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -26,8 +27,7 @@ function buildUrl(path: string): string {
   if (path.startsWith('/api/') || path === '/health') {
     return path;
   }
-  const normalized = path.startsWith('/') ? path : `/${path}`;
-  return `/api/v1${normalized}`;
+  return apiUrl(path.startsWith('/') ? path : `/${path}`);
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -41,6 +41,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const res = await fetch(buildUrl(path), {
     ...init,
+    ...(typeof init.body === 'string' ? { body: withoutBasePath(init.body) } : {}),
     headers,
     credentials: 'include',
   });
@@ -66,7 +67,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     return undefined as T;
   }
 
-  return (await res.json()) as T;
+  return JSON.parse(withBasePath(await res.text())) as T;
 }
 
 export function apiGet<T>(path: string): Promise<T> {

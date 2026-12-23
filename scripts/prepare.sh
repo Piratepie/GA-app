@@ -20,3 +20,8 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = true ] && ! docker info >/dev/null 2>&1; then
 fi
 
 pnpm install --frozen-lockfile --prefer-offline
+
+# The browser that is already there; Playwright would look for its own version
+if [ -z "${PLAYWRIGHT_CHROME_PATH:-}" ] && [ -x /opt/pw-browsers/chromium ]; then
+  export PLAYWRIGHT_CHROME_PATH=/opt/pw-browsers/chromium
+fi

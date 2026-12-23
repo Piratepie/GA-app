@@ -5,6 +5,7 @@ body:
       value: |
         No technical knowledge needed. Everybody on the internet can read this, so leave out personal data, passwords and vote results.
         Did you find a security problem? Do not write it here: [report it privately](https://github.com/Piratepie/GA-app/security/advisories/new).
+        Our [code of conduct](https://github.com/Piratepie/GA-app/blob/main/CODE_OF_CONDUCT.md) applies here.
   - type: textarea
     id: question
     attributes:

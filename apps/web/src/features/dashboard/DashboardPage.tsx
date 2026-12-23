@@ -1,12 +1,13 @@
-import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LazyEngagementStatistics } from '@/components/statistics/LazyEngagementStatistics';
+import { Link } from 'react-router';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { NextDates } from '@/features/calendar';
 import { LatestNews } from '@/features/news';
+import { RehearsalInvitation } from '@/features/rehearsal';
 import { PendingVotesBanner } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
+import { IS_REHEARSAL } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 
 export function DashboardPage() {
@@ -25,6 +26,7 @@ export function DashboardPage() {
         </div>
       </div>
 
+      {!IS_REHEARSAL && can('rehearsal.join') && <RehearsalInvitation />}
       {!config.hideVoting && <PendingVotesBanner />}
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
@@ -39,10 +41,11 @@ export function DashboardPage() {
           <h2 id="statistics" className="text-xl font-bold">
             {t('statistics.title')}
           </h2>
-          <Card className="p-5">
-            <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-              <LazyEngagementStatistics />
-            </Suspense>
+          <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <p className="text-sm text-muted-foreground">{t('statistics.intro')}</p>
+            <Link to="/statistics" className={buttonVariants({ variant: 'outline' })}>
+              {t('statistics.open')}
+            </Link>
           </Card>
         </section>
       )}

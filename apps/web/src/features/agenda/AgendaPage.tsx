@@ -1,5 +1,5 @@
 import type { AgendaDto } from '@ga-app/shared';
-import { Dices, MonitorPlay, Plus, Presentation } from 'lucide-react';
+import { Dices, FileText, MonitorPlay, Plus, Presentation } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { apiUrl } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
@@ -177,6 +178,25 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           </Link>
         )}
       </div>
+      <section aria-labelledby="draft-minutes" className="space-y-2">
+        <h2 id="draft-minutes" className="font-semibold">
+          {t('agenda.minutes')}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t('agenda.minutesHint')}</p>
+        <div className="flex flex-wrap gap-2">
+          {(['md', 'docx'] as const).map((format) => (
+            <a
+              key={format}
+              href={apiUrl(`/minutes/${eventId}?format=${format}`)}
+              download
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              {t(`agenda.minutesAs.${format}`)}
+            </a>
+          ))}
+        </div>
+      </section>
       {adding && (
         <AgendaItemDialog eventId={eventId} item={null} onClose={() => setAdding(false)} />
       )}

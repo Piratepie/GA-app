@@ -1,0 +1,173 @@
+# Data protection for organisations that run the app
+
+You want to run this app for your own assembly. Then you handle personal data of real people, and privacy law applies to you. In the EU, Iceland, Liechtenstein and Norway that is the GDPR. Other countries have their own rules.
+
+This page explains what the app stores and what you have to do. You need no technical or legal background. It was written in December 2026 and is **general information, not legal advice**. If you are not sure, ask the person in your organisation who knows about data protection, or your [national data protection authority](https://www.edpb.europa.eu/about-edpb/our-members_en).
+
+**Only trying the app out?** Use made-up names, and you can skip this page.
+
+## Who is responsible
+
+**The organisation that runs a copy is responsible for the data in it.** The GDPR calls that the controller. The makers of this app cannot see your copy or its data, and cannot answer requests, report a data leak or delete anything for you.
+
+"It works, so we leave it alone" is not enough. Data builds up, software gets outdated, and people change jobs. The checklists below keep the work small: a few hours before you start, and about an hour after each assembly.
+
+## Before you go live
+
+- [ ] **Name one person** who is responsible for data protection, and somebody who takes over when they leave.
+- [ ] **Put your own name on it.** A new installation shows "Erasmus Student Network" and `support@esn.org`. Change both under **Configurations > General & Branding**, or people will send their privacy questions to somebody else.
+- [ ] **Publish a privacy policy** under **Privacy and legal**. The app has two empty drafts there, which visitors cannot see. [What to put in it](#what-to-put-in-your-privacy-policy) is below.
+- [ ] **Choose how long data is kept** under **Configurations > Privacy > Automatic deletion**. Until you do, the app keeps applications, CVs and voters' IP addresses for ever. See [How long to keep data](#how-long-to-keep-data).
+- [ ] **Choose a server in the EU or EEA**, and accept the data processing agreement of the hosting company. Do the same with your e-mail provider and with whoever stores your backups. Most companies have one ready on their website.
+- [ ] **Limit who can sign in**, under **Configurations > Roles & Access**. Without a limit, everybody with an ESN Accounts login can enter and read the names in the app.
+- [ ] **Give people only the rights they need**, under **Configurations > Permission Roles**. Two or three administrators are enough.
+- [ ] **Write down what you do with the data**, your record of processing. One page is fine: [the table below](#what-the-app-stores) gives you most of it. Small organisations are only exempt when they handle data occasionally, which is hard to argue for an app that is always online ([GDPR, article 30](https://eur-lex.europa.eu/eli/reg/2016/679/oj)).
+- [ ] **Consider whether you need a risk assessment** (a DPIA). It is required when the risk for people is high. The [European Data Protection Board](https://www.edpb.europa.eu/topics/accountability-and-compliance-tools/data-protection-impact-assessment_en) explains when, and your national authority has a list.
+- [ ] **Set up backups** and decide when old ones are deleted. See [Backups](#backups).
+
+## After every assembly
+
+- [ ] Finish the minutes, get them signed, and save them **outside the app**, together with the results you have to keep.
+- [ ] Archive the opportunities that are finished. **The time until automatic deletion only starts when an opportunity is archived.**
+- [ ] Check that the event has a first day, under **Configurations > Events**. Without it, the registrations of delegates are never deleted.
+- [ ] Take away rights that people no longer need, also on the server and at your hosting company.
+- [ ] Delete voter lists, applications and other exports that people downloaded to their own computers.
+- [ ] Update the app, and delete old backups.
+
+Is there no assembly for a long time? Then still update the app every month, or [switch it off](#when-you-stop).
+
+## What the app stores
+
+"Members" are all people who can sign in to your copy. Administrators can see what the teams in this table see. The app shows nobody who wrote an anonymous message or what somebody chose in a secret vote.
+
+| Data                                                                                                             | What it is for                                                                                    | Who can see it in the app                                                                                                      | When it is deleted                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Account: name, username, e-mail address, section, country, ESN roles, address of the profile picture, last login | To recognise people and give them the right access. Comes from ESN Accounts at each login         | Members see the name, section or country of people who post or speak. The e-mail address is for the teams that need it         | **Never by itself.** An administrator removes a member                                                                  |
+| Login sessions, with IP address and type of browser                                                              | To stay signed in and for security                                                                | Nobody                                                                                                                         | About 7 days after the last visit                                                                                       |
+| Questions, answers and signed live messages                                                                      | The discussion                                                                                    | Members                                                                                                                        | Never by itself. While the topic is open, authors can delete their own messages, answers, and questions without answers |
+| Anonymous live messages                                                                                          | To ask something without your name                                                                | Members see the text, nobody sees the author. **The database does store the author**, so that somebody can be banned for abuse | Never by itself                                                                                                         |
+| Upvotes and claps                                                                                                | To show what is popular                                                                           | Everybody sees the number, not the names                                                                                       | Never by itself                                                                                                         |
+| Drafts                                                                                                           | To continue writing later                                                                         | Only the author                                                                                                                | 1 year after the last change                                                                                            |
+| Applications: motivation, CV and other files                                                                     | To choose people for an opportunity                                                               | The applicant and the people who manage the opportunity                                                                        | After the period you choose, counted from when the opportunity is **archived**                                          |
+| Voter list: name of the seat, who holds it, e-mail address, when they signed in and voted                        | To let the right people vote once                                                                 | People who work on that vote                                                                                                   | Never by itself                                                                                                         |
+| IP address and browser of voters                                                                                 | To investigate problems with a vote                                                               | People who can export the voter list                                                                                           | After the period you choose, counted from the end of the vote                                                           |
+| Choices in a **public** vote                                                                                     | Everybody may know who voted what                                                                 | Members, once the results are published                                                                                        | Never by itself                                                                                                         |
+| Choices in a **secret** vote                                                                                     | Not stored, only the totals. Traces in the database are erased about a minute after the vote ends | Nobody                                                                                                                         | Not stored                                                                                                              |
+| Who was present at a roll call                                                                                   | The quorum                                                                                        | Members, once the list is published                                                                                            | Never by itself                                                                                                         |
+| Speakers' lists and points of order                                                                              | To run the meeting                                                                                | Members                                                                                                                        | After the period you choose                                                                                             |
+| Delegates, proxies and signed letters                                                                            | To check who may vote for an organisation                                                         | The team, the organisation and the people involved. The letter: only the team and who sent it                                  | After the period you choose, counted from the first day of the event                                                    |
+| Proposals and who submitted them                                                                                 | The decisions of the assembly                                                                     | Members, once published                                                                                                        | Never by itself                                                                                                         |
+| Topics about a person, such as a candidate                                                                       | To ask candidates questions                                                                       | Members                                                                                                                        | Never by itself                                                                                                         |
+| Reports that a live question was already answered                                                                | To help the moderators                                                                            | Moderators                                                                                                                     | Together with the message or the account                                                                                |
+| Who is banned                                                                                                    | To keep out people who misuse the app                                                             | Administrators                                                                                                                 | When an administrator lifts the ban or removes the member                                                               |
+| Badges                                                                                                           | A bit of fun                                                                                      | The person and the team that manages badges                                                                                    | Together with the account                                                                                               |
+| Follows, notifications and devices for phone notifications                                                       | To tell people what changed                                                                       | Only the person                                                                                                                | Notifications after 90 days. A device when the person switches it off or signs out                                      |
+| Reading statistics, with a code instead of a name                                                                | To see how many people read something                                                             | People with that permission, as numbers only                                                                                   | After 3 years and 1 month                                                                                               |
+| Activity log: who did or changed what, and when people with extra rights signed in                               | To find mistakes and misuse                                                                       | Administrators and the Audit Commission role                                                                                   | Names and details after 36 months. You can change this to 24 months or more                                             |
+| E-mails waiting to be sent, with the address                                                                     | To send them                                                                                      | Nobody                                                                                                                         | About a week after sending                                                                                              |
+| Technical log of the server: which page was asked for and when, without name or IP address                       | To solve problems                                                                                 | Whoever manages the server                                                                                                     | Depends on your server                                                                                                  |
+
+Whoever manages the server can read the whole database and all files. Keep that group as small as possible, above all while a secret vote is open.
+
+## What leaves your server
+
+- **ESN Accounts** checks who signs in, and so knows that somebody signs in to your app.
+- **Your e-mail provider** gets the address and the text of each e-mail.
+- **Google, Apple, Mozilla or Microsoft** deliver notifications to phones and laptops, only for people who switch them on. They see when a device gets something, but not what it says. You can switch this off for everybody under **Configurations > Modules**.
+- **YouTube or Vimeo** see the IP address of people who press play on the live stream. The app loads nothing from them before that.
+
+Some of these companies are outside the EEA. The EDPB explains [what you have to check then](https://www.edpb.europa.eu/sme/be-compliant/international-data-transfers_en).
+
+The app has no advertising, tracking or analytics by other companies. It only sets cookies that are needed to sign in, so it needs no cookie banner. That changes if you add something yourself.
+
+## What to put in your privacy policy
+
+Write for the people who use the app, in plain language. Tell them ([GDPR, articles 13 and 14](https://eur-lex.europa.eu/eli/reg/2016/679/oj)):
+
+1. who you are, and how to reach you about privacy;
+2. which data you have and where it comes from, including ESN Accounts;
+3. what you use it for, and your legal basis. See the next paragraph;
+4. who gets it: use [the list above](#what-leaves-your-server) and add your hosting company;
+5. whether it leaves the EEA;
+6. how long you keep it;
+7. their rights: to see, correct, delete or receive their data, to limit its use, and to object;
+8. that they can complain to the data protection authority.
+
+Also mention two things that people do not expect: the **activity log**, and that the database remembers **who wrote an anonymous message**.
+
+**Legal basis** means the reason why the law lets you use the data. There are [six](https://www.edpb.europa.eu/sme/be-compliant/process-personal-data-lawfully_en). For running an assembly, associations often look at "legitimate interests", or at a legal obligation where the law tells them to keep something. Consent fits things people can freely refuse, such as phone notifications. You have to choose, and write down why.
+
+## How long to keep data
+
+The GDPR gives no number of months. The rule is: **no longer than you need it**, and you must be able to explain why. The app does some of it for you once you choose a period.
+
+**What a period deletes**, every night and for good:
+
+- applications and their files;
+- speakers' lists and points of order;
+- registrations of delegates and proxies, with the signed letters;
+- the IP address and browser of voters.
+
+**What a period never deletes**: votes, results, voter lists, proposals, decisions, topics, questions and accounts.
+
+**12 months is a reasonable start** for most organisations. By then the minutes are done and the next assembly has often been held. This is a suggestion, not a rule from the law. Think about these before you choose:
+
+- **Is the information already in the signed minutes?** Do that first. Who spoke and which points of order were made are gone from the app afterwards.
+- **Can somebody still challenge a decision?** Your statutes or national law may give people time for that. Keep the proof of who was allowed to vote until then.
+- **What do your own statutes say?** The ESN Statutes of July 2026, for example, want the voting material of the General Assembly to be available for at least 60 days after the results (38.10), and the original minutes in a register (40.2). National Organisations have their own statutes and national law.
+
+Before the first deletion, [make a backup](./install.md#back-up-and-restore) and look at what is older than your period.
+
+Keep the official record, such as signed minutes, outside the app. The GDPR does not make you delete records that the law tells you to keep. But keep only what the record needs: the result of a vote, not everybody's IP address.
+
+## When somebody asks about their data
+
+People can ask what you have about them, or ask you to correct or delete it. **You have one month to answer** ([EDPB](https://www.edpb.europa.eu/sme/be-compliant/respect-individuals-rights_en)). First make sure that the person is who they say they are.
+
+- **To see their data.** There is no button for this yet. Collect it by hand, using [the table](#what-the-app-stores) as a list. Leave out the data of other people.
+- **To correct it.** Name, e-mail address and section come from ESN Accounts. The person changes them there and signs in again.
+- **To delete it.** Use **Configurations > Privacy > Remove a member's data**. It deletes the account, applications, drafts and badges. Questions and answers stay under the name "Former member", and votes stay counted.
+
+After removing somebody, check these by hand:
+
+- topics that are about them, and texts by others that name them;
+- seats that have a person's name, and guests who voted with a code. The app cannot take a guest out of a finished vote; you can only delete the whole vote;
+- files that people downloaded, and old backups.
+
+You may refuse to delete something when the law requires you to keep it, or when you need it for a legal claim. Tell the person why, within the same month, and that they can complain to the authority.
+
+## When something goes wrong
+
+A **data breach** is more than a hacker. A voter list sent to the wrong person, a stolen laptop with a backup, or an administrator account that somebody else can use are breaches too.
+
+1. **Stop it.** Take away the access, change the passwords, and switch the app off if you have to: `docker compose stop`.
+2. **Write down** what happened, when you found out, whose data it is and what you did. This is always required, also for a small breach.
+3. **Tell the data protection authority within 72 hours** after you found out, unless a risk for people is unlikely. If you do not know everything yet, report what you know and add the rest later.
+4. **Tell the people** without delay when the risk for them is high.
+5. If the cause may be in the app, [report it privately](https://github.com/Piratepie/GA-app/security/advisories/new) to the makers. Do not send personal data.
+
+The EDPB has a [short guide](https://www.edpb.europa.eu/sme-data-protection-guide/data-breaches_en). The EU is discussing changes to these rules, among them a longer deadline. In December 2026 they were not in force, so check the guide for the current deadline.
+
+## Keeping it safe
+
+- **Update every month**, also when nothing is broken. An outdated app is the most likely way in. [How to update](./install.md#update).
+- **Update the server too**, and switch on automatic security updates if your server has them.
+- **Let nobody share an account.** Use two-step login at your hosting company, domain, e-mail and backup accounts.
+- **Do not download what you do not need.** The app can delete its own data, but not the copy in somebody's Downloads folder. Exports of voter lists contain e-mail and IP addresses.
+- **Do not ask applicants for more than you need.** No identity documents, no health data.
+- **Do not put real people in a test installation.**
+
+### Backups
+
+- `backup.sh` makes a full copy with all personal data, and **never deletes old copies**. Decide how long you keep them, such as 30 days, and delete the rest.
+- The copies are not encrypted. Store them somewhere encrypted that only a few people can open.
+- **A restored backup brings deleted people back.** Keep a short list of the usernames you removed since that backup, remove them again, and delete the list when the backup is gone.
+
+## When you stop
+
+Do not leave an app online that nobody looks after. Agree who does this, before the last person who knows the app leaves:
+
+1. save the signed minutes and results that you have to keep, outside the app;
+2. run `docker compose down --volumes` in the folder of the app. **This deletes the database and all files for good**;
+3. delete the backups, the `.env` file and the server;
+4. end the contracts and the domain name, and tell ESN Accounts that the address is no longer yours.

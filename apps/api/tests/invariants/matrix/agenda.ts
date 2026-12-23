@@ -20,6 +20,7 @@ export const AGENDA_MATRIX: MatrixEntry[] = [
   })),
   entry('POST /agenda/:eventId/speakers/finish', adminOnly(200), event),
   entry('POST /agenda/:eventId/speakers/:id/call', adminOnly(200), waiting),
+  entry('GET /minutes/:eventId', adminOnly(200), event),
   // Members can only take back their own request
   entry('DELETE /agenda/:eventId/speakers/:id', adminOnly(200), waiting),
   entry('POST /agenda/:eventId/motions', adminOnly(200), event, () => ({ kind: 'SECRET_VOTE' })),

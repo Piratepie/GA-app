@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
+import { apiUrl } from '@/lib/basePath';
 import { formatShare } from '@/lib/formatShare';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -133,7 +134,7 @@ export function OrganisationsTab() {
           />
           <a
             className={buttonVariants({ variant: 'outline' })}
-            href="/api/v1/national-organisations/export"
+            href={apiUrl('/national-organisations/export')}
             download
           >
             {t('configurations.organisations.export')}

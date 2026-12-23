@@ -1,5 +1,6 @@
 import type { AuthUser, ModuleKey, Permission, PublicConfiguration } from '@ga-app/shared';
 import {
+  BarChart3,
   Briefcase,
   CalendarDays,
   ExternalLink,
@@ -15,9 +16,10 @@ import {
   Settings,
   Vote,
 } from 'lucide-react';
+import { IS_REHEARSAL } from '@/lib/basePath';
 
 export interface NavItem {
-  key: ModuleKey | 'now' | 'news' | 'calendar' | 'links' | 'legal' | 'decisions';
+  key: ModuleKey | 'now' | 'news' | 'calendar' | 'links' | 'legal' | 'decisions' | 'statistics';
   path: string;
   labelKey: string;
   /** For the bar on a phone, where six long names do not fit. */
@@ -35,7 +37,9 @@ export const SETTINGS_PERMISSIONS = [
   'organisations.manage',
   'badges.manage',
   'activity.view',
-] as const satisfies readonly Permission[];
+  // One rehearsal cannot start another
+  ...(IS_REHEARSAL ? [] : (['rehearsal.manage'] as const)),
+] satisfies readonly Permission[];
 
 /** The profile is not here: it has its own link at the top right, on every screen size. */
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -138,6 +142,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: Scale,
     priority: 11,
     isVisible: () => true,
+  },
+  {
+    key: 'statistics',
+    path: '/statistics',
+    labelKey: 'nav.statistics',
+    icon: BarChart3,
+    priority: 11,
+    isVisible: (_config, user) => user.permissions.includes('statistics.view'),
   },
   {
     key: 'configurations',
