@@ -1,6 +1,6 @@
 # Code of conduct
 
-People from many countries work on this app in their free time, most of them in a second language. Some write code, others ask a question once. Everybody should be able to do that safely and be treated with respect.
+Everybody is welcome to take part in this project, from any country and with any background, whether you write code or ask a single question. You should be able to do that safely and be treated with respect. Many people here write in a second language.
 
 ## Where it applies
 
