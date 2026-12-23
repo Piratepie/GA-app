@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiUrl } from '@/lib/basePath';
 import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUrlFilter } from '@/lib/useUrlFilter';
@@ -111,7 +112,7 @@ export function ActivityLogPanel() {
           </div>
         ))}
         <a
-          href={`/api/v1/activity/export?${query}`}
+          href={apiUrl(`/activity/export?${query}`)}
           className={buttonVariants({ variant: 'outline', className: 'self-end' })}
         >
           <Download className="h-4 w-4" aria-hidden="true" />
