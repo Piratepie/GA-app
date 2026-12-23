@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { CoverBand } from '@/components/layout/CoverBand';
 import { EsnBrandMark } from '@/components/ui/EsnBrandMark';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -45,6 +46,9 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             {t('auth.privacyPolicy')}
           </a>
         )}
+        <Link to="/legal" className={FOOTER_LINK}>
+          {t('nav.legal')}
+        </Link>
       </footer>
     </div>
   );

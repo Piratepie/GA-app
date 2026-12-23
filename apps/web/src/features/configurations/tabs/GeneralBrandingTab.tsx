@@ -223,6 +223,9 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
               onChange={(e) => setPrivacyPolicyUrl(e.target.value)}
               placeholder="https://esn.org/privacy-policy"
             />
+            <p className="text-xs text-muted-foreground">
+              {t('configurations.general.privacyPolicyUrlHint')}
+            </p>
           </div>
         </CardContent>
       </Card>

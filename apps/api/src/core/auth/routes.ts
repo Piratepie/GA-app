@@ -3,12 +3,14 @@ import {
   AuthProvidersSchema,
   AuthUserSchema,
   DevLoginRequestSchema,
+  MEMBERSHIP_BADGE_IDS,
   UsersListResponseSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { isDevAuthEnabled } from '../../env.js';
 import type { AppDeps, AppEnv } from '../../types.js';
+import { actorKindOf } from '../activity/index.js';
 import { getClientIp } from '../client-ip.js';
 import { AppError, unauthorized } from '../errors.js';
 import { defineRoute, isSecureCookieEnv, publicRoute, requireAuth } from '../permissions/index.js';
@@ -28,6 +30,27 @@ function getCallbackServiceUrl(deps: AppDeps): string {
 function prefersJson(acceptHeader: string | undefined): boolean {
   if (!acceptHeader) return false;
   return acceptHeader.toLowerCase().includes('application/json');
+}
+
+/** Only for people who can do more than an ordinary member: there is no reason to follow others. */
+async function recordSignIn(
+  { activity }: AppDeps,
+  { authUser, becameAdmin }: Awaited<ReturnType<typeof completeLogin>>,
+): Promise<void> {
+  const actorKind = actorKindOf({
+    isAdmin: authUser.isAdmin,
+    permissions: { size: authUser.permissions.length },
+  });
+  if (becameAdmin) {
+    await activity.record({
+      action: 'account.becameAdmin',
+      actorKind: 'SYSTEM',
+      details: { people: [authUser.id] },
+    });
+  }
+  if (actorKind !== 'MEMBER') {
+    await activity.record({ action: 'account.signedIn', actorKind, actorId: authUser.id });
+  }
 }
 
 export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
@@ -116,12 +139,14 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
     try {
       const profile = await deps.casProvider.validateCallback(url.searchParams, serviceUrl);
-      const { rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
+      const login = await completeLogin(deps.prisma, deps.env, profile, {
         ipAddress: getClientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       });
 
-      setSessionCookie(c, rawToken, deps.env);
+      await deps.badges.awardIfEligible(login.user.id, ...MEMBERSHIP_BADGE_IDS);
+      await recordSignIn(deps, login);
+      setSessionCookie(c, login.rawToken, deps.env);
       return c.redirect(`${appOrigin}${returnTo}`, 302);
     } catch (err) {
       if (err instanceof AppError) {
@@ -262,12 +287,14 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     router.openapi(devLoginRoute, async (c) => {
       const { userId } = c.req.valid('json');
       const profile = await devProvider.resolveUserProfile(deps.prisma, userId);
-      const { authUser, rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
+      const login = await completeLogin(deps.prisma, deps.env, profile, {
         ipAddress: getClientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       });
-      setSessionCookie(c, rawToken, deps.env);
-      return c.json(authUser, 200);
+      await deps.badges.awardIfEligible(login.user.id, ...MEMBERSHIP_BADGE_IDS);
+      await recordSignIn(deps, login);
+      setSessionCookie(c, login.rawToken, deps.env);
+      return c.json(login.authUser, 200);
     });
   }
 

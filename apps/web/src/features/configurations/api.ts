@@ -35,6 +35,7 @@ export function toUpdateConfigurationPayload(
     hideAgenda: config.hideAgenda,
     hideProposals: config.hideProposals,
     hideBadges: config.hideBadges,
+    hidePush: config.hidePush,
     enabledLanguages: config.enabledLanguages,
     defaultLanguage: config.defaultLanguage,
     votingEntityLabel: config.votingEntityLabel,
@@ -50,6 +51,7 @@ export function toUpdateConfigurationPayload(
     votingRules: config.votingRules,
     gaRules: config.gaRules,
     personalDataRetentionMonths: config.personalDataRetentionMonths,
+    activityLogMonths: config.activityLogMonths,
     ...patch,
   };
 }
