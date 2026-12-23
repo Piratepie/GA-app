@@ -1,0 +1,182 @@
+import type { CalendarLinkType, SaveCalendarEntryInput } from '@ga-app/shared';
+import { toDate } from '../../core/dates.js';
+import { announcementPlan, isAnnouncementDue } from '../../core/mail/announcements.js';
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
+
+const PUBLISHABLE = { select: { id: true, name: true, publishedSince: true } } as const;
+
+const ENTRY = {
+  event: { select: { name: true } },
+  links: {
+    orderBy: { sortOrder: 'asc' },
+    include: {
+      opportunity: PUBLISHABLE,
+      topic: PUBLISHABLE,
+      votingSession: PUBLISHABLE,
+      communication: { select: { id: true, name: true, isDraft: true, date: true } },
+      proposal: { select: { id: true, title: true, status: true, submittedById: true } },
+    },
+  },
+} as const satisfies Prisma.CalendarEntryInclude;
+
+export type CalendarEntryRow = Prisma.CalendarEntryGetPayload<{ include: typeof ENTRY }>;
+export type CalendarLinkRow = CalendarEntryRow['links'][number];
+
+const LINK_COLUMN = {
+  OPPORTUNITY: 'opportunityId',
+  TOPIC: 'topicId',
+  PROPOSAL: 'proposalId',
+  VOTE: 'votingSessionId',
+  COMMUNICATION: 'communicationId',
+} as const satisfies Record<CalendarLinkType, keyof Prisma.CalendarLinkUncheckedCreateInput>;
+
+interface Period {
+  from: Date;
+  to: Date;
+}
+
+const ORDER = [{ startsAt: 'asc' }, { id: 'asc' }] as const;
+
+function toData({ links: _links, ...input }: SaveCalendarEntryInput) {
+  return {
+    ...input,
+    startsAt: toDate(input.startsAt),
+    endsAt: toDate(input.endsAt),
+    ...announcementPlan(input.notifyScheduledAt),
+  };
+}
+
+const toLinks = (links: SaveCalendarEntryInput['links']) => ({
+  create: links.map(({ type, id }, sortOrder) => ({ sortOrder, [LINK_COLUMN[type]]: id })),
+});
+
+export class CalendarRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  /** Everything that touches the period, also what started before it. */
+  listEntries({ from, to }: Period): Promise<CalendarEntryRow[]> {
+    return this.prisma.calendarEntry.findMany({
+      where: {
+        startsAt: { lt: to },
+        OR: [{ startsAt: { gte: from } }, { endsAt: { gte: from } }],
+      },
+      orderBy: [...ORDER],
+      include: ENTRY,
+    });
+  }
+
+  listLinkedTo(type: CalendarLinkType, id: string): Promise<CalendarEntryRow[]> {
+    return this.prisma.calendarEntry.findMany({
+      where: { links: { some: { [LINK_COLUMN[type]]: id } } },
+      orderBy: [...ORDER],
+      include: ENTRY,
+    });
+  }
+
+  findEntry(id: string): Promise<CalendarEntryRow | null> {
+    return this.prisma.calendarEntry.findUnique({ where: { id }, include: ENTRY });
+  }
+
+  createEntry(input: SaveCalendarEntryInput): Promise<CalendarEntryRow> {
+    return this.prisma.calendarEntry.create({
+      data: { ...toData(input), links: toLinks(input.links) },
+      include: ENTRY,
+    });
+  }
+
+  updateEntry(id: string, input: SaveCalendarEntryInput): Promise<CalendarEntryRow> {
+    return this.prisma.calendarEntry.update({
+      where: { id },
+      data: { ...toData(input), links: { deleteMany: {}, ...toLinks(input.links) } },
+      include: ENTRY,
+    });
+  }
+
+  async deleteEntry(id: string): Promise<void> {
+    await this.prisma.calendarEntry.delete({ where: { id } });
+  }
+
+  async countExisting(type: CalendarLinkType, ids: string[]): Promise<number> {
+    const where = { id: { in: ids } };
+    switch (type) {
+      case 'OPPORTUNITY':
+        return this.prisma.opportunity.count({ where });
+      case 'TOPIC':
+        return this.prisma.topic.count({ where });
+      case 'PROPOSAL':
+        return this.prisma.proposal.count({ where });
+      case 'VOTE':
+        return this.prisma.votingSession.count({ where });
+      case 'COMMUNICATION':
+        return this.prisma.communication.count({ where });
+    }
+  }
+
+  /** Marks what is due as sent and returns it, so that two workers never send the same twice. */
+  claimDueReminders(now: Date) {
+    return this.prisma.calendarEntry.updateManyAndReturn({
+      where: isAnnouncementDue(now),
+      data: { notifiedAt: now },
+    });
+  }
+
+  findSettings() {
+    return this.prisma.appConfiguration.findUniqueOrThrow({
+      where: { id: 1 },
+      select: {
+        timezone: true,
+        gaRules: true,
+        hideOpportunities: true,
+        hideQATopics: true,
+        hideProposals: true,
+        hideVoting: true,
+      },
+    });
+  }
+
+  // --- What the app already knows ----------------------------------------------------------------
+
+  listAssemblies() {
+    return this.prisma.gaEvent.findMany({
+      where: { startsOn: { not: null }, archivedAt: null },
+      select: { id: true, name: true, startsOn: true },
+    });
+  }
+
+  listClosingOpportunities({ from, to }: Period, now: Date) {
+    return this.prisma.opportunity.findMany({
+      where: {
+        archivedAt: null,
+        publishedSince: { lte: now },
+        willCloseAt: { gte: from, lt: to },
+      },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, willCloseAt: true, closedAt: true },
+    });
+  }
+
+  /** Topics that close, and live sessions that start. */
+  listPlannedTopics({ from, to }: Period, now: Date) {
+    const inPeriod = { gte: from, lt: to };
+    return this.prisma.topic.findMany({
+      where: {
+        archivedAt: null,
+        publishedSince: { lte: now },
+        OR: [
+          { type: { not: 'LIVE' }, willCloseAt: inPeriod },
+          { type: 'LIVE', shouldBeLiveAt: inPeriod },
+        ],
+      },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        willCloseAt: true,
+        closedAt: true,
+        shouldBeLiveAt: true,
+        event: { select: { id: true, name: true } },
+      },
+    });
+  }
+}

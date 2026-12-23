@@ -18,7 +18,7 @@ test.describe
       clientAs,
     }) => {
       expect((await anonClient.post('/api/v1/communications', { name: 'X' })).status).toBe(401);
-      expect((await anonClient.post('/api/v1/deadlines', { name: 'X' })).status).toBe(401);
+      expect((await anonClient.post('/api/v1/calendar', { name: 'X' })).status).toBe(401);
       expect(
         (await anonClient.post('/api/v1/useful-links', { name: 'X', url: 'https://esn.org' }))
           .status,
@@ -38,9 +38,9 @@ test.describe
         ).toBe(403);
         expect(
           (
-            await client.post('/api/v1/deadlines', {
+            await client.post('/api/v1/calendar', {
               name: 'No',
-              at: futureIso(60),
+              startsAt: futureIso(60),
               target: 'All',
               action: 'No',
               actionColor: 'ESNcyan',
@@ -91,9 +91,9 @@ test.describe
       ).toBe(400);
       expect(
         (
-          await dashClient.post('/api/v1/deadlines', {
+          await dashClient.post('/api/v1/calendar', {
             name: 'Bad Date',
-            at: 'not-a-date',
+            startsAt: 'not-a-date',
             target: 'All',
             action: 'Act',
             actionColor: 'ESNcyan',
@@ -188,9 +188,9 @@ test.describe
         date: new Date().toISOString(),
         notifyScheduledAt: null,
       });
-      const dead = await dashClient.post<{ id: string }>('/api/v1/deadlines', {
+      const dead = await dashClient.post<{ id: string }>('/api/v1/calendar', {
         name: `SilentDead ${runId}`,
-        at: futureIso(120),
+        startsAt: futureIso(120),
         target: 'All',
         action: 'None',
         actionColor: 'ESNcyan',
@@ -212,9 +212,9 @@ test.describe
         });
         expect(commEdit.status).toBe(200);
 
-        const deadEdit = await dashClient.put(`/api/v1/deadlines/${dead.body.id}`, {
+        const deadEdit = await dashClient.put(`/api/v1/calendar/${dead.body.id}`, {
           name: `SilentDead Edited ${runId}`,
-          at: futureIso(180),
+          startsAt: futureIso(180),
           target: 'All',
           action: 'Still none',
           actionColor: 'ESNgreen',
@@ -232,7 +232,7 @@ test.describe
           await dashClient.delete(`/api/v1/communications/${comm.body.id}`);
         }
         if (dead.body?.id) {
-          await dashClient.delete(`/api/v1/deadlines/${dead.body.id}`);
+          await dashClient.delete(`/api/v1/calendar/${dead.body.id}`);
         }
       }
     });

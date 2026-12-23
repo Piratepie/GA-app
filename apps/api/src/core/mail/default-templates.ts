@@ -111,13 +111,13 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
   },
   'notify-upcoming-deadline': {
     key: 'notify-upcoming-deadline',
-    subject: 'Upcoming deadline: {{title}}',
+    subject: 'Reminder: {{title}}',
     bodyMjml: wrapMjml(
-      'Deadline Reminder',
+      'Reminder',
       `        <mj-text>Hello {{user}},</mj-text>
-        <mj-text>This is a reminder about an upcoming deadline: <strong>{{title}}</strong></mj-text>
+        <mj-text>This is a reminder about: <strong>{{title}}</strong></mj-text>
         <mj-text background-color="#f8fafc" padding="12px 16px">{{detail}}</mj-text>`,
-      'Open Dashboard',
+      'Open Calendar',
     ),
   },
   'notify-guest-voting-code': {

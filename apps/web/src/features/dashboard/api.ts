@@ -1,26 +1,8 @@
-import type {
-  DeadlineDto,
-  DeadlinesListDto,
-  SaveDeadlinePayload,
-  SaveUsefulLinkInput,
-  UsefulLinkDto,
-} from '@ga-app/shared';
+import type { SaveUsefulLinkInput, UsefulLinkDto } from '@ga-app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
 
-const DEADLINES = ['deadlines'] as const;
 const LINKS = ['useful-links'] as const;
-
-const yearQuery = (year: string) => (year ? `?year=${year}` : '');
-
-/** With an empty year: what is coming. Otherwise everything of that year. */
-export function useDeadlines(year: string) {
-  return useQuery({
-    queryKey: [...DEADLINES, year],
-    queryFn: () => apiGet<DeadlinesListDto>(`/deadlines${yearQuery(year)}`),
-    placeholderData: (previous) => previous,
-  });
-}
 
 export function useUsefulLinks() {
   return useQuery({
@@ -38,16 +20,6 @@ function useDashboardMutation<TInput, TOutput>(
     mutationFn,
     onSuccess: () => queryClient.invalidateQueries({ queryKey }),
   });
-}
-
-export function useSaveDeadline(id: string | undefined) {
-  return useDashboardMutation(DEADLINES, (input: SaveDeadlinePayload) =>
-    id ? apiPut<DeadlineDto>(`/deadlines/${id}`, input) : apiPost<DeadlineDto>('/deadlines', input),
-  );
-}
-
-export function useDeleteDeadline() {
-  return useDashboardMutation(DEADLINES, (id: string) => apiDelete(`/deadlines/${id}`));
 }
 
 export function useSaveLink(id: string | undefined) {

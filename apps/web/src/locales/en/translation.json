@@ -55,7 +55,8 @@
     "links": "Useful links",
     "linksShort": "Links",
     "more": "More",
-    "news": "News"
+    "news": "News",
+    "calendar": "Calendar"
   },
   "auth": {
     "signInWithCas": "Sign in with ESN Accounts (CAS)",
@@ -394,7 +395,9 @@
     "PROPOSAL_DECIDED": "The assembly has already decided on this proposal.",
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
-    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first."
+    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
+    "CALENDAR_ENTRY_NOT_FOUND": "This is not in the calendar any more.",
+    "LINKED_ITEM_NOT_FOUND": "Something you linked does not exist any more. Remove it and try again."
   },
   "voting": {
     "title": "Voting",
@@ -969,7 +972,7 @@
       "TOPICS": "Topics",
       "OPPORTUNITIES": "Opportunities",
       "COMMUNICATIONS": "News",
-      "DEADLINES": "Deadlines",
+      "DEADLINES": "Calendar",
       "USEFUL_LINKS": "Useful links"
     },
     "totals": {
@@ -993,7 +996,6 @@
     "title": "Dashboard",
     "editMode": "Edit mode",
     "add": "Add",
-    "upcoming": "Upcoming",
     "name": "Title",
     "event": "Event",
     "noEvent": "No event",
@@ -1004,17 +1006,6 @@
     "notifyAt": "Email everybody at",
     "notifyHint": "Leave empty to send no email.",
     "notified": "Sent on {{time}}. Choose a later moment to send it again.",
-    "deadlines": {
-      "title": "Deadlines",
-      "show": "Which deadlines to show",
-      "empty": "No upcoming deadlines.",
-      "new": "New deadline",
-      "edit": "Edit deadline",
-      "at": "Date and time",
-      "target": "Who is this for?",
-      "action": "What to do",
-      "color": "Label color"
-    },
     "links": {
       "title": "Useful links",
       "empty": "There are no links yet.",
@@ -1095,7 +1086,7 @@
     "dashboard": {
       "manage": {
         "label": "Manage the dashboard",
-        "hint": "News, deadlines and useful links."
+        "hint": "News, the calendar and useful links."
       }
     },
     "categories": {
@@ -1142,6 +1133,12 @@
       "manage": {
         "label": "Manage the news",
         "hint": "Write, schedule, pin, archive and delete articles, drafts included."
+      }
+    },
+    "calendar": {
+      "manage": {
+        "label": "Manage the calendar",
+        "hint": "Add, change and delete events, deadlines and tasks, and plan reminders by email."
       }
     }
   },
@@ -1339,5 +1336,77 @@
     "period": "Period",
     "current": "Current news",
     "allOfYear": "Everything of {{year}}"
+  },
+  "calendar": {
+    "title": "Calendar",
+    "back": "Back to the calendar",
+    "add": "Add to calendar",
+    "edit": "Edit calendar entry",
+    "manage": "Manage this entry",
+    "next": "Next dates",
+    "all": "Calendar",
+    "empty": "Nothing is planned.",
+    "emptyDay": "Nothing on this day.",
+    "view": "Show",
+    "month": "Month",
+    "list": "Upcoming",
+    "type": "Type",
+    "allTypes": "Everything",
+    "assembly": "Event",
+    "allAssemblies": "All events",
+    "today": "Today",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "dayWithCount_zero": "{{day}}, nothing planned",
+    "dayWithCount_one": "{{day}}, {{count}} item",
+    "dayWithCount_other": "{{day}}, {{count}} items",
+    "more": "and {{count}} more",
+    "types": {
+      "EVENT": "Event",
+      "DEADLINE": "Deadline",
+      "TASK": "To do"
+    },
+    "automatic": {
+      "ASSEMBLY": "{{name}} starts",
+      "PROPOSALS_BOARD": "Last day for the board to propose changes to the Statutes or Internal Rules",
+      "PROPOSALS_GENERAL": "Last day to submit proposals",
+      "PROPOSALS_AMENDMENT": "Last day to submit amendments",
+      "OPPORTUNITY_one": "Applications close: {{name}}",
+      "OPPORTUNITY_other": "Applications close for {{count}} opportunities",
+      "TOPIC_one": "Questions close: {{name}}",
+      "TOPIC_other": "Questions close for {{count}} topics",
+      "LIVE_TOPIC_one": "Live session: {{name}}",
+      "LIVE_TOPIC_other": "{{count}} live sessions"
+    },
+    "allDay": "Whole days, without a time",
+    "startsAt": "Starts",
+    "at": "Date and time",
+    "endsAt": "Ends",
+    "firstDay": "First day",
+    "lastDay": "Last day",
+    "endHint": "Leave empty when there is only one moment or day.",
+    "endsTooEarly": "The end is before the start.",
+    "location": "Place or link",
+    "target": "Who is this for?",
+    "action": "What to do",
+    "actionHint": "A few words, shown as a label.",
+    "color": "Label color",
+    "description": "More information",
+    "linkedDates": "In the calendar",
+    "addDate": "Add a date",
+    "links": {
+      "title": "About",
+      "hint": "Link this to things in the app. It then also shows on their pages.",
+      "type": "Kind",
+      "item": "Item",
+      "none": "Nothing to choose",
+      "remove": "Remove {{name}}",
+      "hidden": "Not published yet",
+      "OPPORTUNITY": "Opportunity",
+      "TOPIC": "Topic",
+      "PROPOSAL": "Proposal",
+      "VOTE": "Vote",
+      "COMMUNICATION": "News"
+    }
   }
 }

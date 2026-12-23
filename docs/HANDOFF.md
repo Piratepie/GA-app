@@ -178,7 +178,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
 - [x] **Permission roles**
-  - 21 permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
+  - 22 permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
   - Choices worth knowing:
     - The ready-made International Board role has no access to votes, and the Audit Commission can look but not change. Both can be edited in the app.
     - Nobody has a ready-made role until an administrator adds members.
@@ -205,6 +205,10 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **News**
   - News has its own section (`/news`) with full articles, an author, drafts, scheduled and pinned articles, and search. The dashboard shows the latest three. See [architecture.md](./architecture.md#news).
   - Existing announcements became articles, and links in e-mails that were already sent still work. An announcement with a date in the future used to be visible at once; it now appears on that date.
+- [x] **Calendar**
+  - Deadlines moved from the dashboard to a full calendar (`/calendar`) with a month and a list. The dashboard shows the next four dates. Every existing deadline became an entry. See [architecture.md](./architecture.md#calendar).
+  - The API `/api/v1/calendar` replaces `/api/v1/deadlines`.
+  - Not built: a subscription for Google or Apple Calendar.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

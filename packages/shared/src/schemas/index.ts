@@ -2,6 +2,7 @@ export * from './agenda.js';
 export * from './attachments.js';
 export * from './auth.js';
 export * from './badges.js';
+export * from './calendar.js';
 export * from './categories.js';
 export * from './common.js';
 export * from './configurations.js';

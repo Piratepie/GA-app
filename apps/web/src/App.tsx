@@ -96,6 +96,19 @@ const UsefulLinksPage = lazyPage(
   () => import('@/features/dashboard/UsefulLinksPage'),
   'UsefulLinksPage',
 );
+const CalendarPage = lazyPage(() => import('@/features/calendar/CalendarPage'), 'CalendarPage');
+const CalendarEntryPage = lazyPage(
+  () => import('@/features/calendar/CalendarEntryPage'),
+  'CalendarEntryPage',
+);
+const NewCalendarEntryPage = lazyPage(
+  () => import('@/features/calendar/CalendarFormPage'),
+  'NewCalendarEntryPage',
+);
+const EditCalendarEntryPage = lazyPage(
+  () => import('@/features/calendar/CalendarFormPage'),
+  'EditCalendarEntryPage',
+);
 const NewsPage = lazyPage(() => import('@/features/news/NewsPage'), 'NewsPage');
 const ArticlePage = lazyPage(() => import('@/features/news/ArticlePage'), 'ArticlePage');
 const NewArticlePage = lazyPage(() => import('@/features/news/ArticleFormPage'), 'NewArticlePage');
@@ -189,6 +202,10 @@ function AppRoutes() {
               <Route path=":id/edit" element={<EditProposalPage />} />
             </Route>
             <Route path="/links" element={<UsefulLinksPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/calendar/new" element={<NewCalendarEntryPage />} />
+            <Route path="/calendar/:id" element={<CalendarEntryPage />} />
+            <Route path="/calendar/:id/edit" element={<EditCalendarEntryPage />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/news/new" element={<NewArticlePage />} />
             <Route path="/news/:id" element={<ArticlePage />} />

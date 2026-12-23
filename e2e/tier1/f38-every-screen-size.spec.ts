@@ -179,6 +179,23 @@ async function createContent(admin: ApiClient) {
     eventId: event.id,
   });
   expect(article.status).toBe(201);
+  const entry = await admin.post<{ id: string }>('/api/v1/calendar', {
+    type: 'TASK',
+    name: `${LONG_NAME} ${LONG_WORD}`,
+    startsAt: now,
+    endsAt: futureIso(3 * 24 * 60),
+    location: LONG_WORD,
+    target: LONG_NAME,
+    action: LONG_NAME,
+    description: content,
+    eventId: event.id,
+    links: [
+      { type: 'COMMUNICATION', id: article.body.id },
+      { type: 'TOPIC', id: standard.id },
+      { type: 'OPPORTUNITY', id: opportunity.id },
+    ],
+  });
+  expect(entry.status).toBe(201);
   await admin.post(`/api/v1/agenda/${event.id}/items`, {
     title: LONG_NAME,
     topicId: standard.id,
@@ -204,6 +221,11 @@ async function createContent(admin: ApiClient) {
       '/opportunities',
       '/opportunities/new',
       `/opportunities/${opportunity.id}`,
+      '/calendar',
+      '/calendar?view=list',
+      `/calendar/new?linkType=COMMUNICATION&linkId=${article.body.id}&linkName=${LONG_NAME}`,
+      `/calendar/${entry.body.id}`,
+      `/calendar/${entry.body.id}/edit`,
       '/news',
       '/news/new',
       `/news/${article.body.id}`,
@@ -227,6 +249,7 @@ async function createContent(admin: ApiClient) {
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {
+      await admin.delete(`/api/v1/calendar/${entry.body.id}`);
       await admin.delete(`/api/v1/communications/${article.body.id}`);
       await admin.delete(`/api/v1/proposals/${proposal.body.id}`);
       for (const id of votes) await admin.delete(`/api/v1/voting-sessions/${id}`);

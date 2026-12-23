@@ -1,21 +1,18 @@
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LazyEngagementStatistics } from '@/components/statistics/LazyEngagementStatistics';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { NextDates } from '@/features/calendar';
 import { LatestNews } from '@/features/news';
 import { PendingVotesBanner } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { DeadlinesSection } from './DeadlinesSection';
-import { EditModeSwitch } from './SectionHeader';
 
 export function DashboardPage() {
   const { t } = useTranslation();
   const { can } = useAuth();
   const { config } = usePublicConfig();
-  const [editMode, setEditMode] = useState(false);
-  const editing = editMode && can('dashboard.manage');
 
   return (
     <div className="space-y-6">
@@ -26,7 +23,6 @@ export function DashboardPage() {
             <p className="mt-1 text-sm text-muted-foreground">{config.appSubtitle}</p>
           )}
         </div>
-        {can('dashboard.manage') && <EditModeSwitch checked={editMode} onChange={setEditMode} />}
       </div>
 
       {!config.hideVoting && <PendingVotesBanner />}
@@ -35,7 +31,7 @@ export function DashboardPage() {
         <div className="lg:col-span-2">
           <LatestNews />
         </div>
-        <DeadlinesSection editing={editing} />
+        <NextDates />
       </div>
 
       {can('statistics.view') && (

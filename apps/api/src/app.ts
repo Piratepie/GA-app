@@ -18,11 +18,11 @@ import {
 import { assertSafeProductionConfig } from './env.js';
 import { createAgendaRoutes } from './features/agenda/routes.js';
 import { createBadgesRoutes, createUserBadgesRoutes } from './features/badges/routes.js';
+import { createCalendarRoutes } from './features/calendar/routes.js';
 import { createCategoriesRoutes } from './features/categories/routes.js';
 import { createConfigurationsRoutes } from './features/configurations/routes.js';
 import {
   createCommunicationsRoutes,
-  createDeadlinesRoutes,
   createUsefulLinksRoutes,
 } from './features/dashboard/routes.js';
 import { createEventsRoutes } from './features/events/routes.js';
@@ -149,7 +149,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/voting-sessions', createVotingRoutes(deps))
     .route('/api/v1/vote', createGuestVoteRoutes(deps))
     .route('/api/v1/communications', createCommunicationsRoutes(deps))
-    .route('/api/v1/deadlines', createDeadlinesRoutes(deps))
+    .route('/api/v1/calendar', createCalendarRoutes(deps))
     .route('/api/v1/useful-links', createUsefulLinksRoutes(deps))
     .route('/api/v1/users', createUsersRoutes(deps))
     .route('/api/v1/users', createUserBadgesRoutes(deps))

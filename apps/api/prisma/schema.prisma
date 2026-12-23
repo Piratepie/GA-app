@@ -126,6 +126,14 @@ enum MajorityType {
   @@map("majority_type")
 }
 
+enum CalendarEntryType {
+  EVENT
+  DEADLINE
+  TASK
+
+  @@map("calendar_entry_type")
+}
+
 enum StatisticEntityType {
   TOPICS
   COMMUNICATIONS
@@ -283,7 +291,7 @@ model GaEvent {
   topics         Topic[]
   votingSessions VotingSession[]
   communications Communication[]
-  deadlines      Deadline[]
+  calendarEntries CalendarEntry[]
   usefulLinks    UsefulLink[]
   agenda         Agenda?
   agendaItems    AgendaItem[]
@@ -352,6 +360,7 @@ model Topic {
   liveMessages         LiveMessage[]
   promotedApplications Application[]
   agendaItems AgendaItem[]
+  calendarLinks        CalendarLink[]
 
   @@index([type, archivedAt])
   @@index([categoryId])
@@ -541,6 +550,7 @@ model Opportunity {
   attachments  OpportunityAttachment[]
   managers     OpportunityManager[]
   applications Application[]
+  calendarLinks CalendarLink[]
 
   @@index([archivedAt, yearOfCreation])
   @@map("opportunities")
@@ -646,6 +656,7 @@ model VotingSession {
   publicChoices VotingPublicChoice[]
   agendaItems   AgendaItem[]
   proposals     Proposal[]
+  calendarLinks CalendarLink[]
 
   @@index([archivedAt, eventId])
   @@index([startsAt, endsAt])
@@ -847,28 +858,64 @@ model Communication {
 
   imageMedia MediaFile? @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
   event      GaEvent?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  calendarLinks CalendarLink[]
 
   @@index([archivedAt, date(sort: Desc)])
   @@map("communications")
 }
 
-model Deadline {
-  id                String    @id @default(cuid()) @map("id")
-  name              String    @map("name")
-  at                DateTime  @map("at") @db.Timestamptz(3)
-  eventId           String?   @map("event_id")
-  target            String?   @map("target")
-  action            String?   @map("action")
-  actionColor       String?   @map("action_color")
-  notifyScheduledAt DateTime? @map("notify_scheduled_at") @db.Timestamptz(3)
-  notifiedAt        DateTime? @map("notified_at") @db.Timestamptz(3)
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+/// Events, deadlines and tasks that the team puts in the calendar
+model CalendarEntry {
+  id                String            @id @default(cuid()) @map("id")
+  type              CalendarEntryType @default(DEADLINE) @map("type")
+  name              String            @map("name")
+  /// All-day entries: 00:00 UTC of the first day, and of the last day in endsAt
+  startsAt          DateTime          @map("starts_at") @db.Timestamptz(3)
+  endsAt            DateTime?         @map("ends_at") @db.Timestamptz(3)
+  isAllDay          Boolean           @default(false) @map("is_all_day")
+  location          String            @default("") @map("location")
+  description       String            @default("") @map("description")
+  eventId           String?           @map("event_id")
+  target            String?           @map("target")
+  action            String?           @map("action")
+  actionColor       String?           @map("action_color")
+  notifyScheduledAt DateTime?         @map("notify_scheduled_at") @db.Timestamptz(3)
+  notifiedAt        DateTime?         @map("notified_at") @db.Timestamptz(3)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  event GaEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  event GaEvent?       @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  links CalendarLink[]
 
-  @@index([at(sort: Asc)])
-  @@map("deadlines")
+  @@index([startsAt(sort: Asc)])
+  @@map("calendar_entries")
+}
+
+/// What a calendar entry is about; exactly one of the five is set
+model CalendarLink {
+  id              String  @id @default(cuid()) @map("id")
+  entryId         String  @map("entry_id")
+  sortOrder       Int     @map("sort_order")
+  opportunityId   String? @map("opportunity_id")
+  topicId         String? @map("topic_id")
+  proposalId      String? @map("proposal_id")
+  votingSessionId String? @map("voting_session_id")
+  communicationId String? @map("communication_id")
+
+  entry         CalendarEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  opportunity   Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  topic         Topic?         @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  proposal      Proposal?      @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  votingSession VotingSession? @relation(fields: [votingSessionId], references: [id], onDelete: Cascade)
+  communication Communication? @relation(fields: [communicationId], references: [id], onDelete: Cascade)
+
+  @@index([entryId])
+  @@index([opportunityId])
+  @@index([topicId])
+  @@index([proposalId])
+  @@index([votingSessionId])
+  @@index([communicationId])
+  @@map("calendar_links")
 }
 
 model UsefulLink {
@@ -1050,6 +1097,7 @@ model Proposal {
   submittedBy   User           @relation(fields: [submittedById], references: [id], onDelete: Restrict)
   votingSession VotingSession? @relation(fields: [votingSessionId], references: [id], onDelete: SetNull)
   agendaItems   AgendaItem[]
+  calendarLinks CalendarLink[]
 
   @@index([eventId, status])
   @@index([parentId])

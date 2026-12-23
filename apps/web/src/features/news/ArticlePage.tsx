@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { RichText } from '@/components/ui/rich-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
+import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useArchiveArticle, useArticle, useDeleteArticle } from './api';
@@ -46,6 +47,7 @@ export function ArticlePage() {
           </div>
         </Card>
       </article>
+      <LinkedDates type="COMMUNICATION" id={id} name={data.name} />
     </div>
   );
 }

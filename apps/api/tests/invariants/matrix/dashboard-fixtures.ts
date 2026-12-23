@@ -4,7 +4,7 @@ import type { TestAppBundle } from '../../setup/test-app.js';
 
 export interface DashboardFixtures {
   communicationId: string;
-  deadlineId: string;
+  entryId: string;
   linkId: string;
   otherLinkId: string;
   /** A custom badge that `delegate_nl` has. */
@@ -17,7 +17,7 @@ export const COMMUNICATION = {
   content: '<p>Long</p>',
   date: '2026-05-01T10:00:00Z',
 };
-export const DEADLINE = { name: 'Motions', at: '2026-05-01T10:00:00Z' };
+export const ENTRY = { name: 'Motions', startsAt: '2026-05-01T10:00:00Z' };
 export const LINK = { name: 'Handbook', url: 'https://example.org' };
 export const BADGE = { name: 'Hero', description: 'Helped a lot' };
 
@@ -35,7 +35,7 @@ export async function createDashboardFixtures(bundle: TestAppBundle): Promise<Da
   }
   return {
     communicationId: await create('/communications', COMMUNICATION),
-    deadlineId: await create('/deadlines', DEADLINE),
+    entryId: await create('/calendar', ENTRY),
     linkId: await create('/useful-links', LINK),
     otherLinkId: await create('/useful-links', LINK),
     badgeId,
