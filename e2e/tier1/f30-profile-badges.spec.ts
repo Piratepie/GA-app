@@ -30,7 +30,7 @@ interface UserBadgeDto {
 }
 
 test.describe
-  .serial('Tier 1 — F30: Profile & Badges (19 Built-In + Custom + 7 Auto-Triggers)', () => {
+  .serial('Tier 1 — F30: Profile & Badges (Built-In + Custom + Automatic)', () => {
     test('T1-F30-01: Profile origin formatting, feedback mailto, privacy link, and logout revocation @m5 @ui', async ({
       adminClient,
       browser,
@@ -72,7 +72,7 @@ test.describe
       });
     });
 
-    test('T1-F30-02: Exhaustive check of ALL 19 built-in badges and same-origin SVGs + NOT_FOUND.svg @m5 @zero-3p', async ({
+    test('T1-F30-02: Exhaustive check of ALL built-in badges and same-origin SVGs + NOT_FOUND.svg @m5 @zero-3p', async ({
       adminClient,
       anonClient,
     }) => {

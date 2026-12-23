@@ -22,6 +22,8 @@ The setup asks for the domain, the first administrator and the SMTP account, and
 
 Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. Under **Privacy** you choose after how many months applications and other personal data are deleted; until you do, everything is kept.
 
+In the menu, open **Privacy and legal** and add your own privacy policy and data protection information, or link to them. People can read these before they sign in. The app comes with empty drafts only.
+
 If the image is not public yet, log in first with `docker login ghcr.io`, or build it on the server with `docker build -t ghcr.io/piratepie/ga-app:latest GA-app`.
 
 ## Update
@@ -33,7 +35,7 @@ Make a backup first. The app updates its own database when it starts.
 docker compose pull && docker compose up -d
 ```
 
-Do not update in the week before an assembly. To stay on one version, set `APP_VERSION` in `.env`. You cannot go back to an older version after a database change; restore the backup instead.
+Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `2.1.0`. `edge` is the newest state of `main`, for test installations only. You cannot go back to an older version after a database change; restore the backup instead.
 
 ## Back up and restore
 
@@ -52,11 +54,12 @@ Try this once before you need it.
 
 ## Before an assembly
 
-- Give the people who help their role under **Configurations > Permission Roles**, such as Scrutineer or Audit Commission.
+- Give the people who help their role under **Configurations > Permission Roles**, such as Scrutineer or Audit Commission. Add the hosts to Organising Committee: that role allows nothing by itself, but it gives them their badge.
 - Fill in the first day of the event under **Configurations > Events**. The deadlines for proposals count back from it.
 - Check the deadlines and majorities under **Configurations > Assembly Rules**, for when the Statutes have changed.
 - Check who can submit proposals. The ready-made Proposers role gives it to national boards and the International Board.
 - Prepare the **Agenda** of the event and publish it. The chair needs the permission "Lead the agenda", which the ready-made Chairing Team role has. Open the projector screen from there.
+- Paste the address of the live stream with **Live stream** on the agenda, and watch it once on a phone and a laptop. On YouTube, choose "unlisted" and allow embedding.
 - Put the roll call and the votes in the same event and give their seats the same identifiers, so that the app can check the quorum.
 - Run a trial vote with a few people, including a guest with a code.
 - Test the projector on the venue's screen and Wi-Fi.
@@ -65,11 +68,12 @@ Try this once before you need it.
 
 ## When something is wrong
 
-| What you see                    | What to do                                                                                              |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| The site does not open          | `docker compose ps`. All three should be running and `app` healthy.                                     |
-| "SECURITY VIOLATION" in the log | `.env` holds development settings. Use the values from `setup.sh`.                                      |
-| No HTTPS certificate            | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed. |
-| Login fails after ESN Accounts  | Your domain is not on ESN Accounts' list of allowed services.                                           |
-| No e-mails                      | `docker compose logs app`, then check the SMTP settings in `.env` and run `docker compose up -d`.       |
-| Nobody can administer the app   | Set `BOOTSTRAP_ADMIN` in `.env`, run `docker compose up -d` and sign in again.                          |
+| What you see                    | What to do                                                                                                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| The site does not open          | `docker compose ps`. All three should be running and `app` healthy.                                                                             |
+| "SECURITY VIOLATION" in the log | `.env` holds development settings. Use the values from `setup.sh`.                                                                              |
+| No HTTPS certificate            | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed.                                         |
+| No notifications on phones      | The server must be able to reach `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com` over HTTPS. |
+| Login fails after ESN Accounts  | Your domain is not on ESN Accounts' list of allowed services.                                                                                   |
+| No e-mails                      | `docker compose logs app`, then check the SMTP settings in `.env` and run `docker compose up -d`.                                               |
+| Nobody can administer the app   | Set `BOOTSTRAP_ADMIN` in `.env`, run `docker compose up -d` and sign in again.                                                                  |

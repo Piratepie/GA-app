@@ -1,6 +1,12 @@
 import type { SaveAgendaItemInput } from '@ga-app/shared';
 import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
-import type { Agenda, GaEvent, Prisma, PrismaClient } from '../../generated/prisma/client.js';
+import type {
+  Agenda,
+  GaEvent,
+  MotionStatus,
+  Prisma,
+  PrismaClient,
+} from '../../generated/prisma/client.js';
 
 const ITEM_INCLUDE = {
   proposal: { select: { id: true, title: true, status: true } },
@@ -12,9 +18,22 @@ const SPEAKER_INCLUDE = {
   user: { select: USER_SUMMARY_SELECT },
 } satisfies Prisma.SpeakerRequestInclude;
 
+const MOTION_INCLUDE = {
+  user: { select: USER_SUMMARY_SELECT },
+  votingSession: { select: { id: true, name: true, publishedSince: true } },
+  objections: {
+    include: { user: { select: USER_SUMMARY_SELECT } },
+    orderBy: { createdAt: 'asc' },
+  },
+} satisfies Prisma.MotionInclude;
+
 export type AgendaItemRow = Prisma.AgendaItemGetPayload<{ include: typeof ITEM_INCLUDE }>;
 export type SpeakerRow = Prisma.SpeakerRequestGetPayload<{ include: typeof SPEAKER_INCLUDE }>;
+export type MotionRow = Prisma.MotionGetPayload<{ include: typeof MOTION_INCLUDE }>;
 export type Tx = Prisma.TransactionClient;
+
+const ACTIVE_MOTIONS: MotionStatus[] = ['WAITING', 'OPEN', 'VOTING'];
+const DECIDED_MOTIONS: MotionStatus[] = ['ADOPTED', 'REJECTED'];
 
 export class AgendaRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -159,6 +178,71 @@ export class AgendaRepository {
       where: { itemId, calledAt: { not: null }, finishedAt: null },
       data: { finishedAt: now },
     });
+  }
+
+  // --- Procedural proposals --------------------------------------------------------------------
+
+  /** What still has to be dealt with, and what was decided during this item. */
+  listMotions(eventId: string, itemId: string): Promise<MotionRow[]> {
+    return this.prisma.motion.findMany({
+      where: {
+        eventId,
+        OR: [{ status: { in: ACTIVE_MOTIONS } }, { status: { in: DECIDED_MOTIONS }, itemId }],
+      },
+      include: MOTION_INCLUDE,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  async storedRules(): Promise<unknown> {
+    const config = await this.prisma.appConfiguration.findUnique({
+      where: { id: 1 },
+      select: { gaRules: true },
+    });
+    return config?.gaRules;
+  }
+
+  findMotion(tx: Tx, eventId: string, id: string): Promise<MotionRow | null> {
+    return tx.motion.findFirst({ where: { id, eventId }, include: MOTION_INCLUDE });
+  }
+
+  async hasMotion(tx: Tx, where: Prisma.MotionWhereInput): Promise<boolean> {
+    return (await tx.motion.count({ where })) > 0;
+  }
+
+  addMotion(tx: Tx, data: Prisma.MotionUncheckedCreateInput): Promise<unknown> {
+    return tx.motion.create({ data });
+  }
+
+  updateMotion(tx: Tx, id: string, data: Prisma.MotionUncheckedUpdateInput): Promise<unknown> {
+    return tx.motion.update({ where: { id }, data });
+  }
+
+  addObjection(tx: Tx, motionId: string, userId: string): Promise<unknown> {
+    const key = { motionId, userId };
+    return tx.motionObjection.upsert({
+      where: { motionId_userId: key },
+      create: key,
+      update: {},
+    });
+  }
+
+  removeObjection(tx: Tx, motionId: string, userId: string): Promise<unknown> {
+    return tx.motionObjection.deleteMany({ where: { motionId, userId } });
+  }
+
+  async votingSessionExists(tx: Tx, id: string): Promise<boolean> {
+    return (await tx.votingSession.count({ where: { id } })) > 0;
+  }
+
+  /** Gives whoever was speaking back the time that a procedural proposal took. */
+  async resumeSpeaking(tx: Tx, itemId: string, suspendedAt: Date, now: Date): Promise<void> {
+    const speaking = await tx.speakerRequest.findFirst({
+      where: { itemId, calledAt: { lt: suspendedAt }, finishedAt: null },
+    });
+    if (!speaking?.calledAt) return;
+    const calledAt = new Date(speaking.calledAt.getTime() + now.getTime() - suspendedAt.getTime());
+    await tx.speakerRequest.update({ where: { id: speaking.id }, data: { calledAt } });
   }
 }
 

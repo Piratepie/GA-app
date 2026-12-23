@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useAgenda } from './api';
+import { MotionAuthor } from './MotionAuthor';
 import { SpeakerName } from './SpeakerName';
 import { SpeakingClock } from './SpeakingClock';
 
@@ -43,6 +44,7 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
   const current = agenda.items[index];
   const next = agenda.items.slice(index + 1).find((item) => !item.isDone);
   const { speaking, waiting } = agenda;
+  const { open } = agenda.motions;
 
   return (
     <div className="flex flex-1 flex-col gap-10">
@@ -57,6 +59,21 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
           </p>
         )}
       </header>
+      {current && open && (
+        <section className="space-y-3 rounded-xl border-4 border-amber-300 p-6">
+          <h2 className="text-2xl font-semibold text-amber-300">
+            {t(open.status === 'VOTING' ? 'agenda.motions.votingNow' : 'agenda.motions.openNow')}
+          </h2>
+          <p className="text-3xl font-bold lg:text-5xl">{t(`agenda.motions.kinds.${open.kind}`)}</p>
+          {/* The chair opens this screen and may see more than the room should. */}
+          {open.kind !== 'EXCLUDE' && (
+            <>
+              {open.text && <p className="text-2xl break-words lg:text-3xl">{open.text}</p>}
+              <MotionAuthor motion={open} className="text-xl text-slate-300 lg:text-2xl" />
+            </>
+          )}
+        </section>
+      )}
       {current && (
         <div className="grid flex-1 items-start gap-10 lg:grid-cols-2">
           <section className="space-y-4">
@@ -64,7 +81,7 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
             <div className="text-3xl lg:text-5xl">
               {speaking ? <SpeakerName speaker={speaking} /> : t('agenda.nobodySpeaking')}
             </div>
-            {speaking?.calledAt && (
+            {speaking?.calledAt && !open && (
               <SpeakingClock
                 calledAt={speaking.calledAt}
                 serverNow={agenda.now}
