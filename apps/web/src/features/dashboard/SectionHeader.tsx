@@ -2,7 +2,9 @@ import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 
 export function SectionHeader({
   id,
@@ -19,6 +21,28 @@ export function SectionHeader({
         {title}
       </h2>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+/** Shows the buttons to change things. Hidden at first, so that managers see what others see. */
+export function EditModeSwitch({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex min-h-11 items-center gap-2">
+      <Switch
+        id="edit-mode"
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-label={t('dashboard.editMode')}
+      />
+      <Label htmlFor="edit-mode">{t('dashboard.editMode')}</Label>
     </div>
   );
 }

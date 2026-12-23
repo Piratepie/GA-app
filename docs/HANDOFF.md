@@ -204,6 +204,9 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Phones, tablets and laptops**
   - `e2e/tier1/f38-every-screen-size.spec.ts` opens every screen, tab and main dialog on eight sizes with long names. It fails when something does not fit, is cut off or is too small to tap. **Add a new screen to its list.**
   - It uses Chromium with the size and touch of an iPhone, not Safari itself.
+- [x] **Useful links and the menu**
+  - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
+  - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).
 - [x] **Activity log**
   - Shows who changed what, under **Configurations > Activity Log**. See [architecture.md](./architecture.md#activity-log).
   - Choices worth knowing:

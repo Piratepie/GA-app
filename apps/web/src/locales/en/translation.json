@@ -51,7 +51,10 @@
     "agenda": "Agenda",
     "opportunitiesShort": "Calls",
     "proposals": "Proposals",
-    "dashboardShort": "Home"
+    "dashboardShort": "Home",
+    "links": "Useful links",
+    "linksShort": "Links",
+    "more": "More"
   },
   "auth": {
     "signInWithCas": "Sign in with ESN Accounts (CAS)",
@@ -1150,7 +1153,8 @@
       "edit": "Edit link",
       "url": "Web address",
       "up": "Move {{name}} up",
-      "down": "Move {{name}} down"
+      "down": "Move {{name}} down",
+      "intro": "Documents, forms and websites that are handy to have at hand."
     },
     "colors": {
       "ESNcyan": "Cyan",

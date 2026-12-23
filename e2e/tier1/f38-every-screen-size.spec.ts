@@ -202,6 +202,7 @@ async function createContent(admin: ApiClient) {
   return {
     paths: [
       '/dashboard',
+      '/links',
       `/agenda?event=${event.id}`,
       `/agenda/projector?event=${event.id}`,
       `/voting/starting-country?event=${event.id}`,

@@ -339,6 +339,27 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       await adminPage.goto(`${e2eEnv.baseUrl}/dashboard`);
       await expect(adminPage.getByRole('switch', { name: /edit mode/i })).toBeVisible();
       await expect(adminPage.getByText(/statistics|engagement/i).first()).toBeVisible();
+
+      // The useful links have their own page, which a phone reaches through "More"
+      await delPage.setViewportSize({ width: 360, height: 740 });
+      const phoneNav = delPage.getByRole('navigation', { name: 'Mobile bottom navigation' });
+      await phoneNav.getByRole('button', { name: 'More' }).click();
+      await phoneNav.getByRole('link', { name: 'Useful links' }).click();
+      await expect(delPage.getByRole('heading', { level: 1, name: 'Useful links' })).toBeVisible();
+      await expect(phoneNav.getByRole('link', { name: 'Useful links' })).toBeHidden();
+      await expect(delPage.getByRole('switch', { name: /edit mode/i })).toHaveCount(0);
+
+      const name = `Link ${uniqueRunId('ui')}`;
+      await dashPage.goto(`${e2eEnv.baseUrl}/links`);
+      await dashPage.getByRole('switch', { name: /edit mode/i }).click();
+      await dashPage.getByRole('button', { name: 'New link' }).click();
+      await dashPage.getByLabel('Title').fill(name);
+      await dashPage.getByLabel('Web address').fill('https://esn.org/handbook');
+      await dashPage.getByRole('button', { name: 'Create' }).click();
+      await expect(dashPage.getByRole('link', { name })).toBeVisible();
+      await dashPage.getByRole('button', { name: `Delete ${name}` }).click();
+      await dashPage.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(dashPage.getByRole('link', { name })).toHaveCount(0);
     } finally {
       await delCtx.close();
       await dashCtx.close();

@@ -1,6 +1,7 @@
 import type { AuthUser, ModuleKey, Permission, PublicConfiguration } from '@ga-app/shared';
 import {
   Briefcase,
+  ExternalLink,
   FileText,
   LayoutDashboard,
   ListOrdered,
@@ -11,12 +12,14 @@ import {
 } from 'lucide-react';
 
 export interface NavItem {
-  key: ModuleKey;
+  key: ModuleKey | 'links';
   path: string;
   labelKey: string;
   /** For the bar on a phone, where six long names do not fit. */
   shortLabelKey?: string;
   icon: LucideIcon;
+  /** Low numbers get a place in the bar first; the rest is under "More". */
+  priority: number;
   isVisible: (config: PublicConfiguration, user: AuthUser) => boolean;
 }
 
@@ -37,6 +40,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.dashboard',
     shortLabelKey: 'nav.dashboardShort',
     icon: LayoutDashboard,
+    priority: 1,
     isVisible: () => true,
   },
   {
@@ -44,6 +48,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/agenda',
     labelKey: 'nav.agenda',
     icon: ListOrdered,
+    priority: 3,
     isVisible: (config) => !config.hideAgenda,
   },
   {
@@ -51,6 +56,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/proposals',
     labelKey: 'nav.proposals',
     icon: FileText,
+    priority: 7,
     isVisible: (config) => !config.hideProposals,
   },
   {
@@ -58,6 +64,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/topics',
     labelKey: 'nav.topics',
     icon: MessageSquareText,
+    priority: 4,
     isVisible: (config) => !config.hideQATopics,
   },
   {
@@ -66,6 +73,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.opportunities',
     shortLabelKey: 'nav.opportunitiesShort',
     icon: Briefcase,
+    priority: 8,
     isVisible: (config) => !config.hideOpportunities,
   },
   {
@@ -73,7 +81,17 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/voting',
     labelKey: 'nav.voting',
     icon: Vote,
+    priority: 5,
     isVisible: (config) => !config.hideVoting,
+  },
+  {
+    key: 'links',
+    path: '/links',
+    labelKey: 'nav.links',
+    shortLabelKey: 'nav.linksShort',
+    icon: ExternalLink,
+    priority: 9,
+    isVisible: () => true,
   },
   {
     key: 'configurations',
@@ -81,6 +99,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.configurations',
     shortLabelKey: 'nav.configurationsShort',
     icon: Settings,
+    priority: 10,
     isVisible: (_config, user) =>
       SETTINGS_PERMISSIONS.some((permission) => user.permissions.includes(permission)),
   },
@@ -88,4 +107,24 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 export function getVisibleNavItems(config: PublicConfiguration, user: AuthUser): NavItem[] {
   return NAV_ITEMS.filter((item) => item.isVisible(config, user));
+}
+
+/** How many places the bar has, "More" included. */
+export const PHONE_PLACES = 6;
+export const LAPTOP_PLACES = 7;
+
+/**
+ * Divides the menu into what is always in sight and what is under "More". Both parts keep the order
+ * of the menu. A menu that fits has no "More".
+ */
+export function splitNavItems(
+  items: readonly NavItem[],
+  places: number,
+): { bar: NavItem[]; more: NavItem[] } {
+  if (items.length <= places) return { bar: [...items], more: [] };
+  const first = new Set([...items].sort((a, b) => a.priority - b.priority).slice(0, places - 1));
+  return {
+    bar: items.filter((item) => first.has(item)),
+    more: items.filter((item) => !first.has(item)),
+  };
 }
