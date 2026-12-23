@@ -1,9 +1,12 @@
 import {
+  assertWcagAA,
   createCategory,
   createEvent,
   createOpportunity,
   createPdfBuffer,
+  e2eEnv,
   expect,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -371,6 +374,86 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
     } finally {
       if (promotedTopicId) await adminClient.delete(`/api/v1/topics/${promotedTopicId}`);
       await oppClient.delete(`/api/v1/opportunities/${opp.id}`);
+      await adminClient.delete(`/api/v1/categories/${cat.id}`);
+      await adminClient.delete(`/api/v1/events/${evt.id}`);
+    }
+  });
+
+  test('T1-F28-08: An administrator opens an application and makes a Q&A topic of it, choosing what becomes public @m4 @ui @a11y', async ({
+    adminClient,
+    clientAs,
+    browser,
+  }) => {
+    const runId = uniqueRunId('app8');
+    const applicant = await clientAs('delegateNL');
+    const cat = await createCategory(adminClient, `Candidates ${runId}`);
+    const evt = await createEvent(adminClient, `Autumn GA ${runId}`);
+    const opp = await createOpportunity(adminClient, {
+      name: `Organising Committee ${runId}`,
+      content: '<p>Dear network</p>',
+      contactEmail: 'oc@esn.test',
+      publishedSince: new Date().toISOString(),
+      expectedAttachments: [
+        { name: 'Application form', required: true, sortOrder: 0 },
+        { name: 'Support letter', required: false, sortOrder: 1 },
+      ],
+    });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    let topicId: string | undefined;
+    try {
+      const attachments = [];
+      for (const name of ['Application form', 'Support letter']) {
+        const file = await applicant.uploadMultipart<{ id: string }>('/api/v1/media/attachments', {
+          kind: 'PRIVATE_ATTACHMENT',
+          file: { name: 'file.pdf', mimeType: 'application/pdf', buffer: createPdfBuffer(name) },
+        });
+        attachments.push({ expectedAttachmentName: name, mediaFileId: file.body.id });
+      }
+      const motivation = `We know how to host ${runId}`;
+      const applied = await applicant.post(`/api/v1/opportunities/${opp.id}/applications`, {
+        motivation,
+        attachments,
+      });
+      expect(applied.status).toBe(201);
+
+      await loginViaCasUI(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
+      await page.getByRole('link', { name: '1 application' }).click();
+      await expect(page.getByRole('heading', { name: '1 application' })).toBeInViewport();
+      await expect(page.getByText(motivation)).toHaveCount(0);
+      const row = page.getByRole('button', { name: /Nora/, expanded: false });
+      await row.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByText(motivation)).toBeVisible();
+      await assertWcagAA(page, 'Opened application');
+
+      await page.getByRole('button', { name: 'Make a Q&A topic' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('checkbox', { name: /Application form/ })).toBeChecked();
+      await expect(dialog.getByRole('checkbox', { name: /Support letter/ })).not.toBeChecked();
+      await expect(dialog.getByText('This also approves the application.')).toBeVisible();
+      await dialog.getByLabel('Category').selectOption(cat.id);
+      await dialog.getByLabel('Event').selectOption(evt.id);
+      await assertWcagAA(page, 'Making a Q&A topic');
+      await dialog.getByRole('button', { name: 'Approve and create draft' }).click();
+
+      await page.waitForURL(/\/topics\/[^/]+\/edit$/);
+      topicId = page.url().split('/').at(-2);
+      const topic = await adminClient.get<{
+        isDraft: boolean;
+        attachments: { label: string }[];
+      }>(`/api/v1/topics/${topicId}`);
+      expect(topic.body.isDraft).toBe(true);
+      expect(topic.body.attachments.map(({ label }) => label)).toEqual(['Application form']);
+      const own = await applicant.get<{ applications: ApplicationDto[] }>(
+        `/api/v1/opportunities/${opp.id}/applications`,
+      );
+      expect(own.body.applications[0]).toMatchObject({ status: 'APPROVED' });
+    } finally {
+      await context.close();
+      if (topicId) await adminClient.delete(`/api/v1/topics/${topicId}`);
+      await adminClient.delete(`/api/v1/opportunities/${opp.id}`);
       await adminClient.delete(`/api/v1/categories/${cat.id}`);
       await adminClient.delete(`/api/v1/events/${evt.id}`);
     }

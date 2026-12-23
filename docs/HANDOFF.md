@@ -153,7 +153,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
     - A deadline is checked on each request. The job that closes topics and opportunities only updates what is stored.
     - Search is PostgreSQL full-text search with English word forms (migration `0002_english_search`).
     - The app never shows who wrote an anonymous message, not even to administrators. They can ban the author without seeing the name, although a new name on the list of banned users can give it away.
-    - Promoting an application to a topic makes public copies of its files. The originals stay private.
+    - Making a Q&A topic of an application makes public copies of the files that the administrator ticks. Only the required documents are ticked at first. The originals stay private. The server accepts only approved applications, so the screen approves a pending one first.
     - Additional managers of one opportunity can edit it and review applications, but cannot appoint managers or delete it.
 - [x] **M5 — Dashboard, Profile, Badges & Statistics**
   - API in `features/{dashboard,badges,users,statistics}`, charts in `apps/web/src/components/statistics`.
