@@ -1,19 +1,23 @@
 import type { AuthUser, ModuleKey, Permission, PublicConfiguration } from '@ga-app/shared';
 import {
   Briefcase,
+  CalendarDays,
   ExternalLink,
   FileText,
+  Gavel,
   LayoutDashboard,
   ListOrdered,
   type LucideIcon,
   MessageSquareText,
+  Newspaper,
   Radio,
+  Scale,
   Settings,
   Vote,
 } from 'lucide-react';
 
 export interface NavItem {
-  key: ModuleKey | 'now' | 'links';
+  key: ModuleKey | 'now' | 'news' | 'calendar' | 'links' | 'legal' | 'decisions';
   path: string;
   labelKey: string;
   /** For the bar on a phone, where six long names do not fit. */
@@ -28,7 +32,9 @@ export interface NavItem {
 export const SETTINGS_PERMISSIONS = [
   'emails.manage',
   'categories.manage',
+  'organisations.manage',
   'badges.manage',
+  'activity.view',
 ] as const satisfies readonly Permission[];
 
 /** The profile is not here: it has its own link at the top right, on every screen size. */
@@ -51,6 +57,22 @@ export const NAV_ITEMS: readonly NavItem[] = [
     isVisible: (config) => !config.hideAgenda,
   },
   {
+    key: 'news',
+    path: '/news',
+    labelKey: 'nav.news',
+    icon: Newspaper,
+    priority: 7,
+    isVisible: () => true,
+  },
+  {
+    key: 'calendar',
+    path: '/calendar',
+    labelKey: 'nav.calendar',
+    icon: CalendarDays,
+    priority: 6,
+    isVisible: () => true,
+  },
+  {
     key: 'agenda',
     path: '/agenda',
     labelKey: 'nav.agenda',
@@ -63,7 +85,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/proposals',
     labelKey: 'nav.proposals',
     icon: FileText,
-    priority: 7,
+    priority: 8,
     isVisible: (config) => !config.hideProposals,
   },
   {
@@ -80,7 +102,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.opportunities',
     shortLabelKey: 'nav.opportunitiesShort',
     icon: Briefcase,
-    priority: 8,
+    priority: 9,
     isVisible: (config) => !config.hideOpportunities,
   },
   {
@@ -92,12 +114,29 @@ export const NAV_ITEMS: readonly NavItem[] = [
     isVisible: (config) => !config.hideVoting,
   },
   {
+    key: 'decisions',
+    path: '/decisions',
+    labelKey: 'nav.decisions',
+    icon: Gavel,
+    priority: 9,
+    isVisible: () => true,
+  },
+  {
     key: 'links',
     path: '/links',
     labelKey: 'nav.links',
     shortLabelKey: 'nav.linksShort',
     icon: ExternalLink,
-    priority: 9,
+    priority: 10,
+    isVisible: () => true,
+  },
+  {
+    key: 'legal',
+    path: '/legal',
+    labelKey: 'nav.legal',
+    shortLabelKey: 'nav.legalShort',
+    icon: Scale,
+    priority: 11,
     isVisible: () => true,
   },
   {
@@ -106,7 +145,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.configurations',
     shortLabelKey: 'nav.configurationsShort',
     icon: Settings,
-    priority: 10,
+    priority: 11,
     isVisible: (_config, user) =>
       SETTINGS_PERMISSIONS.some((permission) => user.permissions.includes(permission)),
   },

@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LinkedDates } from '@/features/calendar';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -54,6 +55,7 @@ export function VotingSessionPage() {
       </header>
 
       <SessionBody session={session} />
+      <LinkedDates type="VOTE" id={session.id} name={session.name} />
     </div>
   );
 }

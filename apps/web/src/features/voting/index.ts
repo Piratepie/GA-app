@@ -10,3 +10,4 @@ export const CurrentVotes = lazy(async () => {
   );
   return { default: component };
 });
+export { BallotResult } from './components/ResultsView';

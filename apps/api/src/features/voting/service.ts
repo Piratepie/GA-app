@@ -7,6 +7,7 @@ import {
   type HolderCandidateDto,
   MAX_VOTERS_PER_SESSION,
   MIN_SESSION_DURATION_MINUTES,
+  type RegisteredVotersDto,
   SESSION_PERMISSIONS,
   type SessionPermission,
   type StartVotingSessionInput,
@@ -19,6 +20,7 @@ import {
   type VotingSessionSummaryDto,
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
+import { findPublishedWeights } from '../../core/db/voting-weights.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
 import { type CurrentUser, sessionPermissionsOf, sha256Hex } from '../../core/permissions/index.js';
@@ -26,6 +28,7 @@ import { realtimeChannels } from '../../core/realtime/hub.js';
 import { Prisma, type VotingSession } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import {
+  holderName,
   isVisibleToMembers,
   resolveRules,
   sessionStatus,
@@ -374,26 +377,32 @@ export class VotingSessionsService {
   }
 
   async addVoters(id: string, voters: readonly VoterInput[], actor: Actor): Promise<VoterRollDto> {
-    await this.editSetup(id, async (tx, session) => {
-      const existing = await this.repo.listTickets(id, {}, tx);
-      if (existing.length + voters.length > MAX_VOTERS_PER_SESSION) {
-        throw badRequest(
-          'TOO_MANY_VOTERS',
-          `A session can have at most ${MAX_VOTERS_PER_SESSION} voters`,
-        );
-      }
-      assertUniqueSeats(existing, voters);
-      await this.repo.insertTickets(
-        tx,
-        id,
-        voters.map((voter) => ({
-          ...voter,
-          weight: session.isWeighted ? voter.weight : 1,
-          holderUserId: voter.isGuest ? null : voter.holderUserId,
-        })),
-      );
-    });
+    await this.editSetup(id, (tx, session) => this.insertVoters(tx, session, voters));
     return this.getRoll(id, actor);
+  }
+
+  private async insertVoters(
+    tx: Tx,
+    session: VotingSession,
+    voters: readonly VoterInput[],
+  ): Promise<void> {
+    const existing = await this.repo.listTickets(session.id, {}, tx);
+    if (existing.length + voters.length > MAX_VOTERS_PER_SESSION) {
+      throw badRequest(
+        'TOO_MANY_VOTERS',
+        `A session can have at most ${MAX_VOTERS_PER_SESSION} voters`,
+      );
+    }
+    assertUniqueSeats(existing, voters);
+    await this.repo.insertTickets(
+      tx,
+      session.id,
+      voters.map((voter) => ({
+        ...voter,
+        weight: session.isWeighted ? voter.weight : 1,
+        holderUserId: voter.isGuest ? null : voter.holderUserId,
+      })),
+    );
   }
 
   async importFromSession(id: string, sourceId: string, actor: Actor): Promise<VoterRollDto> {
@@ -407,6 +416,45 @@ export class VotingSessionsService {
       throw badRequest('NO_VOTERS', 'The source session does not have any voters');
     }
     return this.addVoters(id, seats, actor);
+  }
+
+  /**
+   * Makes the list follow the published weights of the assembly. Pressing it again after new
+   * weights keeps the holders, and leaves seats alone that are not of a National Organisation.
+   */
+  async fillFromWeights(id: string, actor: Actor): Promise<VoterRollDto> {
+    await this.editSetup(id, async (tx, session) => {
+      if (!session.eventId) {
+        throw badRequest('SESSION_WITHOUT_EVENT', 'Choose the event of this session first');
+      }
+      const published = await findPublishedWeights(tx, session.eventId);
+      if (!published) {
+        throw conflict('WEIGHTS_NOT_PUBLISHED', 'The voting weights are not published yet');
+      }
+      const seats = new Map(
+        (await this.repo.listTickets(id, {}, tx)).map((seat) => [seat.voterIdentifier, seat]),
+      );
+      const added: VoterInput[] = [];
+      for (const { code, name, weight } of published.rows) {
+        const seat = seats.get(code);
+        if (seat && weight === 0) {
+          await this.repo.deleteTicket(tx, id, seat.id);
+        } else if (seat) {
+          await this.repo.setTicketWeight(tx, seat.id, session.isWeighted ? weight : 1);
+        } else if (weight > 0) {
+          added.push({
+            voterIdentifier: code,
+            label: name,
+            weight,
+            holderUserId: null,
+            holderEmail: null,
+            isGuest: false,
+          });
+        }
+      }
+      await this.insertVoters(tx, session, added);
+    });
+    return this.getRoll(id, actor);
   }
 
   async removeVoter(id: string, ticketId: string, actor: Actor): Promise<VoterRollDto> {
@@ -440,10 +488,7 @@ export class VotingSessionsService {
     }
     const previousHolder = await this.repo.withLockedSession(id, async (tx, session) => {
       if (!session) throw this.sessionNotFound();
-      const status = sessionStatus(session, new Date());
-      if (status === 'ENDED' || status === 'PUBLISHED') {
-        throw conflict('SESSION_ENDED', 'Seats can no longer be reassigned: voting has ended');
-      }
+      this.assertSeatsCanChange(session);
       const ticket = await this.repo.findTicket(id, ticketId, tx);
       if (!ticket) throw this.ticketNotFound();
       if (ticket.votedAt) throw this.alreadyVoted();
@@ -472,6 +517,72 @@ export class VotingSessionsService {
       if (userId) this.publishToUser(userId, session, 'voting.ticket.reassigned');
     }
     return toTicketDto(updated, actor.id);
+  }
+
+  /** What the confirmed registrations of the event would change. Seats that voted stay as they are. */
+  async registeredVoters(id: string, tx?: Tx): Promise<RegisteredVotersDto> {
+    const session = await this.repo.findSession(id, tx);
+    if (!session) throw this.sessionNotFound();
+    if (!session.eventId) return { changes: [], missing: [] };
+    const voters = await this.repo.confirmedVoters(session.eventId, tx);
+    const result: RegisteredVotersDto = { changes: [], missing: [] };
+    for (const ticket of await this.repo.listTickets(id, { votedAt: null }, tx)) {
+      const voter = voters.get(ticket.voterIdentifier);
+      if (!voter) continue;
+      if (!voter.userId) {
+        result.missing.push(ticket.label);
+      } else if (voter.userId !== ticket.holderUserId) {
+        result.changes.push({
+          ticketId: ticket.id,
+          label: ticket.label,
+          currentHolder: holderName(ticket) ?? ticket.holderUserId ?? ticket.holderEmail,
+          newHolder: voter.name ?? voter.userId,
+          newHolderUserId: voter.userId,
+          proxyHolder: voter.proxyHolder,
+        });
+      }
+    }
+    return result;
+  }
+
+  /** Gives the seats of the National Organisations to whoever was registered and confirmed. */
+  async assignRegisteredVoters(id: string, actor: Actor): Promise<RegisteredVotersDto> {
+    const { changes, previousHolders } = await this.repo.withLockedSession(
+      id,
+      async (tx, session) => {
+        if (!session) throw this.sessionNotFound();
+        this.assertSeatsCanChange(session);
+        const registered = await this.registeredVoters(id, tx);
+        const holders = new Map(
+          (await this.repo.listTickets(id, {}, tx)).map((seat) => [seat.id, seat.holderUserId]),
+        );
+        for (const change of registered.changes) {
+          const done = await this.repo.reassignTicket(tx, {
+            sessionId: id,
+            ticketId: change.ticketId,
+            previousHolderUserId: holders.get(change.ticketId) ?? null,
+            newHolderUserId: change.newHolderUserId,
+            changedByUserId: actor.id,
+            reason: change.proxyHolder ? `Proxy: ${change.proxyHolder}` : 'Voting Delegate',
+          });
+          if (!done) throw this.alreadyVoted();
+        }
+        const previous = registered.changes.map((change) => holders.get(change.ticketId));
+        return { changes: registered.changes, previousHolders: previous };
+      },
+    );
+
+    const session = await this.repo.findSession(id);
+    if (!session) throw this.sessionNotFound();
+    const ids = changes.map((change) => change.ticketId);
+    for (const ticket of await this.repo.listTickets(id, { id: { in: ids } })) {
+      this.publishTicket(id, ticket);
+    }
+    const people = [...changes.map((change) => change.newHolderUserId), ...previousHolders];
+    for (const userId of new Set(people)) {
+      if (userId) this.publishToUser(userId, session, 'voting.ticket.reassigned');
+    }
+    return this.registeredVoters(id);
   }
 
   async ticketHistory(id: string, ticketId: string): Promise<TicketHistoryDto> {
@@ -612,6 +723,13 @@ export class VotingSessionsService {
   }
 
   // --- Helpers ---------------------------------------------------------------------------------
+
+  private assertSeatsCanChange(session: VotingSession): void {
+    const status = sessionStatus(session, new Date());
+    if (status === 'ENDED' || status === 'PUBLISHED') {
+      throw conflict('SESSION_ENDED', 'Seats can no longer be reassigned: voting has ended');
+    }
+  }
 
   /** For a change after which the actor may have lost access, such as leaving the scrutineers. */
   private async describeWith(

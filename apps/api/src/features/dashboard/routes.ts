@@ -1,10 +1,8 @@
 import {
   CommunicationSchema,
   CommunicationsListResponseSchema,
-  DeadlineSchema,
-  DeadlinesListResponseSchema,
+  CommunicationsQuerySchema,
   SaveCommunicationSchema,
-  SaveDeadlineSchema,
   SaveUsefulLinkSchema,
   SwapUsefulLinksSchema,
   UsefulLinkSchema,
@@ -20,9 +18,9 @@ import { DashboardService } from './service.js';
 const tags = ['Dashboard'];
 const module = 'dashboard';
 const manager = requirePermission('dashboard.manage');
+const editor = requirePermission('news.manage');
 
 const params = z.object({ id: z.string().min(1) });
-const YearQuery = z.object({ year: z.coerce.number().int().min(2000).max(3000).optional() });
 const noContent = { 204: { description: 'Deleted' }, ...errors };
 
 const createService = (deps: AppDeps) =>
@@ -39,7 +37,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       tags,
       policy: requireAuth,
       module,
-      request: { query: YearQuery },
+      request: { query: CommunicationsQuerySchema },
       responses: {
         200: json(
           'Current communications, or all of one year including the archived ones',
@@ -49,7 +47,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       },
     }),
     async (c) =>
-      c.json(await service.listCommunications(currentUser(c), c.req.valid('query').year), 200),
+      c.json(await service.listCommunications(currentUser(c), c.req.valid('query')), 200),
   );
 
   router.openapi(
@@ -57,7 +55,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/',
       tags,
-      policy: manager,
+      policy: editor,
       module,
       request: { body: body(SaveCommunicationSchema) },
       responses: { 201: json('Created', CommunicationSchema), ...errors },
@@ -84,7 +82,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'put',
       path: '/{id}',
       tags,
-      policy: manager,
+      policy: editor,
       module,
       request: { params, body: body(SaveCommunicationSchema) },
       responses: { 200: json('Updated', CommunicationSchema), ...errors },
@@ -99,7 +97,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         method: 'post',
         path: `/{id}/${action}`,
         tags,
-        policy: manager,
+        policy: editor,
         module,
         request: { params },
         responses: { 200: json('Updated', CommunicationSchema), ...errors },
@@ -117,80 +115,13 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'delete',
       path: '/{id}',
       tags,
-      policy: manager,
+      policy: editor,
       module,
       request: { params },
       responses: noContent,
     }),
     async (c) => {
       await service.deleteCommunication(c.req.valid('param').id);
-      return c.body(null, 204);
-    },
-  );
-
-  return router;
-}
-
-export function createDeadlinesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
-  const router = new OpenAPIHono<AppEnv>();
-  const service = createService(deps);
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/',
-      tags,
-      policy: requireAuth,
-      module,
-      request: { query: YearQuery },
-      responses: {
-        200: json('Upcoming deadlines, or all of one year', DeadlinesListResponseSchema),
-        ...errors,
-      },
-    }),
-    async (c) =>
-      c.json(await service.listDeadlines(currentUser(c), c.req.valid('query').year), 200),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/',
-      tags,
-      policy: manager,
-      module,
-      request: { body: body(SaveDeadlineSchema) },
-      responses: { 201: json('Created', DeadlineSchema), ...errors },
-    }),
-    async (c) => c.json(await service.createDeadline(c.req.valid('json')), 201),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'put',
-      path: '/{id}',
-      tags,
-      policy: manager,
-      module,
-      request: { params, body: body(SaveDeadlineSchema) },
-      responses: { 200: json('Updated', DeadlineSchema), ...errors },
-    }),
-    async (c) =>
-      c.json(await service.updateDeadline(c.req.valid('param').id, c.req.valid('json')), 200),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'delete',
-      path: '/{id}',
-      tags,
-      policy: manager,
-      module,
-      request: { params },
-      responses: noContent,
-    }),
-    async (c) => {
-      await service.deleteDeadline(c.req.valid('param').id);
       return c.body(null, 204);
     },
   );

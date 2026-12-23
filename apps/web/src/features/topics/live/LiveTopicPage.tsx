@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { RichText } from '@/components/ui/rich-text';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
@@ -74,6 +75,8 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
           </div>
         )}
       </Card>
+
+      <LinkedDates type="TOPIC" id={topic.id} name={topic.name} />
 
       {topic.canPost ? (
         <Card className="p-5">

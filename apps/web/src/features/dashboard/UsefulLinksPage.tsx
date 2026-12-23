@@ -2,6 +2,7 @@ import type { UsefulLinkDto } from '@ga-app/shared';
 import { ArrowDown, ArrowUp, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EventField } from '@/components/publish/fields';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -14,7 +15,6 @@ import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useDeleteLink, useSaveLink, useSwapLinks, useUsefulLinks } from './api';
-import { EventField } from './fields';
 import { AddButton, EditModeSwitch } from './SectionHeader';
 
 export function UsefulLinksPage() {
