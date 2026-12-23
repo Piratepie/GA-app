@@ -3,6 +3,7 @@ import {
   AuthProvidersSchema,
   AuthUserSchema,
   DevLoginRequestSchema,
+  MEMBERSHIP_BADGE_IDS,
   UsersListResponseSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
@@ -143,6 +144,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         userAgent: c.req.header('user-agent') ?? null,
       });
 
+      await deps.badges.awardIfEligible(login.user.id, ...MEMBERSHIP_BADGE_IDS);
       await recordSignIn(deps, login);
       setSessionCookie(c, login.rawToken, deps.env);
       return c.redirect(`${appOrigin}${returnTo}`, 302);
@@ -289,6 +291,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         ipAddress: getClientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       });
+      await deps.badges.awardIfEligible(login.user.id, ...MEMBERSHIP_BADGE_IDS);
       await recordSignIn(deps, login);
       setSessionCookie(c, login.rawToken, deps.env);
       return c.json(login.authUser, 200);

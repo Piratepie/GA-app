@@ -256,6 +256,8 @@
     "badges": {
       "automaticTitle": "Automatic badges",
       "automaticDescription": "The app gives these by itself as soon as somebody has done what is written below them. Members see the same list on their profile.",
+      "teamsTitle": "For the teams that run the assembly",
+      "teamsDescription": "People get these when they log in with the right role in ESN Accounts, or as soon as you add them to the role of their team under Permission Roles. The Organising Committee has no role in ESN Accounts, so add its members there. The badges for GA Chair, Administrator and Secretary only come from ESN Accounts. A badge stays after somebody leaves the team.",
       "off": "Off",
       "isOn": "Give this badge automatically",
       "goal": "Number needed",
@@ -1112,6 +1114,9 @@
     "howTo": "How to earn it: {{rule}}",
     "toEarn": "Still to earn",
     "progress": "{{done}} of {{goal}}",
+    "teams_one": "{{count}} more for the teams that run the assembly",
+    "teams_other": "{{count}} more for the teams that run the assembly",
+    "teamsHint": "For the Chairing Team, the statutory bodies, the scrutineers and the Organising Committee.",
     "byHand_one": "{{count}} more that the GA team gives by hand",
     "byHand_other": "{{count}} more that the GA team gives by hand",
     "byHandHint": "There is no rule for these. The GA team gives them to people who stand out.",
@@ -1137,7 +1142,18 @@
       "MIC_CATCHER_one": "Get the floor {{count}} time through the speakers' list.",
       "MIC_CATCHER_other": "Get the floor {{count}} times through the speakers' list.",
       "LAWMAKER": "Have a proposal or amendment of yours published.",
-      "CHANGE_MAKER": "Have a proposal or amendment of yours adopted by the assembly."
+      "CHANGE_MAKER": "Have a proposal or amendment of yours adopted by the assembly.",
+      "CHAIRING_TEAM": "Be in the GA Chairing Team.",
+      "GA_CHAIR": "Be GA Chair.",
+      "GA_ADMINISTRATOR": "Be GA Administrator.",
+      "GA_SECRETARY": "Be GA Secretary.",
+      "INTERNATIONAL_BOARD": "Be in the International Board.",
+      "AUDIT_COMMISSION": "Be in the Audit Commission.",
+      "ARBITRATION_BOARD": "Be in the Arbitration Board.",
+      "ORGANISING_COMMITTEE": "Be in the Organising Committee of an assembly.",
+      "SCRUTINEER": "Be a scrutineer.",
+      "MASTER_COUNTER_one": "Be scrutineer of {{count}} vote with published results.",
+      "MASTER_COUNTER_other": "Be scrutineer of {{count}} votes with published results."
     }
   },
   "statistics": {

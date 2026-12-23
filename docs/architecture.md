@@ -92,6 +92,8 @@ The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep ope
 - People with `badges.manage` can change a goal or switch a badge to "only by hand". That is stored in `badges.goal` and `badges.is_automatic`; no goal means the default.
 - The team can see who has which badge. So a badge must never depend on something private: taking part in a vote, an anonymous message or an application.
 
+- `MEMBERSHIP_BADGE_IDS` are for being in a team, such as the Audit Commission. They are checked at login and when a permission role is saved. Being in a team is public, and the badge stays afterwards. The two badges for scrutineers also count published votes.
+
 **To add an automatic badge:** add it to `AUTOMATIC_BADGES` and `BUILT_IN_BADGES`, write its counter, call `awardIfEligible`, add its rule under `badges.rules` in the translation file, and draw `apps/web/public/badges/<ID>.svg`.
 
 ## Following and notifications

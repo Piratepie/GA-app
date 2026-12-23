@@ -204,11 +204,41 @@ export const AUTOMATIC_BADGES = {
   MIC_CATCHER: { module: 'agenda', goal: 5 },
   LAWMAKER: { module: 'proposals', goal: 1 },
   CHANGE_MAKER: { module: 'proposals', goal: 1 },
+  // For the teams that run the assembly, see TEAM_BADGE_IDS
+  CHAIRING_TEAM: { module: 'badges', goal: 1 },
+  GA_CHAIR: { module: 'badges', goal: 1 },
+  GA_ADMINISTRATOR: { module: 'badges', goal: 1 },
+  GA_SECRETARY: { module: 'badges', goal: 1 },
+  INTERNATIONAL_BOARD: { module: 'badges', goal: 1 },
+  AUDIT_COMMISSION: { module: 'badges', goal: 1 },
+  ARBITRATION_BOARD: { module: 'badges', goal: 1 },
+  ORGANISING_COMMITTEE: { module: 'badges', goal: 1 },
+  SCRUTINEER: { module: 'voting', goal: 1 },
+  MASTER_COUNTER: { module: 'voting', goal: 10 },
 } as const satisfies Record<string, { module: ModuleKey; goal: number }>;
 
 export type AutomaticBadgeId = keyof typeof AUTOMATIC_BADGES;
 
 export const AUTOMATIC_BADGE_IDS = Object.keys(AUTOMATIC_BADGES) as AutomaticBadgeId[];
+
+/** Given at login or when an administrator adds somebody to the team. */
+export const MEMBERSHIP_BADGE_IDS = [
+  'CHAIRING_TEAM',
+  'GA_CHAIR',
+  'GA_ADMINISTRATOR',
+  'GA_SECRETARY',
+  'INTERNATIONAL_BOARD',
+  'AUDIT_COMMISSION',
+  'ARBITRATION_BOARD',
+  'ORGANISING_COMMITTEE',
+  'SCRUTINEER',
+] as const satisfies readonly AutomaticBadgeId[];
+
+/** Shown apart from the others, because most members cannot earn them. */
+export const TEAM_BADGE_IDS: readonly AutomaticBadgeId[] = [
+  ...MEMBERSHIP_BADGE_IDS,
+  'MASTER_COUNTER',
+];
 
 export function isAutomaticBadgeId(id: string): id is AutomaticBadgeId {
   return Object.hasOwn(AUTOMATIC_BADGES, id);
@@ -292,6 +322,59 @@ export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
     id: 'CHANGE_MAKER',
     name: 'Change maker',
     description: 'The assembly said yes! ESN is a little different because of you.',
+  },
+  {
+    id: 'CHAIRING_TEAM',
+    name: 'Plenary Captain',
+    description:
+      'You keep the whole assembly on course, from the first roll call to the last vote.',
+  },
+  {
+    id: 'GA_CHAIR',
+    name: 'Keeper of the Gavel',
+    description:
+      'When you speak, the plenary listens. When you do not, somebody has the floor thanks to you.',
+  },
+  {
+    id: 'GA_ADMINISTRATOR',
+    name: 'Walking Rulebook',
+    description: 'You know which article it is before anybody has finished the question.',
+  },
+  {
+    id: 'GA_SECRETARY',
+    name: 'Memory of the GA',
+    description: 'If it is not in your minutes, it did not happen.',
+  },
+  {
+    id: 'INTERNATIONAL_BOARD',
+    name: 'All on Board',
+    description: 'You carry the Network, and answer for it in front of the whole assembly.',
+  },
+  {
+    id: 'AUDIT_COMMISSION',
+    name: 'Eagle Eye',
+    description: 'No receipt, report or procedure escapes you. The Network is better for it.',
+  },
+  {
+    id: 'ARBITRATION_BOARD',
+    name: 'Voice of Reason',
+    description: 'You listen to both sides and find the way forward when nobody else can.',
+  },
+  {
+    id: 'ORGANISING_COMMITTEE',
+    name: 'Home of the GA',
+    description:
+      'Beds, meals, microphones and very little sleep. Without you there is no assembly.',
+  },
+  {
+    id: 'SCRUTINEER',
+    name: 'Every Vote Counts',
+    description: 'You check the count, so that everybody can trust the result.',
+  },
+  {
+    id: 'MASTER_COUNTER',
+    name: 'Human Calculator',
+    description: 'Vote after vote, and the numbers still add up. Impressive!',
   },
   {
     id: 'CHAIRING_WIZARD',

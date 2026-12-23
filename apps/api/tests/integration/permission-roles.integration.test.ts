@@ -65,11 +65,13 @@ describe('Permission roles (PostgreSQL 18)', () => {
       admin<{ roles: PermissionRoleDto[] }>('GET', '/permission-roles'),
     );
     expect(roles.map((role) => role.name)).toEqual([
+      'Arbitration Board',
       'Audit Commission',
       'Chairing Team',
       'Check-in helper',
       'International Board',
       'National boards',
+      'Organising Committee',
       'Proposers',
       'Right to propose',
       'Scrutineer',

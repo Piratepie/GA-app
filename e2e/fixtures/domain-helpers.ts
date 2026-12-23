@@ -247,6 +247,69 @@ export const BUILT_IN_BADGE_SPECS: ReadonlyArray<{
     autoTrigger: 'CHANGE_MAKER',
   },
   {
+    id: 'CHAIRING_TEAM',
+    name: 'Plenary Captain',
+    description:
+      'You keep the whole assembly on course, from the first roll call to the last vote.',
+    autoTrigger: 'CHAIRING_TEAM',
+  },
+  {
+    id: 'GA_CHAIR',
+    name: 'Keeper of the Gavel',
+    description:
+      'When you speak, the plenary listens. When you do not, somebody has the floor thanks to you.',
+    autoTrigger: 'GA_CHAIR',
+  },
+  {
+    id: 'GA_ADMINISTRATOR',
+    name: 'Walking Rulebook',
+    description: 'You know which article it is before anybody has finished the question.',
+    autoTrigger: 'GA_ADMINISTRATOR',
+  },
+  {
+    id: 'GA_SECRETARY',
+    name: 'Memory of the GA',
+    description: 'If it is not in your minutes, it did not happen.',
+    autoTrigger: 'GA_SECRETARY',
+  },
+  {
+    id: 'INTERNATIONAL_BOARD',
+    name: 'All on Board',
+    description: 'You carry the Network, and answer for it in front of the whole assembly.',
+    autoTrigger: 'INTERNATIONAL_BOARD',
+  },
+  {
+    id: 'AUDIT_COMMISSION',
+    name: 'Eagle Eye',
+    description: 'No receipt, report or procedure escapes you. The Network is better for it.',
+    autoTrigger: 'AUDIT_COMMISSION',
+  },
+  {
+    id: 'ARBITRATION_BOARD',
+    name: 'Voice of Reason',
+    description: 'You listen to both sides and find the way forward when nobody else can.',
+    autoTrigger: 'ARBITRATION_BOARD',
+  },
+  {
+    id: 'ORGANISING_COMMITTEE',
+    name: 'Home of the GA',
+    description:
+      'Beds, meals, microphones and very little sleep. Without you there is no assembly.',
+    autoTrigger: 'ORGANISING_COMMITTEE',
+  },
+  {
+    id: 'SCRUTINEER',
+    name: 'Every Vote Counts',
+    description: 'You check the count, so that everybody can trust the result.',
+    autoTrigger: 'SCRUTINEER',
+  },
+  {
+    id: 'MASTER_COUNTER',
+    name: 'Human Calculator',
+    description: 'Vote after vote, and the numbers still add up. Impressive!',
+    autoTrigger: 'MASTER_COUNTER',
+  },
+  {
     id: 'CHAIRING_WIZARD',
     name: 'Chairing Wizard',
     description:
