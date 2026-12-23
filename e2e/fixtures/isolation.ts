@@ -40,6 +40,8 @@ export interface AdminConfigurationDto {
   openLoginConfirmed?: boolean;
   roleMapping: Record<string, string[]>;
   votingRules: VotingRulesDto;
+  personalDataRetentionMonths?: number;
+  voterAddressMonths?: number;
   updatedAt?: string;
 }
 
@@ -84,6 +86,8 @@ export function toUpdateConfigurationPayload(
     allowedSections: [...cfg.allowedSections],
     roleMapping: Object.fromEntries(Object.entries(cfg.roleMapping).map(([k, v]) => [k, [...v]])),
     votingRules: { ...cfg.votingRules },
+    personalDataRetentionMonths: cfg.personalDataRetentionMonths,
+    voterAddressMonths: cfg.voterAddressMonths,
   };
 }
 

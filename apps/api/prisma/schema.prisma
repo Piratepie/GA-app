@@ -30,6 +30,7 @@ enum EmailTemplateKey {
   NOTIFY_GUEST_VOTING_CODE    @map("notify-guest-voting-code")
   NOTIFY_PROPOSAL_REVIEWED    @map("notify-proposal-reviewed")
   NOTIFY_DELEGATION_REVIEWED  @map("notify-delegation-reviewed")
+  NOTIFY_DATA_DELETION        @map("notify-data-deletion")
 
   @@map("email_template_key")
 }
@@ -281,8 +282,14 @@ model AppConfiguration {
   gaRules                     Json               @default("{}") @map("ga_rules")
   privacyPolicyUrl            String             @default("") @map("privacy_policy_url")
   legalEntityName             String             @default("") @map("legal_entity_name")
-  /// Months after which applications and the addresses of voters are deleted; null keeps them
-  personalDataRetentionMonths Int?               @map("personal_data_retention_months")
+  /// Months after which old personal data is deleted; core/personal-data.ts says which
+  personalDataRetentionMonths Int                @default(12) @map("personal_data_retention_months")
+  /// Months after a vote until the IP addresses and browsers of voters are forgotten
+  voterAddressMonths          Int                @default(3) @map("voter_address_months")
+  /// Nothing is deleted before this moment; null until there is something to delete
+  personalDataDeletionFrom    DateTime?          @map("personal_data_deletion_from") @db.Timestamptz(3)
+  /// When administrators were told about that moment; null when they still have to be
+  personalDataNoticeSentAt    DateTime?          @map("personal_data_notice_sent_at") @db.Timestamptz(3)
   /// Countries and sections with fewer readers are not named in the statistics; 1 names them all
   statisticsSmallestGroup     Int                @default(3) @map("statistics_smallest_group")
   /// Months after which names and details are taken out of the activity log

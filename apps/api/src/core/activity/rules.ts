@@ -79,6 +79,7 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
     idFrom: 'key',
   }),
   'POST /statistics/cleanup': on('settings.cleanedUp'),
+  'POST /configurations/postpone-deletion': on('settings.deletionPostponed', load.settings),
   // Without the id: the point is that nothing about this person is left.
   'DELETE /users/:id': on('access.memberRemoved', undefined, { idFrom: '' }),
   'POST /permission-roles': created('roles.created', load.role),

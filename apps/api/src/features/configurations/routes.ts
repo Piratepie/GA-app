@@ -13,12 +13,14 @@ import {
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { badRequest, unauthorized } from '../../core/errors.js';
+import { errors, json } from '../../core/openapi.js';
 import {
   defineRoute,
   publicRoute,
   requireAdmin,
   requirePermission,
 } from '../../core/permissions/index.js';
+import { PersonalDataKeeper } from '../../core/personal-data.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { ConfigurationsRepository } from './repository.js';
 import { ConfigurationsService } from './service.js';
@@ -110,6 +112,23 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     const updated = await service.updateConfiguration(payload);
     return c.json(updated, 200);
   });
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/postpone-deletion',
+      tags: ['Configurations'],
+      policy: requireAdmin,
+      responses: {
+        200: json('Old personal data stays three months longer', AdminConfigurationSchema),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      await new PersonalDataKeeper(deps).postpone();
+      return c.json(await service.getAdminConfiguration(), 200);
+    },
+  );
 
   const listUsersRoute = defineRoute({
     method: 'get',

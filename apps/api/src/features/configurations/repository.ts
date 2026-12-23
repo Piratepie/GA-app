@@ -172,6 +172,7 @@ export class ConfigurationsRepository {
           privacyPolicyUrl: input.privacyPolicyUrl,
           legalEntityName: input.legalEntityName,
           personalDataRetentionMonths: input.personalDataRetentionMonths,
+          voterAddressMonths: input.voterAddressMonths,
           statisticsSmallestGroup: input.statisticsSmallestGroup,
           activityLogMonths: input.activityLogMonths,
         },

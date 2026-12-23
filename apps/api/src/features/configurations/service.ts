@@ -18,6 +18,7 @@ import {
   VotingRulesSchema,
 } from '@ga-app/shared';
 import { parseRoleMapping } from '../../core/auth/service.js';
+import { iso } from '../../core/dates.js';
 import { badRequest } from '../../core/errors.js';
 import {
   DEFAULT_EMAIL_TEMPLATES,
@@ -141,6 +142,8 @@ export class ConfigurationsService {
       votingRules: parseVotingRules(config.votingRules),
       gaRules: parseGaRules(config.gaRules),
       personalDataRetentionMonths: config.personalDataRetentionMonths,
+      voterAddressMonths: config.voterAddressMonths,
+      personalDataDeletionFrom: iso(config.personalDataDeletionFrom),
       statisticsSmallestGroup: config.statisticsSmallestGroup,
       activityLogMonths: config.activityLogMonths,
       updatedAt: config.updatedAt.toISOString(),
@@ -209,6 +212,8 @@ export class ConfigurationsService {
       votingRules: parseVotingRules(updated.votingRules),
       gaRules: parseGaRules(updated.gaRules),
       personalDataRetentionMonths: updated.personalDataRetentionMonths,
+      voterAddressMonths: updated.voterAddressMonths,
+      personalDataDeletionFrom: iso(updated.personalDataDeletionFrom),
       statisticsSmallestGroup: updated.statisticsSmallestGroup,
       activityLogMonths: updated.activityLogMonths,
       updatedAt: updated.updatedAt.toISOString(),

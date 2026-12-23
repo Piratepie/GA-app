@@ -52,6 +52,7 @@ export function toUpdateConfigurationPayload(
     votingRules: config.votingRules,
     gaRules: config.gaRules,
     personalDataRetentionMonths: config.personalDataRetentionMonths,
+    voterAddressMonths: config.voterAddressMonths,
     statisticsSmallestGroup: config.statisticsSmallestGroup,
     activityLogMonths: config.activityLogMonths,
     ...patch,
@@ -74,6 +75,14 @@ export function useUpdateConfig() {
       void queryClient.invalidateQueries({ queryKey: ['configurations', 'public'] });
       void queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
     },
+  });
+}
+
+export function usePostponeDeletion() {
+  const queryClient = useQueryClient();
+  return useMutation<AdminConfiguration, Error, void>({
+    mutationFn: () => apiPost<AdminConfiguration>('/configurations/postpone-deletion'),
+    onSuccess: (updated) => queryClient.setQueryData(['configurations', 'admin'], updated),
   });
 }
 

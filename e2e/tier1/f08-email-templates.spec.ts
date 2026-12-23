@@ -28,7 +28,7 @@ test.describe
       );
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body.templates)).toBe(true);
-      expect(res.body.templates).toHaveLength(10);
+      expect(res.body.templates).toHaveLength(11);
 
       const keys = res.body.templates.map((t) => t.key);
       for (const expectedKey of ALL_EMAIL_TEMPLATE_KEYS) {

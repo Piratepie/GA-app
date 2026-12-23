@@ -12,6 +12,8 @@ export const ACTIVITY_ACTIONS = [
   'access.memberRemoved',
   'settings.changed',
   'settings.cleanedUp',
+  'settings.deletionPostponed',
+  'settings.oldDataDeleted',
   'roles.created',
   'roles.changed',
   'roles.deleted',
