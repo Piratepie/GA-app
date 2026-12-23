@@ -12,6 +12,7 @@ import type { AppDeps } from '../types.js';
 import {
   CHAIR_ID,
   emailOf,
+  PRACTICE_ORGANISATIONS,
   PRACTICE_PEOPLE,
   PRACTICE_SEATS,
   type PracticeSeat,
@@ -45,6 +46,13 @@ async function addPeople(prisma: PrismaClient): Promise<void> {
       isAdmin: person.kind === 'CHAIR',
       // Seats can only be given to people who signed in before
       lastLoginAt: new Date(),
+    })),
+  });
+  await prisma.nationalOrganisation.createMany({
+    data: PRACTICE_ORGANISATIONS.map(({ code, name, votes }) => ({
+      code,
+      name,
+      sectionCount: votes,
     })),
   });
 }
@@ -168,7 +176,7 @@ async function prepareGa(call: PracticeCall): Promise<void> {
     rationale: 'Nobody can finish a coffee in ten minutes.',
     currentText: 'A break takes at least ten minutes.',
     proposedText: 'A break takes at least twenty minutes.',
-    proposerName: 'ESN Moonbase',
+    proposerName: 'Moonbase',
   } satisfies SubmitProposalPayload);
   await call('POST', `/proposals/${proposal.id}/review`, {
     decision: 'PUBLISH',

@@ -85,7 +85,7 @@ function PersonButton({
       <span className="min-w-0">
         <span className="block font-semibold">{person.name}</span>
         <span className="block text-sm text-muted-foreground">
-          {t(`rehearsal.about.${about}`, { section: person.section })}
+          {t(`rehearsal.about.${about}`, { country: person.country })}
         </span>
       </span>
       {(isMe || person.isTaken) && (

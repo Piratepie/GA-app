@@ -121,18 +121,21 @@ pnpm db:generate
 pnpm db:migrate
 pnpm db:seed
 ```
-`pnpm db:seed` initializes the default `AppConfiguration`, all 35 built-in badges, all 8 default English MJML email templates, sample event/categories, and 8 development personas (in non-production or when `SEED_DEV_USERS=true`):
+`pnpm db:seed` initializes the default `AppConfiguration`, all 35 built-in badges, all 8 default English MJML email templates, sample event/categories, and 11 development personas (in non-production or when `SEED_DEV_USERS=true`):
 
-| Username          | Role / Persona                                                      | Country / Section           |
-| ----------------- | ------------------------------------------------------------------- | --------------------------- |
-| `admin`           | Administrator (`international.president`, `international.cnradmin`) | Belgium — ESN International |
-| `dashboard_mgr`   | Dashboard Manager                                                   | Netherlands — ESN Amsterdam |
-| `opp_mgr`         | Opportunities Manager                                               | Italy — ESN Milano          |
-| `scrutineer`      | Scrutineer / Secretary                                              | Netherlands — ESN Utrecht   |
-| `delegate_nl`     | Local Delegate                                                      | Netherlands — ESN Leiden    |
-| `delegate_it`     | Local Delegate                                                      | Italy — ESN Roma            |
-| `banned_user`     | Banned User (`isBanned: true`)                                      | Spain — ESN Madrid          |
-| `restricted_user` | Delegate (for country/section filter testing)                       | Germany — ESN Berlin        |
+| Username          | Role / Persona                                                      | Country / Section            |
+| ----------------- | ------------------------------------------------------------------- | ---------------------------- |
+| `admin`           | Administrator (`international.president`, `international.cnradmin`) | Belgium — ESN International  |
+| `dashboard_mgr`   | Dashboard Manager                                                   | Netherlands — ESN Amsterdam  |
+| `opp_mgr`         | Opportunities Manager                                               | Italy — ESN Milano           |
+| `scrutineer`      | Scrutineer / Secretary                                              | Netherlands — ESN Utrecht    |
+| `voter_nl`        | National board, Voting Delegate in the guided tour                  | Netherlands — ESN Groningen  |
+| `rep_nl`          | National board, represents the same country without the vote        | Netherlands — ESN Maastricht |
+| `voter_it`        | National board, Voting Delegate in the guided tour                  | Italy — ESN Bologna          |
+| `delegate_nl`     | Local Delegate                                                      | Netherlands — ESN Leiden     |
+| `delegate_it`     | Local Delegate                                                      | Italy — ESN Roma             |
+| `banned_user`     | Banned User (`isBanned: true`)                                      | Spain — ESN Madrid           |
+| `restricted_user` | Delegate (for country/section filter testing)                       | Germany — ESN Berlin         |
 
 ### 5. Run API & Web Dev Servers
 

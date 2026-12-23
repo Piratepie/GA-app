@@ -151,4 +151,7 @@ export const SEEDED_PERSONA_IDS = [
   'delegate_it',
   'banned_user',
   'restricted_user',
+  'voter_nl',
+  'rep_nl',
+  'voter_it',
 ] as const;
