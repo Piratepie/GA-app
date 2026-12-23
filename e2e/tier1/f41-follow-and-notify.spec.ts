@@ -61,7 +61,9 @@ test.describe('Tier 1 — F41: Follow and notify', () => {
       await changeTopic('<p>First</p>');
       await changeTopic('<p>Second</p>');
       await phone.getByRole('link', { name: 'Notifications, 1 new' }).click();
-      await expect(phone.getByText('The topic was changed')).toBeVisible();
+      await expect(
+        phone.getByRole('main').getByRole('link', { name: `Candidate ${run}` }),
+      ).toContainText('The topic was changed');
       await assertWcagAA(phone, 'Notifications on a phone');
 
       // An open vote needs somebody now, so it also pops up.
