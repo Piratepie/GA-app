@@ -10,48 +10,36 @@ ESN Assembly: topics, live wall, opportunities and statutory voting for ESN Gene
 ## Commands
 
 ```bash
-pnpm install && pnpm dev:infra && pnpm db:generate && pnpm db:migrate && pnpm db:seed
-pnpm dev                      # web on :5173, API on :3000
-pnpm check                    # lint, types, boundaries, unit and integration tests
-pnpm e2e                      # builds, starts the app and runs all browser tests (about 20 minutes)
-scripts/e2e.sh --grep @m2     # one milestone; or a test id such as T1-F25-01
+scripts/check.sh              # quick checks, about a minute; also installs what is missing on a fresh machine
+scripts/check.sh --all        # plus the tests that need a database, about 6 minutes more; CI runs this
+scripts/e2e.sh --grep F25     # browser tests of one part; without --grep all of them, about 20 minutes
 ```
 
-`pnpm db:migrate` and `pnpm dev` need the environment variables listed in CONTRIBUTING.md. After a change in `packages/shared`, run `pnpm build:packages`.
-
-## Where things go
-
-| What                                                      | Where                                                |
-| --------------------------------------------------------- | ---------------------------------------------------- |
-| Request and response schemas, constants, voting maths     | `packages/shared/src`                                |
-| API feature: `routes.ts` → `service.ts` → `repository.ts` | `apps/api/src/features/<name>`                       |
-| Shared API parts (auth, mail, jobs, realtime, storage)    | `apps/api/src/core`                                  |
-| Screens                                                   | `apps/web/src/features/<name>`                       |
-| Shared UI parts                                           | `apps/web/src/components`                            |
-| All text users see                                        | `apps/web/src/locales/en/translation.json`           |
-| Database                                                  | `apps/api/prisma/schema.prisma` plus a new migration |
+CONTRIBUTING.md has the separate commands and the environment variables they need. After a change in `packages/shared`, run `pnpm build:packages`, because the apps use the built version.
 
 ## Rules
 
-1. **Every route declares who may use it.** Use `defineRoute` with a `policy` and, for a feature that can be switched off, a `module`. Add the route to the matrix in `apps/api/tests/invariants/matrix`. Tests fail otherwise. A route that changes something also needs a line in `apps/api/src/core/activity/rules.ts`. Ask for a permission, never for the name of a role: see [Permissions](./docs/architecture.md#permissions).
-2. **A secret vote stays secret.** Never store, log or return who chose what in a `FORM_SECRET` session. Not in statistics, not in error reports.
-3. **Vote maths uses BigInt fractions** from `packages/shared/src/voting`. Never floating point.
-4. **Never reveal who wrote an anonymous live message**, in REST, SSE, exports or HTML. Administrators can ban the author without seeing the name.
-5. **The server clock decides** whether something is open or closed. The browser only shows it.
-6. **Never edit a migration that has been released.** Add a new one.
-7. **Features do not import each other** in the API; share through `core`. In the web app, import another feature only through its `index.ts`. `pnpm lint:deps` checks this.
-8. **No `any`, no lint suppressions, no skipped tests.**
-9. **Accessible:** WCAG 2.1 AA. Label every control and make it work with a keyboard. Browser tests run axe.
-10. **No requests to third parties** from the browser: no CDN, web fonts or analytics. The only exception is the player of the live stream, after somebody chooses to watch.
-11. **Do not copy code, templates or images from the old `esn-assembly`.** Its licence does not allow it.
-12. **Never commit secrets** or `.env` files.
+1. **Every route declares who may use it.** Use `defineRoute` with a `policy` and, for a feature that can be switched off, a `module`. Add the route to the matrix in `apps/api/tests/invariants/matrix`, and a route that changes something also to `apps/api/src/core/activity/rules.ts`. Tests fail otherwise. Ask for a permission and not for the name of a role, because each organisation makes its own roles: see [Permissions](./docs/architecture.md#permissions).
+2. **A secret vote stays secret.** Do not store, log or return who chose what in a `FORM_SECRET` session, also not in statistics or error reports. A leak cannot be repaired afterwards.
+3. **Vote maths uses the BigInt fractions** in `packages/shared/src/voting`. With floating point, a result of exactly two thirds can come out wrong.
+4. **Do not reveal who wrote an anonymous live message**, in REST, SSE, exports or HTML. Administrators can ban the author without seeing the name.
+5. **The server clock decides** whether something is open or closed, because the clock of a phone can be wrong. The browser only shows it.
+6. **Never edit a migration that has been released.** Add a new one, because Prisma does not run a changed migration again on a database that already has it.
+7. **Features in the API share code through `core`**, not by importing each other, so that one can be changed or switched off alone. In the web app, import another feature through its `index.ts`. `pnpm lint:deps` checks this.
+8. **Fix the cause when a check fails.** No lint suppressions, no skipped tests, and no test changed only to make it pass. The volunteers after us rely on these checks.
+9. **Everybody can use it:** WCAG 2.1 AA. Label every control and make it work with a keyboard. Browser tests run axe, but that finds only part of the problems.
+10. **The browser loads nothing from third parties:** no CDN, web fonts or analytics, because that shows them who takes part. The only exception is the player of the live stream, after somebody chooses to watch.
+11. **All text that people see is in `apps/web/src/locales/en/translation.json`**, so that it can be translated.
+12. **Do not copy code, templates or images from the old `esn-assembly`.** Its licence does not allow it.
+13. **Keep secrets and `.env` files out of git.** This repository is public.
 
 Changes to voting, authentication, permissions and the database schema need a review by a person (see `.github/CODEOWNERS`).
 
 ## Before you call it done
 
-- `pnpm check` passes, and so do the browser tests of the part you changed.
+- `scripts/check.sh --all` passes, and so do the browser tests of the part you changed. If you cannot run something, say so.
+- You tried it in the running app, if people can notice the change: see [the verify skill](./.claude/skills/verify/SKILL.md).
 - New behaviour has a test that fails without your change.
-- Text is in the translation file, and names say what they mean.
+- Names say what they mean.
 - `docs/` still tells the truth.
 - The pull request uses the headings of `.github/pull_request_template.md`. Tools that open one through the API do not fill it in by themselves.
