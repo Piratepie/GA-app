@@ -260,6 +260,10 @@ export class VotingRepository {
     `;
   }
 
+  async setTicketWeight(tx: Tx, ticketId: string, weight: number): Promise<void> {
+    await tx.votingTicket.update({ where: { id: ticketId }, data: { weight } });
+  }
+
   async deleteTicket(tx: Tx, sessionId: string, ticketId: string): Promise<number> {
     return (await tx.votingTicket.deleteMany({ where: { id: ticketId, sessionId } })).count;
   }

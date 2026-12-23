@@ -29,6 +29,7 @@ import {
   useVotingSessions,
 } from '../api';
 import { sessionRights } from '../permissions';
+import { WeightsSeats } from './WeightsSeats';
 
 const linkButton = buttonVariants({ variant: 'outline', size: 'sm', className: 'min-h-11' });
 
@@ -53,7 +54,8 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
         <Alert variant="info">{t('voting.manage.locked')}</Alert>
       ) : (
         canSetUp && (
-          <Card className="p-5">
+          <Card className="space-y-4 p-5">
+            <WeightsSeats session={session} />
             <details open={startsOpen}>
               <summary className="flex min-h-9 cursor-pointer items-center font-medium">
                 {t('voting.voters.addSection')}

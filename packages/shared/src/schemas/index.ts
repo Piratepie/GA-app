@@ -17,3 +17,4 @@ export * from './statistics.js';
 export * from './topics.js';
 export * from './users.js';
 export * from './voting.js';
+export * from './voting-weights.js';

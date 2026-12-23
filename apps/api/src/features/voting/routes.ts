@@ -346,6 +346,23 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
   router.openapi(
     defineRoute({
+      method: 'post',
+      path: '/{id}/voters/from-weights',
+      tags: TAGS,
+      policy: requireSessionPermission('voting.setup'),
+      module: 'voting',
+      request: { params: IdParam },
+      responses: {
+        200: json('Voter roll with the published voting weights', VoterRollResponseSchema),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json(await sessions.fillFromWeights(c.req.valid('param').id, currentUser(c)), 200),
+  );
+
+  router.openapi(
+    defineRoute({
       method: 'delete',
       path: '/{id}/voters/{ticketId}',
       tags: TAGS,
