@@ -2,7 +2,7 @@
 # Builds the app, starts it the way production does (one process serving API + SPA)
 # and runs the opaque-box E2E suite against it.
 #
-#   scripts/e2e.sh                     every test for the milestones built so far
+#   scripts/e2e.sh                     every test
 #   scripts/e2e.sh --grep @m2          any Playwright arguments
 #   SKIP_BUILD=1 scripts/e2e.sh ...    reuse the previous build
 set -euo pipefail
@@ -36,8 +36,4 @@ for _ in $(seq 1 60); do
   sleep 0.5
 done
 
-if [[ $# -eq 0 ]]; then
-  pnpm --filter e2e test:built
-else
-  pnpm --filter e2e exec playwright test "$@"
-fi
+pnpm --filter e2e exec playwright test "$@"

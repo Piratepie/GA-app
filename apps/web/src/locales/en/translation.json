@@ -110,7 +110,8 @@
       "privacy": "Privacy",
       "roles": "Permission Roles",
       "assembly": "Assembly Rules",
-      "organisations": "National Organisations"
+      "organisations": "National Organisations",
+      "activity": "Activity Log"
     },
     "general": {
       "brandingCardTitle": "Branding & Identity",
@@ -273,7 +274,11 @@
       "remove": "Remove data",
       "removed": "The data of {{name}} is removed.",
       "removeConfirmTitle": "Remove the data of {{name}}?",
-      "removeConfirmText": "Their account, applications, drafts, badges and seats are deleted. Their questions and answers stay, under the name \"Former member\". Votes stay counted. Topics about them keep their name, so delete those yourself if needed. This cannot be undone."
+      "removeConfirmText": "Their account, applications, drafts, badges and seats are deleted. Their questions and answers stay, under the name \"Former member\". Votes stay counted. The activity log keeps their username only at what they did with extra rights. Topics about them keep their name, so delete those yourself if needed. This cannot be undone.",
+      "logTitle": "Activity log",
+      "logDescription": "After this period, names and details are taken out of the activity log. What was done and when stays. It is two years at least, so that nobody can use this to hide what they did.",
+      "logLabel": "Keep names and details for",
+      "logSave": "Save log period"
     },
     "roles": {
       "description": "Put together roles for the people who help with the assembly, now or later. A role is a set of permissions. Somebody can have several roles, which add up. Administrators can always do everything.",
@@ -1234,6 +1239,12 @@
         "label": "Manage National Organisations",
         "hint": "Keep the list of National Organisations, their number of Sections and their right to vote, and publish the voting weights."
       }
+    },
+    "activity": {
+      "view": {
+        "label": "Read the activity log",
+        "hint": "See who did what in the app, and check that nobody changed the log."
+      }
     }
   },
   "agenda": {
@@ -1404,6 +1415,244 @@
     "vote": {
       "for": "In favour",
       "against": "Against"
+    }
+  },
+  "activity": {
+    "description": "Who did what in the app, newest first. Nobody can change this list, administrators included. Who voted, reactions and anonymous messages are left out on purpose.",
+    "search": "Name of a person or thing",
+    "who": "Done by",
+    "everybody": "Everybody",
+    "whoOptions": {
+      "ELEVATED": "Everybody with extra rights",
+      "ADMIN": "Administrators",
+      "ROLE": "People with a role",
+      "MEMBER": "Members",
+      "SYSTEM": "The app itself"
+    },
+    "area": "Part of the app",
+    "everything": "Everything",
+    "areas": {
+      "account": "Signing in",
+      "access": "Access and blocked members",
+      "settings": "Settings",
+      "roles": "Permission roles",
+      "emails": "E-mail templates",
+      "categories": "Categories",
+      "events": "Events",
+      "badges": "Badges",
+      "dashboard": "Dashboard",
+      "agenda": "Agenda",
+      "proposals": "Proposals",
+      "topics": "Topics",
+      "opportunities": "Opportunities",
+      "voting": "Voting",
+      "organisations": "National Organisations",
+      "log": "This log",
+      "other": "Other"
+    },
+    "from": "From",
+    "to": "Until",
+    "export": "Export to Excel",
+    "theApp": "The app",
+    "nameRemoved": "Name removed",
+    "kinds": {
+      "ADMIN": "Administrator",
+      "ROLE": "With a role"
+    },
+    "number": "No. {{number}}",
+    "about": "About: {{people}}",
+    "detailsRemoved": "The details were removed to protect personal data.",
+    "changes_one": "{{count}} change",
+    "changes_other": "{{count}} changes",
+    "newOrder": "In a new order",
+    "added": "Added: {{items}}",
+    "removed": "Removed: {{items}}",
+    "textChanged": "The text or its formatting changed",
+    "before": "Before: {{value}}",
+    "after": "After: {{value}}",
+    "empty": "(empty)",
+    "yes": "Yes",
+    "no": "No",
+    "andMore_one": "{{items}}; and {{count}} more",
+    "andMore_other": "{{items}}; and {{count}} more",
+    "check": {
+      "title": "Is the log complete?",
+      "description": "Every entry is locked to the one before it. The check finds any entry that was changed or taken out. To notice when the newest entries disappear, save the fingerprint outside the app and enter it here later.",
+      "saved": "Fingerprint you saved earlier (optional)",
+      "start": "Check the log",
+      "intact_one": "The log is complete: {{count}} entry, not changed",
+      "intact_other": "The log is complete: {{count}} entries, none changed",
+      "found": "Your fingerprint belongs to entry {{number}} of {{time}}. Everything up to there is still the same.",
+      "fingerprint": "Fingerprint of the log at this moment:",
+      "notFoundTitle": "Your fingerprint is not in this log",
+      "notFound": "Check that you copied it completely. If you did, entries were replaced or cut off after you saved it.",
+      "brokenTitle": "Somebody changed the log",
+      "broken": "Entry {{number}} is missing or was changed. Everything before it is correct. Ask who manages the server, because this cannot be done in the app."
+    },
+    "actions": {
+      "account": {
+        "signedIn": "Signed in",
+        "becameAdmin": "Became administrator through the settings of the server"
+      },
+      "access": {
+        "changed": "Changed who has access",
+        "memberRemoved": "Removed the data of a member"
+      },
+      "settings": {
+        "changed": "Changed the settings",
+        "cleanedUp": "Started the clean-up of old data"
+      },
+      "roles": {
+        "created": "Created a permission role",
+        "changed": "Changed a permission role",
+        "deleted": "Deleted a permission role"
+      },
+      "emails": {
+        "changed": "Changed an e-mail template",
+        "reset": "Reset an e-mail template",
+        "tested": "Sent a test e-mail"
+      },
+      "categories": {
+        "created": "Created a category",
+        "changed": "Changed a category",
+        "archived": "Archived a category",
+        "unarchived": "Took a category out of the archive",
+        "deleted": "Deleted a category"
+      },
+      "events": {
+        "created": "Created an event",
+        "changed": "Changed an event",
+        "archived": "Archived an event",
+        "unarchived": "Took an event out of the archive",
+        "deleted": "Deleted an event"
+      },
+      "badges": {
+        "created": "Created a badge",
+        "changed": "Changed a badge",
+        "deleted": "Deleted a badge",
+        "given": "Gave a badge",
+        "takenBack": "Took back a badge"
+      },
+      "dashboard": {
+        "newsCreated": "Created an announcement",
+        "newsChanged": "Changed an announcement",
+        "newsArchived": "Archived an announcement",
+        "newsUnarchived": "Took an announcement out of the archive",
+        "newsDeleted": "Deleted an announcement",
+        "deadlineCreated": "Created a deadline",
+        "deadlineChanged": "Changed a deadline",
+        "deadlineDeleted": "Deleted a deadline",
+        "linkCreated": "Added a useful link",
+        "linkChanged": "Changed a useful link",
+        "linkMoved": "Moved a useful link",
+        "linkDeleted": "Deleted a useful link"
+      },
+      "agenda": {
+        "changed": "Changed the agenda",
+        "itemAdded": "Added an item to the agenda",
+        "itemChanged": "Changed an agenda item",
+        "itemDeleted": "Deleted an agenda item",
+        "reordered": "Changed the order of the agenda",
+        "currentChanged": "Went to another agenda item",
+        "floorRequested": "Asked for the floor",
+        "floorGiven": "Gave somebody the floor",
+        "floorFinished": "Ended a speaking turn",
+        "floorRemoved": "Took somebody off the speakers' list"
+      },
+      "proposals": {
+        "submitted": "Submitted a proposal",
+        "changed": "Changed a proposal",
+        "withdrawn": "Withdrew a proposal",
+        "reviewed": "Checked a proposal",
+        "decided": "Recorded the decision on a proposal",
+        "deleted": "Deleted a proposal"
+      },
+      "topics": {
+        "created": "Created a topic",
+        "createdFromApplication": "Created a topic from an application",
+        "changed": "Changed a topic",
+        "opened": "Opened a topic",
+        "closed": "Closed a topic",
+        "archived": "Archived a topic",
+        "unarchived": "Took a topic out of the archive",
+        "copied": "Copied a topic",
+        "deleted": "Deleted a topic",
+        "exported": "Exported a topic",
+        "related": "Linked a related topic",
+        "unrelated": "Removed the link to a related topic",
+        "questionAsked": "Asked a question",
+        "questionChanged": "Changed a question",
+        "questionDeleted": "Deleted a question",
+        "answered": "Answered a question",
+        "answerChanged": "Changed an answer",
+        "answerDeleted": "Deleted an answer",
+        "messagePosted": "Posted a live message",
+        "messageDone": "Marked a live message as done",
+        "messageReopened": "Marked a live message as not done",
+        "messageDeleted": "Deleted a live message",
+        "messageDeletedAndBanned": "Deleted a live message and blocked its author"
+      },
+      "opportunities": {
+        "created": "Created an opportunity",
+        "changed": "Changed an opportunity",
+        "opened": "Opened an opportunity",
+        "closed": "Closed an opportunity",
+        "archived": "Archived an opportunity",
+        "unarchived": "Took an opportunity out of the archive",
+        "copied": "Copied an opportunity",
+        "deleted": "Deleted an opportunity",
+        "applied": "Applied for an opportunity",
+        "applicationChanged": "Changed an application",
+        "applicationWithdrawn": "Withdrew an application",
+        "applicationApproved": "Approved an application",
+        "applicationRejected": "Rejected an application",
+        "applicationsViewed": "Looked at the applications",
+        "applicationsExported": "Exported the applications",
+        "fileOpened": "Opened a document of an applicant"
+      },
+      "voting": {
+        "created": "Created a vote",
+        "changed": "Changed the details of a vote",
+        "archived": "Archived a vote",
+        "unarchived": "Took a vote out of the archive",
+        "copied": "Copied a vote",
+        "deleted": "Deleted a vote",
+        "ballotsChanged": "Changed the ballots of a vote",
+        "votersAdded": "Added voters",
+        "votersImported": "Imported voters",
+        "voterRemoved": "Removed a voter",
+        "votersExported": "Exported the voter list",
+        "started": "Started a vote",
+        "extended": "Extended a vote",
+        "stopped": "Stopped a vote",
+        "endedEarly": "Ended a vote because everybody had voted",
+        "seatReassigned": "Gave a seat to somebody else",
+        "guestCodeMade": "Made a code for a guest",
+        "countRecorded": "Recorded a show of hands",
+        "presenceChanged": "Changed who is present",
+        "rollCallPublished": "Published a roll call",
+        "resultsPublished": "Published the results of a vote",
+        "resultsExported": "Exported results that were not published yet",
+        "weightsPublished": "Published the voting weights",
+        "weightsWithdrawn": "Withdrew the published voting weights"
+      },
+      "organisations": {
+        "added": "Added a National Organisation",
+        "changed": "Changed a National Organisation",
+        "deleted": "Deleted a National Organisation",
+        "imported": "Imported the list of National Organisations",
+        "listChanged": "Changed the list of National Organisations"
+      },
+      "log": {
+        "exported": "Exported the activity log",
+        "personalDataRemoved_one": "Took the name and details out of {{count}} old entry",
+        "personalDataRemoved_other": "Took names and details out of {{count}} old entries",
+        "missed_one": "{{count}} action before this could not be recorded",
+        "missed_other": "{{count}} actions before this could not be recorded"
+      },
+      "other": {
+        "action": "Did something the log has no description for"
+      }
     }
   }
 }
