@@ -86,6 +86,13 @@ The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep ope
 - A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
 - The app prepares the vote, but does not take over its result. A person records the decision.
 
+## Draft minutes
+
+- `GET /api/v1/minutes/:eventId` makes a document from the agenda, the speakers' lists, the proposals and the votes of one event. Nothing is stored: a new download has what is known at that moment.
+- It is for whoever may lead the agenda. Everything in it is on record already: only votes with published results, and names of voters only for public votes and shows of hands.
+- `features/minutes/document.ts` decides what is in it, in blocks such as headings and tables. `core/markdown.ts` writes them as Markdown (the default) and `core/word.ts` as a .docx file (`?format=docx`). For another format, add a writer next to them.
+- API features do not import each other, so `app.ts` passes the votes to it (`features/voting/vote-records.ts`).
+
 ## Badges
 
 - `AUTOMATIC_BADGES` in `packages/shared` lists the badges the app gives by itself, each with a default goal. `core/badges/counters.ts` says what is counted. A feature calls `badges.awardIfEligible` after somebody did something that counts.
