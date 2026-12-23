@@ -105,6 +105,14 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     `POST ${MESSAGE}/undo-complete`,
     `POST ${MESSAGE}/delete-and-ban`,
   ],
+  'organisations.manage': [
+    'GET /national-organisations/export',
+    'POST /national-organisations',
+    'POST /national-organisations/import',
+    'PUT /national-organisations/values',
+    'PUT /national-organisations/:id',
+    'DELETE /national-organisations/:id',
+  ],
   'voting.view': [...ANY_IN_SESSION, VOTER_EXPORT],
   'voting.create': ['POST /voting-sessions'],
   'voting.setup': [

@@ -9,6 +9,7 @@ export const PERMISSIONS = [
   'topics.manage',
   'topics.answer',
   'topics.moderate',
+  'organisations.manage',
   'voting.view',
   'voting.create',
   'voting.setup',

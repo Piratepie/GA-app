@@ -38,6 +38,7 @@ const DIALOGS = [
   ['/agenda?', 'New item'],
   ['/voting', 'New voting session'],
   ['/configurations?tab=events', 'New event'],
+  ['/configurations?tab=organisations', 'New NO'],
   ['/configurations?tab=roles', 'New role'],
 ] as const;
 
@@ -105,6 +106,14 @@ async function createContent(admin: ApiClient) {
   const content = `<h2>${LONG_NAME}</h2><p>${LONG_WORD}</p><table><tr>${'<td>Column with text</td>'.repeat(8)}</tr></table>`;
   const event = await createEvent(admin, `${LONG_NAME} ${run}`);
   const category = await createCategory(admin, `Long category name ${run}`);
+  // Made-up codes, because the list is shared with the other tests.
+  const organisation = await admin.post<{ id: string }>('/api/v1/national-organisations', {
+    code: 'QX',
+    name: `${LONG_NAME} ${run}`,
+    sectionCount: 500,
+    hasVotingRight: true,
+  });
+  expect(organisation.status).toBe(201);
   const topic = { categoryId: category.id, eventId: event.id, content, publishedSince: now };
   const standard = await createTopic(admin, {
     ...topic,
@@ -208,6 +217,7 @@ async function createContent(admin: ApiClient) {
         'emails',
         'categories',
         'events',
+        'organisations',
         'badges',
         'privacy',
         'activity',
@@ -219,6 +229,7 @@ async function createContent(admin: ApiClient) {
       await admin.delete(`/api/v1/opportunities/${opportunity.id}`);
       for (const { id } of [standard, live]) await admin.delete(`/api/v1/topics/${id}`);
       await admin.delete(`/api/v1/categories/${category.id}`);
+      await admin.delete(`/api/v1/national-organisations/${organisation.body.id}`);
       // An event with an agenda or proposals cannot be deleted.
       await admin.post(`/api/v1/events/${event.id}/archive`);
     },

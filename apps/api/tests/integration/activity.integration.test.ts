@@ -4,6 +4,7 @@ import type {
   ActivityListDto,
   AdminConfiguration,
   LiveMessageDto,
+  NationalOrganisationDto,
   OpportunityDto,
   PermissionRoleDto,
 } from '@ga-app/shared';
@@ -107,6 +108,36 @@ describe('Activity log (PostgreSQL 18)', () => {
       expect(await entries()).toMatchObject([
         { action: 'topics.deleted', details: { label: 'Candidate for treasurer' } },
       ]);
+    });
+
+    it('shows what changed in a whole list', async () => {
+      const created = await expectOk(
+        admin<NationalOrganisationDto>('POST', '/national-organisations', {
+          code: 'ZZ',
+          name: 'Testland',
+          sectionCount: 1,
+          hasVotingRight: true,
+        }),
+      );
+      await markStart();
+      await expectOk(
+        admin('PUT', '/national-organisations/values', {
+          organisations: [{ id: created.id, sectionCount: 2, hasVotingRight: false }],
+        }),
+      );
+      expect((await entries())[0]).toMatchObject({
+        action: 'organisations.listChanged',
+        details: {
+          changes: [
+            {
+              field: 'organisations',
+              added: ['Testland (ZZ), 2 × Section, no vote'],
+              removed: ['Testland (ZZ), 1 × Section'],
+            },
+          ],
+        },
+      });
+      await expectOk(admin('DELETE', `/national-organisations/${created.id}`));
     });
 
     it('leaves out what was refused or failed', async () => {

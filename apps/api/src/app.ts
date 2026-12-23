@@ -29,6 +29,7 @@ import {
 } from './features/dashboard/routes.js';
 import { createEventsRoutes } from './features/events/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
+import { createNationalOrganisationsRoutes } from './features/national-organisations/routes.js';
 import { createOpportunitiesRoutes } from './features/opportunities/routes.js';
 import { createProposalsRoutes } from './features/proposals/routes.js';
 import { createRolesRoutes } from './features/roles/routes.js';
@@ -146,6 +147,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/categories', createCategoriesRoutes(deps))
     .route('/api/v1/events', createEventsRoutes(deps))
     .route('/api/v1/media', createMediaRoutes(deps))
+    .route('/api/v1/national-organisations', createNationalOrganisationsRoutes(deps))
     .route('/api/v1/agenda', createAgendaRoutes(deps))
     .route('/api/v1/proposals', createProposalsRoutes(deps))
     .route('/api/v1/topics', createTopicsRoutes(deps))

@@ -294,6 +294,21 @@ model GaEvent {
   @@map("ga_events")
 }
 
+/// A member of the association. In most countries this is the national level of ESN.
+model NationalOrganisation {
+  id             String   @id @default(cuid()) @map("id")
+  /// What the section codes of its Sections start with, such as BE
+  code           String   @unique @map("code")
+  /// The country, written as in ESN Accounts
+  name           String   @unique @map("name")
+  sectionCount   Int      @default(0) @map("section_count")
+  hasVotingRight Boolean  @default(true) @map("has_voting_right")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("national_organisations")
+}
+
 model MediaFile {
   id           String    @id @default(cuid()) @map("id")
   kind         MediaKind @map("kind")

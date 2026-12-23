@@ -148,8 +148,9 @@ export function activityMiddleware(deps: AppDeps): MiddlewareHandler<AppEnv> {
     const isNew = rule.idFrom === 'answer';
     const id = params[rule.idFrom];
     const savesAccess = key === SAVES_ACCESS_TOO;
-    // The settings have no id, but are always there.
-    const lookUpId = savesAccess ? '' : id;
+    // The settings and whole lists have no id, but are always there.
+    const isWithoutId = savesAccess || rule.idFrom === '';
+    const lookUpId = isWithoutId ? '' : id;
     const before = await lookUp(rule.load, lookUpId);
     const accessBefore = savesAccess ? await lookUp(load.access, '') : null;
 
@@ -158,7 +159,7 @@ export function activityMiddleware(deps: AppDeps): MiddlewareHandler<AppEnv> {
 
     const answer = rule.readsAnswer ? await readAnswer(c.res) : {};
     const targetId = isNew ? (typeof answer.id === 'string' ? answer.id : undefined) : id;
-    const after = rule.isView ? null : await lookUp(rule.load, savesAccess ? '' : targetId);
+    const after = rule.isView ? null : await lookUp(rule.load, isWithoutId ? '' : targetId);
     if (rule.skip?.({ user, before, after, answer })) return;
 
     const who = { actorKind: actorKindOf(user, isElevated || rule.isView), actorId: user.id };

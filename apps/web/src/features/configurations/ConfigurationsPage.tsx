@@ -15,6 +15,7 @@ import { EmailTemplatesTab } from './tabs/EmailTemplatesTab';
 import { EventsTab } from './tabs/EventsTab';
 import { GeneralBrandingTab } from './tabs/GeneralBrandingTab';
 import { ModulesFeaturesTab } from './tabs/ModulesFeaturesTab';
+import { OrganisationsTab } from './tabs/OrganisationsTab';
 import { PermissionRolesTab } from './tabs/PermissionRolesTab';
 import { PrivacyTab } from './tabs/PrivacyTab';
 import { RolesAccessTab } from './tabs/RolesAccessTab';
@@ -28,6 +29,7 @@ const TABS = [
   'emails',
   'categories',
   'events',
+  'organisations',
   'badges',
   'privacy',
   'activity',
@@ -38,6 +40,7 @@ const PERMISSION_OF: Partial<Record<ConfigTabKey, Permission>> = {
   emails: 'emails.manage',
   categories: 'categories.manage',
   events: 'categories.manage',
+  organisations: 'organisations.manage',
   badges: 'badges.manage',
   activity: 'activity.view',
 };
@@ -96,6 +99,8 @@ function TabBody({ tab }: { tab: ConfigTabKey }) {
       return <CategoriesTab />;
     case 'events':
       return <EventsTab />;
+    case 'organisations':
+      return <OrganisationsTab />;
     case 'badges':
       return <BadgesTab />;
     case 'roles':

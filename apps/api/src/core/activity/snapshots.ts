@@ -482,3 +482,25 @@ export const seat: Loader = async (prisma, id) => {
     }
   );
 };
+
+export const organisation: Loader = async (prisma, id) => {
+  const row = await prisma.nationalOrganisation.findUnique({
+    where: { id },
+    select: { code: true, name: true, sectionCount: true, hasVotingRight: true },
+  });
+  return row && { label: row.name, values: row };
+};
+
+/** The whole list, for when many change at once. */
+export const organisations: Loader = async (prisma) => {
+  const rows = await prisma.nationalOrganisation.findMany({ orderBy: { name: 'asc' } });
+  return {
+    label: '',
+    values: {
+      organisations: rows.map(
+        (row) =>
+          `${row.name} (${row.code}), ${row.sectionCount} × Section${row.hasVotingRight ? '' : ', no vote'}`,
+      ),
+    },
+  };
+};

@@ -14,7 +14,7 @@ export interface ActivityRule {
   action: ActivityAction;
   /** Looks up the name and the fields, before and after, to show what changed */
   load?: load.Loader;
-  /** The parameter in the address that holds the id, or `answer` for something new */
+  /** The parameter in the address that holds the id, `answer` for something new, or empty for a whole list */
   idFrom: string;
   readsAnswer: boolean;
   /** Somebody only looked. Written down once an hour, because screens refresh by themselves. */
@@ -243,6 +243,16 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   [`GET ${SESSION}/results/export`]: exported('voting.resultsExported', load.vote, {
     // Published results are for everybody.
     skip: ({ before }) => before?.values?.resultsPublished === true,
+  }),
+
+  'POST /national-organisations': created('organisations.added', load.organisation),
+  'PUT /national-organisations/:id': on('organisations.changed', load.organisation),
+  'DELETE /national-organisations/:id': on('organisations.deleted', load.organisation),
+  'POST /national-organisations/import': on('organisations.imported', load.organisations, {
+    idFrom: '',
+  }),
+  'PUT /national-organisations/values': on('organisations.listChanged', load.organisations, {
+    idFrom: '',
   }),
 
   'GET /activity/export': exported('log.exported'),
