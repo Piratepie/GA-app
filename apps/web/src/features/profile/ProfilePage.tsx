@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
 import { apiPut } from '@/lib/api';
+import { apiUrl } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { BadgesSection } from './BadgesSection';
@@ -133,7 +134,7 @@ export function ProfilePage() {
             </CardHeader>
             <CardContent>
               <a
-                href="/api/v1/users/me/data"
+                href={apiUrl('/users/me/data')}
                 download
                 className={buttonVariants({ variant: 'outline' })}
               >
