@@ -49,7 +49,9 @@
     "mobileNavLabel": "Mobile bottom navigation",
     "configurationsShort": "Settings",
     "agenda": "Agenda",
-    "opportunitiesShort": "Calls"
+    "opportunitiesShort": "Calls",
+    "proposals": "Proposals",
+    "dashboardShort": "Home"
   },
   "auth": {
     "signInWithCas": "Sign in with ESN Accounts (CAS)",
@@ -106,7 +108,8 @@
       "events": "Events",
       "badges": "Badges",
       "privacy": "Privacy",
-      "roles": "Permission Roles"
+      "roles": "Permission Roles",
+      "assembly": "Assembly Rules"
     },
     "general": {
       "brandingCardTitle": "Branding & Identity",
@@ -144,7 +147,9 @@
       "hideBadgesDesc": "Disables gamification badges on user profiles.",
       "saveModules": "Save module settings",
       "hideAgenda": "Hide Agenda",
-      "hideAgendaDesc": "Disables the live agenda with the speakers' list."
+      "hideAgendaDesc": "Disables the live agenda with the speakers' list.",
+      "hideProposals": "Hide Proposals",
+      "hideProposalsDesc": "Disables proposals and amendments."
     },
     "access": {
       "rolesCardTitle": "Global Roles & Banned Users",
@@ -230,7 +235,9 @@
       "updated": "Event updated.",
       "archivedMsg": "Event archived.",
       "unarchivedMsg": "Event restored.",
-      "deleted": "Event deleted."
+      "deleted": "Event deleted.",
+      "startsOn": "First day of the assembly",
+      "startsOnHint": "The deadlines for proposals count back from this day. Without it, nobody can submit proposals."
     },
     "badges": {
       "awardTitle": "Award badges",
@@ -290,6 +297,37 @@
       "automaticHint": "Everybody with one of these roles in ESN Accounts gets the permissions, for as long as they have that role. Which ESN Accounts roles belong to each is set under Roles & Access.",
       "nobody": "Nobody has this role yet.",
       "holders": "Held by {{names}}"
+    },
+    "assembly": {
+      "title": "Assembly rules",
+      "description": "The deadlines, majorities and other numbers that the app uses. They start with what the ESN Statutes of July 2026 say.",
+      "deadlines": "Deadlines",
+      "deadlinesHint": "In calendar days before the first day of the assembly. The last day itself still counts.",
+      "boardSubmitDays": "International Board: submit changes to the Statutes or Internal Rules",
+      "boardPublishDays": "International Board: publish them",
+      "submitDays": "National Organisations, and all other proposals: submit",
+      "publishDays": "National Organisations, and all other proposals: publish",
+      "amendmentSubmitDays": "Amendments to proposals: submit",
+      "amendmentPublishDays": "Amendments to proposals: publish",
+      "majorities": "Majorities",
+      "statutesMajority": "Changes to the Statutes",
+      "internalRulesMajority": "Changes to the Internal Rules",
+      "otherMajority": "Other proposals",
+      "amendmentMajority": "Amendments to proposals",
+      "speakingSeconds": "Speaking time of a new agenda, in seconds",
+      "sources": {
+        "boardSubmitDays": "Statutes 70.1a and 71.1: 61 days",
+        "boardPublishDays": "Statutes 70.1a and 71.1: 60 days",
+        "submitDays": "Statutes 70.1b and 72.1: 31 days",
+        "publishDays": "Statutes 70.1b and 72.1: 30 days",
+        "amendmentSubmitDays": "Statutes 70.2: 16 days",
+        "amendmentPublishDays": "Statutes 70.2: 15 days",
+        "statutesMajority": "Statutes 70.5: two-thirds majority",
+        "internalRulesMajority": "Statutes 71.2: simple majority",
+        "otherMajority": "Statutes 33.5: relative majority",
+        "amendmentMajority": "Statutes 70.4 and 71.3: simple majority",
+        "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly."
+      }
     }
   },
   "errors": {
@@ -344,7 +382,15 @@
     "NO_CURRENT_ITEM": "No item of the agenda is being discussed now.",
     "SPEAKER_NOT_FOUND": "This person is not waiting for the floor any more.",
     "AGENDA_CHANGED": "Somebody else changed the agenda in the meantime. Look at the new version and try again.",
-    "AGENDA_ITEM_NOT_FOUND": "This item is not on the agenda any more."
+    "AGENDA_ITEM_NOT_FOUND": "This item is not on the agenda any more.",
+    "PROPOSAL_NOT_FOUND": "This proposal does not exist, or it is not published yet.",
+    "PROPOSAL_DEADLINE_PASSED": "The deadline for this has passed, or submitting is not open yet.",
+    "PROPOSAL_CHANGED": "Somebody else changed this proposal in the meantime. Look at the new version and try again.",
+    "PROPOSAL_NOT_AMENDABLE": "This proposal cannot be amended any more.",
+    "PROPOSAL_DECIDED": "The assembly has already decided on this proposal.",
+    "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
+    "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
+    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first."
   },
   "voting": {
     "title": "Voting",
@@ -1090,6 +1136,16 @@
         "label": "Lead the agenda",
         "hint": "Prepare the agenda, choose the current item, and run the speakers' list."
       }
+    },
+    "proposals": {
+      "submit": {
+        "label": "Submit proposals",
+        "hint": "Submit proposals and amendments before the deadline, and change their own until they are published."
+      },
+      "manage": {
+        "label": "Manage proposals",
+        "hint": "Check and publish what was submitted, also enter late proposals, and record what the assembly decided."
+      }
     }
   },
   "agenda": {
@@ -1159,6 +1215,107 @@
     "typeHints": {
       "RESPONSE": "For somebody who was mentioned by name in the discussion.",
       "PROCEDURAL": "To propose a vote, a secret vote, a change of the agenda, closing the speakers' list, or excluding somebody."
+    },
+    "itemProposal": "Proposal",
+    "toProposal": "Proposal: {{name}}"
+  },
+  "proposals": {
+    "title": "Proposals",
+    "new": "New proposal",
+    "back": "All proposals of {{event}}",
+    "empty": "No proposals have been published yet.",
+    "toCheck": "To check",
+    "notPublished": "Not published",
+    "yours": "Your proposals",
+    "published": "Published",
+    "by": "From {{name}}",
+    "submittedBy": "From {{name}}, submitted by {{person}} on {{date}}",
+    "noStart": "The date of this assembly is not known yet, so proposals cannot be submitted.",
+    "noStartManage": "Fill in the first day of this event under Configurations > Events. The deadlines count back from it, and until then only your team can submit proposals.",
+    "kinds": {
+      "STATUTES": "Statutes",
+      "INTERNAL_RULES": "Internal Rules",
+      "OTHER": "Other proposal"
+    },
+    "status": {
+      "SUBMITTED": "Waiting for a check",
+      "RETURNED": "To be changed",
+      "PUBLISHED": "Published",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "outcomes": {
+      "ADOPTED": "Adopted",
+      "REJECTED": "Rejected"
+    },
+    "proposers": {
+      "BOARD": "International Board",
+      "ORGANISATION": "National Organisation"
+    },
+    "deadlines": {
+      "title": "Deadlines for the assembly of {{date}}",
+      "BOARD": "International Board, for the Statutes and Internal Rules",
+      "GENERAL": "National Organisations, and all other proposals",
+      "AMENDMENT": "Amendments to proposals",
+      "until": "Until {{date}}",
+      "closed": "Closed since {{date}}",
+      "publishBy": "Publish by {{date}}"
+    },
+    "currentText": "Current text",
+    "proposedText": "Proposed text",
+    "originalText": "Text of the proposal",
+    "amendedText": "Text with the amendment",
+    "deletesAll": "The whole text is deleted.",
+    "rationale": "Reasons",
+    "waiting": "Your proposal has been received. The GA team checks it before everybody can see it.",
+    "toChange": "What has to change",
+    "remark": "Remark from the GA team",
+    "amends": "This is an amendment to",
+    "amendments": "Amendments",
+    "amendmentsFirst": "The assembly votes on these before it votes on the proposal.",
+    "amend": "Propose an amendment",
+    "neededMajority": "Majority:",
+    "neededQuorum": "Quorum:",
+    "withdraw": "Withdraw",
+    "withdrawTitle": "Withdraw this proposal?",
+    "withdrawText": "The assembly will not vote on it. This cannot be undone.",
+    "form": {
+      "kind": "What do you want to change?",
+      "proposer": "Submit for",
+      "organisation": "Name of the organisation",
+      "submittingFor": "You are submitting for {{name}}.",
+      "title": "Title",
+      "currentHint": "Copy the article as it is now. Leave this empty for something new.",
+      "proposedHint": "Copy the text and change what you want to change. The app marks the differences. Leave this empty to delete the article.",
+      "amendedHint": "This is the text of the proposal. Change it to what you want it to be.",
+      "send": "Submit",
+      "sent": "Submitted. The GA team checks it before it is published.",
+      "editTitle": "Change your proposal",
+      "amendTitle": "Amendment to {{title}}"
+    },
+    "review": {
+      "title": "Check this proposal",
+      "note": "Message to the submitter",
+      "noteHint": "Needed to send it back. The submitter gets it by e-mail, also when you publish.",
+      "publish": "Publish",
+      "sendBack": "Send back",
+      "isPublished": "The proposal is published.",
+      "isSentBack": "The proposal is sent back.",
+      "deleteTitle": "Delete this proposal?",
+      "deleteText": "Meant for tests and duplicates. This cannot be undone."
+    },
+    "decision": {
+      "title": "In the assembly",
+      "addToAgenda": "Add to the agenda",
+      "onAgenda": "The proposal is on the agenda.",
+      "createVote": "Create the vote",
+      "openVote": "Open the vote",
+      "createVoteText": "Prepares a weighted vote with the question filled in: {{majority}}. You still add the voters and start it yourself.",
+      "outcome": "Decision",
+      "open": "Not decided yet"
+    },
+    "vote": {
+      "for": "In favour",
+      "against": "Against"
     }
   }
 }

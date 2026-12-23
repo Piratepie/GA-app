@@ -16,6 +16,7 @@ const baseConfig: PublicConfiguration = {
   hideOpportunities: false,
   hideVoting: false,
   hideAgenda: false,
+  hideProposals: false,
   hideBadges: false,
   enabledLanguages: ['en'],
   defaultLanguage: 'en',
@@ -49,7 +50,7 @@ const baseUser: AuthUser = {
 describe('getVisibleNavItems', () => {
   it('shows all non-admin items when all modules are enabled', () => {
     const keys = getVisibleNavItems(baseConfig, baseUser).map((i) => i.key);
-    expect(keys).toEqual(['dashboard', 'agenda', 'topics', 'opportunities', 'voting']);
+    expect(keys).toEqual(['dashboard', 'agenda', 'proposals', 'topics', 'opportunities', 'voting']);
   });
 
   it('includes configurations only for admins', () => {
@@ -65,6 +66,7 @@ describe('getVisibleNavItems', () => {
       {
         ...baseConfig,
         hideAgenda: true,
+        hideProposals: true,
         hideQATopics: true,
         hideOpportunities: true,
         hideVoting: true,

@@ -23,6 +23,7 @@ function makePublicConfig(overrides: Partial<PublicConfiguration> = {}): PublicC
     hideOpportunities: false,
     hideVoting: false,
     hideAgenda: false,
+    hideProposals: false,
     hideBadges: false,
     enabledLanguages: ['en'],
     defaultLanguage: 'en',

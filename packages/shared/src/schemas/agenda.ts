@@ -21,7 +21,7 @@ export const SpeakerSchema = z.object({
 });
 export type SpeakerDto = z.infer<typeof SpeakerSchema>;
 
-/** `name` is null when the current user may not see the linked topic or vote yet. */
+/** `name` is null when the current user may not see what is linked yet. */
 const AgendaLinkSchema = z.object({ id: z.string(), name: z.string().nullable() });
 
 export const AgendaItemSchema = z.object({
@@ -31,6 +31,7 @@ export const AgendaItemSchema = z.object({
   startsAt: z.string().nullable(),
   minutes: z.number().int().nullable(),
   isDone: z.boolean(),
+  proposal: AgendaLinkSchema.nullable(),
   topic: AgendaLinkSchema.nullable(),
   votingSession: AgendaLinkSchema.nullable(),
 });
@@ -59,6 +60,7 @@ export const SaveAgendaItemSchema = z.object({
   description: z.string().trim().max(5_000).default(''),
   startsAt: isoDate.nullable().default(null),
   minutes: z.number().int().min(1).max(1_440).nullable().default(null),
+  proposalId: z.string().min(1).nullable().default(null),
   topicId: z.string().min(1).nullable().default(null),
   votingSessionId: z.string().min(1).nullable().default(null),
 });

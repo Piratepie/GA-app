@@ -7,12 +7,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
+import { formatDate } from '@/lib/dates';
 import {
   useArchiveEvent,
   useCreateEvent,
@@ -37,6 +39,7 @@ export function EventsTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<GaEventDto | null>(null);
   const [name, setName] = useState('');
+  const [startsOn, setStartsOn] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
   const [deleting, setDeleting] = useState<GaEventDto | null>(null);
@@ -45,6 +48,7 @@ export function EventsTab() {
   const openCreate = () => {
     setEditing(null);
     setName('');
+    setStartsOn('');
     setFormError(null);
     setFormOpen(true);
   };
@@ -52,6 +56,7 @@ export function EventsTab() {
   const openEdit = (ev: GaEventDto) => {
     setEditing(ev);
     setName(ev.name);
+    setStartsOn(ev.startsOn ?? '');
     setFormError(null);
     setFormOpen(true);
   };
@@ -64,12 +69,13 @@ export function EventsTab() {
       return;
     }
 
+    const input = { name: name.trim(), startsOn: startsOn || null };
     try {
       if (editing) {
-        await updateEvent.mutateAsync({ id: editing.id, input: { name: name.trim() } });
+        await updateEvent.mutateAsync({ id: editing.id, input });
         notify(t('configurations.events.updated'), 'success');
       } else {
-        await createEvent.mutateAsync({ name: name.trim() });
+        await createEvent.mutateAsync(input);
         notify(t('configurations.events.created'), 'success');
       }
       setFormOpen(false);
@@ -156,6 +162,11 @@ export function EventsTab() {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">{ev.name}</span>
+                    {ev.startsOn && (
+                      <span className="text-sm text-muted-foreground">
+                        {formatDate(ev.startsOn, 'UTC')}
+                      </span>
+                    )}
                     {ev.archivedAt && <Badge variant="outline">{t('common.archived')}</Badge>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -223,6 +234,18 @@ export function EventsTab() {
                 maxLength={140}
               />
             </div>
+            <Field
+              id="event-start"
+              label={t('configurations.events.startsOn')}
+              hint={t('configurations.events.startsOnHint')}
+            >
+              <Input
+                id="event-start"
+                type="date"
+                value={startsOn}
+                onChange={(e) => setStartsOn(e.target.value)}
+              />
+            </Field>
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setFormOpen(false)}>

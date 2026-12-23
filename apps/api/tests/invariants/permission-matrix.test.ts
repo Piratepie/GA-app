@@ -15,6 +15,8 @@ import { type AgendaFixtures, createAgendaFixtures } from './matrix/agenda-fixtu
 import { DASHBOARD_MATRIX } from './matrix/dashboard.js';
 import { createDashboardFixtures, type DashboardFixtures } from './matrix/dashboard-fixtures.js';
 import { PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
+import { PROPOSALS_MATRIX } from './matrix/proposals.js';
+import { createProposalsFixtures, type ProposalsFixtures } from './matrix/proposals-fixtures.js';
 import { TOPICS_MATRIX } from './matrix/topics.js';
 import { createTopicsFixtures, type TopicsFixtures } from './matrix/topics-fixtures.js';
 import type { ActorKey, FixtureIds, MatrixEntry } from './matrix/types.js';
@@ -101,6 +103,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     const attJson = (await attRes.json()) as { id: string };
 
     let agenda: Promise<AgendaFixtures> | undefined;
+    let proposals: Promise<ProposalsFixtures> | undefined;
     let voting: Promise<VotingFixtures> | undefined;
     let topics: Promise<TopicsFixtures> | undefined;
     let dashboard: Promise<DashboardFixtures> | undefined;
@@ -113,6 +116,10 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       agenda: () => {
         agenda ??= createAgendaFixtures(bundle, ev.id);
         return agenda;
+      },
+      proposals: () => {
+        proposals ??= createProposalsFixtures(bundle, ev.id);
+        return proposals;
       },
       voting: () => {
         voting ??= createVotingFixtures(bundle);
@@ -141,6 +148,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     hideOpportunities: false,
     hideVoting: false,
     hideAgenda: false,
+    hideProposals: false,
     hideBadges: false,
     enabledLanguages: ['en'],
     defaultLanguage: 'en',
@@ -723,6 +731,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     },
     ...ROLES_MATRIX,
     ...AGENDA_MATRIX,
+    ...PROPOSALS_MATRIX,
     ...VOTING_MATRIX,
     ...TOPICS_MATRIX,
     ...DASHBOARD_MATRIX,

@@ -9,6 +9,7 @@ import {
   type EmailTemplatePreview,
   PRISMA_TO_EMAIL_TEMPLATE_KEY,
   type PublicConfiguration,
+  parseGaRules,
   type UpdateConfigurationInput,
   type UpdateEmailTemplateInput,
   type UserListItem,
@@ -72,6 +73,7 @@ function buildPublicProjection(config: AppConfiguration, env: Env): PublicConfig
     hideOpportunities: config.hideOpportunities,
     hideVoting: config.hideVoting,
     hideAgenda: config.hideAgenda,
+    hideProposals: config.hideProposals,
     hideBadges: config.hideBadges,
     enabledLanguages: config.enabledLanguages,
     defaultLanguage: config.defaultLanguage,
@@ -135,6 +137,7 @@ export class ConfigurationsService {
       allowedSections: config.allowedSections,
       roleMapping: parseRoleMapping(config.roleMapping),
       votingRules: parseVotingRules(config.votingRules),
+      gaRules: parseGaRules(config.gaRules),
       personalDataRetentionMonths: config.personalDataRetentionMonths,
       updatedAt: config.updatedAt.toISOString(),
     };
@@ -199,6 +202,7 @@ export class ConfigurationsService {
       allowedSections: updated.allowedSections,
       roleMapping: parseRoleMapping(updated.roleMapping),
       votingRules: parseVotingRules(updated.votingRules),
+      gaRules: parseGaRules(updated.gaRules),
       personalDataRetentionMonths: updated.personalDataRetentionMonths,
       updatedAt: updated.updatedAt.toISOString(),
     };

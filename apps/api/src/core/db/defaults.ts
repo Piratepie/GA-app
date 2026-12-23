@@ -31,6 +31,7 @@ export async function ensureDefaults(prisma: PrismaClient): Promise<void> {
       hideOpportunities: false,
       hideVoting: false,
       hideAgenda: false,
+      hideProposals: false,
       hideBadges: false,
       enabledLanguages: ['en'],
       defaultLanguage: 'en',
@@ -64,7 +65,7 @@ export async function ensureDefaults(prisma: PrismaClient): Promise<void> {
     });
   }
 
-  // All 8 default English MJML email templates
+  // Default English MJML email templates
   for (const key of EMAIL_TEMPLATE_KEYS) {
     const tpl = DEFAULT_EMAIL_TEMPLATES[key];
     const prismaKey = EMAIL_TEMPLATE_KEY_TO_PRISMA[key] as PrismaEmailTemplateKey;

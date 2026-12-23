@@ -10,11 +10,17 @@ const LINK =
 export function ItemLinks({ item }: { item: AgendaItemDto }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
+  const proposal = !config.hideProposals && item.proposal?.name ? item.proposal : null;
   const topic = !config.hideQATopics && item.topic?.name ? item.topic : null;
   const vote = !config.hideVoting && item.votingSession?.name ? item.votingSession : null;
-  if (!topic && !vote) return null;
+  if (!proposal && !topic && !vote) return null;
   return (
     <p className="flex flex-wrap gap-x-5 text-sm">
+      {proposal && (
+        <Link to={`/proposals/${proposal.id}`} className={LINK}>
+          {t('agenda.toProposal', { name: proposal.name })}
+        </Link>
+      )}
       {topic && (
         <Link to={`/topics/${topic.id}`} className={LINK}>
           {t('agenda.toTopic', { name: topic.name })}

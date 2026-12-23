@@ -1,5 +1,6 @@
 import type {
   AgendaDto,
+  ProposalListDto,
   RequestFloorInput,
   SaveAgendaItemInput,
   UpdateAgendaInput,
@@ -96,9 +97,13 @@ export interface LinkOption {
   name: string;
 }
 
-/** Topics and votes of the event that an item can point to. */
+/** Proposals, topics and votes of the event that an item can point to. */
 export function useLinkOptions(eventId: string) {
   const search = new URLSearchParams({ eventId });
+  const proposals = useQuery({
+    queryKey: [...KEY, 'proposal-options', eventId],
+    queryFn: () => apiGet<ProposalListDto>(`/proposals?${search}`),
+  });
   const topics = useQuery({
     queryKey: [...KEY, 'topic-options', eventId],
     queryFn: () => apiGet<{ topics: LinkOption[] }>(`/topics?${search}&pageSize=100`),
@@ -107,5 +112,13 @@ export function useLinkOptions(eventId: string) {
     queryKey: [...KEY, 'vote-options', eventId],
     queryFn: () => apiGet<{ sessions: VotingSessionSummaryDto[] }>(`/voting-sessions?${search}`),
   });
-  return { topics: topics.data?.topics ?? [], votes: votes.data?.sessions ?? [] };
+  const published = proposals.data?.proposals.filter((entry) => entry.status === 'PUBLISHED') ?? [];
+  return {
+    proposals: published.map(({ id, reference, title }) => ({
+      id,
+      name: `${reference}: ${title}`,
+    })),
+    topics: topics.data?.topics ?? [],
+    votes: votes.data?.sessions ?? [],
+  };
 }

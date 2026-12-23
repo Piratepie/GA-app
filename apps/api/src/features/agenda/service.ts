@@ -9,6 +9,7 @@ import type {
   UpdateAgendaInput,
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
+import { toLink } from '../../core/db/links.js';
 import { toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
@@ -209,7 +210,7 @@ export class AgendaService {
 
   private async assertLinksExist(input: SaveAgendaItemInput): Promise<void> {
     if (!(await this.repo.linksExist(input))) {
-      throw badRequest('LINK_NOT_FOUND', 'The linked topic or vote does not exist any more');
+      throw badRequest('LINK_NOT_FOUND', 'What is linked does not exist any more');
     }
   }
 
@@ -222,15 +223,13 @@ export class AgendaService {
   }
 }
 
-/** The names of drafts are only for those who can see drafts. */
-function toLink(
-  entity: { id: string; name: string; publishedSince: Date | null } | null,
-  canSeeDrafts: boolean,
-  now: Date,
-): AgendaItemDto['topic'] {
-  if (!entity) return null;
-  const isPublished = entity.publishedSince !== null && entity.publishedSince <= now;
-  return { id: entity.id, name: canSeeDrafts || isPublished ? entity.name : null };
+function toProposalLink(
+  proposal: AgendaItemRow['proposal'],
+  actor: CurrentUser,
+): AgendaItemDto['proposal'] {
+  if (!proposal) return null;
+  const isVisible = proposal.status === 'PUBLISHED' || actor.permissions.has('proposals.manage');
+  return { id: proposal.id, name: isVisible ? proposal.title : null };
 }
 
 function toItemDto(item: AgendaItemRow, actor: CurrentUser, now: Date): AgendaItemDto {
@@ -241,6 +240,7 @@ function toItemDto(item: AgendaItemRow, actor: CurrentUser, now: Date): AgendaIt
     startsAt: iso(item.startsAt),
     minutes: item.minutes,
     isDone: item.doneAt !== null,
+    proposal: toProposalLink(item.proposal, actor),
     topic: toLink(item.topic, actor.permissions.has('topics.manage'), now),
     votingSession: toLink(item.votingSession, actor.permissions.has('voting.view'), now),
   };
