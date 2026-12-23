@@ -80,6 +80,7 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
 
   entry('GET /users', adminOnly(200), undefined, undefined, '?search=delegate'),
   entry('DELETE /users/:id', adminOnly(204), () => ['restricted_user']),
+  entry('GET /users/me/data', signedIn(200)),
   entry('PUT /users/me/preferences', signedIn(200), undefined, () => ({
     emailNotificationsEnabled: true,
   })),
@@ -98,4 +99,6 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
     '?since=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z&granularity=DAILY',
   ),
   entry('POST /statistics/cleanup', adminOnly(200)),
+  // Nothing is planned in the fixtures
+  entry('POST /configurations/postpone-deletion', adminOnly(409)),
 ];

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
@@ -33,40 +34,43 @@ export function TopicAdminActions({ topic }: { topic: TopicDto }) {
     }
   };
   const actionButton = (name: TopicAction, label: string) => (
-    <Button size="sm" variant="outline" disabled={action.isPending} onClick={() => void run(name)}>
+    <Button variant="outline" disabled={action.isPending} onClick={() => void run(name)}>
       {label}
     </Button>
   );
 
-  return (
-    <fieldset className="flex flex-wrap gap-2" aria-label={t('topics.admin.label')}>
-      {!topic.archivedAt &&
-        (topic.isClosed
-          ? actionButton('open', t('topics.admin.open'))
-          : actionButton('close', t('topics.admin.close')))}
-      <Link
-        to={`/topics/${topic.id}/edit`}
-        className={buttonVariants({ size: 'sm', variant: 'outline' })}
-      >
-        {t('common.edit')}
-      </Link>
-      <Button size="sm" variant="outline" onClick={() => setRelating(true)}>
-        {t('topics.admin.related')}
-      </Button>
-      {actionButton('duplicate', t('topics.admin.duplicate'))}
-      <a
-        href={apiUrl(`/topics/${topic.id}/export`)}
-        className={buttonVariants({ size: 'sm', variant: 'outline' })}
-      >
-        {t('topics.admin.export')}
-      </a>
-      {topic.archivedAt
-        ? actionButton('unarchive', t('common.unarchive'))
-        : actionButton('archive', t('common.archive'))}
-      <Button size="sm" variant="outline" onClick={() => setDeleting(true)}>
-        {t('common.delete')}
-      </Button>
+  const menuAction = (name: TopicAction, label: string) => ({
+    label,
+    disabled: action.isPending,
+    onSelect: () => void run(name),
+  });
 
+  return (
+    <>
+      <ActionBar
+        label={t('topics.admin.label')}
+        more={[
+          { label: t('topics.admin.related'), onSelect: () => setRelating(true) },
+          { label: t('topics.admin.export'), downloadHref: apiUrl(`/topics/${topic.id}/export`) },
+          can('statistics.view') && {
+            label: t('statistics.title'),
+            onSelect: () => setShowStatistics(true),
+          },
+          menuAction('duplicate', t('topics.admin.duplicate')),
+          topic.archivedAt
+            ? menuAction('unarchive', t('common.unarchive'))
+            : menuAction('archive', t('common.archive')),
+          { label: t('common.delete'), onSelect: () => setDeleting(true), isDestructive: true },
+        ]}
+      >
+        {!topic.archivedAt &&
+          (topic.isClosed
+            ? actionButton('open', t('topics.admin.open'))
+            : actionButton('close', t('topics.admin.close')))}
+        <Link to={`/topics/${topic.id}/edit`} className={buttonVariants({ variant: 'outline' })}>
+          {t('common.edit')}
+        </Link>
+      </ActionBar>
       {relating && <RelatedTopicsDialog topicId={topic.id} onClose={() => setRelating(false)} />}
       <ConfirmDialog
         open={deleting}
@@ -80,11 +84,6 @@ export function TopicAdminActions({ topic }: { topic: TopicDto }) {
           navigate('/topics');
         }}
       />
-      {can('statistics.view') && (
-        <Button size="sm" variant="outline" onClick={() => setShowStatistics(true)}>
-          {t('statistics.title')}
-        </Button>
-      )}
       {showStatistics && (
         <StatisticsDialog
           entityType="TOPICS"
@@ -92,6 +91,6 @@ export function TopicAdminActions({ topic }: { topic: TopicDto }) {
           onClose={() => setShowStatistics(false)}
         />
       )}
-    </fieldset>
+    </>
   );
 }

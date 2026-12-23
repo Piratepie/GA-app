@@ -27,7 +27,7 @@ interface PublicConfigDto {
   votingEntityLabel: string;
   privacyPolicyUrl: string;
   legalEntityName: string;
-  authProviders: { cas: boolean; dev: boolean };
+  authProviders: { cas: boolean; oauth: boolean; dev: boolean };
 }
 
 test.describe
@@ -96,7 +96,7 @@ test.describe
         await expect(
           page.getByRole('heading', { level: 1, name: pubRes.body.appTitle }),
         ).toBeVisible();
-        await expect(page.getByRole('link', { name: /sign in with esn accounts/i })).toBeVisible();
+        await expect(page.locator('a[href*="/auth/cas/login"]')).toBeVisible();
         await expect(page).toHaveTitle(new RegExp(pubRes.body.appTitle));
         netGuard.assertNoThirdPartyRequests();
       } finally {

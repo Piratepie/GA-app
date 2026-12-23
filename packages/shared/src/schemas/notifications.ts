@@ -5,7 +5,8 @@ export const NotificationGroupSchema = z.enum(['voting', 'speaking', 'proposals'
 export type NotificationGroup = z.infer<typeof NotificationGroupSchema>;
 
 interface NotificationEventInfo {
-  group: NotificationGroup;
+  /** Null for what people cannot switch off, because they have to know. */
+  group: NotificationGroup | null;
   /** Needs somebody now, so it also pops up on the screen they are looking at. */
   isUrgent: boolean;
 }
@@ -28,6 +29,7 @@ export const NOTIFICATION_EVENTS = {
   'topic.closed': { group: 'topics', isUrgent: false },
   'topic.question': { group: 'topics', isUrgent: false },
   'topic.answer': { group: 'topics', isUrgent: false },
+  'data.deletion': { group: null, isUrgent: false },
 } as const satisfies Record<string, NotificationEventInfo>;
 
 export type NotificationEvent = keyof typeof NOTIFICATION_EVENTS;

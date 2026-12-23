@@ -22,6 +22,9 @@ services:
       AUTH_PROVIDER: dev
       BOOTSTRAP_ADMIN: admin
       CAS_URL: http://localhost:8080
+      OAUTH_URL: http://localhost:8080/oauth
+      OAUTH_CLIENT_ID: practice-client
+      OAUTH_CLIENT_SECRET: practice-secret
       SMTP_HOST: mailpit
       STATIC_WEB_DIR: /app/apps/web/dist
       STORAGE_LOCAL_DIR: /data/files

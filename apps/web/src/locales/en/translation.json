@@ -25,6 +25,7 @@
     "backToLogin": "Back to sign in",
     "backToDashboard": "Back to dashboard",
     "choose": "Choose...",
+    "moreActions": "More actions",
     "previous": "Previous",
     "next": "Next",
     "pages": "Pages",
@@ -69,6 +70,7 @@
     "statistics": "Statistics"
   },
   "auth": {
+    "signInWithOlderCas": "Use the older sign-in",
     "signInWithCas": "Sign in with ESN Accounts",
     "signInHint": "Use the account you already have for other ESN websites.",
     "devLoginTitle": "Development Login",
@@ -80,6 +82,11 @@
     "errorGeneric": "We could not complete your sign-in request. Please try again.",
     "errorCasFailed": "ESN Accounts could not confirm who you are, or it took too long. Please sign in again.",
     "errorCasUnavailable": "ESN Accounts does not answer at the moment. Please try again in a few minutes.",
+    "errorOAuthFailed": "The sign-in was cancelled or took too long. Please try again.",
+    "errorOAuthUnavailable": "ESN Accounts could not complete the sign-in. Try again shortly, or use the older sign-in.",
+    "errorOAuthEmailUnverified": "ESN Accounts has not confirmed your e-mail address. Confirm it there, or use the older sign-in.",
+    "errorOAuthAccountConflict": "There is already an account with your username, but its e-mail address is different. Use the older sign-in once to update it. After that, both ways work.",
+    "errorOAuthOriginUnknown": "Only some countries or sections can sign in here, and we do not know yours yet. Use the older sign-in once. After that, both ways work.",
     "contactSupport": "Contact support",
     "privacyPolicy": "Privacy Policy",
     "bannedBanner": "Your account is currently restricted from posting questions, live messages, upvotes, and claps. You can still read content and cast any assigned statutory votes."
@@ -99,6 +106,7 @@
     "country": "Country",
     "mappedRoles": "Mapped Assembly Roles",
     "noMappedRoles": "No mapped roles",
+    "rolesInEsnAccounts": "Your roles as ESN Accounts names them: {{roles}}",
     "privileges": "Platform Privileges",
     "adminBadge": "Administrator",
     "dashboardManagerBadge": "Dashboard Manager",
@@ -108,7 +116,10 @@
     "sendFeedback": "Send feedback",
     "preferences": "Preferences",
     "emailNotifications": "Send me emails",
-    "emailNotificationsHint": "About answers, applications, announcements, deadlines and open votes."
+    "emailNotificationsHint": "About answers, applications, announcements, deadlines and open votes.",
+    "myData": "Your data",
+    "myDataText": "Download everything the app has about you: your account, posts, applications, seats in votes and more. How you voted in a secret vote is not in it, because the app does not know that.",
+    "downloadMyData": "Download my data"
   },
   "configurations": {
     "title": "Configurations",
@@ -287,15 +298,21 @@
     "findMember": "Find a member by name, username, section or country",
     "privacy": {
       "retentionTitle": "Automatic deletion",
-      "retentionDescription": "Applications contain motivations, CVs and other personal documents. Choose how long to keep them.",
-      "retentionLabel": "Delete personal data after",
-      "keepAll": "Never, keep everything",
+      "retentionDescription": "Every night, the app deletes personal data that nobody needs any more. Votes, results, proposals, decisions, published voting weights, topics, questions and answers always stay.",
+      "retentionLabel": "Personal data",
+      "retentionHint": "Applications and their documents, counted from when the opportunity closes. E-mail addresses in voter lists, delegates and proxies, speakers' lists and points of order, counted from the vote or the assembly.",
+      "addressLabel": "IP addresses and browsers of voters",
+      "addressHint": "Counted from the end of the vote. Three months at least, because people can contest a vote.",
+      "retentionQuiet": "From two weeks before an assembly until 90 days after it, the app deletes nothing. Fill in the first day of your events, so that it knows when that is.",
+      "retentionNone": "There is nothing old enough yet. Administrators get an e-mail 30 days before the app deletes something for the first time.",
+      "retentionPlanned": "The app deletes old personal data for the first time on {{date}}. If you still need it, export it before then or postpone the deletion.",
+      "retentionActive": "The app has deleted old personal data since {{date}}. The activity log shows how much.",
+      "postpone": "Postpone by three months",
+      "postponed": "The deletion is postponed until {{date}}. Administrators get another e-mail 30 days before.",
+      "retentionConfirmText": "The new periods also count for what is there already. What the app deletes cannot be brought back.",
       "months_one": "{{count}} month",
       "months_other": "{{count}} months",
       "retentionConfirmTitle": "Change automatic deletion?",
-      "retentionConfirmKeep": "Applications and their documents are kept until somebody deletes them by hand.",
-      "retentionConfirmDelete_one": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} month ago, the speakers' lists that are older than {{count}} month, the registrations of delegates for events that started more than {{count}} month ago, and the IP addresses of votes that ended more than {{count}} month ago. This also applies to what is there already, and cannot be undone.",
-      "retentionConfirmDelete_other": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} months ago, the speakers' lists that are older than {{count}} months, the registrations of delegates for events that started more than {{count}} months ago, and the IP addresses of votes that ended more than {{count}} months ago. This also applies to what is there already, and cannot be undone.",
       "smallGroupsTitle": "Small groups in the statistics",
       "smallGroupsDescription": "In a very small group, a number can tell what one person read. The statistics leave those numbers out.",
       "smallestGroup": "Smallest group with a number",
@@ -310,7 +327,12 @@
       "logTitle": "Activity log",
       "logDescription": "After this period, names and details are taken out of the activity log. What was done and when stays. It is two years at least, so that nobody can use this to hide what they did.",
       "logLabel": "Keep names and details for",
-      "logSave": "Save log period"
+      "logSave": "Save log period",
+      "accountsTitle": "Accounts nobody uses",
+      "accountsDescription": "The app removes accounts of people who no longer sign in. They get an e-mail 30 days before and keep their account by signing in. Questions, answers and proposals stay under the name \"Former member\", and votes stay counted. Administrators, blocked members and people with a seat in a vote that is not over keep their account.",
+      "accountsLabel": "Remove after this time without signing in",
+      "accountsKeep": "Never, keep every account",
+      "accountsSave": "Save account period"
     },
     "roles": {
       "description": "Put together roles for the people who help with the assembly, now or later. A role is a set of permissions. Somebody can have several roles, which add up. Administrators can always do everything.",
@@ -408,6 +430,22 @@
       "deleteText": "{{name}} will no longer be in the list. To take away only its vote, switch off the right to vote instead.",
       "weight": "Weight",
       "publishLink": "See all voting weights and publish them for an assembly"
+    },
+    "setup": {
+      "title": "Finish setting up the app",
+      "description": "Only administrators see this list. It disappears when everything is done.",
+      "organisation": "Fill in the name of your organisation",
+      "organisationText": "People have to know who runs this app and is responsible for their personal data.",
+      "contact": "Fill in a contact address",
+      "contactText": "People write to it with questions about the app or their personal data.",
+      "privacy": "Add your privacy policy",
+      "privacyText": "The law asks you to tell people what you do with their personal data. Publish a text here, or link to the one on your website.",
+      "login": "Choose who may sign in",
+      "loginText": "Now everybody with an ESN account can sign in, from every country. Limit it to your own sections, or confirm that this is what you want.",
+      "fillIn": "Fill in",
+      "openPrivacy": "Open Privacy and legal",
+      "limitLogin": "Limit it",
+      "confirmLogin": "Everybody may sign in"
     }
   },
   "errors": {
@@ -442,6 +480,9 @@
     "INVALID_DATES": "Answers must be accepted at least until the topic closes for questions.",
     "MUST_BE_SIGNED": "Questions on this topic must be signed.",
     "TOO_MANY_MESSAGES": "You are posting too fast. Wait a minute and try again.",
+    "MESSAGE_COMPLETED": "This question was already completed.",
+    "ALREADY_REPORTED": "You already reported this question.",
+    "REPORT_NOT_FOUND": "This report does not exist any more. The question may have been deleted.",
     "CANNOT_BAN_ADMIN": "Administrators cannot be banned.",
     "OPPORTUNITY_NOT_FOUND": "This opportunity does not exist, or is not visible to you.",
     "OPPORTUNITY_CLOSED": "This opportunity is closed.",
@@ -454,6 +495,8 @@
     "PERIOD_TOO_LONG": "Choose a shorter period.",
     "USER_NOT_FOUND": "There is no user with this username.",
     "BADGE_NOT_FOUND": "This badge does not exist any more.",
+    "BADGE_NOT_AUTOMATIC": "This badge can only be given by hand.",
+    "BADGE_GOAL_FIXED": "This badge is for the first time, so it has no number to change.",
     "BUILT_IN_BADGE": "Built-in badges cannot be changed or deleted.",
     "ROLE_NAME_TAKEN": "There is already a role with this name.",
     "ROLE_NOT_FOUND": "This role does not exist any more.",
@@ -471,14 +514,6 @@
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
     "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
-    "REHEARSAL_NOT_RUNNING": "There is no rehearsal at the moment.",
-    "REHEARSAL_BUSY": "The rehearsal is being started or ended right now. Try again in a moment.",
-    "REHEARSAL_FAILED": "The rehearsal could not be started. Ask whoever maintains the server to look at the log.",
-    "MESSAGE_COMPLETED": "This question was already completed.",
-    "ALREADY_REPORTED": "You already reported this question.",
-    "REPORT_NOT_FOUND": "This report does not exist any more. The question may have been deleted.",
-    "BADGE_NOT_AUTOMATIC": "This badge can only be given by hand.",
-    "BADGE_GOAL_FIXED": "This badge is for the first time, so it has no number to change.",
     "FOLLOW_TARGET_NOT_FOUND": "This does not exist any more, or is not published.",
     "PUSH_DISABLED": "Phone notifications are switched off for this app.",
     "UNKNOWN_PUSH_SERVICE": "This browser cannot receive notifications from this app.",
@@ -513,7 +548,12 @@
     "WEIGHTS_NOT_PUBLISHED": "The voting weights for this event are not published yet.",
     "ASSEMBLY_DATE_MISSING": "Set the first day of this event first.",
     "NO_WEIGHTS": "No National Organisation has both Sections and the right to vote.",
-    "SESSION_WITHOUT_EVENT": "Choose the event of this session first."
+    "SESSION_WITHOUT_EVENT": "Choose the event of this session first.",
+    "NOTHING_TO_POSTPONE": "No deletion is planned, so there is nothing to postpone.",
+    "REHEARSAL_NOT_RUNNING": "There is no rehearsal at the moment.",
+    "REHEARSAL_BUSY": "The rehearsal is being started or ended right now. Try again in a moment.",
+    "REHEARSAL_FAILED": "The rehearsal could not be started. Ask whoever maintains the server to look at the log.",
+    "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message."
   },
   "voting": {
     "title": "Voting",
@@ -640,6 +680,7 @@
     },
     "manage": {
       "open": "Manage",
+      "actions": "Manage this vote",
       "memberView": "Member view",
       "editDetails": "Edit details",
       "duplicate": "Duplicate",
@@ -971,7 +1012,7 @@
       "close": "Close topic",
       "duplicate": "Duplicate",
       "export": "Export to Excel",
-      "related": "Related topics...",
+      "related": "Related topics",
       "deleteTitle": "Delete this topic?",
       "deleteText": "All its questions, answers and messages are deleted too. This cannot be undone. Archive it instead to keep them."
     },
@@ -1016,7 +1057,7 @@
       },
       "appreciationText": "Your appreciation",
       "anonymous": "Post without my name",
-      "anonymousHint": "Nobody can see who wrote it, not even administrators. They can delete it and block its author without learning who that is.",
+      "anonymousHint": "Nobody can see who wrote it, not even administrators. They can delete it and block its author without learning who that is. 30 days after the topic closes, the app forgets it too.",
       "signedHint": "Questions here show your name.",
       "anonymousAuthor": "Anonymous",
       "waiting": "You can post here once the chair opens this topic.",
@@ -1356,6 +1397,11 @@
       "light": "Light gray",
       "dark": "Black",
       "white": "White"
+    },
+    "oldVersion": {
+      "title": "This version of the app is from {{date}}",
+      "text": "Newer versions can fix security problems. Ask the person who manages the server to look for one, make a backup and update. Do not do it in the week before an assembly.",
+      "releases": "See the newest version"
     }
   },
   "permissions": {
@@ -1516,6 +1562,7 @@
   },
   "agenda": {
     "title": "Agenda",
+    "manage": "Manage the agenda",
     "titleOf": "Agenda of {{event}}",
     "event": "Event",
     "noEvent": "There are no events yet. An administrator can add one in the settings.",
@@ -1745,78 +1792,6 @@
       "against": "Against"
     }
   },
-  "rehearsal": {
-    "title": "Rehearsal",
-    "intro": "Practise a GA with made-up sections, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
-    "off": "There is no rehearsal at the moment.",
-    "running": "Running since {{date}}",
-    "start": "Start a rehearsal",
-    "starting": "Preparing the practice GA...",
-    "started": "The rehearsal is ready.",
-    "open": "Open the rehearsal",
-    "startOver": "Start over",
-    "startOverTitle": "Start over?",
-    "startOverText": "Everything done in this rehearsal is deleted, and everybody has to choose a person again. You get a new practice GA with your current settings.",
-    "end": "End rehearsal",
-    "endTitle": "End the rehearsal?",
-    "endText": "Everything done in this rehearsal is deleted. The real app does not change.",
-    "ended": "The rehearsal has ended.",
-    "shareTitle": "Let your team join",
-    "shareText": "Scan this code or open the address below. Everybody first signs in with their own account and then chooses who to play.",
-    "shareRights": "Administrators can always join. Others need a role with the permission \"Take part in rehearsals\", which you give under Permission Roles.",
-    "qrTitle": "QR code to join the rehearsal",
-    "invitation": "A rehearsal is running",
-    "join": "Join the rehearsal",
-    "barLabel": "Rehearsal",
-    "barText": "Nothing here is real or counts.",
-    "playing": "You are {{name}}.",
-    "switch": "Choose another person",
-    "leave": "Leave the rehearsal",
-    "whoTitle": "Who do you want to play?",
-    "whoText": "Everybody here is made up. Lead the GA as the chair, or see what a delegate sees. The app can vote, check in and speak for everybody that nobody plays.",
-    "taken": "In use",
-    "you": "You",
-    "play": "Play {{name}}",
-    "signInFirst": "Sign in to the real app first. After that you can choose who to play.",
-    "signIn": "Sign in",
-    "notAllowed": "You cannot take part in rehearsals yet. Ask an administrator for a role with the permission \"Take part in rehearsals\".",
-    "backToApp": "Back to the real app",
-    "kinds": {
-      "CHAIR": "Practice team",
-      "DELEGATE": "Delegates and observer"
-    },
-    "about": {
-      "CHAIR": "Can do everything: lead the agenda, run votes and change settings.",
-      "SCRUTINEER": "Runs the votes and the roll call.",
-      "DELEGATE": "Votes for {{section}}.",
-      "DELEGATE_PROXY": "Votes for {{section}}, and for ESN Neverland as a proxy.",
-      "OBSERVER": "Watches without a vote."
-    },
-    "actions": {
-      "vote": "Let the others vote",
-      "voteShort": "Others vote",
-      "checkIn": "Check in the others",
-      "checkInShort": "Check in",
-      "speak": "Let others ask to speak",
-      "speakShort": "Others speak",
-      "write": "Let others write",
-      "writeShort": "Others write"
-    },
-    "done": {
-      "vote_zero": "Everybody else has already voted.",
-      "vote_one": "{{count}} vote cast.",
-      "vote_other": "{{count}} votes cast.",
-      "checkIn_zero": "Everybody else is already present.",
-      "checkIn_one": "{{count}} seat checked in.",
-      "checkIn_other": "{{count}} seats checked in.",
-      "speak_zero": "Everybody else is already waiting.",
-      "speak_one": "{{count}} person joined the speakers' list.",
-      "speak_other": "{{count}} people joined the speakers' list.",
-      "write_zero": "There is nobody left to write.",
-      "write_one": "{{count}} new message.",
-      "write_other": "{{count}} new messages."
-    }
-  },
   "notifications": {
     "title": "Notifications",
     "open_zero": "Notifications",
@@ -1853,6 +1828,9 @@
         "question_other": "{{count}} new questions",
         "answer_one": "A new answer",
         "answer_other": "{{count}} new answers"
+      },
+      "data": {
+        "deletion": "Old personal data will be deleted"
       }
     },
     "settings": {
@@ -2263,11 +2241,15 @@
       },
       "access": {
         "changed": "Changed who has access",
-        "memberRemoved": "Removed the data of a member"
+        "memberRemoved": "Removed the data of a member",
+        "unusedAccountsRemoved_one": "Removed {{count}} account that nobody used",
+        "unusedAccountsRemoved_other": "Removed {{count}} accounts that nobody used"
       },
       "settings": {
         "changed": "Changed the settings",
-        "cleanedUp": "Started the clean-up of old data"
+        "cleanedUp": "Started the clean-up of old data",
+        "deletionPostponed": "Postponed the deletion of old personal data",
+        "oldDataDeleted": "Deleted old personal data"
       },
       "roles": {
         "created": "Created a permission role",
@@ -2436,10 +2418,6 @@
         "moved": "Moved a legal document",
         "deleted": "Deleted a legal document"
       },
-      "rehearsal": {
-        "started": "Started a rehearsal",
-        "ended": "Ended the rehearsal and deleted its data"
-      },
       "log": {
         "exported": "Exported the activity log",
         "personalDataRemoved_one": "Took the name and details out of {{count}} old entry",
@@ -2449,7 +2427,83 @@
       },
       "other": {
         "action": "Did something the log has no description for"
+      },
+      "rehearsal": {
+        "started": "Started a rehearsal",
+        "ended": "Ended the rehearsal and deleted its data"
       }
+    }
+  },
+  "rehearsal": {
+    "title": "Rehearsal",
+    "intro": "Practise a GA with made-up sections, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
+    "off": "There is no rehearsal at the moment.",
+    "running": "Running since {{date}}",
+    "start": "Start a rehearsal",
+    "starting": "Preparing the practice GA...",
+    "started": "The rehearsal is ready.",
+    "open": "Open the rehearsal",
+    "startOver": "Start over",
+    "startOverTitle": "Start over?",
+    "startOverText": "Everything done in this rehearsal is deleted, and everybody has to choose a person again. You get a new practice GA with your current settings.",
+    "end": "End rehearsal",
+    "endTitle": "End the rehearsal?",
+    "endText": "Everything done in this rehearsal is deleted. The real app does not change.",
+    "ended": "The rehearsal has ended.",
+    "shareTitle": "Let your team join",
+    "shareText": "Scan this code or open the address below. Everybody first signs in with their own account and then chooses who to play.",
+    "shareRights": "Administrators can always join. Others need a role with the permission \"Take part in rehearsals\", which you give under Permission Roles.",
+    "qrTitle": "QR code to join the rehearsal",
+    "invitation": "A rehearsal is running",
+    "join": "Join the rehearsal",
+    "barLabel": "Rehearsal",
+    "barText": "Nothing here is real or counts.",
+    "playing": "You are {{name}}.",
+    "switch": "Choose another person",
+    "leave": "Leave the rehearsal",
+    "whoTitle": "Who do you want to play?",
+    "whoText": "Everybody here is made up. Lead the GA as the chair, or see what a delegate sees. The app can vote, check in and speak for everybody that nobody plays.",
+    "taken": "In use",
+    "you": "You",
+    "play": "Play {{name}}",
+    "signInFirst": "Sign in to the real app first. After that you can choose who to play.",
+    "signIn": "Sign in",
+    "notAllowed": "You cannot take part in rehearsals yet. Ask an administrator for a role with the permission \"Take part in rehearsals\".",
+    "backToApp": "Back to the real app",
+    "kinds": {
+      "CHAIR": "Practice team",
+      "DELEGATE": "Delegates and observer"
+    },
+    "about": {
+      "CHAIR": "Can do everything: lead the agenda, run votes and change settings.",
+      "SCRUTINEER": "Runs the votes and the roll call.",
+      "DELEGATE": "Votes for {{section}}.",
+      "DELEGATE_PROXY": "Votes for {{section}}, and for ESN Neverland as a proxy.",
+      "OBSERVER": "Watches without a vote."
+    },
+    "actions": {
+      "vote": "Let the others vote",
+      "voteShort": "Others vote",
+      "checkIn": "Check in the others",
+      "checkInShort": "Check in",
+      "speak": "Let others ask to speak",
+      "speakShort": "Others speak",
+      "write": "Let others write",
+      "writeShort": "Others write"
+    },
+    "done": {
+      "vote_zero": "Everybody else has already voted.",
+      "vote_one": "{{count}} vote cast.",
+      "vote_other": "{{count}} votes cast.",
+      "checkIn_zero": "Everybody else is already present.",
+      "checkIn_one": "{{count}} seat checked in.",
+      "checkIn_other": "{{count}} seats checked in.",
+      "speak_zero": "Everybody else is already waiting.",
+      "speak_one": "{{count}} person joined the speakers' list.",
+      "speak_other": "{{count}} people joined the speakers' list.",
+      "write_zero": "There is nobody left to write.",
+      "write_one": "{{count}} new message.",
+      "write_other": "{{count}} new messages."
     }
   }
 }

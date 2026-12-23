@@ -50,7 +50,10 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
   beforeAll(async () => {
     const dbUrl = process.env.TEST_DATABASE_URL;
     if (!dbUrl) throw new Error('TEST_DATABASE_URL not set by globalSetup');
-    bundle = await createTestAppBundle(dbUrl);
+    bundle = await createTestAppBundle(dbUrl, {
+      OAUTH_CLIENT_ID: 'id',
+      OAUTH_CLIENT_SECRET: 'secret',
+    });
     pngBuffer = await sharp({
       create: {
         width: 80,
@@ -280,6 +283,34 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       buildRequest: async () => ({
         method: 'GET',
         path: '/api/v1/auth/cas/callback',
+        headers: { Accept: 'application/json' },
+      }),
+      expected: {
+        anon: [401],
+        member: [401],
+        banned: [401],
+        dashMgr: [401],
+        oppMgr: [401],
+        admin: [401],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/auth/oauth/login',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/auth/oauth/login' }),
+      expected: {
+        anon: [302],
+        member: [302],
+        banned: [302],
+        dashMgr: [302],
+        oppMgr: [302],
+        admin: [302],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/auth/oauth/callback',
+      buildRequest: async () => ({
+        method: 'GET',
+        path: '/api/v1/auth/oauth/callback',
         headers: { Accept: 'application/json' },
       }),
       expected: {

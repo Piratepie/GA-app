@@ -20,7 +20,7 @@ export function TopicBadges({ topic }: { topic: TopicSummaryDto }) {
   );
 }
 
-function TopicStatusBadge({ topic }: { topic: TopicSummaryDto }) {
+export function TopicStatusBadge({ topic }: { topic: TopicSummaryDto }) {
   const { t } = useTranslation();
   if (topic.archivedAt) return <Badge>{t('common.archived')}</Badge>;
   if (topic.isDraft) {

@@ -1,11 +1,13 @@
 # Installing the app for your organisation
 
+The app holds personal data, and your organisation is responsible for it. Read [Data protection](./data-protection.md) and go through its checklist before you let people in.
+
 You need:
 
 - a Linux server with [Docker](https://docs.docker.com/engine/install/) (2 CPU cores and 4 GB of memory is a good start), in the EU because it holds personal data;
 - a domain name that points to the server, with ports 80 and 443 open;
 - an SMTP account for sending e-mail, with SPF and DKIM set up for the sender's domain;
-- ESN Accounts to accept logins from your domain. **Ask ESN's IT team well before your assembly**: they have to add `https://<your domain>` to the allowed services.
+- ESN Accounts to accept logins from your domain. **Ask ESN's IT team well before your assembly**: they have to add `https://<your domain>` to the allowed services. You can offer [the newer OAuth login](./oauth-login.md) next to it. That one does not tell the app the section and country of new people, so it does not replace this one yet.
 
 ## Install
 
@@ -18,9 +20,11 @@ cp -r GA-app/deploy ~/assembly && cd ~/assembly
 docker compose up -d
 ```
 
-The setup asks for the domain, the first administrator and the SMTP account, and writes them to `.env` with fresh secrets. The database is created and Caddy gets an HTTPS certificate by itself. After about a minute, open `https://<your domain>` and sign in as the administrator you named.
+The setup asks for the domain, the first administrator, the name and contact address of your organisation, and the SMTP account, and writes them to `.env` with fresh secrets. The database is created and Caddy gets an HTTPS certificate by itself. After about a minute, open `https://<your domain>` and sign in as the administrator you named.
 
-Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. Under **Privacy** you choose after how many months applications and other personal data are deleted; until you do, everything is kept.
+The dashboard shows administrators what is still missing: the name and contact address of your organisation, a privacy policy, and a choice about who may sign in. The list disappears when all of it is done.
+
+Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. The app deletes old personal data by itself, such as applications 12 months after the opportunity closed. You can change the periods under **Privacy**. Administrators get an e-mail 30 days before the first time and can postpone it there. Accounts that nobody signed in to for three years are removed too, 30 days after an e-mail to their owner. Fill in the first day of every event, because around an assembly nothing is deleted.
 
 In the menu, open **Privacy and legal** and add your own privacy policy and data protection information, or link to them. People can read these before they sign in. The app comes with empty drafts only.
 
@@ -35,11 +39,13 @@ Make a backup first. The app updates its own database when it starts.
 docker compose pull && docker compose up -d
 ```
 
-Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `2.1.0`. `edge` is the newest state of `main`, for test installations only. You cannot go back to an older version after a database change; restore the backup instead.
+The dashboard tells administrators when the installed version is more than six months old. Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `2.1.0`. `edge` is the newest state of `main`, for test installations only. You cannot go back to an older version after a database change; restore the backup instead.
 
 ## Back up and restore
 
 `./backup.sh` saves the database and the files in `backups/`. Run it every night with cron, and copy the result **and** `.env` to another machine.
+
+After each backup, the script deletes the ones older than 30 days, because they still hold personal data that the app has deleted since. It always keeps the newest three. To change the period, set `BACKUP_DAYS` in `.env`. Copies on another machine are yours to delete.
 
 To restore into a new installation with the same `.env`:
 
@@ -68,12 +74,13 @@ Try this once before you need it.
 
 ## When something is wrong
 
-| What you see                    | What to do                                                                                                                                      |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| The site does not open          | `docker compose ps`. All three should be running and `app` healthy.                                                                             |
-| "SECURITY VIOLATION" in the log | `.env` holds development settings. Use the values from `setup.sh`.                                                                              |
-| No HTTPS certificate            | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed.                                         |
-| No notifications on phones      | The server must be able to reach `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com` over HTTPS. |
-| Login fails after ESN Accounts  | Your domain is not on ESN Accounts' list of allowed services.                                                                                   |
-| No e-mails                      | `docker compose logs app`, then check the SMTP settings in `.env` and run `docker compose up -d`.                                               |
-| Nobody can administer the app   | Set `BOOTSTRAP_ADMIN` in `.env`, run `docker compose up -d` and sign in again.                                                                  |
+| What you see                                                 | What to do                                                                                                                                      |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| The site does not open                                       | `docker compose ps`. All three should be running and `app` healthy.                                                                             |
+| "SECURITY VIOLATION" in the log                              | `.env` holds development settings. Use the values from `setup.sh`.                                                                              |
+| No HTTPS certificate                                         | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed.                                         |
+| No notifications on phones                                   | The server must be able to reach `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com` over HTTPS. |
+| Login fails after ESN Accounts                               | Your domain is not on ESN Accounts' list of allowed services.                                                                                   |
+| The app does not start after you filled in `OAUTH_CLIENT_ID` | Fill in `OAUTH_CLIENT_SECRET` too, or leave both empty.                                                                                         |
+| No e-mails                                                   | `docker compose logs app`, then check the SMTP settings in `.env` and run `docker compose up -d`.                                               |
+| Nobody can administer the app                                | Set `BOOTSTRAP_ADMIN` in `.env`, run `docker compose up -d` and sign in again.                                                                  |

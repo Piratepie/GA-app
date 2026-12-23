@@ -32,7 +32,8 @@ describe('Rehearsal (PostgreSQL 18)', () => {
 
   beforeAll(async () => {
     databaseUrl = process.env.TEST_DATABASE_URL ?? '';
-    bundle = await createTestAppBundle(databaseUrl);
+    const oauth = { OAUTH_CLIENT_ID: 'id', OAUTH_CLIENT_SECRET: 'secret' };
+    bundle = await createTestAppBundle(databaseUrl, oauth);
     await resetDatabase(bundle.prismaHandle.pool);
     await seedBaseFixtures(bundle.prismaHandle.pool);
     admin = await apiAs(bundle, 'admin');
@@ -187,6 +188,7 @@ describe('Rehearsal (PostgreSQL 18)', () => {
     const player = await play(null);
     expect((await player('GET', '/auth/cas/login')).status).toBe(404);
     expect((await player('GET', '/auth/cas/callback?ticket=ST-1')).status).toBe(404);
+    expect((await player('GET', '/auth/oauth/login')).status).toBe(404);
     expect((await player('GET', '/auth/dev/users')).status).toBe(404);
     expect((await player('POST', '/practice/enter', { personId: 'admin' })).status).toBe(404);
   });

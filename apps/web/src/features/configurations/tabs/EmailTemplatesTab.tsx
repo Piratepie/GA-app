@@ -145,7 +145,7 @@ export function EmailTemplatesTab() {
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-foreground">{tpl.title}</span>
-                  <Badge variant="outline" className="font-mono text-[11px]">
+                  <Badge variant="outline" className="font-mono">
                     {tpl.key}
                   </Badge>
                 </div>

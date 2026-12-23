@@ -62,12 +62,16 @@ function appendTicketToService(serviceUrl, ticket) {
   return target.toString();
 }
 
-function renderLoginHtml(users, service, errorMessage = '') {
+/** `form` holds what the login has to remember: the service for CAS, the request for OAuth. */
+function renderLoginHtml(users, { protocol = 'CAS', action = '/login', form }, errorMessage = '') {
+  const hiddenFields = Object.entries(form)
+    .map(([name, value]) => `<input type="hidden" name="${name}" value="${escapeHtml(value)}" />`)
+    .join('\n        ');
   const buttons = users
     .map(
       (u) => `
-      <form method="POST" action="/login" style="margin: 0;">
-        <input type="hidden" name="service" value="${escapeHtml(service)}" />
+      <form method="POST" action="${action}" style="margin: 0;">
+        ${hiddenFields}
         <input type="hidden" name="username" value="${escapeHtml(u.username)}" />
         <button type="submit" data-testid="fake-cas-user-${escapeHtml(u.username)}" style="width:100%;text-align:left;padding:12px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#0f172a;cursor:pointer;font-size:14px;">
           <strong>${escapeHtml(u.first)} ${escapeHtml(u.last)}</strong> (<code>${escapeHtml(u.username)}</code>)
@@ -86,18 +90,18 @@ function renderLoginHtml(users, service, errorMessage = '') {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fake ESN Accounts (CAS)</title>
+  <title>Fake ESN Accounts (${protocol})</title>
 </head>
 <body style="font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:24px;">
   <main style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:24px;">
-    <h1 style="margin:0 0 8px 0;font-size:22px;color:#2e3192;">Fake ESN Accounts (CAS)</h1>
-    <p style="margin:0 0 16px 0;color:#475569;font-size:14px;">Development &amp; E2E CAS 2/3 identity provider. Choose an account to authenticate.</p>
+    <h1 style="margin:0 0 8px 0;font-size:22px;color:#2e3192;">Fake ESN Accounts (${protocol})</h1>
+    <p style="margin:0 0 16px 0;color:#475569;font-size:14px;">For development and tests. Choose an account to authenticate.</p>
     ${errorBlock}
     <div style="display:grid;gap:10px;margin-bottom:20px;">
       ${buttons}
     </div>
-    <form method="POST" action="/login" style="border-top:1px solid #e2e8f0;padding-top:16px;display:flex;gap:8px;">
-      <input type="hidden" name="service" value="${escapeHtml(service)}" />
+    <form method="POST" action="${action}" style="border-top:1px solid #e2e8f0;padding-top:16px;display:flex;gap:8px;">
+      ${hiddenFields}
       <label for="custom-username" style="position:absolute;width:1px;height:1px;overflow:hidden;">Username</label>
       <input id="custom-username" name="username" type="text" placeholder="Enter username..." required style="flex:1;padding:10px 12px;border:1px solid #64748b;border-radius:6px;" />
       <button type="submit" style="padding:10px 16px;background:#2e3192;color:#ffffff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Sign in</button>
@@ -113,6 +117,139 @@ async function readBody(req) {
     chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
   }
   return Buffer.concat(chunks).toString('utf8');
+}
+
+export const OAUTH_CLIENT_ID = 'practice-client';
+export const OAUTH_CLIENT_SECRET = 'practice-secret';
+const OAUTH_SCOPE = 'oauth2_access_to_profile_information';
+const CODE_TTL_MS = 60_000;
+
+/** A number that stays the same for a username, like the ID in the real ESN Accounts. */
+function subjectOf(user) {
+  return (
+    user.sub ?? String(crypto.createHash('sha256').update(user.username).digest().readUInt32BE())
+  );
+}
+
+/**
+ * The OAuth 2.0 login of ESN Accounts, as ESNscope by ESN Hungary describes it (see NOTICE.md).
+ * Like the real one it does not tell the section and country, and it names roles differently.
+ */
+function buildUserInfo(user) {
+  return {
+    sub: subjectOf(user),
+    preferred_username: user.username,
+    name: `${user.first} ${user.last}`,
+    given_name: user.first,
+    family_name: user.last,
+    email: user.email,
+    email_verified: user.emailVerified ?? true,
+    picture: user.picture,
+    groups: user.groups ?? {},
+  };
+}
+
+function createOAuthHandler(users, userMap) {
+  const codes = new Map();
+  const accessTokens = new Map();
+
+  const sendJson = (res, status, body) => {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(body));
+  };
+
+  async function authorize(req, res, url) {
+    const isForm = req.method === 'POST';
+    const params = isForm ? new URLSearchParams(await readBody(req)) : url.searchParams;
+    const username = params.get(isForm ? 'username' : 'user')?.trim();
+    const request = Object.fromEntries(
+      [
+        'response_type',
+        'client_id',
+        'redirect_uri',
+        'scope',
+        'state',
+        'code_challenge',
+        'code_challenge_method',
+      ].map((name) => [name, params.get(name) ?? '']),
+    );
+    const isValid =
+      request.response_type === 'code' &&
+      request.client_id === OAUTH_CLIENT_ID &&
+      request.redirect_uri &&
+      request.scope === OAUTH_SCOPE &&
+      request.code_challenge &&
+      request.code_challenge_method === 'S256';
+    if (!isValid) {
+      sendJson(res, 400, { error: 'invalid_request' });
+      return;
+    }
+
+    const user = username && userMap.get(username.toLowerCase());
+    if (!user) {
+      res.writeHead(username ? 400 : 200, { 'Content-Type': 'text/html; charset=utf-8' });
+      const page = { protocol: 'OAuth', action: '/oauth/authorize', form: request };
+      res.end(renderLoginHtml(users, page, username ? `Unknown user "${username}"` : ''));
+      return;
+    }
+    const code = crypto.randomBytes(16).toString('hex');
+    codes.set(code, { user, request, expiresAt: Date.now() + CODE_TTL_MS });
+    const target = new URL(request.redirect_uri);
+    target.searchParams.set('code', code);
+    target.searchParams.set('state', request.state);
+    res.writeHead(302, { Location: target.toString() });
+    res.end();
+  }
+
+  async function exchangeCode(req, res) {
+    const params = new URLSearchParams(await readBody(req));
+    if (
+      params.get('client_id') !== OAUTH_CLIENT_ID ||
+      params.get('client_secret') !== OAUTH_CLIENT_SECRET
+    ) {
+      sendJson(res, 401, { error: 'invalid_client' });
+      return;
+    }
+    const entry = codes.get(params.get('code'));
+    codes.delete(params.get('code'));
+    const challenge = crypto
+      .createHash('sha256')
+      .update(params.get('code_verifier') ?? '')
+      .digest('base64url');
+    const isValid =
+      params.get('grant_type') === 'authorization_code' &&
+      entry &&
+      Date.now() <= entry.expiresAt &&
+      entry.request.redirect_uri === params.get('redirect_uri') &&
+      entry.request.code_challenge === challenge;
+    if (!isValid) {
+      sendJson(res, 400, { error: 'invalid_grant' });
+      return;
+    }
+    const accessToken = crypto.randomBytes(16).toString('hex');
+    accessTokens.set(accessToken, entry.user);
+    sendJson(res, 200, {
+      access_token: accessToken,
+      token_type: 'Bearer',
+      expires_in: 3600,
+      scope: OAUTH_SCOPE,
+    });
+  }
+
+  function sendUserInfo(req, res) {
+    const user = accessTokens.get(req.headers.authorization?.replace(/^Bearer /, ''));
+    if (user) sendJson(res, 200, buildUserInfo(user));
+    else sendJson(res, 401, { error: 'invalid_token' });
+  }
+
+  /** Answers the request if it is one of the OAuth login, and tells whether it did. */
+  return async (req, res, url) => {
+    if (url.pathname === '/oauth/authorize') await authorize(req, res, url);
+    else if (req.method === 'POST' && url.pathname === '/oauth/token') await exchangeCode(req, res);
+    else if (req.method === 'GET' && url.pathname === '/oauth/v2/userinfo') sendUserInfo(req, res);
+    else return false;
+    return true;
+  };
 }
 
 export function createFakeCasServer(users = DEFAULT_USERS) {
@@ -151,6 +288,8 @@ export function createFakeCasServer(users = DEFAULT_USERS) {
     return { ok: true, user: entry.user };
   }
 
+  const handleOAuth = createOAuthHandler(users, userMap);
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -168,6 +307,8 @@ export function createFakeCasServer(users = DEFAULT_USERS) {
         return;
       }
 
+      if (await handleOAuth(req, res, url)) return;
+
       if (req.method === 'GET' && pathname === '/login') {
         const service = url.searchParams.get('service') ?? '';
         const preselectedUser = url.searchParams.get('user');
@@ -179,11 +320,13 @@ export function createFakeCasServer(users = DEFAULT_USERS) {
             return;
           }
           res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(renderLoginHtml(users, service, `Unknown user "${preselectedUser}"`));
+          res.end(
+            renderLoginHtml(users, { form: { service } }, `Unknown user "${preselectedUser}"`),
+          );
           return;
         }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(renderLoginHtml(users, service));
+        res.end(renderLoginHtml(users, { form: { service } }));
         return;
       }
 
@@ -194,13 +337,13 @@ export function createFakeCasServer(users = DEFAULT_USERS) {
         const username = (params.get('username') ?? '').trim();
         if (!service) {
           res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(renderLoginHtml(users, '', 'Missing service parameter'));
+          res.end(renderLoginHtml(users, { form: { service: '' } }, 'Missing service parameter'));
           return;
         }
         const ticket = issueTicket(username, service);
         if (!ticket) {
           res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(renderLoginHtml(users, service, `Unknown user "${username}"`));
+          res.end(renderLoginHtml(users, { form: { service } }, `Unknown user "${username}"`));
           return;
         }
         res.writeHead(302, { Location: appendTicketToService(service, ticket) });

@@ -5,6 +5,7 @@ import { createApp } from '../../src/app.js';
 import { ActivityLog } from '../../src/core/activity/index.js';
 import { CasProvider } from '../../src/core/auth/cas-provider.js';
 import { DevProvider } from '../../src/core/auth/dev-provider.js';
+import { createOAuthProvider } from '../../src/core/auth/oauth-provider.js';
 import { BadgeAwarder } from '../../src/core/badges/awarder.js';
 import { createPrismaHandle, type PrismaHandle } from '../../src/core/db/prisma.js';
 import { InMemoryJobQueue } from '../../src/core/jobs/queue.js';
@@ -104,6 +105,7 @@ export async function createTestAppBundle(
     notifier,
     push,
     casProvider,
+    oauthProvider: createOAuthProvider(env),
     devProvider,
     badges,
     statistics,

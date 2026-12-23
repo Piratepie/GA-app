@@ -18,6 +18,7 @@ import {
   VotingRulesSchema,
 } from '@ga-app/shared';
 import { parseRoleMapping } from '../../core/auth/service.js';
+import { iso } from '../../core/dates.js';
 import { badRequest } from '../../core/errors.js';
 import {
   DEFAULT_EMAIL_TEMPLATES,
@@ -26,7 +27,7 @@ import {
   renderEmailTemplate,
 } from '../../core/mail/index.js';
 import type { RealtimeHub } from '../../core/realtime/hub.js';
-import { type Env, isDevAuthEnabled } from '../../env.js';
+import { type Env, isDevAuthEnabled, isOAuthEnabled } from '../../env.js';
 import type { AppConfiguration, EmailTemplate, User } from '../../generated/prisma/client.js';
 import type { ConfigurationsRepository } from './repository.js';
 
@@ -83,6 +84,7 @@ function buildPublicProjection(config: AppConfiguration, env: Env): PublicConfig
     legalEntityName: config.legalEntityName,
     authProviders: {
       cas: true,
+      oauth: isOAuthEnabled(env),
       dev: isDevAuthEnabled(env),
     },
   };
@@ -136,11 +138,15 @@ export class ConfigurationsService {
       bannedUsers: roles.bannedUsers,
       allowedCountries: config.allowedCountries,
       allowedSections: config.allowedSections,
+      openLoginConfirmed: config.openLoginConfirmed,
       roleMapping: parseRoleMapping(config.roleMapping),
       votingRules: parseVotingRules(config.votingRules),
       gaRules: parseGaRules(config.gaRules),
       personalDataRetentionMonths: config.personalDataRetentionMonths,
+      voterAddressMonths: config.voterAddressMonths,
+      personalDataDeletionFrom: iso(config.personalDataDeletionFrom),
       statisticsSmallestGroup: config.statisticsSmallestGroup,
+      unusedAccountMonths: config.unusedAccountMonths,
       activityLogMonths: config.activityLogMonths,
       updatedAt: config.updatedAt.toISOString(),
     };
@@ -203,11 +209,15 @@ export class ConfigurationsService {
       bannedUsers,
       allowedCountries: updated.allowedCountries,
       allowedSections: updated.allowedSections,
+      openLoginConfirmed: updated.openLoginConfirmed,
       roleMapping: parseRoleMapping(updated.roleMapping),
       votingRules: parseVotingRules(updated.votingRules),
       gaRules: parseGaRules(updated.gaRules),
       personalDataRetentionMonths: updated.personalDataRetentionMonths,
+      voterAddressMonths: updated.voterAddressMonths,
+      personalDataDeletionFrom: iso(updated.personalDataDeletionFrom),
       statisticsSmallestGroup: updated.statisticsSmallestGroup,
+      unusedAccountMonths: updated.unusedAccountMonths,
       activityLogMonths: updated.activityLogMonths,
       updatedAt: updated.updatedAt.toISOString(),
     };

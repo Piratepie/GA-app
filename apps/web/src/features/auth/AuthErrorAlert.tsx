@@ -23,6 +23,16 @@ export function AuthErrorAlert({
     description = t('auth.errorCasFailed');
   } else if (code === 'CAS_UNAVAILABLE') {
     description = t('auth.errorCasUnavailable');
+  } else if (code === 'OAUTH_FAILED') {
+    description = t('auth.errorOAuthFailed');
+  } else if (code === 'OAUTH_UNAVAILABLE') {
+    description = t('auth.errorOAuthUnavailable');
+  } else if (code === 'OAUTH_EMAIL_UNVERIFIED') {
+    description = t('auth.errorOAuthEmailUnverified');
+  } else if (code === 'OAUTH_ACCOUNT_CONFLICT') {
+    description = t('auth.errorOAuthAccountConflict');
+  } else if (code === 'OAUTH_ORIGIN_UNKNOWN') {
+    description = t('auth.errorOAuthOriginUnknown');
   }
 
   return (
