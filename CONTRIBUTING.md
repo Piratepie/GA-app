@@ -9,6 +9,7 @@ Thank you for helping build ESN Assembly v2! This guide covers local setup, Git 
 - **A question or an idea**: start a [discussion](https://github.com/Piratepie/GA-app/discussions). For a larger change, do this before you write code.
 - **Something is broken, or work that is agreed**: open an [issue](https://github.com/Piratepie/GA-app/issues).
 - **A security problem**: [report it privately](https://github.com/Piratepie/GA-app/security/advisories/new), never in a discussion or an issue.
+- **Somebody behaves badly**: see [Reporting a problem](./CODE_OF_CONDUCT.md#reporting-a-problem). The [code of conduct](./CODE_OF_CONDUCT.md) applies to everybody who takes part.
 
 ---
 

@@ -12,6 +12,7 @@ These must belong to the organisation, not to a person. Write down who has acces
 - [ ] The SMTP account
 - [ ] Where the backups and the copy of `.env` are kept
 - [ ] The contact at ESN Accounts for the login
+- [ ] The contact address for conduct reports in the [code of conduct](../CODE_OF_CONDUCT.md#reporting-a-problem). Send a test message to check that the new team receives it, and hand over open reports in private.
 
 Remove the access of people who left, and change passwords they knew.
 
@@ -40,6 +41,7 @@ Installations only get releases, not every change on `main`. On GitHub, open **R
 | When                       | What                                                                                              |
 | -------------------------- | ------------------------------------------------------------------------------------------------- |
 | Weekly                     | Answer new questions in [Discussions](https://github.com/Piratepie/GA-app/discussions)            |
+| Weekly                     | Check for reports under the [code of conduct](../CODE_OF_CONDUCT.md#reporting-a-problem)          |
 | Monthly                    | Merge Renovate's update pull request once the checks pass, make a release, then update the server |
 | Monthly                    | Check that last night's backup exists and is not empty                                            |
 | A month before an assembly | Run the [load test](../load-tests/README.md) on a test installation; ask users for feedback       |
