@@ -383,3 +383,6 @@ export const ALLOWED_ATTACHMENT_EXTENSIONS = [
 ] as const;
 
 export const DRAFT_TTL_DAYS = 365;
+
+export const MAX_NATIONAL_ORGANISATIONS = 200;
+export const MAX_SECTIONS_PER_ORGANISATION = 500;

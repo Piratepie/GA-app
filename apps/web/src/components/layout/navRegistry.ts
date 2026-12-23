@@ -24,6 +24,7 @@ export interface NavItem {
 export const SETTINGS_PERMISSIONS = [
   'emails.manage',
   'categories.manage',
+  'organisations.manage',
   'badges.manage',
 ] as const satisfies readonly Permission[];
 

@@ -46,6 +46,12 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - The **quorum** comes from the roll call of the same event in which somebody was checked in last (`features/voting/quorum.ts`). Seats are matched by their voter identifier. The app warns but never blocks, because the chair decides. What it was when voting started is stored with the results.
 - Guests sign in with a one-time code. Only a hash of it is stored.
 
+## National Organisations
+
+- The list is under **Configurations > National Organisations** and has the two values that a voting weight depends on: the number of Sections and the right to vote.
+- `code` is what section codes start with, such as `BE`. `findOwnOrganisation` in `packages/shared` finds the organisation of a member with it.
+- Everybody signed in can read the list. Changing it needs the permission `organisations.manage`.
+
 ## Agenda
 
 - An event has one agenda with items. At most one item is the current one, and each item has its own speakers' list.

@@ -109,7 +109,8 @@
       "badges": "Badges",
       "privacy": "Privacy",
       "roles": "Permission Roles",
-      "assembly": "Assembly Rules"
+      "assembly": "Assembly Rules",
+      "organisations": "National Organisations"
     },
     "general": {
       "brandingCardTitle": "Branding & Identity",
@@ -328,6 +329,26 @@
         "amendmentMajority": "Statutes 70.4 and 71.3: simple majority",
         "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly."
       }
+    },
+    "organisations": {
+      "title": "National Organisations",
+      "description": "The members of the association, with the number of Sections they have and whether they have the right to vote. The voting weights are calculated from these values.",
+      "add": "New NO",
+      "edit": "Edit National Organisation",
+      "export": "Download Excel",
+      "import": "Import Excel or CSV",
+      "name": "Country",
+      "nameHint": "Written as in ESN Accounts, so that the app knows who belongs to it.",
+      "code": "Code",
+      "codeHint": "The letters that its section codes start with, for example BE.",
+      "sections": "Sections",
+      "votingRight": "Right to vote",
+      "empty": "There are no National Organisations yet. Add them one by one, or download the empty Excel file, fill it in and import it.",
+      "saved": "Values saved.",
+      "imported": "List imported.",
+      "discard": "Discard changes",
+      "deleteTitle": "Delete this National Organisation?",
+      "deleteText": "{{name}} will no longer be in the list. To take away only its vote, switch off the right to vote instead."
     }
   },
   "errors": {
@@ -390,7 +411,9 @@
     "PROPOSAL_DECIDED": "The assembly has already decided on this proposal.",
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
-    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first."
+    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
+    "ORGANISATION_EXISTS": "There is already a National Organisation with this code or name.",
+    "ORGANISATION_NOT_FOUND": "This National Organisation is not in the list any more."
   },
   "voting": {
     "title": "Voting",
@@ -1145,6 +1168,12 @@
       "manage": {
         "label": "Manage proposals",
         "hint": "Check and publish what was submitted, also enter late proposals, and record what the assembly decided."
+      }
+    },
+    "organisations": {
+      "manage": {
+        "label": "Manage National Organisations",
+        "hint": "Keep the list of National Organisations, their number of Sections and their right to vote."
       }
     }
   },
