@@ -25,7 +25,7 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
         </div>
       </div>
       {agenda.motions.open && (
-        <p className="font-semibold text-amber-950">{t('agenda.motions.suspended')}</p>
+        <p className="font-semibold text-warning-text">{t('agenda.motions.suspended')}</p>
       )}
       {speaking?.calledAt && !agenda.motions.open && (
         <SpeakingClock
@@ -33,7 +33,7 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
           serverNow={agenda.now}
           limitSeconds={agenda.speakingSeconds}
           className="text-2xl font-bold"
-          lateClassName="text-red-800"
+          lateClassName="text-danger"
         />
       )}
 

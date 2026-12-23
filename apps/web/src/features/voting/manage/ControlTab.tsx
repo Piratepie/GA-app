@@ -221,7 +221,7 @@ function RunningStep({ session }: { session: VotingSessionDto }) {
           {t('voting.control.turnout', { voted, total })}
         </p>
         <progress
-          className="mt-2 h-3 w-full accent-primary"
+          className="mt-2 h-3 w-full"
           value={voted}
           max={total}
           aria-label={t('voting.control.turnoutLabel')}

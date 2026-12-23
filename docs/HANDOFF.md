@@ -294,6 +294,9 @@ Every pull request and milestone gate must preserve all 8 invariants:
     - Names and details are taken out after 36 months. Administrators can change that under **Configurations > Privacy**, to 24 months at least, so that it cannot be used to hide something.
     - Removing a member's data takes them out of the log, except for their username at what they did with extra rights. That stays until the period is over.
     - What members read is not logged. Opening and exporting confidential lists is.
+- [x] **Dark mode**
+  - Follows the device, or the choice under **Profile > Preferences**. See [visual-style.md](./visual-style.md#dark-mode).
+  - The choice is kept in the browser and not in the account, so it also works before signing in and can differ per device. There is no migration.
 - [ ] **Left for people**
   - Fill in and publish the texts under **Privacy and legal**, approved by the person responsible for data protection.
   - Mention the activity log in the privacy policy.

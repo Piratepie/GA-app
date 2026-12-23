@@ -46,8 +46,8 @@ export function TextComparison({
 }
 
 const STYLES = {
-  del: 'bg-red-100 text-red-950 line-through decoration-red-800',
-  ins: 'bg-emerald-100 text-emerald-950 underline decoration-emerald-800',
+  del: 'bg-danger/15 text-danger-text line-through decoration-danger',
+  ins: 'bg-success/15 text-success-text underline decoration-success',
 };
 
 function Marked({ parts, as: Tag }: { parts: TextPart[]; as: 'del' | 'ins' }) {

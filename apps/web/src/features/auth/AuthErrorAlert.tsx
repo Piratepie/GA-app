@@ -42,7 +42,7 @@ export function AuthErrorAlert({
         <p className="mt-2">
           <a
             href={`mailto:${supportEmail}`}
-            className="font-semibold text-red-950 underline underline-offset-4 hover:text-red-800"
+            className="font-semibold text-danger-text underline underline-offset-4 hover:no-underline"
           >
             {t('auth.contactSupport')}: {supportEmail}
           </a>

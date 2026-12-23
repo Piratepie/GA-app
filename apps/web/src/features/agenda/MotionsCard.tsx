@@ -121,7 +121,7 @@ function OpenMotion({
   const isVoting = motion.status === 'VOTING';
   const { votingSession } = motion;
   return (
-    <div className="space-y-3 rounded-lg border-2 border-amber-700 bg-amber-50 p-4 text-amber-950">
+    <div className="space-y-3 rounded-lg border-2 border-warning bg-warning-surface p-4 text-warning-text">
       <p className="text-sm font-semibold">
         {t(isVoting ? 'agenda.motions.votingNow' : 'agenda.motions.openNow')}
       </p>

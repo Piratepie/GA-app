@@ -91,7 +91,7 @@ export function ChipListEditor({
                 aria-disabled={!canRemove}
                 aria-label={`Remove ${item} from ${label}`}
                 onClick={() => removeValue(item)}
-                className="-my-0.5 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-40"
+                className="-my-0.5 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-current/10 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

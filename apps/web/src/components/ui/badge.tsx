@@ -12,8 +12,8 @@ const badgeVariants = cva(
         default: 'border-primary bg-primary text-primary-foreground',
         secondary: 'border-border bg-surface text-foreground',
         outline: 'border-input-border bg-background text-foreground',
-        destructive: 'border-red-700 bg-red-50 text-red-900',
-        success: 'border-emerald-700 bg-emerald-50 text-emerald-950',
+        destructive: 'border-danger bg-danger-surface text-danger-text',
+        success: 'border-success bg-success-surface text-success-text',
       },
     },
     defaultVariants: {

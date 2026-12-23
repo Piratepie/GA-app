@@ -247,7 +247,7 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
               <p
                 className={
                   sumOf(ballot.id) > results.totalSessionWeight
-                    ? 'text-sm font-semibold text-red-800'
+                    ? 'text-sm font-semibold text-danger'
                     : 'text-sm text-muted-foreground'
                 }
               >

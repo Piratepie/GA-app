@@ -7,13 +7,13 @@ import { NotificationsLink } from '@/components/notifications/NotificationsLink'
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { EsnBrandMark } from '@/components/ui/EsnBrandMark';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { isPushOn } from '@/lib/push';
 import { PUSH_STATUS, useUserSse } from '@/lib/useUserSse';
+import { AppLogo } from './AppLogo';
 import { MoreMenu } from './MoreMenu';
 import { getVisibleNavItems, LAPTOP_PLACES, PHONE_PLACES, splitNavItems } from './navRegistry';
 import { sectionColor } from './sectionColor';
@@ -21,7 +21,7 @@ import { sectionColor } from './sectionColor';
 export function AppShell() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
-  const { config, getLogoUrl } = usePublicConfig();
+  const { config } = usePublicConfig();
   const navigate = useNavigate();
   const color = sectionColor(useLocation().pathname);
 
@@ -34,7 +34,6 @@ export function AppShell() {
   const visibleNav = getVisibleNavItems(config, user);
   const laptop = splitNavItems(visibleNav, LAPTOP_PLACES);
   const phone = splitNavItems(visibleNav, PHONE_PLACES);
-  const logoUrl = getLogoUrl(false, true);
 
   const handleLogout = async () => {
     await logout();
@@ -61,15 +60,7 @@ export function AppShell() {
             to="/dashboard"
             className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg pr-2"
           >
-            {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt={config.appTitle}
-                className="h-10 w-auto max-w-32 shrink-0 object-contain"
-              />
-            ) : (
-              <EsnBrandMark className="h-9 w-9 shrink-0" />
-            )}
+            <AppLogo className="h-10 w-auto max-w-32 shrink-0" starClassName="h-9 w-9 shrink-0" />
             <span className="truncate font-display text-lg font-semibold text-foreground">
               {config.appTitle}
             </span>

@@ -60,8 +60,8 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
         )}
       </header>
       {current && open && (
-        <section className="space-y-3 rounded-xl border-4 border-amber-300 p-6">
-          <h2 className="text-2xl font-semibold text-amber-300">
+        <section className="space-y-3 rounded-xl border-4 border-warning p-6">
+          <h2 className="text-2xl font-semibold text-warning">
             {t(open.status === 'VOTING' ? 'agenda.motions.votingNow' : 'agenda.motions.openNow')}
           </h2>
           <p className="text-3xl font-bold lg:text-5xl">{t(`agenda.motions.kinds.${open.kind}`)}</p>
@@ -87,7 +87,7 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
                 serverNow={agenda.now}
                 limitSeconds={agenda.speakingSeconds}
                 className="text-4xl font-bold lg:text-6xl"
-                lateClassName="text-red-300"
+                lateClassName="text-danger"
               />
             )}
           </section>

@@ -1,6 +1,7 @@
 import type { Browser, Page } from '@playwright/test';
 import {
   type ApiClient,
+  assertWcagAA,
   createCategory,
   createEvent,
   createOpportunity,
@@ -411,6 +412,24 @@ async function checkAll(
   return problems;
 }
 
+/** Colours that were made for a white page are the usual mistake here. */
+async function checkDark(browser: Browser, paths: string[], isMobile: boolean): Promise<void> {
+  const viewport = isMobile ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+  const context = await browser.newContext({ viewport, isMobile, colorScheme: 'dark' });
+  try {
+    const page = await context.newPage();
+    await loginViaCasUI(page, PERSONAS.admin.id);
+    for (const path of paths) {
+      await page.goto(`${e2eEnv.baseUrl}${path}`);
+      await expect(page.locator('h1').first(), path).toBeVisible();
+      await expect(page.locator('.animate-pulse')).toHaveCount(0);
+      await assertWcagAA(page, `${path} in dark mode`);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 test.describe('Tier 1 — F38: Phones, tablets and laptops', () => {
   test('T1-F38-01: Every screen fits on every common size, with long names @m6 @ui', async ({
     adminClient,
@@ -424,6 +443,31 @@ test.describe('Tier 1 — F38: Phones, tablets and laptops', () => {
         checkAll(browser, paths, LAPTOP_SIZES, false),
       ]);
       expect(problems.flat()).toEqual([]);
+    } finally {
+      await remove();
+    }
+  });
+
+  test('T1-F38-02: Every screen is readable in dark mode @ui @wcag', async ({
+    adminClient,
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    const { paths, remove } = await createContent(adminClient);
+    try {
+      // Half of the screens on a phone and half on a laptop: the colours are the same on both
+      await Promise.all([
+        checkDark(
+          browser,
+          paths.filter((_, index) => index % 2 === 0),
+          true,
+        ),
+        checkDark(
+          browser,
+          paths.filter((_, index) => index % 2 === 1),
+          false,
+        ),
+      ]);
     } finally {
       await remove();
     }

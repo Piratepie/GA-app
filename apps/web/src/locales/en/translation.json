@@ -115,6 +115,13 @@
     "supportAndLegal": "Support & Information",
     "sendFeedback": "Send feedback",
     "preferences": "Preferences",
+    "theme": {
+      "title": "Light or dark",
+      "auto": "Automatic",
+      "light": "Light",
+      "dark": "Dark",
+      "hint": "Automatic does the same as your device. The app remembers your choice on this device only."
+    },
     "emailNotifications": "Send me emails",
     "emailNotificationsHint": "About answers, applications, announcements, deadlines and open votes.",
     "myData": "Your data",
