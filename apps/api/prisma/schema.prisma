@@ -163,6 +163,8 @@ enum StatisticEntityType {
   DEADLINES
   USEFUL_LINKS
   OPPORTUNITIES
+  AGENDA
+  PROPOSALS
 
   @@map("statistic_entity_type")
 }
@@ -281,6 +283,8 @@ model AppConfiguration {
   legalEntityName             String             @default("") @map("legal_entity_name")
   /// Months after which applications and the addresses of voters are deleted; null keeps them
   personalDataRetentionMonths Int?               @map("personal_data_retention_months")
+  /// Countries and sections with fewer readers are not named in the statistics; 1 names them all
+  statisticsSmallestGroup     Int                @default(3) @map("statistics_smallest_group")
   /// Months after which names and details are taken out of the activity log
   activityLogMonths           Int                @default(36) @map("activity_log_months")
   updatedAt                   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)

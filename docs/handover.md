@@ -24,6 +24,8 @@ Remove the access of people who left, and change passwords they knew.
 - [ ] restored a backup into a test installation
 - [ ] run a trial vote from start to published results
 - [ ] become an administrator in the app
+- [ ] become an administrator of the GitHub repository, and chosen **Watch > Custom > Security alerts** there with e-mail switched on. Otherwise nobody hears about a [security report](../SECURITY.md)
+- [ ] read the [security reports](https://github.com/Piratepie/GA-app/security/advisories) that are still open
 
 ## Tell each other
 

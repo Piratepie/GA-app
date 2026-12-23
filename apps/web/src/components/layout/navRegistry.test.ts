@@ -67,6 +67,14 @@ describe('getVisibleNavItems', () => {
     ]);
   });
 
+  it('shows the statistics to people who may see them', () => {
+    const keys = getVisibleNavItems(baseConfig, {
+      ...baseUser,
+      permissions: ['statistics.view'],
+    }).map((i) => i.key);
+    expect(keys).toContain('statistics');
+  });
+
   it('includes configurations only for admins', () => {
     const keys = getVisibleNavItems(baseConfig, {
       ...baseUser,

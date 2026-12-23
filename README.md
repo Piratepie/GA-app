@@ -246,6 +246,7 @@ The production setup is deliberately simple and self-hostable by any ESN Nationa
 ## Contributing & Documentation
 
 - **Questions and ideas**: Ask or share them in [Discussions](https://github.com/Piratepie/GA-app/discussions). You need a free GitHub account, but no technical knowledge.
+- **Code of Conduct**: [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) says how we treat each other here, and how to report a problem.
 - **Contributor Guide**: Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) for branching conventions, coding standards, architecture rules, accessibility/i18n expectations, and our clean-room EUPL-1.2 policy.
 - **Architecture**: [`docs/architecture.md`](./docs/architecture.md)
 - **Installing and updating a server**: [`docs/install.md`](./docs/install.md)

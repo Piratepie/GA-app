@@ -1,0 +1,27 @@
+name: Work that is agreed
+description: A change that a maintainer has already said yes to. For new ideas, use "Share an idea" below.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What should change, and for whom?
+      placeholder: The chair can put the agenda items in another order on a phone.
+    validations:
+      required: true
+  - type: input
+    id: discussion
+    attributes:
+      label: Where was it agreed?
+      description: A link to the discussion, issue or pull request.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: When is it done?
+      description: What can somebody see or do then that is not possible now?
+  - type: textarea
+    id: notes
+    attributes:
+      label: Good to know
+      description: For example an article of the Statutes, a sketch, or what should stay as it is.

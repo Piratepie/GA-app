@@ -86,6 +86,14 @@ export class StatisticsRepository {
     return applications.count;
   }
 
+  async smallestGroup(): Promise<number> {
+    const config = await this.prisma.appConfiguration.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { statisticsSmallestGroup: true },
+    });
+    return config.statisticsSmallestGroup;
+  }
+
   async personalDataRetentionMonths(): Promise<number | null> {
     const config = await this.prisma.appConfiguration.findUnique({
       where: { id: 1 },
