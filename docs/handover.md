@@ -29,6 +29,7 @@ Remove the access of people who left, and change passwords they knew.
 
 ## Tell each other
 
+- Who is responsible for data protection now, and how long data and backups are kept. See [Data protection](./data-protection.md).
 - What is unfinished, and which issues matter most.
 - When the next assembly is. No updates in the week before it.
 - What went wrong last time.
@@ -39,12 +40,12 @@ Installations only get releases, not every change on `main`. On GitHub, open **R
 
 ## Regular work
 
-| When                       | What                                                                                              |
-| -------------------------- | ------------------------------------------------------------------------------------------------- |
-| Weekly                     | Answer new questions in [Discussions](https://github.com/Piratepie/GA-app/discussions)            |
-| Monthly                    | Merge Renovate's update pull request once the checks pass, make a release, then update the server |
-| Monthly                    | Check that last night's backup exists and is not empty                                            |
-| A month before an assembly | Run the [load test](../load-tests/README.md) on a test installation; ask users for feedback       |
-| A week before              | Last update, trial vote, backup                                                                   |
-| After                      | Collect feedback as GitHub issues                                                                 |
-| Yearly                     | Renew the domain; move to a newer PostgreSQL or Node version if the old one goes out of support   |
+| When                       | What                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Weekly                     | Answer new questions in [Discussions](https://github.com/Piratepie/GA-app/discussions)                           |
+| Monthly                    | Merge Renovate's update pull request once the checks pass, make a release, then update the server                |
+| Monthly                    | Check that last night's backup exists and is not empty                                                           |
+| A month before an assembly | Run the [load test](../load-tests/README.md) on a test installation; ask users for feedback                      |
+| A week before              | Last update, trial vote, backup                                                                                  |
+| After                      | Collect feedback as GitHub issues; do the [data protection checklist](./data-protection.md#after-every-assembly) |
+| Yearly                     | Renew the domain; move to a newer PostgreSQL or Node version if the old one goes out of support                  |
