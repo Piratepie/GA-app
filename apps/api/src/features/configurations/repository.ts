@@ -159,6 +159,7 @@ export class ConfigurationsRepository {
           hideAgenda: input.hideAgenda,
           hideProposals: input.hideProposals,
           hideBadges: input.hideBadges,
+          hidePush: input.hidePush,
           enabledLanguages: input.enabledLanguages,
           defaultLanguage: input.defaultLanguage,
           votingEntityLabel: input.votingEntityLabel,

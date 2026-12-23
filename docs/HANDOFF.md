@@ -69,7 +69,7 @@ All 6 architectural and product decisions from the initial `/grill-me` alignment
 
 - Mobile-first React 19 + Vite SPA built with `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4.
 - **WCAG 2.1 AA compliance** (`0` critical/serious `@axe-core/playwright` violations).
-- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics.
+- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics. One exception, chosen by the GA chair on 2026-12-23: people who switch on phone notifications get them through the push service of their browser (Google, Apple, Mozilla or Microsoft).
 
 ---
 
@@ -204,6 +204,8 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Choices worth knowing:
     - Following sends no e-mails, because e-mail was a bottleneck at earlier assemblies.
     - On a live topic only opening and closing are reported, not the messages.
+  - Notifications while the app is closed are off until somebody switches them on for a device.
+    - The tests use a fake push service. **Try it on a real iPhone and a real Android phone** once the app runs on its own domain with HTTPS.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

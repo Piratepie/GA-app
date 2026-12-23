@@ -71,6 +71,8 @@ export const PublicConfigurationSchema = z.object({
   hideAgenda: z.boolean(),
   hideProposals: z.boolean(),
   hideBadges: z.boolean(),
+  /** No notifications to phones and browsers while the app is closed. */
+  hidePush: z.boolean(),
   enabledLanguages: z.array(z.string().min(1)),
   defaultLanguage: z.string().min(1),
   votingEntityLabel: z.string().min(1),
@@ -122,6 +124,7 @@ export const UpdateConfigurationSchema = z
     hideAgenda: z.boolean(),
     hideProposals: z.boolean(),
     hideBadges: z.boolean(),
+    hidePush: z.boolean().default(false),
     enabledLanguages: z
       .array(z.string().regex(LOCALE_CODE_REGEX, 'Must be a valid locale code'))
       .min(1)

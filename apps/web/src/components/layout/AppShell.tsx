@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +12,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useUserSse } from '@/lib/useUserSse';
+import { isPushOn } from '@/lib/push';
+import { PUSH_STATUS, useUserSse } from '@/lib/useUserSse';
 import { getVisibleNavItems } from './navRegistry';
 
 export function AppShell() {
@@ -21,6 +23,8 @@ export function AppShell() {
   const navigate = useNavigate();
 
   useUserSse();
+  // On every start, so that a shared device forgets who used it before.
+  useQuery({ queryKey: PUSH_STATUS, queryFn: isPushOn, retry: false });
 
   if (!user) return null;
 

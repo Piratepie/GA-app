@@ -11,6 +11,7 @@ import { createLogger } from '../../src/core/logger.js';
 import { MailService } from '../../src/core/mail/service.js';
 import { InMemoryMailTransport } from '../../src/core/mail/transport.js';
 import { Notifier } from '../../src/core/notifications/notifier.js';
+import { PushSender } from '../../src/core/push/sender.js';
 import { RealtimeHub } from '../../src/core/realtime/hub.js';
 import { StatisticsRecorder } from '../../src/core/statistics/recorder.js';
 import { LocalStorageAdapter } from '../../src/core/storage/local-adapter.js';
@@ -54,9 +55,13 @@ export function makeTestEnv(overrides: Partial<Record<keyof Env, string>> = {}):
   });
 }
 
+/** Tests never contact a push service. */
+const refuseToSend = () => Promise.reject(new Error('Not in a test'));
+
 export async function createTestAppBundle(
   databaseUrl: string,
   envOverrides: Partial<Record<keyof Env, string>> = {},
+  sendPush: ConstructorParameters<typeof PushSender>[3] = refuseToSend,
 ): Promise<TestAppBundle> {
   const storageDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ga-app-storage-'));
   const env = makeTestEnv({
@@ -78,7 +83,8 @@ export async function createTestAppBundle(
   });
   const devProvider = isDevAuthEnabled(env) ? new DevProvider(env) : null;
   const badges = new BadgeAwarder(prismaHandle.prisma, logger);
-  const notifier = new Notifier(prismaHandle.prisma, realtime, logger);
+  const push = new PushSender(prismaHandle.prisma, env, logger, sendPush);
+  const notifier = new Notifier(prismaHandle.prisma, realtime, push, logger);
   const statistics = new StatisticsRecorder(prismaHandle.prisma, env.STATS_HMAC_SECRET, logger);
 
   const deps: AppDeps = {
@@ -90,6 +96,7 @@ export async function createTestAppBundle(
     realtime,
     jobs: jobQueue,
     notifier,
+    push,
     casProvider,
     devProvider,
     badges,

@@ -9,6 +9,7 @@ import { MailService } from '../../src/core/mail/service.js';
 import { InMemoryMailTransport } from '../../src/core/mail/transport.js';
 import { Notifier } from '../../src/core/notifications/notifier.js';
 import { inspectAppRoutePolicies } from '../../src/core/permissions/policies.js';
+import { PushSender } from '../../src/core/push/sender.js';
 import { RealtimeHub } from '../../src/core/realtime/hub.js';
 import { StatisticsRecorder } from '../../src/core/statistics/recorder.js';
 import { LocalStorageAdapter } from '../../src/core/storage/local-adapter.js';
@@ -22,6 +23,7 @@ function makeMockDeps(overrides: Partial<Record<string, string>> = {}): AppDeps 
   const prisma = {} as unknown as PrismaClient;
   const mail = new MailService(prisma, new InMemoryMailTransport(), env, logger);
   const realtime = new RealtimeHub();
+  const push = new PushSender(prisma, env, logger);
   return {
     env,
     logger,
@@ -29,7 +31,8 @@ function makeMockDeps(overrides: Partial<Record<string, string>> = {}): AppDeps 
     storage: new LocalStorageAdapter('/tmp/ga-app-walker'),
     mail,
     realtime,
-    notifier: new Notifier(prisma, realtime, logger),
+    notifier: new Notifier(prisma, realtime, push, logger),
+    push,
     jobs: new InMemoryJobQueue(),
     casProvider: new CasProvider({ casUrl: env.CAS_URL, validatePath: env.CAS_VALIDATE_PATH }),
     devProvider: env.NODE_ENV === 'production' ? null : new DevProvider(env),

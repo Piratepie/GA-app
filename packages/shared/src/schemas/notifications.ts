@@ -70,3 +70,28 @@ export type FollowTargetType = z.infer<typeof FollowTargetTypeSchema>;
 
 export const FollowSchema = z.object({ isFollowing: z.boolean() });
 export type FollowDto = z.infer<typeof FollowSchema>;
+
+const endpoint = z.url().max(2_000);
+
+export const PushKeySchema = z.object({ publicKey: z.string() });
+export type PushKeyDto = z.infer<typeof PushKeySchema>;
+
+/** One phone or browser, by the address that its push service gave it. */
+export const PushEndpointSchema = z.object({ endpoint });
+export type PushEndpointInput = z.infer<typeof PushEndpointSchema>;
+
+const base64url = (bytes: number) =>
+  z
+    .string()
+    .max(200)
+    .regex(/^[\w-]+$/)
+    .refine((value) => Math.floor((value.length * 3) / 4) === bytes, 'Not a key of a browser');
+
+export const AddPushDeviceSchema = z.object({
+  endpoint,
+  keys: z.object({ p256dh: base64url(65), auth: base64url(16) }),
+});
+export type AddPushDeviceInput = z.infer<typeof AddPushDeviceSchema>;
+
+export const PushStatusSchema = z.object({ isOn: z.boolean() });
+export type PushStatusDto = z.infer<typeof PushStatusSchema>;

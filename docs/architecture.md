@@ -69,6 +69,12 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - While a notification is unread, the same event about the same thing only raises its count, so a busy topic is one line.
 - A title is read by everybody who gets it. Never put a draft, the author of a message or a vote in it.
 - People switch groups off on the page of the bell. After 90 days notifications are deleted.
+- **On a phone or laptop while the app is closed** (web push): `core/push/sender.ts` sends the same news to the devices on which somebody switched it on. The browser shows it with `apps/web/public/sw.js`.
+  - Google, Apple, Mozilla or Microsoft delivers it. The text is encrypted for the device, so they see when a device gets something, but not what. The server only calls addresses of these four (`core/push/services.ts`).
+  - The keys that prove who sends it are made on first use and kept in `push_keys`. Without that table (for example in a new database) everybody has to switch it on again.
+  - A device belongs to one person. Signing out removes it, and so does somebody else who opens the app on it.
+  - An iPhone or iPad only allows this for an app on the home screen (iOS 16.4 or newer).
+  - Administrators switch it off for everybody in **Configurations > Modules & Features**.
 
 ## Live updates
 

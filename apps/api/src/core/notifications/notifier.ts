@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { type FollowTargetType, NOTIFICATION_EVENTS, type NotificationEvent } from '@ga-app/shared';
 import type { Logger } from 'pino';
 import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { PushSender } from '../push/sender.js';
 import { type RealtimeHub, realtimeChannels } from '../realtime/hub.js';
 
 type TargetType = FollowTargetType | 'votingSession' | 'agendaItem';
@@ -21,11 +22,18 @@ interface News<T extends TargetType = TargetType> {
   actorId?: string;
 }
 
+interface Reached {
+  userId: string;
+  /** False when an unread notification about the same was already there. */
+  isNew: boolean;
+}
+
 /** Tells people what happened. A problem here is logged and never fails the action itself. */
 export class Notifier {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly realtime: RealtimeHub,
+    private readonly push: PushSender,
     private readonly logger: Logger,
   ) {}
 
@@ -34,14 +42,19 @@ export class Notifier {
     if (recipients.length === 0) return;
     try {
       const reached = await this.store(news, recipients);
-      const { event, title, path } = news;
-      for (const userId of reached) {
+      const { event, title, path, target } = news;
+      for (const { userId } of reached) {
         this.realtime.publish(realtimeChannels.user(userId), 'notification.created', {
           event,
           title,
           path,
         });
       }
+      // A phone hears once about a busy topic, but every time when somebody is needed now.
+      const { isUrgent } = NOTIFICATION_EVENTS[event];
+      const toPhone = reached.filter(({ isNew }) => isNew || isUrgent).map(({ userId }) => userId);
+      // Not awaited: a thousand phones must not hold up the person who opens the vote.
+      void this.push.send({ event, title, path, tag: `${event}:${target.id}` }, toPhone);
     } catch (err) {
       this.logger.warn({ err, event: news.event }, 'Could not notify people');
     }
@@ -76,7 +89,7 @@ export class Notifier {
   }
 
   /** The people who want this kind of news. Ten answers to one topic stay one unread line. */
-  private async store(news: News, userIds: readonly string[]): Promise<string[]> {
+  private async store(news: News, userIds: readonly string[]): Promise<Reached[]> {
     const { event, target, title, path } = news;
     const { group } = NOTIFICATION_EVENTS[event];
     const users = await this.prisma.user.findMany({
@@ -87,7 +100,7 @@ export class Notifier {
     });
     const ids = users.map((user) => user.id);
     if (ids.length === 0) return [];
-    await this.prisma.$executeRaw`
+    return this.prisma.$queryRaw<Reached[]>`
       INSERT INTO notifications (id, user_id, event, target_type, target_id, title, path)
       SELECT new.id, new.user_id, ${event}, ${target.type}, ${target.id}, ${title}, ${path}
       FROM unnest(${ids.map(() => randomUUID())}::text[], ${ids}::text[]) AS new(id, user_id)
@@ -96,7 +109,7 @@ export class Notifier {
         count = notifications.count + 1,
         title = EXCLUDED.title,
         path = EXCLUDED.path,
-        created_at = EXCLUDED.created_at`;
-    return ids;
+        created_at = EXCLUDED.created_at
+      RETURNING user_id AS "userId", count = 1 AS "isNew"`;
   }
 }
