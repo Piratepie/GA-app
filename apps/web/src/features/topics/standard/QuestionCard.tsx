@@ -2,15 +2,19 @@ import type { AnswerDto, DraftDto, QuestionDto, TopicDto } from '@ga-app/shared'
 import { Hand, ThumbsUp } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { CopyLinkButton } from '@/components/CopyLinkButton';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
+import { cn } from '@/lib/cn';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useDeleteAnswer, useDeleteQuestion, useReaction } from '../api';
 import { AuthorLine } from '../components/AuthorLine';
 import { ReactionButton } from '../components/ReactionButton';
+import { questionLink } from '../links';
 import { AnswerForm } from './AnswerForm';
 import { QuestionForm } from './QuestionForm';
 
@@ -30,10 +34,13 @@ export function QuestionCard({
   topic,
   question,
   answerDraft,
+  linkedAnswerId = null,
 }: {
   topic: TopicDto;
   question: QuestionDto;
   answerDraft: DraftDto | undefined;
+  /** The answer a link points at. */
+  linkedAnswerId?: string | null;
 }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -49,7 +56,14 @@ export function QuestionCard({
         <QuestionForm topicId={topic.id} question={question} onDone={() => setEditing(false)} />
       ) : (
         <div className="space-y-2">
-          <h3 className="font-semibold break-words text-foreground">{question.summary}</h3>
+          <h3 className="font-semibold break-words text-foreground">
+            <Link
+              to={questionLink(topic.id, question.id)}
+              className="underline-offset-4 hover:underline"
+            >
+              {question.summary}
+            </Link>
+          </h3>
           {question.text && (
             <p className="text-sm break-words whitespace-pre-wrap text-foreground">
               {question.text}
@@ -68,6 +82,7 @@ export function QuestionCard({
           topicId={topic.id}
           reactorsPath={upvotes}
         />
+        <CopyLinkButton path={questionLink(topic.id, question.id)} to={question.summary} />
         {topic.canAnswer && !answering && (
           <Button variant="outline" onClick={() => setAnswering(true)}>
             {t(answerDraft ? 'topics.answers.continue' : 'topics.answers.add')}
@@ -84,7 +99,12 @@ export function QuestionCard({
       {(question.answers.length > 0 || answering) && (
         <div className="space-y-5 border-l-4 border-esn-cyan pl-4">
           {question.answers.map((answer) => (
-            <Answer key={answer.id} topic={topic} answer={answer} />
+            <Answer
+              key={answer.id}
+              topic={topic}
+              answer={answer}
+              isLinked={answer.id === linkedAnswerId}
+            />
           ))}
           {answering && (
             <AnswerForm
@@ -100,7 +120,15 @@ export function QuestionCard({
   );
 }
 
-function Answer({ topic, answer }: { topic: TopicDto; answer: AnswerDto }) {
+function Answer({
+  topic,
+  answer,
+  isLinked,
+}: {
+  topic: TopicDto;
+  answer: AnswerDto;
+  isLinked: boolean;
+}) {
   const { t } = useTranslation();
   const { can } = useAuth();
   const canEdit =
@@ -111,7 +139,9 @@ function Answer({ topic, answer }: { topic: TopicDto; answer: AnswerDto }) {
   const deleteAnswer = useDeleteAnswer(topic.id, answer.questionId, answer.id);
   return (
     <article
-      className="space-y-3"
+      id={`answer-${answer.id}`}
+      tabIndex={-1}
+      className={cn('scroll-mt-24 space-y-3', isLinked && 'rounded-lg p-3 ring-2 ring-primary')}
       aria-label={t('topics.answers.by', { name: answer.author.name })}
     >
       <AuthorLine author={answer.author} date={answer.createdAt} />
@@ -135,6 +165,10 @@ function Answer({ topic, answer }: { topic: TopicDto; answer: AnswerDto }) {
           onToggle={clap.toggle}
           topicId={topic.id}
           reactorsPath={claps}
+        />
+        <CopyLinkButton
+          path={questionLink(topic.id, answer.questionId, answer.id)}
+          to={t('topics.answers.by', { name: answer.author.name })}
         />
         {canEdit && !editing && (
           <EditActions

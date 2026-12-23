@@ -16,16 +16,21 @@ import type { CurrentUser } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Agenda } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
+import { AgendaMotions } from './motions.js';
 import type { AgendaItemRow, AgendaRepository, SpeakerRow, Tx } from './repository.js';
 
-/** Low numbers first: both exceptions suspend the ordinary list. */
+/** Low numbers first. */
 const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 1, SPEAK: 2 };
 
 export class AgendaService {
+  readonly motions: AgendaMotions;
+
   constructor(
     private readonly repo: AgendaRepository,
-    private readonly deps: Pick<AppDeps, 'realtime'>,
-  ) {}
+    private readonly deps: Pick<AppDeps, 'badges' | 'realtime' | 'notifier'>,
+  ) {
+    this.motions = new AgendaMotions(repo, (...args) => this.change(...args));
+  }
 
   async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
     const canManage = actor.permissions.has('agenda.manage');
@@ -46,6 +51,7 @@ export class AgendaService {
       isPublished: agenda?.isPublished ?? false,
       isListOpen: agenda?.isListOpen ?? true,
       speakingSeconds: agenda?.speakingSeconds ?? null,
+      streamUrl: isVisible ? (agenda?.streamUrl ?? null) : null,
       currentItemId,
       items: items.map((item) => toItemDto(item, actor, now)),
       speaking:
@@ -55,6 +61,8 @@ export class AgendaService {
         // The sort is stable, so within a type it stays first come, first served.
         .sort((a, b) => PRIORITY[a.type] - PRIORITY[b.type])
         .map((row) => toSpeakerDto(row, actor)),
+      canPropose: actor.permissions.has('agenda.propose'),
+      motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
       now: now.toISOString(),
     };
   }
@@ -132,7 +140,7 @@ export class AgendaService {
     }
     return this.change(eventId, actor, async (tx, agenda) => {
       const itemId = this.requireCurrentItem(agenda, canManage);
-      // A closed list takes no new speakers, but the two exceptions can come up at any time.
+      // A closed list takes no new speakers, but somebody who is named may always respond.
       if (!agenda.isListOpen && input.type === 'SPEAK' && !canManage) {
         throw conflict('SPEAKERS_LIST_CLOSED', "The speakers' list is closed");
       }
@@ -158,13 +166,20 @@ export class AgendaService {
     });
   }
 
-  giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
-    return this.change(eventId, actor, async (tx, agenda) => {
-      const { itemId } = await this.requireWaiting(tx, agenda, requestId, true);
+  async giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
+    let speakerId: string | null = null;
+    const agenda = await this.change(eventId, actor, async (tx, locked) => {
+      const { itemId, userId } = await this.requireWaiting(tx, locked, requestId, true);
       const now = new Date();
       await this.repo.finishSpeaking(tx, itemId, now);
       await this.repo.giveFloor(tx, requestId, now);
+      speakerId = userId;
     });
+    if (speakerId) {
+      await this.deps.badges.awardIfEligible(speakerId, 'FIRST_SPEECH', 'MIC_CATCHER');
+    }
+    await this.notifySpeakers(eventId, agenda, actor);
+    return agenda;
   }
 
   endSpeech(eventId: string, actor: CurrentUser): Promise<AgendaDto> {
@@ -174,6 +189,26 @@ export class AgendaService {
   }
 
   // --- Helpers ---------------------------------------------------------------------------------
+
+  private async notifySpeakers(
+    eventId: string,
+    { items, currentItemId, speaking, waiting }: AgendaDto,
+    actor: CurrentUser,
+  ): Promise<void> {
+    const item = items.find((entry) => entry.id === currentItemId);
+    if (!item) return;
+    const news = {
+      target: { type: 'agendaItem' as const, id: item.id },
+      title: item.title,
+      path: `/agenda?event=${eventId}`,
+      actorId: actor.id,
+    };
+    const next = waiting[0]?.user;
+    if (speaking?.user) {
+      await this.deps.notifier.notify({ ...news, event: 'speaking.floor' }, [speaking.user.id]);
+    }
+    if (next) await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
+  }
 
   private async change(
     eventId: string,

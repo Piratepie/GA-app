@@ -1,7 +1,7 @@
 import type { VotingSessionDto } from '@ga-app/shared';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -47,7 +47,10 @@ function ManageSession({ session }: { session: VotingSessionDto }) {
     IMMEDIATE: { label: t('voting.tabs.count'), content: <ImmediateTab session={session} /> },
     ROLL_CALL: { label: t('voting.tabs.attendance'), content: <AttendanceTab session={session} /> },
   }[session.type];
-  const [tab, setTab] = useState('main');
+  const tabs = ['main', ...(session.type === 'ROLL_CALL' ? [] : ['ballots']), 'voters'];
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get('tab') ?? '';
+  const tab = tabs.includes(wanted) ? wanted : 'main';
 
   return (
     <div className="space-y-6">
@@ -62,7 +65,10 @@ function ManageSession({ session }: { session: VotingSessionDto }) {
         <SessionActions session={session} />
       </header>
 
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs
+        value={tab}
+        onValueChange={(next) => setParams(next === 'main' ? {} : { tab: next }, { replace: true })}
+      >
         <TabsList>
           <TabsTrigger value="main">{mainTab.label}</TabsTrigger>
           {session.type !== 'ROLL_CALL' && (

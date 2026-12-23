@@ -8,6 +8,7 @@ import {
   type VotingSessionDto,
   type VotingTicketDto,
 } from '@ga-app/shared';
+import type { BadgeAwarder } from '../../core/badges/awarder.js';
 import { badRequest, conflict, forbidden } from '../../core/errors.js';
 import { sessionPermissionsOf } from '../../core/permissions/index.js';
 import { buildXlsx, type SheetSpec } from '../../core/spreadsheet.js';
@@ -48,6 +49,7 @@ export class VotingResultsService {
   constructor(
     private readonly repo: VotingRepository,
     private readonly sessions: VotingSessionsService,
+    private readonly badges: BadgeAwarder,
   ) {}
 
   // --- Results ---------------------------------------------------------------------------------
@@ -116,6 +118,7 @@ export class VotingResultsService {
       }
       await this.markPublished(tx, session);
     });
+    await this.awardBadges(id);
     await this.sessions.notifySessionChanged(id);
     return this.sessions.getDetail(id, actor);
   }
@@ -184,6 +187,7 @@ export class VotingResultsService {
       await this.repo.setPresentSeats(tx, id, participants, new Date());
       if (input.publish) await this.markPublished(tx, session);
     });
+    if (input.publish) await this.awardBadges(id);
     await this.sessions.notifySessionChanged(id);
     return this.getResults(id, actor);
   }
@@ -218,6 +222,7 @@ export class VotingResultsService {
     const first = seats.find((seat) => seat.presentAt)?.presentAt;
     if (!first) throw forbidden('NOT_SEAT_HOLDER', 'You do not hold a seat in this roll call');
     for (const seat of seats) this.sessions.publishTicket(id, seat);
+    await this.badges.awardIfEligible(actor.id, 'PRESENT');
     return { presentAt: first.toISOString(), seats: seats.map((seat) => seat.label) };
   }
 
@@ -250,8 +255,29 @@ export class VotingResultsService {
       }
       if (input.publish) await this.markPublished(tx, session);
     });
+    if (input.publish) await this.awardBadges(id);
     await this.sessions.notifySessionChanged(id);
     return this.getResults(id, actor);
+  }
+
+  /**
+   * After publishing. A vote only counts for its scrutineers: who took part in it is not for others
+   * to see. A roll call counts for who was present, also for seats that were ticked off by hand.
+   * Those wait until now, because a wrong tick can be cleared, but a badge stays.
+   */
+  private async awardBadges(id: string): Promise<void> {
+    const session = await this.repo.findSession(id);
+    if (!session) return;
+    if (session.type !== 'ROLL_CALL') {
+      const team = [...session.scrutineers, ...session.helpers].map(({ userId }) => userId);
+      for (const userId of new Set(team)) {
+        await this.badges.awardIfEligible(userId, 'SCRUTINEER', 'MASTER_COUNTER');
+      }
+      return;
+    }
+    const seats = await this.repo.listTickets(id);
+    const present = seats.flatMap((seat) => (seat.presentAt && seat.holderUserId) || []);
+    for (const userId of new Set(present)) await this.badges.awardIfEligible(userId, 'PRESENT');
   }
 
   private async assertMayCheckIn(id: string, actor: Actor): Promise<void> {

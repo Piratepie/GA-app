@@ -77,6 +77,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   'notify-upcoming-deadline',
   'notify-guest-voting-code',
   'notify-proposal-reviewed',
+  'notify-delegation-reviewed',
 ] as const;
 
 export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_KEYS)[number];
@@ -91,6 +92,7 @@ export const EMAIL_TEMPLATE_KEY_TO_PRISMA = {
   'notify-upcoming-deadline': 'NOTIFY_UPCOMING_DEADLINE',
   'notify-guest-voting-code': 'NOTIFY_GUEST_VOTING_CODE',
   'notify-proposal-reviewed': 'NOTIFY_PROPOSAL_REVIEWED',
+  'notify-delegation-reviewed': 'NOTIFY_DELEGATION_REVIEWED',
 } as const satisfies Record<EmailTemplateKey, string>;
 
 export type PrismaEmailTemplateKey = (typeof EMAIL_TEMPLATE_KEY_TO_PRISMA)[EmailTemplateKey];
@@ -105,6 +107,7 @@ export const PRISMA_TO_EMAIL_TEMPLATE_KEY = {
   NOTIFY_UPCOMING_DEADLINE: 'notify-upcoming-deadline',
   NOTIFY_GUEST_VOTING_CODE: 'notify-guest-voting-code',
   NOTIFY_PROPOSAL_REVIEWED: 'notify-proposal-reviewed',
+  NOTIFY_DELEGATION_REVIEWED: 'notify-delegation-reviewed',
 } as const satisfies Record<PrismaEmailTemplateKey, EmailTemplateKey>;
 
 export interface EmailTemplateMeta {
@@ -169,22 +172,87 @@ export const EMAIL_TEMPLATE_METADATA: Record<EmailTemplateKey, EmailTemplateMeta
     description: 'Sent to the submitter when a proposal is published or has to be changed.',
     variables: ['user', 'title', 'detail', 'url'],
   },
+  'notify-delegation-reviewed': {
+    key: 'notify-delegation-reviewed',
+    title: 'Registration of Delegates Checked',
+    description: 'Sent to the submitter when the GA team confirms a registration or sends it back.',
+    variables: ['user', 'title', 'detail', 'url'],
+  },
 };
 
-export type BadgeAutoTrigger =
-  | 'RISING_STAR'
-  | 'FIRST_QUESTION'
-  | 'QUESTIONS_MASTER'
-  | 'FIRST_DANCE'
-  | 'NEWCOMER'
-  | 'LOVE_GIVER'
-  | 'CHEERGIVER';
+/**
+ * The badges the app gives by itself. `goal` is how often somebody has to do it; administrators can
+ * change it when the default is more than one. How it is counted is in `core/badges/counters.ts` of
+ * the API, and what members read about it under `badges.rules` in the translation file.
+ *
+ * Never add a badge here that gives away what is private: who voted in a secret vote, who wrote an
+ * anonymous message or who applied for something.
+ */
+export const AUTOMATIC_BADGES = {
+  PRESENT: { module: 'voting', goal: 1 },
+  NEWCOMER: { module: 'topics', goal: 1 },
+  LOVE_GIVER: { module: 'topics', goal: 15 },
+  CHEERGIVER: { module: 'topics', goal: 15 },
+  FIRST_QUESTION: { module: 'topics', goal: 1 },
+  FIRST_DANCE: { module: 'topics', goal: 1 },
+  QUESTIONS_MASTER: { module: 'topics', goal: 10 },
+  CROWD_FAVOURITE: { module: 'topics', goal: 10 },
+  RISING_STAR: { module: 'topics', goal: 1 },
+  KNOW_IT_ALL: { module: 'topics', goal: 10 },
+  STANDING_OVATION: { module: 'topics', goal: 10 },
+  FIRST_SPEECH: { module: 'agenda', goal: 1 },
+  MIC_CATCHER: { module: 'agenda', goal: 5 },
+  LAWMAKER: { module: 'proposals', goal: 1 },
+  CHANGE_MAKER: { module: 'proposals', goal: 1 },
+  // For the teams that run the assembly, see TEAM_BADGE_IDS
+  CHAIRING_TEAM: { module: 'badges', goal: 1 },
+  GA_CHAIR: { module: 'badges', goal: 1 },
+  GA_ADMINISTRATOR: { module: 'badges', goal: 1 },
+  GA_SECRETARY: { module: 'badges', goal: 1 },
+  INTERNATIONAL_BOARD: { module: 'badges', goal: 1 },
+  AUDIT_COMMISSION: { module: 'badges', goal: 1 },
+  ARBITRATION_BOARD: { module: 'badges', goal: 1 },
+  ORGANISING_COMMITTEE: { module: 'badges', goal: 1 },
+  SCRUTINEER: { module: 'voting', goal: 1 },
+  MASTER_COUNTER: { module: 'voting', goal: 10 },
+} as const satisfies Record<string, { module: ModuleKey; goal: number }>;
+
+export type AutomaticBadgeId = keyof typeof AUTOMATIC_BADGES;
+
+export const AUTOMATIC_BADGE_IDS = Object.keys(AUTOMATIC_BADGES) as AutomaticBadgeId[];
+
+/** Given at login or when an administrator adds somebody to the team. */
+export const MEMBERSHIP_BADGE_IDS = [
+  'CHAIRING_TEAM',
+  'GA_CHAIR',
+  'GA_ADMINISTRATOR',
+  'GA_SECRETARY',
+  'INTERNATIONAL_BOARD',
+  'AUDIT_COMMISSION',
+  'ARBITRATION_BOARD',
+  'ORGANISING_COMMITTEE',
+  'SCRUTINEER',
+] as const satisfies readonly AutomaticBadgeId[];
+
+/** Shown apart from the others, because most members cannot earn them. */
+export const TEAM_BADGE_IDS: readonly AutomaticBadgeId[] = [
+  ...MEMBERSHIP_BADGE_IDS,
+  'MASTER_COUNTER',
+];
+
+export function isAutomaticBadgeId(id: string): id is AutomaticBadgeId {
+  return Object.hasOwn(AUTOMATIC_BADGES, id);
+}
+
+/** "First question" would make no sense with a goal of five. */
+export function hasAdjustableGoal(id: AutomaticBadgeId): boolean {
+  return AUTOMATIC_BADGES[id].goal > 1;
+}
 
 export interface BuiltInBadgeDefinition {
   id: string;
   name: string;
   description: string;
-  autoTrigger: BadgeAutoTrigger | null;
 }
 
 export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
@@ -192,120 +260,184 @@ export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
     id: 'RISING_STAR',
     name: 'Rising Star',
     description: "You're the bright future of our Network. Congrats, candidate!",
-    autoTrigger: 'RISING_STAR',
   },
   {
     id: 'FIRST_QUESTION',
     name: 'First question',
     description: 'Congrats for starting your way into the app!',
-    autoTrigger: 'FIRST_QUESTION',
   },
   {
     id: 'QUESTIONS_MASTER',
     name: 'Question Master',
     description:
       'This is the way! Asking lots of healthy questions help the Network grow stronger.',
-    autoTrigger: 'QUESTIONS_MASTER',
   },
   {
     id: 'FIRST_DANCE',
     name: 'First dance',
     description:
       'You are paving the way for others and have no shame in being the first to intervene. We like you!',
-    autoTrigger: 'FIRST_DANCE',
   },
   {
     id: 'NEWCOMER',
     name: 'Newcomer',
     description: "You're finally acclimating to the tool. We are happy about it!",
-    autoTrigger: 'NEWCOMER',
   },
   {
     id: 'LOVE_GIVER',
     name: 'The Love Giver',
     description: "You're a true supporter! Continue smashing that upvote button!",
-    autoTrigger: 'LOVE_GIVER',
   },
   {
     id: 'CHEERGIVER',
     name: 'Cheergiver',
     description: 'The appreciation round is your arena! As loud as you can be.',
-    autoTrigger: 'CHEERGIVER',
+  },
+  {
+    id: 'PRESENT',
+    name: 'Present!',
+    description: 'You were there when it counted. An assembly is nothing without its people.',
+  },
+  {
+    id: 'CROWD_FAVOURITE',
+    name: 'Crowd favourite',
+    description: 'You asked what everybody was wondering about. The room is behind you!',
+  },
+  {
+    id: 'STANDING_OVATION',
+    name: 'Standing ovation',
+    description: 'What an answer! We can still hear the applause.',
+  },
+  {
+    id: 'FIRST_SPEECH',
+    name: 'You have the floor',
+    description: 'Speaking up in front of a full plenary takes courage. Well done!',
+  },
+  {
+    id: 'LAWMAKER',
+    name: 'Lawmaker',
+    description: 'You put it in writing. Your idea is now up to the assembly.',
+  },
+  {
+    id: 'CHANGE_MAKER',
+    name: 'Change maker',
+    description: 'The assembly said yes! ESN is a little different because of you.',
+  },
+  {
+    id: 'CHAIRING_TEAM',
+    name: 'Plenary Captain',
+    description:
+      'You keep the whole assembly on course, from the first roll call to the last vote.',
+  },
+  {
+    id: 'GA_CHAIR',
+    name: 'Keeper of the Gavel',
+    description:
+      'When you speak, the plenary listens. When you do not, somebody has the floor thanks to you.',
+  },
+  {
+    id: 'GA_ADMINISTRATOR',
+    name: 'Walking Rulebook',
+    description: 'You know which article it is before anybody has finished the question.',
+  },
+  {
+    id: 'GA_SECRETARY',
+    name: 'Memory of the GA',
+    description: 'If it is not in your minutes, it did not happen.',
+  },
+  {
+    id: 'INTERNATIONAL_BOARD',
+    name: 'All on Board',
+    description: 'You carry the Network, and answer for it in front of the whole assembly.',
+  },
+  {
+    id: 'AUDIT_COMMISSION',
+    name: 'Eagle Eye',
+    description: 'No receipt, report or procedure escapes you. The Network is better for it.',
+  },
+  {
+    id: 'ARBITRATION_BOARD',
+    name: 'Voice of Reason',
+    description: 'You listen to both sides and find the way forward when nobody else can.',
+  },
+  {
+    id: 'ORGANISING_COMMITTEE',
+    name: 'Home of the GA',
+    description:
+      'Beds, meals, microphones and very little sleep. Without you there is no assembly.',
+  },
+  {
+    id: 'SCRUTINEER',
+    name: 'Every Vote Counts',
+    description: 'You check the count, so that everybody can trust the result.',
+  },
+  {
+    id: 'MASTER_COUNTER',
+    name: 'Human Calculator',
+    description: 'Vote after vote, and the numbers still add up. Impressive!',
   },
   {
     id: 'CHAIRING_WIZARD',
     name: 'Chairing Wizard',
     description:
       'You know how it feels to be on the other side of the desk. Be sure to stand up from time to time!',
-    autoTrigger: null,
   },
   {
     id: 'ENERGY_DRIVER',
     name: 'Energy Driver',
     description: 'You are like a magnet: people float around your endless energy: on fire!',
-    autoTrigger: null,
   },
   {
     id: 'FABULOUS_SCRIBE',
     name: 'Fabulous Scribe',
     description: 'Your pen work is helping the Network be better. You should be proud!',
-    autoTrigger: null,
   },
   {
     id: 'JOKER',
     name: 'Joker',
     description: 'The sovereign of the spam chats. The memes master. The jokes authority.',
-    autoTrigger: null,
   },
   {
     id: 'KNOW_IT_ALL',
     name: 'Know-It-All Streak',
     description: 'Soooo many questions, but you saw it through. Amazing job!',
-    autoTrigger: null,
   },
   {
     id: 'MIC_CATCHER',
     name: 'Mic catcher',
     description:
       "The boogeyperson of the Speakers List and the GA Administrator's worst nightmare.",
-    autoTrigger: null,
   },
   {
     id: 'ONLOOKER',
     name: 'Onlooker',
     description: 'Nothing escapes your sight! Thanks for sharing your superpower with us.',
-    autoTrigger: null,
   },
   {
     id: 'PLENARIES_RUNNER',
     name: 'Plenaries Runner',
     description: 'Such legwork: how many calories did you burn? Thank you!',
-    autoTrigger: null,
   },
   {
     id: 'POKEMON_HUNTER',
     name: 'Pokemon Hunter',
     description: "You did catch'em all! Every candidates knows you now.",
-    autoTrigger: null,
   },
   {
     id: 'RAPID_ROCKET_SPEAKER',
     name: 'Rapid rocket speaker',
     description: 'Faster than the speed of sound. Eminem is that you?',
-    autoTrigger: null,
   },
   {
     id: 'SHOW_MAKER',
     name: 'Show maker',
     description: "If there's some fuss, you're around. Drama is your bread and butter.",
-    autoTrigger: null,
   },
   {
     id: 'SPECTATOR',
     name: 'Spectator',
     description:
       "Maybe you're not in the centre of the action, but damn, such a spectator. Enjoy, my friend!",
-    autoTrigger: null,
   },
 ] as const;
 
@@ -383,3 +515,6 @@ export const ALLOWED_ATTACHMENT_EXTENSIONS = [
 ] as const;
 
 export const DRAFT_TTL_DAYS = 365;
+
+export const MAX_NATIONAL_ORGANISATIONS = 200;
+export const MAX_SECTIONS_PER_ORGANISATION = 500;

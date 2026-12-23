@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
+import { isModuleHidden } from '@/lib/modules';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -69,16 +70,7 @@ export function RequireModuleEnabled({
   const { t } = useTranslation();
   const { config } = usePublicConfig();
 
-  const isDisabled =
-    (moduleKey === 'topics' && config.hideQATopics) ||
-    (moduleKey === 'live' && config.hideQATopics) ||
-    (moduleKey === 'opportunities' && config.hideOpportunities) ||
-    (moduleKey === 'voting' && config.hideVoting) ||
-    (moduleKey === 'proposals' && config.hideProposals) ||
-    (moduleKey === 'agenda' && config.hideAgenda) ||
-    (moduleKey === 'badges' && config.hideBadges);
-
-  if (isDisabled) {
+  if (isModuleHidden(config, moduleKey)) {
     return (
       <Card className="mx-auto max-w-lg">
         <CardHeader>

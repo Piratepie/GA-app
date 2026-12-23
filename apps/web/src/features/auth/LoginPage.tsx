@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LogIn, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { CoverBand } from '@/components/layout/CoverBand';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -158,6 +158,12 @@ export function LoginPage() {
                   {t('auth.privacyPolicy')}
                 </a>
               )}
+              <Link
+                to="/legal"
+                className="font-medium text-esn-cyan-text underline-offset-4 hover:underline"
+              >
+                {t('nav.legal')}
+              </Link>
             </footer>
           </CardContent>
         </Card>

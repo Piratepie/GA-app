@@ -5,10 +5,14 @@
  */
 const SECTION_COLORS: Readonly<Record<string, string>> = {
   agenda: 'bg-esn-orange',
+  now: 'bg-esn-orange',
+  news: 'bg-esn-pink',
+  calendar: 'bg-esn-cyan',
   proposals: 'bg-esn-green',
   topics: 'bg-esn-cyan',
   opportunities: 'bg-esn-orange',
   voting: 'bg-esn-pink',
+  decisions: 'bg-esn-green',
 };
 
 export function sectionColor(pathname: string): string {

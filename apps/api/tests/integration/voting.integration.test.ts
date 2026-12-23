@@ -7,8 +7,15 @@ import type {
   VotingSessionDto,
   VotingTicketDto,
 } from '@ga-app/shared';
-import { createUserRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
+import {
+  createGaEventRow,
+  createUserRow,
+  resetDatabase,
+  seedBaseFixtures,
+} from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { realtimeChannels } from '../../src/core/realtime/hub.js';
+import { eraseVoteTrails } from '../../src/features/voting/jobs.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
@@ -188,6 +195,82 @@ describe('Voting (PostgreSQL 18)', () => {
       const results = await closeAndCount(session);
       expect(results.ballots[0]?.options[0]).not.toHaveProperty('voters');
       expect(results.ballots[0]).not.toHaveProperty('abstainVoters');
+    });
+
+    describe('in the traces PostgreSQL keeps by itself', () => {
+      /** Seats whose choice can be looked up, by the transaction that wrote both rows. */
+      const linkedSeats = async (rows: string): Promise<string[]> => {
+        const { rows: seats } = await bundle.prismaHandle.pool.query<{ label: string }>(
+          `SELECT DISTINCT seat.label FROM voting_tickets seat
+           JOIN (${rows}) result ON result.stamp = seat.xmin::text ORDER BY 1`,
+        );
+        return seats.map((seat) => seat.label);
+      };
+      const currentRows = 'SELECT xmin::text AS stamp FROM voting_results';
+      const allRowsOnDisk = `SELECT t_xmin::text AS stamp
+        FROM generate_series(0, pg_relation_size('voting_results') / 8192 - 1) page,
+             heap_page_items(get_raw_page('voting_results', page::int))`;
+
+      beforeAll(async () => {
+        await bundle.prismaHandle.pool.query('CREATE EXTENSION IF NOT EXISTS pageinspect');
+      });
+      afterAll(async () => {
+        await bundle.prismaHandle.pool.query('DROP EXTENSION pageinspect');
+      });
+
+      it('leaves nothing after the vote that links a seat to its choice', async () => {
+        const session = await createVote(admin, { seats: SEATS, isWeighted: true });
+        await vote(nl, session, 'NL', 0);
+        await vote(it_, session, 'IT', 0);
+        // Without this, the checks below could pass because they look in the wrong place.
+        expect(await linkedSeats(currentRows)).toEqual(['ESN Italy']);
+        expect(await linkedSeats(allRowsOnDisk)).toEqual(['ESN Italy', 'ESN Netherlands']);
+
+        const before = await closeAndCount(session);
+        await eraseVoteTrails(bundle.deps);
+
+        expect(await linkedSeats(currentRows)).toEqual([]);
+        expect(await linkedSeats(allRowsOnDisk)).toEqual([]);
+        const after = await admin('GET', `/voting-sessions/${session.id}/results`);
+        expect(after.body).toEqual(before);
+      });
+
+      it('waits for the end of the vote, and then also covers one that nobody stopped', async () => {
+        const session = await createVote(admin, { seats: SEATS });
+        await vote(nl, session, 'NL', 0);
+        const isErased = async () => {
+          const row = await bundle.deps.prisma.votingSession.findUniqueOrThrow({
+            where: { id: session.id },
+          });
+          return row.trailErasedAt !== null;
+        };
+
+        await eraseVoteTrails(bundle.deps);
+        expect(await isErased()).toBe(false);
+        expect((await vote(it_, session, 'IT', 1)).status).toBe(200);
+
+        await eraseVoteTrails(bundle.deps, new Date(inMinutes(31)));
+        expect(await isErased()).toBe(true);
+        expect(await linkedSeats(allRowsOnDisk)).toEqual([]);
+      });
+
+      it('tries again when a backup is reading the table', async () => {
+        const session = await createVote(admin, { seats: SEATS });
+        await vote(nl, session, 'NL', 0);
+        await closeAndCount(session);
+        const backup = await bundle.prismaHandle.pool.connect();
+        try {
+          await backup.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+          await backup.query('SELECT * FROM voting_results');
+          await eraseVoteTrails(bundle.deps);
+          expect(await linkedSeats(allRowsOnDisk)).toEqual(['ESN Netherlands']);
+        } finally {
+          await backup.query('ROLLBACK');
+          backup.release();
+        }
+        await eraseVoteTrails(bundle.deps);
+        expect(await linkedSeats(allRowsOnDisk)).toEqual([]);
+      });
     });
 
     it('does not reveal interim results to anybody, administrators included', async () => {
@@ -445,6 +528,26 @@ describe('Voting (PostgreSQL 18)', () => {
     const results = await closeAndCount(budget);
     expect(results.quorum).toMatchObject({ isMet: false, presentSeats: 1 });
     expect((await nl('GET', `${path}/quorum`)).status).toBe(403);
+  });
+
+  it('tells the plenary of the event when a vote starts and stops, but not which vote', async () => {
+    const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA' });
+    const session = await createVote(admin, { seats: SEATS, start: false });
+    await admin('PUT', `/voting-sessions/${session.id}`, { eventId });
+
+    const events: unknown[] = [];
+    const unsubscribe = bundle.deps.realtime.subscribe(realtimeChannels.agenda(eventId), {
+      send: async (event, data) => {
+        events.push([event, data]);
+      },
+      close: () => undefined,
+    });
+    await admin('POST', `/voting-sessions/${session.id}/start`, { endsAt: inMinutes(30) });
+    expect(events).toEqual([['voting.updated', { eventId }]]);
+    await admin('POST', `/voting-sessions/${session.id}/stop`);
+    unsubscribe();
+    expect(events).toHaveLength(2);
+    expect(events[1]).toEqual(['voting.updated', { eventId }]);
   });
 
   it('streams turnout to managers only, and 404s for unknown sessions', async () => {

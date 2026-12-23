@@ -1,4 +1,5 @@
 import {
+  MEMBERSHIP_BADGE_IDS,
   type PermissionRoleDto,
   type SavePermissionRoleInput,
   sessionPart,
@@ -6,6 +7,7 @@ import {
   USER_ROLES,
   type VotingRolesDto,
 } from '@ga-app/shared';
+import type { BadgeAwarder } from '../../core/badges/awarder.js';
 import { fullName } from '../../core/db/users.js';
 import { conflict, notFound } from '../../core/errors.js';
 import type { RealtimeHub } from '../../core/realtime/hub.js';
@@ -26,6 +28,7 @@ export class RolesService {
   constructor(
     private readonly repo: RolesRepository,
     private readonly realtime: RealtimeHub,
+    private readonly badges: BadgeAwarder,
   ) {}
 
   async list(): Promise<PermissionRoleDto[]> {
@@ -45,6 +48,9 @@ export class RolesService {
     if (id && !(await this.repo.exists(id))) throw roleNotFound();
     const row = await this.repo.save(id, input);
     if (!row) throw conflict('ROLE_NAME_TAKEN', 'There is already a role with this name');
+    for (const { userId } of row.members) {
+      await this.badges.awardIfEligible(userId, ...MEMBERSHIP_BADGE_IDS);
+    }
     this.tellEverybody();
     return toDto(row);
   }

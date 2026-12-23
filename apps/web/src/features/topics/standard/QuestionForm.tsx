@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useDeleteDraft, useSaveDraft, useSaveQuestion } from '../api';
+import { SimilarQuestions } from '../components/SimilarQuestions';
 
 /** Asks a question, continuing from a saved draft, or edits an existing question. */
 export function QuestionForm({
@@ -65,6 +66,7 @@ export function QuestionForm({
           maxLength={MAX_SUMMARY_LENGTH}
         />
       </Field>
+      {!question && <SimilarQuestions topicId={topicId} text={summary} />}
       <Field id={`${id}-text`} label={t('topics.questions.text')}>
         <Textarea
           id={`${id}-text`}

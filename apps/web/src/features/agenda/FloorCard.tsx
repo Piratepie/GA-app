@@ -24,7 +24,10 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
           {speaking ? <SpeakerName speaker={speaking} /> : <p>{t('agenda.nobodySpeaking')}</p>}
         </div>
       </div>
-      {speaking?.calledAt && (
+      {agenda.motions.open && (
+        <p className="font-semibold text-amber-950">{t('agenda.motions.suspended')}</p>
+      )}
+      {speaking?.calledAt && !agenda.motions.open && (
         <SpeakingClock
           calledAt={speaking.calledAt}
           serverNow={agenda.now}
@@ -111,26 +114,17 @@ function AskForFloor({
         <Hand className="h-5 w-5" aria-hidden="true" />
         {t('agenda.askFloor')}
       </Button>
-      <details className="rounded-lg border border-border px-4 py-1">
-        <summary className="flex min-h-9 cursor-pointer items-center text-sm font-medium">
-          {t('agenda.priority')}
-        </summary>
-        <div className="space-y-3 py-2">
-          {(['RESPONSE', 'PROCEDURAL'] as const).map((type) => (
-            <div key={type} className="space-y-1">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={change.isPending}
-                onClick={() => change.mutate({ action: 'requestFloor', input: { type } })}
-              >
-                {t(`agenda.types.${type}`)}
-              </Button>
-              <p className="text-xs text-muted-foreground">{t(`agenda.typeHints.${type}`)}</p>
-            </div>
-          ))}
-        </div>
-      </details>
+      <div className="space-y-1">
+        <Button
+          variant="outline"
+          className="w-full"
+          disabled={change.isPending}
+          onClick={() => change.mutate({ action: 'requestFloor', input: { type: 'RESPONSE' } })}
+        >
+          {t('agenda.types.RESPONSE')}
+        </Button>
+        <p className="text-xs text-muted-foreground">{t('agenda.typeHints.RESPONSE')}</p>
+      </div>
     </div>
   );
 }

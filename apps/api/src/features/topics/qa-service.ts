@@ -92,10 +92,14 @@ export class QuestionsService {
     this.assertNotTooFast(topicId, actor);
 
     const id = await this.repo.createQuestion({ topicId, authorUserId: actor.id, ...input });
-    await this.notifySubjects(topic, input.summary, actor);
-    await this.deps.badges.awardIfEligible(actor.id, 'FIRST_QUESTION');
-    await this.deps.badges.awardIfEligible(actor.id, 'QUESTIONS_MASTER');
-    await this.deps.badges.awardIfEligible(actor.id, 'FIRST_DANCE', { topicId });
+    await this.notifySubjects(topic, { id, summary: input.summary }, actor);
+    await this.topics.notifyFollowers(topic, 'topic.question', actor);
+    await this.deps.badges.awardIfEligible(
+      actor.id,
+      'FIRST_QUESTION',
+      'QUESTIONS_MASTER',
+      'FIRST_DANCE',
+    );
     return this.changed(topicId, id, actor);
   }
 
@@ -126,12 +130,12 @@ export class QuestionsService {
   }
 
   async setUpvote(topicId: string, id: string, upvoted: boolean, actor: Actor): Promise<void> {
-    const { topic } = await this.requireQuestion(topicId, id, actor);
+    const { topic, question } = await this.requireQuestion(topicId, id, actor);
     await this.assertCanReact(topic, actor);
     await this.repo.setQuestionUpvote(id, actor.id, upvoted);
     if (upvoted) {
-      await this.deps.badges.awardIfEligible(actor.id, 'NEWCOMER');
-      await this.deps.badges.awardIfEligible(actor.id, 'LOVE_GIVER');
+      await this.deps.badges.awardIfEligible(actor.id, 'NEWCOMER', 'LOVE_GIVER');
+      await this.deps.badges.awardIfEligible(question.authorUserId, 'CROWD_FAVOURITE');
     }
     this.topics.publish(topicId, 'question.updated', { questionId: id });
   }
@@ -153,7 +157,9 @@ export class QuestionsService {
     this.assertCanAnswer(topic, actor);
     this.assertNotTooFast(topicId, actor);
     const answerId = await this.repo.createAnswer(questionId, actor.id, text);
-    await this.notifyAuthor(topic, question, actor);
+    await this.notifyAuthor(topic, question, answerId, actor);
+    await this.deps.badges.awardIfEligible(actor.id, 'KNOW_IT_ALL');
+    await this.topics.notifyFollowers(topic, 'topic.answer', actor);
     return this.answerOf(await this.changed(topicId, questionId, actor), answerId);
   }
 
@@ -188,10 +194,13 @@ export class QuestionsService {
     actor: Actor,
   ): Promise<void> {
     const { topic } = await this.requireQuestion(topicId, questionId, actor);
-    await this.requireAnswer(questionId, answerId);
+    const answer = await this.requireAnswer(questionId, answerId);
     await this.assertCanReact(topic, actor);
     await this.repo.setAnswerClap(answerId, actor.id, clapped);
-    if (clapped) await this.deps.badges.awardIfEligible(actor.id, 'CHEERGIVER');
+    if (clapped) {
+      await this.deps.badges.awardIfEligible(actor.id, 'CHEERGIVER');
+      await this.deps.badges.awardIfEligible(answer.authorUserId, 'STANDING_OVATION');
+    }
     this.topics.publish(topicId, 'question.updated', { questionId });
   }
 
@@ -297,7 +306,11 @@ export class QuestionsService {
   }
 
   /** Goes to the people the topic is about, never to the author of the question. */
-  private async notifySubjects(topic: TopicRow, summary: string, author: Actor): Promise<void> {
+  private async notifySubjects(
+    topic: TopicRow,
+    question: { id: string; summary: string },
+    author: Actor,
+  ): Promise<void> {
     const recipients = new Map<string, string>();
     for (const { user, userId, email, name } of topic.subjects) {
       if (userId === author.id || user?.emailNotificationsEnabled === false) continue;
@@ -306,20 +319,27 @@ export class QuestionsService {
     }
     await this.queue(
       topic,
-      summary,
+      question.summary,
+      `question=${question.id}`,
       'notify-new-question',
       [...recipients].map(([to, user]) => ({ to, user })),
     );
   }
 
-  private async notifyAuthor(topic: TopicRow, question: QuestionRow, actor: Actor): Promise<void> {
+  private async notifyAuthor(
+    topic: TopicRow,
+    question: QuestionRow,
+    answerId: string,
+    actor: Actor,
+  ): Promise<void> {
     if (question.authorUserId === actor.id) return;
     const author = await this.deps.prisma.user.findUnique({
       where: { id: question.authorUserId },
       select: { email: true, firstName: true, emailNotificationsEnabled: true },
     });
     if (!author?.email || !author.emailNotificationsEnabled) return;
-    await this.queue(topic, question.summary, 'notify-new-answer', [
+    const link = `question=${question.id}&answer=${answerId}`;
+    await this.queue(topic, question.summary, link, 'notify-new-answer', [
       { to: author.email, user: author.firstName },
     ]);
   }
@@ -327,6 +347,7 @@ export class QuestionsService {
   private async queue(
     topic: TopicRow,
     summary: string,
+    link: string,
     templateKey: 'notify-new-question' | 'notify-new-answer',
     recipients: Array<{ to: string; user: string }>,
   ): Promise<void> {
@@ -342,7 +363,7 @@ export class QuestionsService {
           user,
           title: topic.name,
           detail: summary,
-          url: webUrl(this.deps, `/topics/${topic.id}/standard`),
+          url: webUrl(this.deps, `/topics/${topic.id}/standard?${link}`),
         },
       })),
     );

@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
+import { useCallingOrder } from '@/features/starting-organisation';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import {
   usePublishRollCall,
@@ -45,6 +46,7 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
   const publishRollCall = usePublishRollCall(session.id);
   const updateSession = useUpdateSession(session.id);
   const [publishing, setPublishing] = useState(false);
+  const { seats, notice } = useCallingOrder(session);
   const { canSetUp, canCheckIn, canPublish } = sessionRights(session);
   const present = session.tickets.filter((ticket) => ticket.presentAt).length;
   const onError = (err: unknown) => notify(errorMessage(err), 'error');
@@ -86,8 +88,9 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
             ),
           }}
         />
+        {notice}
         <ul className="max-h-[28rem] overflow-y-auto">
-          {session.tickets.map((ticket) => (
+          {seats.map((ticket) => (
             <li key={ticket.id}>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                 <input
