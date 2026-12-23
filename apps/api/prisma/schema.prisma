@@ -1177,6 +1177,24 @@ model Proposal {
   @@map("proposals")
 }
 
+/// A text that everybody can read without signing in, once it is published.
+model LegalDocument {
+  id          String   @id @default(cuid()) @map("id")
+  title       String   @map("title")
+  /// Sanitised HTML; empty when `url` is set
+  content     String   @default("") @map("content")
+  /// A page or file elsewhere, instead of a text of our own
+  url         String?  @map("url")
+  isPublished Boolean  @default(false) @map("is_published")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Shown to readers, so changing the order does not touch it
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([sortOrder(sort: Asc)])
+  @@map("legal_documents")
+}
+
 enum DecisionKind {
   STATUTES
   INTERNAL_RULES

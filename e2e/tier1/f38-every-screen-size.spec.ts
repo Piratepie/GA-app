@@ -226,6 +226,13 @@ async function createContent(admin: ApiClient) {
     votingSessionId: votes[0],
   });
 
+  const legal = await admin.post<{ id: string }>('/api/v1/legal-documents', {
+    title: `${LONG_NAME} ${LONG_WORD}`,
+    content: `<h2>${LONG_NAME}</h2><p>${LONG_WORD}</p>`,
+    isPublished: true,
+  });
+  expect(legal.status).toBe(201);
+
   const decision = await admin.post<{ id: string }>('/api/v1/decisions', {
     decidedOn: '2019-04-14',
     assembly: `${LONG_NAME} ${run}`,
@@ -244,6 +251,10 @@ async function createContent(admin: ApiClient) {
     paths: [
       '/dashboard',
       '/links',
+      '/legal',
+      '/legal/new',
+      `/legal/${legal.body.id}`,
+      `/legal/${legal.body.id}/edit`,
       `/agenda?event=${event.id}`,
       `/agenda/projector?event=${event.id}`,
       `/voting/starting-country?event=${event.id}`,
@@ -297,6 +308,7 @@ async function createContent(admin: ApiClient) {
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {
+      await admin.delete(`/api/v1/legal-documents/${legal.body.id}`);
       await admin.delete(`/api/v1/calendar/${entry.body.id}`);
       await admin.delete(`/api/v1/communications/${article.body.id}`);
       await admin.delete(`/api/v1/decisions/${decision.body.id}`);

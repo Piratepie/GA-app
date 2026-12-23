@@ -12,6 +12,7 @@ export * from './decisions.js';
 export * from './delegations.js';
 export * from './events.js';
 export * from './ga-rules.js';
+export * from './legal.js';
 export * from './media.js';
 export * from './national-organisations.js';
 export * from './opportunities.js';

@@ -55,6 +55,8 @@
     "links": "Useful links",
     "linksShort": "Links",
     "more": "More",
+    "legal": "Privacy and legal",
+    "legalShort": "Legal",
     "news": "News",
     "calendar": "Calendar",
     "decisions": "Decisions"
@@ -140,7 +142,8 @@
       "darkLogo": "Dark theme logo",
       "uploadLogo": "Upload logo",
       "resetLogo": "Reset to default",
-      "logoUploaded": "Logo uploaded. Save changes to apply."
+      "logoUploaded": "Logo uploaded. Save changes to apply.",
+      "privacyPolicyUrlHint": "Only if the policy is on another website. You can also write it in the app, under Privacy and legal."
     },
     "modules": {
       "cardTitle": "Module Visibility",
@@ -439,6 +442,8 @@
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
     "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
+    "LEGAL_DOCUMENT_EMPTY": "Add a text or a web address before you publish this document.",
+    "LEGAL_DOCUMENT_NOT_FOUND": "This document does not exist or is not published.",
     "CALENDAR_ENTRY_NOT_FOUND": "This is not in the calendar any more.",
     "LINKED_ITEM_NOT_FOUND": "Something you linked does not exist any more. Remove it and try again.",
     "DECISION_NOT_FOUND": "This decision is not in the register.",
@@ -1462,6 +1467,25 @@
       "against": "Against"
     }
   },
+  "legal": {
+    "title": "Privacy and legal",
+    "intro": "How your data is used, and the other legal texts for this app.",
+    "empty": "Nothing has been published here yet.",
+    "questions": "Questions? Write to",
+    "back": "Back to privacy and legal",
+    "new": "New document",
+    "edit": "Edit document",
+    "draft": "Draft",
+    "draftNotice": "This is a draft. Only administrators can see it.",
+    "updated": "Last changed on {{date}}",
+    "place": "Where is the text?",
+    "here": "Written here, in the app",
+    "elsewhere": "On another website",
+    "urlHint": "A page or file that opens without signing in. A text written here before is removed when you save.",
+    "content": "Text",
+    "published": "Published",
+    "publishedHint": "Everybody can read a published document, also without signing in. Let the person responsible for data protection approve the text first."
+  },
   "news": {
     "title": "News",
     "latest": "Latest news",
@@ -1759,6 +1783,7 @@
       "organisations": "National Organisations",
       "delegations": "Delegates and proxies",
       "decisions": "Decisions",
+      "legal": "Privacy and legal",
       "log": "This log",
       "other": "Other"
     },
@@ -1968,6 +1993,12 @@
         "deleted": "Deleted an earlier decision",
         "imported": "Imported earlier decisions",
         "voteChanged": "Changed how a vote is in the register of decisions"
+      },
+      "legal": {
+        "added": "Added a legal document",
+        "changed": "Changed a legal document",
+        "moved": "Moved a legal document",
+        "deleted": "Deleted a legal document"
       },
       "log": {
         "exported": "Exported the activity log",

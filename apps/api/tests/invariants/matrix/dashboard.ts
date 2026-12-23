@@ -1,5 +1,12 @@
-import { BADGE, COMMUNICATION, type DashboardFixtures, ENTRY, LINK } from './dashboard-fixtures.js';
-import { adminOnly, entriesFor, type MatrixEntry, signedIn } from './types.js';
+import {
+  BADGE,
+  COMMUNICATION,
+  type DashboardFixtures,
+  ENTRY,
+  LEGAL,
+  LINK,
+} from './dashboard-fixtures.js';
+import { adminOnly, entriesFor, everyone, type MatrixEntry, signedIn } from './types.js';
 
 const entry = entriesFor((ctx) => ctx.dashboard());
 
@@ -10,6 +17,7 @@ const managers = (status: number): MatrixEntry['expected'] => ({
 const communication = (f: DashboardFixtures) => [f.communicationId];
 const calendarEntry = (f: DashboardFixtures) => [f.entryId];
 const link = (f: DashboardFixtures) => [f.linkId];
+const legal = (f: DashboardFixtures) => [f.legalId];
 const badge = (f: DashboardFixtures) => [f.badgeId];
 const earned = (f: DashboardFixtures) => ['delegate_nl', f.badgeId];
 
@@ -42,6 +50,15 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
     otherLinkId: f.otherLinkId,
   })),
   entry('DELETE /useful-links/:id', managers(204), link),
+
+  entry('GET /legal-documents', everyone(200)),
+  entry('GET /legal-documents/:id', everyone(200), legal),
+  entry('POST /legal-documents', adminOnly(201), undefined, () => LEGAL),
+  entry('PUT /legal-documents/:id', adminOnly(200), legal, () => LEGAL),
+  entry('POST /legal-documents/:id/swap-sort', adminOnly(200), legal, (f) => ({
+    otherDocumentId: f.otherLegalId,
+  })),
+  entry('DELETE /legal-documents/:id', adminOnly(204), legal),
 
   entry('GET /badges', signedIn(200)),
   entry('POST /badges', adminOnly(201), undefined, () => BADGE),

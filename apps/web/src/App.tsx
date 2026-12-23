@@ -15,6 +15,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import { AuthErrorPage } from '@/features/auth/AuthErrorPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { LegalLayout } from '@/features/legal/LegalLayout';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { AuthProvider } from '@/lib/AuthContext';
 import { lazyPage } from '@/lib/lazyPage';
@@ -122,6 +123,19 @@ const UsefulLinksPage = lazyPage(
   () => import('@/features/dashboard/UsefulLinksPage'),
   'UsefulLinksPage',
 );
+const LegalPage = lazyPage(() => import('@/features/legal/LegalPage'), 'LegalPage');
+const LegalDocumentPage = lazyPage(
+  () => import('@/features/legal/LegalDocumentPage'),
+  'LegalDocumentPage',
+);
+const NewLegalDocumentPage = lazyPage(
+  () => import('@/features/legal/LegalDocumentFormPage'),
+  'NewLegalDocumentPage',
+);
+const EditLegalDocumentPage = lazyPage(
+  () => import('@/features/legal/LegalDocumentFormPage'),
+  'EditLegalDocumentPage',
+);
 const CalendarPage = lazyPage(() => import('@/features/calendar/CalendarPage'), 'CalendarPage');
 const CalendarEntryPage = lazyPage(
   () => import('@/features/calendar/CalendarEntryPage'),
@@ -169,6 +183,10 @@ function AppRoutes() {
             }
           />
           <Route path="/auth/error" element={<AuthErrorPage />} />
+          <Route path="/legal" element={<LegalLayout />}>
+            <Route index element={<LegalPage />} />
+            <Route path=":id" element={<LegalDocumentPage />} />
+          </Route>
 
           <Route
             path="/topics/:id/live/projector"
@@ -256,6 +274,8 @@ function AppRoutes() {
               }
             />
             <Route path="/links" element={<UsefulLinksPage />} />
+            <Route path="/legal/new" element={<NewLegalDocumentPage />} />
+            <Route path="/legal/:id/edit" element={<EditLegalDocumentPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/calendar/new" element={<NewCalendarEntryPage />} />
             <Route path="/calendar/:id" element={<CalendarEntryPage />} />

@@ -608,3 +608,11 @@ export const calendarEntry: Loader = async (prisma, id) => {
   });
   return row && { label: row.name, values: { ...row, event: row.event?.name } };
 };
+
+export const legalDocument: Loader = async (prisma, id) => {
+  const row = await prisma.legalDocument.findUnique({
+    where: { id },
+    select: { title: true, content: true, url: true, isPublished: true },
+  });
+  return row && { label: row.title, values: row };
+};

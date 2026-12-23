@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 116 spec files / 434 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 117 spec files / 435 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -207,6 +207,9 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Useful links and the menu**
   - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
   - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).
+- [x] **Privacy and legal**
+  - `/legal` shows the privacy policy, data protection information and other legal texts, also without signing in. Administrators write them there or link to another website.
+  - Nothing is written for you: a new installation has two empty drafts, which only administrators see. Each organisation is responsible for its own texts.
 - [x] **News**
   - News has its own section (`/news`) with full articles, an author, drafts, scheduled and pinned articles, and search. The dashboard shows the latest three. See [architecture.md](./architecture.md#news).
   - Existing announcements became articles, and links in e-mails that were already sent still work. An announcement with a date in the future used to be visible at once; it now appears on that date.
@@ -225,6 +228,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
     - Removing a member's data takes them out of the log, except for their username at what they did with extra rights. That stays until the period is over.
     - What members read is not logged. Opening and exporting confidential lists is.
 - [ ] **Left for people**
+  - Fill in and publish the texts under **Privacy and legal**, approved by the person responsible for data protection.
   - Mention the activity log in the privacy policy.
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

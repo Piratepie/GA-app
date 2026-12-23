@@ -10,12 +10,13 @@ import {
   type LucideIcon,
   MessageSquareText,
   Newspaper,
+  Scale,
   Settings,
   Vote,
 } from 'lucide-react';
 
 export interface NavItem {
-  key: ModuleKey | 'news' | 'calendar' | 'links' | 'decisions';
+  key: ModuleKey | 'news' | 'calendar' | 'links' | 'legal' | 'decisions';
   path: string;
   labelKey: string;
   /** For the bar on a phone, where six long names do not fit. */
@@ -118,6 +119,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
     shortLabelKey: 'nav.linksShort',
     icon: ExternalLink,
     priority: 10,
+    isVisible: () => true,
+  },
+  {
+    key: 'legal',
+    path: '/legal',
+    labelKey: 'nav.legal',
+    shortLabelKey: 'nav.legalShort',
+    icon: Scale,
+    priority: 11,
     isVisible: () => true,
   },
   {

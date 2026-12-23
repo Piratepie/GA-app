@@ -280,6 +280,11 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'PUT /calendar/:id': on('dashboard.deadlineChanged', load.calendarEntry),
   'DELETE /calendar/:id': on('dashboard.deadlineDeleted', load.calendarEntry),
 
+  'POST /legal-documents': created('legal.added', load.legalDocument),
+  'PUT /legal-documents/:id': on('legal.changed', load.legalDocument),
+  'POST /legal-documents/:id/swap-sort': on('legal.moved', load.legalDocument),
+  'DELETE /legal-documents/:id': on('legal.deleted', load.legalDocument),
+
   'GET /activity/export': exported('log.exported'),
 };
 
