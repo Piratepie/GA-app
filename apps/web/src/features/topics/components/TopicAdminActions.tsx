@@ -7,6 +7,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
+import { apiUrl } from '@/lib/basePath';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { type TopicAction, useDeleteTopic, useTopicAction } from '../api';
 import { RelatedTopicsDialog } from './RelatedTopicsDialog';
@@ -54,7 +55,7 @@ export function TopicAdminActions({ topic }: { topic: TopicDto }) {
       </Button>
       {actionButton('duplicate', t('topics.admin.duplicate'))}
       <a
-        href={`/api/v1/topics/${topic.id}/export`}
+        href={apiUrl(`/topics/${topic.id}/export`)}
         className={buttonVariants({ size: 'sm', variant: 'outline' })}
       >
         {t('topics.admin.export')}

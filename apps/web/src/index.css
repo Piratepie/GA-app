@@ -231,3 +231,13 @@ details[open] > summary::after {
     transform: none;
   }
 }
+
+/* Pages of a rehearsal have a bar at the top, and the header sticks below it. Outside the layers, so
+   that it also counts for the class that makes a page as high as the screen. */
+:root:has([data-testid="rehearsal-bar"]) {
+  --rehearsal-bar: 3rem;
+
+  .min-h-screen {
+    min-height: calc(100vh - var(--rehearsal-bar));
+  }
+}

@@ -5,6 +5,7 @@
 #   scripts/e2e.sh                     every test
 #   scripts/e2e.sh --grep @m2          any Playwright arguments
 #   SKIP_BUILD=1 scripts/e2e.sh ...    reuse the previous build
+#   scripts/e2e.sh --serve             no tests: keep the app running to try it yourself
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -35,5 +36,11 @@ for _ in $(seq 1 60); do
   kill -0 "$server" 2>/dev/null || { cat "$E2E_APP_LOG_PATH"; exit 1; }
   sleep 0.5
 done
+
+if [[ "${1:-}" == --serve ]]; then
+  echo "Ready: http://localhost:3000"
+  wait "$server"
+  exit
+fi
 
 pnpm --filter e2e exec playwright test "$@"

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { apiUrl } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
 import { QuorumNotice } from './QuorumNotice';
 
@@ -124,7 +125,7 @@ export function ResultsView({ results }: { results: VotingResultsDto }) {
           {t('voting.results.title')}
         </h2>
         <a
-          href={`/api/v1/voting-sessions/${results.sessionId}/results/export`}
+          href={apiUrl(`/voting-sessions/${results.sessionId}/results/export`)}
           className="inline-flex min-h-11 items-center text-sm font-semibold text-esn-cyan-text underline-offset-4 hover:underline"
           download
         >

@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
+import { apiUrl } from '@/lib/basePath';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -120,7 +121,7 @@ function Published({ data: { event, dates, published } }: { data: VotingWeightsD
         </div>
         <a
           className={buttonVariants({ variant: 'outline', className: 'shrink-0' })}
-          href={`/api/v1/voting-weights/${event.id}/export`}
+          href={apiUrl(`/voting-weights/${event.id}/export`)}
           download
         >
           {t('voting.weights.download')}

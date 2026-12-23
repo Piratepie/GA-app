@@ -337,7 +337,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       const adminPage = await adminCtx.newPage();
       await loginViaCasUI(adminPage, PERSONAS.admin.id);
       await adminPage.goto(`${e2eEnv.baseUrl}/dashboard`);
-      await expect(adminPage.getByText(/statistics|engagement/i).first()).toBeVisible();
+      await expect(adminPage.getByRole('heading', { name: 'Statistics' })).toBeVisible();
 
       // The useful links have their own page, which a phone reaches through "More"
       await delPage.setViewportSize({ width: 360, height: 740 });
