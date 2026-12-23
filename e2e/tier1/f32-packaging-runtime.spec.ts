@@ -101,7 +101,7 @@ test.describe('Tier 1 — F32: Packaging, Self-Host Deploy, CI/CD, Docs & Runtim
       'deploy/.env.example',
       'deploy/Caddyfile',
       'deploy/setup.sh',
-      'renovate.json',
+      '.github/dependabot.yml',
       '.devcontainer/devcontainer.json',
       'docs/architecture.md',
       'docs/handover.md',
