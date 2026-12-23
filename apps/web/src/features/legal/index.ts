@@ -1,0 +1,1 @@
+export { useLegalDocuments } from './api';

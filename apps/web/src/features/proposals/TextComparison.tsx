@@ -19,7 +19,7 @@ export function TextComparison({
     return (
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">{t('proposals.proposedText')}</h2>
-        <p className="text-sm break-words whitespace-pre-wrap">{proposed}</p>
+        <p className="text-base break-words whitespace-pre-wrap">{proposed}</p>
       </section>
     );
   }
@@ -52,7 +52,7 @@ const STYLES = {
 
 function Marked({ parts, as: Tag }: { parts: TextPart[]; as: 'del' | 'ins' }) {
   return (
-    <p className="rounded-lg border border-border bg-surface p-3 text-sm break-words whitespace-pre-wrap">
+    <p className="rounded-lg border border-border bg-surface p-3 text-base break-words whitespace-pre-wrap">
       {parts.map((part) =>
         part.isChanged ? (
           <Tag key={part.key} className={STYLES[Tag]}>

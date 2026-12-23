@@ -27,7 +27,7 @@ export function NotificationsLink() {
       {count > 0 && (
         <span
           aria-hidden="true"
-          className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-destructive px-1 text-center text-[11px] leading-5 font-bold text-destructive-foreground"
+          className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-destructive px-1 text-center text-xs leading-5 font-bold text-destructive-foreground"
         >
           {count > MAX_SHOWN ? `${MAX_SHOWN}+` : count}
         </span>

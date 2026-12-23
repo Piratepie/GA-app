@@ -47,6 +47,7 @@ export function toUpdateConfigurationPayload(
     bannedUsers: config.bannedUsers,
     allowedCountries: config.allowedCountries,
     allowedSections: config.allowedSections,
+    openLoginConfirmed: config.openLoginConfirmed,
     roleMapping: config.roleMapping,
     votingRules: config.votingRules,
     gaRules: config.gaRules,

@@ -37,6 +37,7 @@ export interface AdminConfigurationDto {
   bannedUsers: string[];
   allowedCountries: string[];
   allowedSections: string[];
+  openLoginConfirmed?: boolean;
   roleMapping: Record<string, string[]>;
   votingRules: VotingRulesDto;
   personalDataRetentionMonths?: number;

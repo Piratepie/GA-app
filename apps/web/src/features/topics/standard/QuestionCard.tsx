@@ -65,7 +65,7 @@ export function QuestionCard({
             </Link>
           </h3>
           {question.text && (
-            <p className="text-sm break-words whitespace-pre-wrap text-foreground">
+            <p className="text-base break-words whitespace-pre-wrap text-foreground">
               {question.text}
             </p>
           )}
@@ -153,7 +153,7 @@ function Answer({
           onDone={() => setEditing(false)}
         />
       ) : (
-        <p className="text-sm break-words whitespace-pre-wrap text-foreground">{answer.text}</p>
+        <p className="text-base break-words whitespace-pre-wrap text-foreground">{answer.text}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <ReactionButton

@@ -27,10 +27,18 @@ export async function ensureUserStubs(
 }
 
 /**
- * Takes over the posts of members whose data was removed. "#" cannot occur in an ESN username, so
+ * Takes over the posts of members whose data was removed, and old anonymous messages. "#" cannot occur in an ESN username, so
  * nobody can ever sign in as this account.
  */
 export const FORMER_MEMBER_ID = '#former-member';
+
+/** Before something is moved to the former member, because a new installation has none yet. */
+export async function ensureFormerMember(db: Pick<PrismaClient, 'user'>): Promise<void> {
+  await db.user.createMany({
+    data: [{ id: FORMER_MEMBER_ID, email: '', firstName: 'Former', lastName: 'member' }],
+    skipDuplicates: true,
+  });
+}
 
 export const USER_SUMMARY_SELECT = {
   id: true,

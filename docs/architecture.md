@@ -197,6 +197,10 @@ The browser keeps one `EventSource` connection per channel: the user, a topic, a
 - **For new personal data:** add it to `findOld`, `TEXTS`, `countOld` and `deleteOld`, unless it has to stay. If it belongs to a person, also add it to `features/users/own-data.ts`, which fills the file behind "Download my data".
 - **Accounts nobody uses** go after three years without a login (`features/users/unused-accounts.ts`), 30 days after an e-mail. Their posts move to "Former member", as when an administrator removes a member. Administrators, banned members and people with a seat in a vote that is not over stay.
 
+## Anonymous messages
+
+The app stores who wrote an anonymous live message, so that a moderator can block the author, but never shows it. Every night, `forgetAnonymousAuthors` in `features/topics/jobs.ts` moves the anonymous messages of topics that closed more than 30 days ago to "Former member". After that nobody can find out who wrote them, and the author can no longer be blocked or delete the message. Backups from before that night still have the name.
+
 ## Statistics
 
 Visits are stored with a keyed hash instead of a user id. Without `STATS_HMAC_SECRET` nobody can link them to a person. They are removed after three years and a month.
