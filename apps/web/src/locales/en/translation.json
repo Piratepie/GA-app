@@ -68,17 +68,17 @@
     "decisions": "Decisions"
   },
   "auth": {
-    "signInWithCas": "Sign in with ESN Accounts (CAS)",
+    "signInWithCas": "Sign in with ESN Accounts",
+    "signInHint": "Use the account you already have for other ESN websites.",
     "devLoginTitle": "Development Login",
-    "devLoginBadge": "Disabled in production",
-    "devLoginHint": "Choose a seeded account to sign in immediately during local development.",
+    "devLoginHint": "These accounts exist only on test installations. Choose one to sign in.",
     "signingIn": "Signing in...",
     "restrictedTitle": "Access Restricted",
     "restrictedDescription": "Your ESN Accounts country or section is not permitted to sign in to this Assembly instance.",
     "errorTitle": "Sign-in Error",
     "errorGeneric": "We could not complete your sign-in request. Please try again.",
-    "errorCasFailed": "Your ESN Accounts CAS ticket could not be validated or has expired. Please try signing in again.",
-    "errorCasUnavailable": "ESN Accounts CAS is temporarily unreachable. Please try again shortly.",
+    "errorCasFailed": "ESN Accounts could not confirm who you are, or it took too long. Please sign in again.",
+    "errorCasUnavailable": "ESN Accounts does not answer at the moment. Please try again in a few minutes.",
     "contactSupport": "Contact support",
     "privacyPolicy": "Privacy Policy",
     "bannedBanner": "Your account is currently restricted from posting questions, live messages, upvotes, and claps. You can still read content and cast any assigned statutory votes."

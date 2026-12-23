@@ -11,7 +11,7 @@ The app follows the spirit of ESN's Visual Identity Manual (the VIM, version of 
 | Five ESN colours that "cannot be altered" (page 8)                           | `--esn-*` in `apps/web/src/index.css`, with the exact values. `theme.test.ts` checks them.                        |
 | "A combination of two is usually enough" (page 8)                            | Dark blue for buttons and links, plus one colour per part of the app.                                             |
 | A coloured band per chapter                                                  | A band on the left on a laptop and at the top on a phone. The colours are in `components/layout/sectionColor.ts`. |
-| All five colours on the cover                                                | `CoverBand`, on the login, error and guest voting pages.                                                          |
+| All five colours on the cover                                                | `CoverBand`, on the login, error and guest voting pages. On a laptop it fills a quarter of the login page.        |
 | Display font for titles, Lato for text (page 9)                              | Oswald for `h1` and `h2`, Lato for everything else, `h3` included.                                                |
 | White pages, flat blocks, pale cyan panels                                   | White background, no shadows on cards and buttons, small corners, `--surface` is 5% ESN cyan.                     |
 | The ESN star, unchanged and with free space around it (pages 7 and 10 to 15) | `EsnBrandMark` and the app icons have the exact shape from the manual.                                            |

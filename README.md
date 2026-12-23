@@ -137,7 +137,7 @@ pnpm dev
 
 ### Dev Login vs. Fake CAS Login
 
-- **Fake CAS (CAS 2/3)**: Always enabled. Clicking **Sign in with ESN Accounts (CAS)** redirects to `${CAS_URL}/login`, where Fake CAS lets you pick any of the 8 seeded personas (or type any configured username from `fake-cas/users.json`) and completes a real CAS ticket validation round-trip (`/p3/serviceValidate`).
+- **Fake CAS (CAS 2/3)**: Always enabled. Clicking **Sign in with ESN Accounts** redirects to `${CAS_URL}/login`, where Fake CAS lets you pick any of the 8 seeded personas (or type any configured username from `fake-cas/users.json`) and completes a real CAS ticket validation round-trip (`/p3/serviceValidate`).
 - **Dev Login (`DevProvider`)**: Available in non-production environments when `AUTH_PROVIDER=dev` or `DEV_AUTH_ENABLED=true`. **Hard-blocked at startup** when `NODE_ENV=production` (the API refuses to start if `AUTH_PROVIDER=dev`, `DEV_AUTH_ENABLED=true`, or `dev-*` secrets are configured in production).
 
 When finished, tear down local containers with:
