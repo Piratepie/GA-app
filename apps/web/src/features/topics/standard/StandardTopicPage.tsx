@@ -19,6 +19,7 @@ import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { goToElement } from '@/lib/useLinkedElement';
 import { useUrlFilter } from '@/lib/useUrlFilter';
 import {
   useDrafts,
@@ -31,7 +32,6 @@ import {
 import { Subjects } from '../components/Subjects';
 import { TopicAdminActions } from '../components/TopicAdminActions';
 import { TopicBadges } from '../components/TopicBadges';
-import { goToElement } from '../links';
 import { QuestionCard } from './QuestionCard';
 import { QuestionForm } from './QuestionForm';
 

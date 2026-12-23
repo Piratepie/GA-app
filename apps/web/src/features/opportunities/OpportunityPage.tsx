@@ -16,6 +16,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useLinkedElement } from '@/lib/useLinkedElement';
 import { ApplicationForm } from './ApplicationForm';
 import {
   type OpportunityAction,
@@ -97,11 +98,14 @@ function Applications({
   const { t } = useTranslation();
   const { user } = useAuth();
   const [applying, setApplying] = useState(false);
+  const linkedId = useLinkedElement('application', true);
+  const isGone = linkedId !== null && !applications.some(({ id }) => id === linkedId);
   const own = applications.find((application) => application.isOwn);
   const canApply = !opportunity.isClosed && !opportunity.isDraft && !own && !user?.isBanned;
 
   return (
     <>
+      {isGone && <Alert variant="warning">{t('opportunities.applicationGone')}</Alert>}
       {own && <MyApplication opportunity={opportunity} application={own} />}
       {canApply &&
         (applying ? (
@@ -115,7 +119,7 @@ function Applications({
           </Button>
         ))}
       {opportunity.canManage && (
-        <ReviewList opportunity={opportunity} applications={applications} />
+        <ReviewList opportunity={opportunity} applications={applications} linkedId={linkedId} />
       )}
     </>
   );

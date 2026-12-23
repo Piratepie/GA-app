@@ -310,6 +310,7 @@ async function createContent(admin: ApiClient) {
       `/voting/delegates/edit?event=${event.id}&organisation=${organisation.body.id}`,
       `/voting/weights?event=${event.id}`,
       `/voting/${votes[0]}/manage`,
+      `/voting/${votes[0]}/manage?tab=voters`,
       `/voting/${votes[1]}/manage`,
       `/voting/${votes[1]}`,
       '/notifications',

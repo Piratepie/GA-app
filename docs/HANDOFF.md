@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 128 spec files / 446 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 129 spec files / 447 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -239,6 +239,8 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Anybody who may react on the live wall can report a question, and point at a written question or describe where it was answered. Only people with `topics.moderate` see the reports, above the live wall. A report changes nothing by itself.
   - A moderator confirms (the question is completed, and everybody gets a link to the written question) or dismisses. "Undo completed" brings the reports back.
   - Reports are never in the event stream, because everybody can listen to it. The moderators' screen asks for them every 10 seconds.
+- [x] **Links to agenda items, applications and voting tabs**
+  - `/agenda?event=…&item=…`, `/opportunities/{id}?application=…` and `/voting/{id}/manage?tab=ballots|voters`. A new list uses `useLinkedElement` and `CopyLinkButton`.
 - [x] **Follow and notify**
   - People follow a published proposal or topic and see at the bell when it changes. People with a seat hear when voting opens, and speakers when they are next or have the floor. See [architecture.md](./architecture.md#following-and-notifications).
   - Choices worth knowing:

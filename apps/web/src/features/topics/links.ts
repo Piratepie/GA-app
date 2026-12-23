@@ -7,9 +7,3 @@ export function questionLink(topicId: string, questionId: string, answerId?: str
 export function messageLink(topicId: string, messageId: string): string {
   return `/topics/${topicId}/live?message=${messageId}`;
 }
-
-/** Moves the screen, the keyboard and screen readers to what a link points at. */
-export function goToElement(element: HTMLElement | null): void {
-  element?.focus({ preventScroll: true });
-  element?.scrollIntoView();
-}

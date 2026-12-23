@@ -1,8 +1,8 @@
 import type { LiveMessageDto, TopicDto } from '@ga-app/shared';
 import { MonitorPlay } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
@@ -18,10 +18,10 @@ import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useLinkedElement } from '@/lib/useLinkedElement';
 import { useLiveTopicUpdates, useMessages, useTopic } from '../api';
 import { TopicAdminActions } from '../components/TopicAdminActions';
 import { TopicBadges } from '../components/TopicBadges';
-import { goToElement } from '../links';
 import { MessageCard } from './MessageCard';
 import { MessageForm } from './MessageForm';
 import { ReportsPanel } from './ReportsPanel';
@@ -47,13 +47,9 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
   const errorMessage = useErrorMessage();
   const [order, setOrder] = useState<MessageOrder>('newest');
   const messages = useMessages(topic.id, true);
-  const linkedId = useSearchParams()[0].get('message');
   const isLoaded = messages.data !== undefined;
+  const linkedId = useLinkedElement('message', isLoaded);
   const isGone = isLoaded && !messages.data.messages.some((message) => message.id === linkedId);
-
-  useEffect(() => {
-    if (isLoaded && linkedId) goToElement(document.getElementById(`message-${linkedId}`));
-  }, [isLoaded, linkedId]);
 
   const sorted = sortMessages(messages.data?.messages ?? [], order);
 
