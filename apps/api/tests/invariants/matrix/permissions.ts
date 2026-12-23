@@ -43,9 +43,10 @@ const MESSAGE = '/topics/:id/messages/:messageId';
 /** Reading the voter list and the history of a seat comes with every permission in a vote. */
 const ANY_IN_SESSION = [
   `GET ${SESSION}/voters`,
-  `GET ${SESSION}/voters/export`,
+  // Not the download: that has IP addresses too
   `GET ${SESSION}/tickets/:ticketId/history`,
 ];
+const VOTER_EXPORT = `GET ${SESSION}/voters/export`;
 
 /**
  * What each permission opens for somebody who has nothing else. A route that is missing here can
@@ -77,10 +78,11 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     `POST ${MESSAGE}/undo-complete`,
     `POST ${MESSAGE}/delete-and-ban`,
   ],
-  'voting.view': ANY_IN_SESSION,
+  'voting.view': [...ANY_IN_SESSION, VOTER_EXPORT],
   'voting.create': ['POST /voting-sessions'],
   'voting.setup': [
     ...ANY_IN_SESSION,
+    VOTER_EXPORT,
     `PUT ${SESSION}`,
     `POST ${SESSION}/archive`,
     `POST ${SESSION}/unarchive`,
@@ -117,7 +119,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     `POST ${SESSION}/publish-results`,
     `POST ${SESSION}/roll-call/results`,
   ],
-  'voting.delete': [...ANY_IN_SESSION, `DELETE ${SESSION}`],
+  'voting.delete': [...ANY_IN_SESSION, VOTER_EXPORT, `DELETE ${SESSION}`],
   'opportunities.manage': [
     'GET /media/attachments/:id',
     'POST /opportunities',
