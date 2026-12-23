@@ -1352,6 +1352,11 @@
       "light": "Light gray",
       "dark": "Black",
       "white": "White"
+    },
+    "oldVersion": {
+      "title": "This version of the app is from {{date}}",
+      "text": "Newer versions can fix security problems. Ask the person who manages the server to look for one, make a backup and update. Do not do it in the week before an assembly.",
+      "releases": "See the newest version"
     }
   },
   "permissions": {
