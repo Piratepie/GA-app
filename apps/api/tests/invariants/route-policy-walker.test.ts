@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { ActivityLog } from '../../src/core/activity/index.js';
+import { ACTIVITY_RULES, NOT_LOGGED } from '../../src/core/activity/rules.js';
 import { CasProvider } from '../../src/core/auth/cas-provider.js';
 import { DevProvider } from '../../src/core/auth/dev-provider.js';
 import { BadgeAwarder } from '../../src/core/badges/awarder.js';
@@ -32,6 +34,7 @@ function makeMockDeps(overrides: Partial<Record<string, string>> = {}): AppDeps 
     devProvider: env.NODE_ENV === 'production' ? null : new DevProvider(env),
     badges: new BadgeAwarder(prisma, logger),
     statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),
+    activity: new ActivityLog(prisma, logger),
   };
 }
 
@@ -70,5 +73,17 @@ describe('INVARIANT #1: Route-Policy Walker', () => {
 
     const report = inspectAppRoutePolicies(app);
     expect(report.unprotectedRoutes).toContain('GET /api/v1/unprotected-leak');
+  });
+
+  it('says for every route that changes something what the activity log shows, or why nothing', () => {
+    const { app } = createApp(makeMockDeps({ NODE_ENV: 'test', DEV_AUTH_ENABLED: 'true' }));
+    const routes = [...inspectAppRoutePolicies(app).policyByRoute.keys()].map((key) =>
+      key.replace('/api/v1', ''),
+    );
+    const described = new Set([...Object.keys(ACTIVITY_RULES), ...Object.keys(NOT_LOGGED)]);
+
+    // Add a new route to ACTIVITY_RULES or NOT_LOGGED in src/core/activity/rules.ts.
+    expect(routes.filter((key) => !key.startsWith('GET ') && !described.has(key))).toEqual([]);
+    expect([...described].filter((key) => !routes.includes(key))).toEqual([]);
   });
 });

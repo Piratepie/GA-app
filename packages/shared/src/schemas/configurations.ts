@@ -92,6 +92,7 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   votingRules: VotingRulesSchema,
   gaRules: GaRulesSchema,
   personalDataRetentionMonths: z.number().int().nullable(),
+  activityLogMonths: z.number().int(),
   updatedAt: z.string(),
 });
 
@@ -150,6 +151,11 @@ export const UpdateConfigurationSchema = z
     gaRules: GaRulesSchema.optional(),
     /** Months after an opportunity is archived or a vote has ended; null keeps everything. */
     personalDataRetentionMonths: z.number().int().min(1).max(120).nullable().default(null),
+    /**
+     * Months after which names and details are taken out of the activity log. Two years at least,
+     * so that nobody can use this to hide what they did. Left out: it stays as it is.
+     */
+    activityLogMonths: z.number().int().min(24).max(120).optional(),
   })
   .refine((d) => d.enabledLanguages.includes(d.defaultLanguage), {
     path: ['defaultLanguage'],

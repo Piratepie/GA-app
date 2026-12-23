@@ -36,6 +36,13 @@ export const ROLES_MATRIX: MatrixEntry[] = [
   },
 ];
 
+/** Reading the log. There is nothing to change it with. */
+export const ACTIVITY_MATRIX: MatrixEntry[] = ['', '/check', '/export'].map((path) => ({
+  routeKey: `GET /api/v1/activity${path}`,
+  expected: adminOnly(200),
+  buildRequest: async () => ({ method: 'GET', path: `/api/v1/activity${path}` }),
+}));
+
 const SESSION = '/voting-sessions/:id';
 const QUESTION = '/topics/:id/questions/:questionId';
 const MESSAGE = '/topics/:id/messages/:messageId';
@@ -196,4 +203,5 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'DELETE /users/:id/badges/:badgeId',
   ],
   'statistics.view': ['GET /statistics'],
+  'activity.view': ['GET /activity', 'GET /activity/check', 'GET /activity/export'],
 };

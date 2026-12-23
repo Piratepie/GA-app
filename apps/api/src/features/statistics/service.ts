@@ -58,7 +58,7 @@ function toSeries(rows: readonly SeriesRow[], intervals: readonly string[]) {
 export class StatisticsService {
   constructor(
     private readonly repo: StatisticsRepository,
-    private readonly deps: Pick<AppDeps, 'storage' | 'logger'>,
+    private readonly deps: Pick<AppDeps, 'storage' | 'logger' | 'activity'>,
   ) {}
 
   async query(query: StatisticsQuery): Promise<StatisticsDto> {
@@ -103,6 +103,7 @@ export class StatisticsService {
   async cleanUp(now = new Date()): Promise<CleanupResultDto> {
     const deleted = await this.repo.deleteExpired(now);
     const applications = await this.deleteOldPersonalData(now);
+    await this.deps.activity.removeOldPersonalData(now);
     const files = await this.repo.findUnusedPrivateFiles(
       new Date(now.getTime() - UNUSED_FILE_DAYS * DAY_MS),
     );

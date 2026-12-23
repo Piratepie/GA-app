@@ -233,6 +233,8 @@ model AppConfiguration {
   legalEntityName    String             @default("") @map("legal_entity_name")
   /// Months after which applications and the addresses of voters are deleted; null keeps them
   personalDataRetentionMonths Int?      @map("personal_data_retention_months")
+  /// Months after which names and details are taken out of the activity log
+  activityLogMonths  Int                @default(36) @map("activity_log_months")
   updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   appLogoMedia     MediaFile? @relation("AppLogoMedia", fields: [appLogoMediaId], references: [id], onDelete: SetNull)
@@ -1052,4 +1054,37 @@ model Proposal {
   @@index([parentId])
   @@index([submittedById])
   @@map("proposals")
+}
+
+enum ActivityActorKind {
+  ADMIN
+  ROLE
+  MEMBER
+  SYSTEM
+
+  @@map("activity_actor_kind")
+}
+
+/// Who did what. Only added to: a trigger in the database refuses changes, except for taking out
+/// personal data. No relations, because an entry stays when the person or thing is gone.
+model ActivityLogEntry {
+  seq          Int               @id @map("seq")
+  at           DateTime          @map("at") @db.Timestamptz(3)
+  action       String            @map("action")
+  actorKind    ActivityActorKind @map("actor_kind")
+  actorId      String?           @map("actor_id")
+  actorSalt    String?           @map("actor_salt")
+  actorHash    String            @map("actor_hash")
+  targetId     String?           @map("target_id")
+  /// JSON as text, because the hash is made from exactly these characters
+  details      String?           @map("details")
+  detailsSalt  String?           @map("details_salt")
+  detailsHash  String            @map("details_hash")
+  previousHash String            @map("previous_hash")
+  hash         String            @unique @map("hash")
+
+  @@index([at])
+  @@index([actorId])
+  @@index([action, targetId])
+  @@map("activity_log")
 }
