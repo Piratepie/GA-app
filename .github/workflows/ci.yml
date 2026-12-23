@@ -75,6 +75,11 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Start it the way a server does
         run: scripts/image-smoke.sh ${{ env.IMAGE }}:test
+      - name: Start it the way docs/try-locally.md does
+        run: |
+          docker compose -f compose.local.yml up --build --detach
+          curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:3000/api/v1/auth/dev/users | grep -q delegate_nl \
+            || { docker compose -f compose.local.yml logs; exit 1; }
 
   publish:
     name: Publish the image
