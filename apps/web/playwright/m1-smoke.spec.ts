@@ -189,11 +189,11 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
     await expect(page).toHaveURL(/\/dashboard$/);
 
     await page.goto('/configurations?tab=emails');
-    await expect(page.getByText('notify-new-question')).toBeVisible();
-    await expect(page.getByText('notify-voting-open')).toBeVisible();
+    await expect(page.getByText('New Q&A Question')).toBeVisible();
+    await expect(page.getByText('Voting Session Open')).toBeVisible();
 
     // Open first template editor (notify-new-question)
-    await page.getByRole('button', { name: 'Edit' }).first().click();
+    await page.getByRole('button', { name: 'Edit: New Q&A Question' }).click();
     await page.getByRole('button', { name: 'Preview HTML' }).click();
 
     const iframe = page.locator('iframe[title="Email HTML preview"]');
@@ -239,7 +239,7 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
 
     for (const tab of ['general', 'modules', 'access', 'emails', 'categories', 'events']) {
       await page.goto(`/configurations?tab=${tab}`);
-      await expect(page.getByRole('heading', { level: 1, name: 'Configurations' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await assertWcagAA(page, `/configurations?tab=${tab} (desktop)`);
     }
 

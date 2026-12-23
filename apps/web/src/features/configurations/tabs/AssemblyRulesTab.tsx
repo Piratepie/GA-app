@@ -55,14 +55,21 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
   const updateConfig = useUpdateConfig();
-  const [rules, setRules] = useState<GaRules>(config.gaRules);
-  const [votingRules, setVotingRules] = useState<VotingRules>(config.votingRules);
-  const change = (patch: Partial<GaRules>) => setRules((prev) => ({ ...prev, ...patch }));
+  // Only what somebody changed here, so that saving does not undo what another administrator did.
+  const [changes, setChanges] = useState<Partial<GaRules>>({});
+  const [votingChanges, setVotingChanges] = useState<Partial<VotingRules>>({});
+  const rules = { ...config.gaRules, ...changes };
+  const votingRules = { ...config.votingRules, ...votingChanges };
+  const change = (patch: Partial<GaRules>) => setChanges((prev) => ({ ...prev, ...patch }));
 
   const save = (event: FormEvent) => {
     event.preventDefault();
     updateConfig.mutate(toUpdateConfigurationPayload(config, { gaRules: rules, votingRules }), {
-      onSuccess: () => notify(t('configurations.savedSuccess'), 'success'),
+      onSuccess: () => {
+        setChanges({});
+        setVotingChanges({});
+        notify(t('configurations.savedSuccess'), 'success');
+      },
     });
   };
 
@@ -114,7 +121,9 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
             <Switch
               id={key}
               checked={votingRules[key]}
-              onCheckedChange={(checked) => setVotingRules((prev) => ({ ...prev, [key]: checked }))}
+              onCheckedChange={(checked) =>
+                setVotingChanges((prev) => ({ ...prev, [key]: checked }))
+              }
             />
           </RuleRow>
         ))}

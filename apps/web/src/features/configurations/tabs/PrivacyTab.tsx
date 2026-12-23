@@ -56,6 +56,7 @@ function PeriodsForm({ config }: { config: AdminConfiguration }) {
 
   const save = async () => {
     await updateConfig.mutateAsync(toUpdateConfigurationPayload(config, changes));
+    setChanges({});
     notify(t('configurations.savedSuccess'), 'success');
   };
   const postponeDeletion = () =>

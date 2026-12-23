@@ -44,7 +44,7 @@ test.describe('Tier 1 — F56: What is left to set up', () => {
         await expect(signIn).toHaveCount(0);
 
         await tasks.getByRole('link', { name: 'Fill in' }).click();
-        await admin.getByLabel('Support email').fill('assembly@example.org');
+        await admin.getByLabel('Contact address').fill('assembly@example.org');
         await admin.getByRole('button', { name: /^Save/ }).click();
         await expect(admin.getByText('Configuration saved successfully.')).toBeVisible();
         await admin.goto(`${e2eEnv.baseUrl}/dashboard`);

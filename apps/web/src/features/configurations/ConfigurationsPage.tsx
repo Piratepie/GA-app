@@ -1,7 +1,8 @@
 import type { Permission } from '@ga-app/shared';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { type Ref, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigationType, useParams, useSearchParams } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ActivityLogPanel } from '@/features/activity';
@@ -49,7 +50,19 @@ export function ConfigurationsPage() {
   const hasOverview = sections.length > 1;
   const active = sections.find((key) => key === wanted) ?? (hasOverview ? undefined : sections[0]);
 
-  if (!active) return <Overview groups={groups} />;
+  // Only the part after the "?" changes, so the browser would stay halfway down the page.
+  const title = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(active);
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (shown.current === active) return;
+    shown.current = active;
+    title.current?.focus({ preventScroll: true });
+    // With the back button, the browser goes to where somebody was.
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [active, navigationType]);
+
+  if (!active) return <Overview groups={groups} title={title} />;
   return (
     <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
       {hasOverview && <SideMenu groups={groups} active={active} />}
@@ -64,7 +77,11 @@ export function ConfigurationsPage() {
               {t('configurations.all')}
             </Link>
           )}
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1
+            ref={title}
+            tabIndex={-1}
+            className="text-2xl font-bold tracking-tight text-foreground outline-none"
+          >
             {t(`configurations.sections.${active}.title`)}
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
@@ -83,12 +100,16 @@ interface VisibleGroup {
 }
 
 /** Everything there is to set, on one page, each with a line that says what it is for. */
-function Overview({ groups }: { groups: VisibleGroup[] }) {
+function Overview({ groups, title }: { groups: VisibleGroup[]; title: Ref<HTMLHeadingElement> }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <h1
+          ref={title}
+          tabIndex={-1}
+          className="text-2xl font-bold tracking-tight text-foreground outline-none"
+        >
           {t('configurations.title')}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('configurations.subtitle')}</p>

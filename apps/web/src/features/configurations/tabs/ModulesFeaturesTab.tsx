@@ -34,7 +34,10 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
   const save = (event: FormEvent) => {
     event.preventDefault();
     updateConfig.mutate(toUpdateConfigurationPayload(config, changes), {
-      onSuccess: () => notify(t('configurations.savedSuccess'), 'success'),
+      onSuccess: () => {
+        setChanges({});
+        notify(t('configurations.savedSuccess'), 'success');
+      },
     });
   };
 

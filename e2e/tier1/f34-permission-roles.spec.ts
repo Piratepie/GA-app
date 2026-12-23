@@ -164,6 +164,10 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${mine.id}/manage`);
       await page.getByRole('button', { name: 'Edit details' }).click();
+      const ownRules = page.getByRole('switch', { name: 'Use different rules for this session' });
+      await ownRules.click();
+      await expect(page.getByRole('switch', { name: 'Leave out abstentions' })).toBeVisible();
+      await ownRules.click();
       await page.getByRole('button', { name: 'Add helper' }).click();
       await page.getByLabel('ESN username of helper 1').fill(PERSONAS.delegateNL.id);
       await page.getByLabel('Role of helper 1').selectOption({ label: 'Check-in helper' });

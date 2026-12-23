@@ -5,7 +5,7 @@ import {
   type Permission,
 } from '@ga-app/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -46,8 +46,9 @@ function open(path: string, as: typeof permissions = 'administrator') {
     if (String(input).includes('/configurations/email-templates')) return json({ templates: [] });
     return json({ ...CONFIG, categories: [], events: [] });
   });
+  const queryClient = new QueryClient();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
@@ -58,7 +59,12 @@ function open(path: string, as: typeof permissions = 'administrator') {
       </ToastProvider>
     </QueryClientProvider>,
   );
-  return saved;
+  /** What another administrator saves arrives while this page is open. */
+  const changeElsewhere = (config: Partial<AdminConfiguration>) =>
+    act(async () => {
+      queryClient.setQueryData(['configurations', 'admin'], { ...CONFIG, ...config });
+    });
+  return { saved, changeElsewhere };
 }
 const title = () => screen.getByRole('heading', { level: 1 }).textContent;
 
@@ -102,7 +108,7 @@ describe('ConfigurationsPage', () => {
   });
 
   it('has a switch that is on for every part of the app that people see', async () => {
-    const saved = open('/configurations?tab=modules');
+    const { saved } = open('/configurations?tab=modules');
     const voting = await screen.findByRole('switch', { name: 'Voting' });
     expect(voting).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Proposals' })).not.toBeChecked();
@@ -113,8 +119,40 @@ describe('ConfigurationsPage', () => {
     expect(saved[0]).toMatchObject({ hideVoting: true, hideProposals: true });
   });
 
+  it('does not undo what another administrator changed in the meantime', async () => {
+    const { saved, changeElsewhere } = open('/configurations?tab=assembly');
+    await userEvent.type(await screen.findByLabelText('Proxies that one holder can have'), '0');
+    await changeElsewhere({ votingRules: { ...DEFAULT_VOTING_RULES, twoThirdsInclusive: true } });
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({
+      gaRules: { maxProxies: DEFAULT_GA_RULES.maxProxies * 10 },
+      votingRules: { twoThirdsInclusive: true },
+    });
+  });
+
+  it('forgets a choice after saving it, so that a later save does not repeat it', async () => {
+    const { saved, changeElsewhere } = open('/configurations?tab=modules');
+    await userEvent.click(await screen.findByRole('switch', { name: 'Voting' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByText('Configuration saved successfully.');
+    await changeElsewhere({ hideVoting: false });
+    await userEvent.click(screen.getByRole('switch', { name: 'Agenda' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(saved).toHaveLength(2));
+    expect(saved[1]).toMatchObject({ hideVoting: false, hideAgenda: true });
+  });
+
+  it('starts at the title of the section that somebody opens', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    open('/configurations');
+    await userEvent.click(screen.getByRole('link', { name: 'Topic Categories' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
   it('saves how votes are counted together with the other assembly rules', async () => {
-    const saved = open('/configurations?tab=assembly');
+    const { saved } = open('/configurations?tab=assembly');
     await userEvent.click(await screen.findByRole('switch', { name: 'Leave out abstentions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(saved).toHaveLength(1));
