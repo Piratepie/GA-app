@@ -9,6 +9,7 @@ import {
   Settings,
   Vote,
 } from 'lucide-react';
+import { IS_REHEARSAL } from '@/lib/basePath';
 
 export interface NavItem {
   key: ModuleKey;
@@ -25,7 +26,9 @@ export const SETTINGS_PERMISSIONS = [
   'emails.manage',
   'categories.manage',
   'badges.manage',
-] as const satisfies readonly Permission[];
+  // One rehearsal cannot start another
+  ...(IS_REHEARSAL ? [] : (['rehearsal.manage'] as const)),
+] satisfies readonly Permission[];
 
 /** The profile is not here: it has its own link at the top right, on every screen size. */
 export const NAV_ITEMS: readonly NavItem[] = [

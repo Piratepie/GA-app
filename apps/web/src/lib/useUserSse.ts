@@ -1,4 +1,5 @@
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
+import { apiUrl } from '@/lib/basePath';
 import { useAuth } from './AuthContext';
 import { useEventSource } from './useEventSource';
 
@@ -24,7 +25,7 @@ export function useUserSse(): void {
   };
 
   useEventSource(
-    isAuthenticated ? '/api/v1/sse/user' : null,
+    isAuthenticated ? apiUrl('/sse/user') : null,
     Object.fromEntries(
       Object.entries(INVALIDATED_BY).map(([event, keys]) => [event, () => invalidate(keys)]),
     ),

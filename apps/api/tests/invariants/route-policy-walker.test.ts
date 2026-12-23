@@ -32,6 +32,7 @@ function makeMockDeps(overrides: Partial<Record<string, string>> = {}): AppDeps 
     devProvider: env.NODE_ENV === 'production' ? null : new DevProvider(env),
     badges: new BadgeAwarder(prisma, logger),
     statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),
+    rehearsal: null,
   };
 }
 

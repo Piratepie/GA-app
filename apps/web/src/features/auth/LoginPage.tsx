@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { EsnBrandMark } from '@/components/ui/EsnBrandMark';
 import { useAuth } from '@/lib/AuthContext';
 import { ApiError, apiGet, apiPost } from '@/lib/api';
+import { apiUrl } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { AuthErrorAlert } from './AuthErrorAlert';
@@ -54,7 +55,7 @@ export function LoginPage() {
   }
 
   const logoUrl = getLogoUrl(false, true);
-  const casLoginHref = `/api/v1/auth/cas/login?returnTo=${encodeURIComponent(returnTo)}`;
+  const casLoginHref = apiUrl(`/auth/cas/login?returnTo=${encodeURIComponent(returnTo)}`);
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">

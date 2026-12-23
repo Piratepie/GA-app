@@ -5,8 +5,10 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { RehearsalInvitation } from '@/features/rehearsal';
 import { PendingVotesBanner } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
+import { IS_REHEARSAL } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { CommunicationsSection } from './CommunicationsSection';
 import { DeadlinesSection } from './DeadlinesSection';
@@ -41,6 +43,7 @@ export function DashboardPage() {
         )}
       </div>
 
+      {!IS_REHEARSAL && can('rehearsal.join') && <RehearsalInvitation />}
       {!config.hideVoting && <PendingVotesBanner />}
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
