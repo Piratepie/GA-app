@@ -32,6 +32,10 @@ const ManageSessionPage = lazyPage(
   () => import('@/features/voting/manage/ManageSessionPage'),
   'ManageSessionPage',
 );
+const StartingOrganisationPage = lazyPage(
+  () => import('@/features/starting-organisation/StartingOrganisationPage'),
+  'StartingOrganisationPage',
+);
 const VotingListPage = lazyPage(() => import('@/features/voting/VotingListPage'), 'VotingListPage');
 const VotingSessionPage = lazyPage(
   () => import('@/features/voting/VotingSessionPage'),
@@ -142,6 +146,16 @@ function AppRoutes() {
               <RequireAuth>
                 <RequireModuleEnabled moduleKey="agenda">
                   <AgendaProjectorPage />
+                </RequireModuleEnabled>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/voting/starting-country"
+            element={
+              <RequireAuth>
+                <RequireModuleEnabled moduleKey="voting">
+                  <StartingOrganisationPage />
                 </RequireModuleEnabled>
               </RequireAuth>
             }
