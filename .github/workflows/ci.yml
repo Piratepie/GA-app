@@ -1,6 +1,6 @@
 name: CI
 
-# Actions are pinned to a commit, because a tag can be moved. Renovate updates them.
+# Actions are pinned to a commit, because a tag can be moved. Dependabot updates them.
 
 on:
   pull_request:
