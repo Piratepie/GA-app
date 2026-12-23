@@ -59,7 +59,14 @@ export class NationalOrganisationsService {
   }
 
   async delete(id: string): Promise<void> {
-    if (!(await this.repo.delete(id))) throw organisationNotFound();
+    try {
+      if (!(await this.repo.delete(id))) throw organisationNotFound();
+    } catch (err) {
+      if (isErrorCode(err, 'P2003')) {
+        throw conflict('ORGANISATION_IN_USE', 'It registered delegates or holds a proxy');
+      }
+      throw err;
+    }
   }
 
   private async assertNotTooMany(tx: Tx): Promise<void> {

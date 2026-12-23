@@ -1,4 +1,4 @@
-import type { OrganisationRef } from '@ga-app/shared';
+import type { PickedOrganisation } from '@ga-app/shared';
 import { sliceAngle, sliceColor, slicePath } from './wheel';
 
 const RADIUS = 100;
@@ -21,7 +21,7 @@ export function Wheel({
   rotation,
   spinMs,
 }: {
-  organisations: readonly OrganisationRef[];
+  organisations: readonly PickedOrganisation[];
   rotation: number;
   spinMs: number;
 }) {

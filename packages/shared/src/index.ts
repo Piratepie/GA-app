@@ -1,4 +1,5 @@
 export * from './constants/index.js';
+export * from './delegations/voters.js';
 export * from './organisations/calling-order.js';
 export * from './organisations/own-organisation.js';
 export * from './permissions/catalog.js';
@@ -8,3 +9,4 @@ export * from './schemas/index.js';
 export * from './types/index.js';
 export * from './voting/index.js';
 export * from './voting/quorum.js';
+export * from './voting/weights.js';

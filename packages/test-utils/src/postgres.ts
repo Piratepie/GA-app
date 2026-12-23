@@ -49,6 +49,7 @@ const APPLICATION_TABLES = [
   'topics',
   'starting_organisation_picks',
   'ga_events',
+  'published_voting_weights',
   'national_organisations',
   'categories',
   'email_templates',

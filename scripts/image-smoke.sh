@@ -15,6 +15,14 @@ printf '%s\n' localhost admin smtp.example.org 587 user 'pa$$ #word' '' | ./setu
   echo "COMPOSE_PROJECT_NAME=ga-app-smoke"
 } >>.env
 
+# Ports 80 and 443 can be taken on the machine that tests, so Docker picks a free one
+cat >docker-compose.override.yml <<'YAML'
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1::443"
+YAML
+
 finish() {
   status=$?
   [ "$status" = 0 ] || docker compose logs --tail 50 || true
@@ -25,8 +33,9 @@ finish() {
 trap finish EXIT
 
 docker compose up -d --wait --wait-timeout 120
+address="localhost:$(docker compose port caddy 443 | cut -d: -f2)"
 
-get() { curl --silent --show-error --fail --insecure --retry 10 --retry-delay 1 --retry-all-errors "https://localhost$1"; }
+get() { curl --silent --show-error --fail --insecure --retry 10 --retry-delay 1 --retry-all-errors "https://$address$1"; }
 expect() { # expect <path> <text>
   if get "$1" | grep -q "$2"; then
     echo "ok   $1"

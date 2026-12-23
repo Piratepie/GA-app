@@ -1,0 +1,261 @@
+import type {
+  DelegationDto,
+  DelegationListDto,
+  RegisteredVotersDto,
+  SaveDelegationPayload,
+  UserSummaryDto,
+  VotingSessionDto,
+} from '@ga-app/shared';
+import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { type ApiClient, apiAs } from '../setup/api-client.js';
+import {
+  confirm,
+  createOrganisations,
+  uploadLetter,
+  votingDelegate,
+} from '../setup/delegations.js';
+import { expectOk } from '../setup/expect-ok.js';
+import { dayFromNow } from '../setup/proposals.js';
+import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+import { createVote, seatOf } from '../setup/voting.js';
+
+interface ErrorBody {
+  error?: { code: string };
+}
+
+describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
+  let bundle: TestAppBundle;
+  let admin: ApiClient;
+  let nl: ApiClient;
+  let it_: ApiClient;
+  let eventId: string;
+  let no: Record<string, string>;
+
+  beforeAll(async () => {
+    const dbUrl = process.env.TEST_DATABASE_URL;
+    if (!dbUrl) throw new Error('TEST_DATABASE_URL not set');
+    bundle = await createTestAppBundle(dbUrl);
+  });
+
+  afterAll(async () => {
+    await resetDatabase(bundle.prismaHandle.pool);
+    await bundle.cleanup();
+  });
+
+  beforeEach(async () => {
+    const { pool } = bundle.prismaHandle;
+    await resetDatabase(pool);
+    await seedBaseFixtures(pool);
+    [admin, nl, it_] = (await Promise.all(
+      ['admin', 'delegate_nl', 'delegate_it'].map((id) => apiAs(bundle, id)),
+    )) as [ApiClient, ApiClient, ApiClient];
+    eventId = (await createGaEventRow(pool, { name: 'GA' })).id;
+    no = await createOrganisations(bundle, {
+      NL: 'Netherlands',
+      IT: 'Italy',
+      ES: 'Spain',
+      DE: 'Germany',
+    });
+    await bundle.deps.prisma.permissionRole.create({
+      data: {
+        name: 'Boards under test',
+        permissions: ['delegations.submit'],
+        members: { create: ['delegate_nl', 'delegate_it'].map((userId) => ({ userId })) },
+      },
+    });
+    await startIn(30);
+  });
+
+  const startIn = (days: number) =>
+    expectOk(admin('PUT', `/events/${eventId}`, { name: 'GA', startsOn: dayFromNow(days) }));
+  const list = (client: ApiClient) =>
+    expectOk(client<DelegationListDto>('GET', `/delegations?eventId=${eventId}`));
+  const trySave = (client: ApiClient, code: string, input: SaveDelegationPayload) =>
+    client<DelegationDto & ErrorBody>('PUT', `/delegations/${eventId}/${no[code]}`, input);
+  const save = (client: ApiClient, code: string, input: SaveDelegationPayload) =>
+    expectOk(trySave(client, code, input));
+  const codeOf = async (result: Promise<{ body: ErrorBody }>) => (await result).body.error?.code;
+  const proxyTo = (code: string): SaveDelegationPayload => ({
+    delegateIds: [],
+    proxyOrganisationId: no[code] ?? '',
+  });
+
+  it('is sent in with a signed letter, sent back, changed and confirmed', async () => {
+    expect(await codeOf(trySave(nl, 'NL', votingDelegate('delegate_nl')))).toBe(
+      'DOCUMENT_REQUIRED',
+    );
+    const documentId = await uploadLetter(nl);
+    // The private file of somebody else cannot be linked, and so not be read.
+    expect(await codeOf(trySave(it_, 'IT', { ...votingDelegate('delegate_it'), documentId }))).toBe(
+      'INVALID_ATTACHMENT',
+    );
+
+    const sent = await save(nl, 'NL', { ...votingDelegate('delegate_nl'), documentId });
+    expect(sent).toMatchObject({ status: 'SUBMITTED', canEdit: true, problem: null });
+    expect(sent.voter?.id).toBe('delegate_nl');
+    expect((await list(it_)).delegations).toEqual([]);
+    expect((await list(admin)).delegations).toHaveLength(1);
+    expect((await admin('GET', `/media/attachments/${documentId}`)).status).toBe(200);
+    expect((await it_('GET', `/media/attachments/${documentId}`)).status).toBe(403);
+
+    const review = { updatedAt: sent.updatedAt };
+    const path = `/delegations/${sent.id}/review`;
+    expect((await admin('POST', path, { ...review, decision: 'RETURN' })).status).toBe(400);
+    await expectOk(admin('POST', path, { ...review, decision: 'RETURN', note: 'Not signed' }));
+    expect(bundle.jobQueue.emailJobs.at(-1)).toMatchObject({
+      templateKey: 'notify-delegation-reviewed',
+    });
+    const [returned] = (await list(nl)).delegations;
+    expect(returned).toMatchObject({ status: 'RETURNED', reviewNote: 'Not signed' });
+
+    const input = { ...votingDelegate('delegate_nl'), documentId };
+    expect(await codeOf(trySave(nl, 'NL', input))).toBe('DELEGATION_CHANGED');
+    const again = await save(nl, 'NL', { ...input, updatedAt: returned?.updatedAt ?? '' });
+    expect(await confirm(admin, again)).toMatchObject({ status: 'CONFIRMED', reviewNote: null });
+  });
+
+  it('is only for their own organisation, until the day before the assembly', async () => {
+    const documentId = await uploadLetter(nl);
+    const input = { ...votingDelegate('delegate_nl'), documentId };
+    expect((await trySave(nl, 'IT', input)).status).toBe(403);
+
+    await startIn(0);
+    expect(await list(nl)).toMatchObject({ isOpen: false, submitBy: dayFromNow(-1) });
+    expect(await codeOf(trySave(nl, 'NL', input))).toBe('REGISTRATION_CLOSED');
+    await startIn(1);
+    expect((await trySave(nl, 'NL', input)).status).toBe(200);
+
+    // The team can still enter what came on paper, and then it counts at once.
+    await startIn(0);
+    expect((await save(admin, 'IT', votingDelegate('delegate_it'))).status).toBe('CONFIRMED');
+  });
+
+  it('refuses who may not represent an organisation', async () => {
+    // `scrutineer` is in the GA CT, `admin` in the International Board.
+    for (const id of ['scrutineer', 'admin']) {
+      expect(await codeOf(trySave(admin, 'NL', votingDelegate(id)))).toBe('MAY_NOT_REPRESENT');
+      expect(await codeOf(trySave(admin, 'NL', { delegateIds: [], proxyUserId: id }))).toBe(
+        'MAY_NOT_REPRESENT',
+      );
+    }
+    expect(await codeOf(trySave(admin, 'NL', votingDelegate('nobody')))).toBe('USER_NOT_FOUND');
+    const four = ['delegate_nl', 'delegate_it', 'dashboard_mgr', 'opp_mgr'];
+    expect(
+      await codeOf(trySave(admin, 'NL', { delegateIds: four, votingDelegateId: 'delegate_nl' })),
+    ).toBe('TOO_MANY_DELEGATES');
+    await save(admin, 'NL', votingDelegate('delegate_nl'));
+    expect(await codeOf(trySave(admin, 'IT', votingDelegate('delegate_nl')))).toBe(
+      'DELEGATE_ELSEWHERE',
+    );
+    expect(await codeOf(trySave(admin, 'IT', proxyTo('IT')))).toBe('INVALID_PROXY');
+  });
+
+  it('gives nobody more than two proxies, also not by two routes or at the same time', async () => {
+    await save(admin, 'NL', votingDelegate('delegate_nl'));
+    await save(admin, 'IT', proxyTo('NL'));
+    const last = await Promise.all([
+      trySave(admin, 'ES', proxyTo('NL')),
+      trySave(admin, 'DE', { delegateIds: [], proxyUserId: 'delegate_nl' }),
+    ]);
+    expect(last.map((result) => result.status).sort()).toEqual([200, 409]);
+    expect(last.find((result) => result.status === 409)?.body.error?.code).toBe('TOO_MANY_PROXIES');
+  });
+
+  it('shows a proxy to who gives and who holds it, without the letter', async () => {
+    await save(admin, 'NL', votingDelegate('delegate_nl'));
+    await save(admin, 'IT', proxyTo('NL'));
+    await save(admin, 'ES', votingDelegate('restricted_user'));
+    const seenBy = async (client: ApiClient) =>
+      (await list(client)).delegations.map((entry) => entry.organisation.code);
+    expect(await seenBy(nl)).toEqual(['IT', 'NL']);
+    expect(await seenBy(it_)).toEqual(['IT']);
+    expect(await seenBy(await apiAs(bundle, 'opp_mgr'))).toEqual([]);
+  });
+
+  it('gives the seats of a vote and a roll call to who was confirmed', async () => {
+    await save(admin, 'NL', votingDelegate('delegate_nl'));
+    await save(admin, 'IT', proxyTo('NL'));
+    await save(admin, 'ES', proxyTo('IT'));
+    const seats = [
+      { voterIdentifier: 'NL', label: 'Netherlands', holderUserId: 'delegate_it' },
+      { voterIdentifier: 'IT', label: 'Italy' },
+      { voterIdentifier: 'ES', label: 'Spain' },
+      { voterIdentifier: 'XX', label: 'Not an NO' },
+    ];
+    for (const type of ['FORM_PUBLIC', 'ROLL_CALL'] as const) {
+      const vote = await createVote(admin, { type, seats, start: false });
+      const url = `/voting-sessions/${vote.id}/registered-voters`;
+      // Without an event there is nothing to compare with.
+      expect(await expectOk(admin('GET', url))).toEqual({ changes: [], missing: [] });
+      await expectOk(admin('PUT', `/voting-sessions/${vote.id}`, { eventId }));
+
+      const plan = await expectOk(admin<RegisteredVotersDto>('GET', url));
+      expect(plan.changes).toMatchObject([
+        { label: 'Netherlands', newHolderUserId: 'delegate_nl', proxyHolder: null },
+        { label: 'Italy', newHolderUserId: 'delegate_nl', proxyHolder: 'Netherlands' },
+      ]);
+      // Italy cannot pass the vote of Spain on.
+      expect(plan.missing).toEqual(['Spain']);
+      expect(await expectOk(admin('POST', url))).toEqual({ changes: [], missing: ['Spain'] });
+
+      const after = await expectOk(admin<VotingSessionDto>('GET', `/voting-sessions/${vote.id}`));
+      expect(after.tickets.map((seat) => seat.holderUserId)).toEqual([
+        'delegate_nl',
+        'delegate_nl',
+        null,
+        null,
+      ]);
+      const history = await expectOk(
+        admin<{ changes: unknown[] }>(
+          'GET',
+          `/voting-sessions/${vote.id}/tickets/${seatOf(after, 'IT')}/history`,
+        ),
+      );
+      expect(history.changes).toMatchObject([
+        { newHolderUserId: 'delegate_nl', changedByUserId: 'admin', reason: 'Proxy: Netherlands' },
+      ]);
+    }
+  });
+
+  it('does not use what the team has not confirmed yet', async () => {
+    const documentId = await uploadLetter(nl);
+    const sent = await save(nl, 'NL', { ...votingDelegate('delegate_nl'), documentId });
+    const vote = await createVote(admin, {
+      seats: [{ voterIdentifier: 'NL', label: 'Netherlands' }],
+      start: false,
+    });
+    await expectOk(admin('PUT', `/voting-sessions/${vote.id}`, { eventId }));
+    const url = `/voting-sessions/${vote.id}/registered-voters`;
+    expect(await expectOk(admin('GET', url))).toEqual({ changes: [], missing: ['Netherlands'] });
+    await confirm(admin, sent);
+    expect((await expectOk(admin<RegisteredVotersDto>('GET', url))).changes).toHaveLength(1);
+  });
+
+  it('keeps the event and the organisation while there is a registration', async () => {
+    const { id } = await save(admin, 'NL', votingDelegate('delegate_nl'));
+    expect((await admin('DELETE', `/events/${eventId}`)).status).toBe(409);
+    expect(await codeOf(admin('DELETE', `/national-organisations/${no.NL}`))).toBe(
+      'ORGANISATION_IN_USE',
+    );
+    expect((await admin('DELETE', `/delegations/${id}`)).status).toBe(204);
+    expect((await admin('DELETE', `/national-organisations/${no.NL}`)).status).toBe(204);
+  });
+
+  it('finds people who have signed in, without their e-mail address', async () => {
+    const find = async () =>
+      (
+        await expectOk(
+          nl<{ users: UserSummaryDto[] }>('GET', '/delegations/people?search=delegate_it'),
+        )
+      ).users;
+    expect(await find()).toEqual([]);
+    await bundle.deps.prisma.user.update({
+      where: { id: 'delegate_it' },
+      data: { lastLoginAt: new Date() },
+    });
+    const [found] = await find();
+    expect(found?.id).toBe('delegate_it');
+    expect(found).not.toHaveProperty('email');
+  });
+});

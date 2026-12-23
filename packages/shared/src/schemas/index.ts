@@ -1,3 +1,4 @@
+export * from './activity.js';
 export * from './agenda.js';
 export * from './attachments.js';
 export * from './auth.js';
@@ -6,6 +7,7 @@ export * from './categories.js';
 export * from './common.js';
 export * from './configurations.js';
 export * from './dashboard.js';
+export * from './delegations.js';
 export * from './events.js';
 export * from './ga-rules.js';
 export * from './media.js';
@@ -18,3 +20,4 @@ export * from './statistics.js';
 export * from './topics.js';
 export * from './users.js';
 export * from './voting.js';
+export * from './voting-weights.js';

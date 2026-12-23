@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import {
-  OrganisationRefListSchema,
+  PickedOrganisationListSchema,
   type PickStartingOrganisation,
   type StartingOrganisationDto,
   type StartingOrganisationPickDto,
@@ -17,7 +17,7 @@ function toDto({ pickedBy, ...pick }: PickRow): StartingOrganisationPickDto {
     id: pick.id,
     code: pick.code,
     name: pick.name,
-    organisations: OrganisationRefListSchema.parse(pick.organisations),
+    organisations: PickedOrganisationListSchema.parse(pick.organisations),
     reason: pick.reason,
     pickedAt: pick.pickedAt.toISOString(),
     pickedBy: pickedBy && (fullName(pickedBy) || pickedBy.id),

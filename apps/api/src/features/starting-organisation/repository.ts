@@ -1,4 +1,4 @@
-import type { OrganisationRef } from '@ga-app/shared';
+import type { PickedOrganisation } from '@ga-app/shared';
 import type { GaEvent, Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 type Tx = Prisma.TransactionClient;
@@ -32,7 +32,7 @@ export class StartingOrganisationRepository {
     });
   }
 
-  async listVotingOrganisations(db: Tx = this.prisma): Promise<OrganisationRef[]> {
+  async listVotingOrganisations(db: Tx = this.prisma): Promise<PickedOrganisation[]> {
     const rows = await db.nationalOrganisation.findMany({
       where: { hasVotingRight: true },
       select: { code: true, name: true },
