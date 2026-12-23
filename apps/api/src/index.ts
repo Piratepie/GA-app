@@ -14,6 +14,7 @@ import { RealtimeHub } from './core/realtime/hub.js';
 import { StatisticsRecorder } from './core/statistics/recorder.js';
 import { LocalStorageAdapter } from './core/storage/local-adapter.js';
 import { assertSafeProductionConfig, isDevAuthEnabled, parseEnv } from './env.js';
+import { registerCalendarJobs } from './features/calendar/notifications.js';
 import { registerDashboardJobs } from './features/dashboard/notifications.js';
 import { registerOpportunityJobs } from './features/opportunities/jobs.js';
 import { registerRetentionJob } from './features/statistics/jobs.js';
@@ -63,6 +64,7 @@ async function main(): Promise<void> {
   await registerTopicJobs(deps);
   await registerOpportunityJobs(deps);
   await registerDashboardJobs(deps);
+  await registerCalendarJobs(deps);
   await registerRetentionJob(deps);
   await registerVotingJobs(deps);
 

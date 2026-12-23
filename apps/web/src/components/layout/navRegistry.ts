@@ -1,6 +1,7 @@
 import type { AuthUser, ModuleKey, Permission, PublicConfiguration } from '@ga-app/shared';
 import {
   Briefcase,
+  CalendarDays,
   ExternalLink,
   FileText,
   Gavel,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export interface NavItem {
-  key: ModuleKey | 'news' | 'links' | 'decisions';
+  key: ModuleKey | 'news' | 'calendar' | 'links' | 'decisions';
   path: string;
   labelKey: string;
   /** For the bar on a phone, where six long names do not fit. */
@@ -50,6 +51,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/news',
     labelKey: 'nav.news',
     icon: Newspaper,
+    priority: 7,
+    isVisible: () => true,
+  },
+  {
+    key: 'calendar',
+    path: '/calendar',
+    labelKey: 'nav.calendar',
+    icon: CalendarDays,
     priority: 6,
     isVisible: () => true,
   },
@@ -66,7 +75,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/proposals',
     labelKey: 'nav.proposals',
     icon: FileText,
-    priority: 7,
+    priority: 8,
     isVisible: (config) => !config.hideProposals,
   },
   {
@@ -83,7 +92,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.opportunities',
     shortLabelKey: 'nav.opportunitiesShort',
     icon: Briefcase,
-    priority: 8,
+    priority: 9,
     isVisible: (config) => !config.hideOpportunities,
   },
   {
@@ -108,7 +117,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.links',
     shortLabelKey: 'nav.linksShort',
     icon: ExternalLink,
-    priority: 9,
+    priority: 10,
     isVisible: () => true,
   },
   {
@@ -117,7 +126,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.configurations',
     shortLabelKey: 'nav.configurationsShort',
     icon: Settings,
-    priority: 10,
+    priority: 11,
     isVisible: (_config, user) =>
       SETTINGS_PERMISSIONS.some((permission) => user.permissions.includes(permission)),
   },

@@ -53,6 +53,7 @@ describe('getVisibleNavItems', () => {
     expect(keys).toEqual([
       'dashboard',
       'news',
+      'calendar',
       'agenda',
       'proposals',
       'topics',
@@ -83,7 +84,7 @@ describe('getVisibleNavItems', () => {
       },
       baseUser,
     ).map((i) => i.key);
-    expect(keys).toEqual(['dashboard', 'news', 'decisions', 'links']);
+    expect(keys).toEqual(['dashboard', 'news', 'calendar', 'decisions', 'links']);
   });
 });
 

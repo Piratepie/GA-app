@@ -113,9 +113,6 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'POST /communications/:id/archive': on('dashboard.newsArchived', load.communication),
   'POST /communications/:id/unarchive': on('dashboard.newsUnarchived', load.communication),
   'DELETE /communications/:id': on('dashboard.newsDeleted', load.communication),
-  'POST /deadlines': created('dashboard.deadlineCreated', load.deadline),
-  'PUT /deadlines/:id': on('dashboard.deadlineChanged', load.deadline),
-  'DELETE /deadlines/:id': on('dashboard.deadlineDeleted', load.deadline),
   'POST /useful-links': created('dashboard.linkCreated', load.usefulLink),
   'PUT /useful-links/:id': on('dashboard.linkChanged', load.usefulLink),
   'POST /useful-links/:id/swap-sort': on('dashboard.linkMoved', load.usefulLink),
@@ -278,6 +275,10 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'DELETE /decisions/:id': on('decisions.deleted', load.pastDecision),
   'POST /decisions/import': on('decisions.imported'),
   'PUT /decisions/:id/register': on('decisions.voteChanged', load.voteInRegister),
+
+  'POST /calendar': created('dashboard.deadlineCreated', load.calendarEntry),
+  'PUT /calendar/:id': on('dashboard.deadlineChanged', load.calendarEntry),
+  'DELETE /calendar/:id': on('dashboard.deadlineDeleted', load.calendarEntry),
 
   'GET /activity/export': exported('log.exported'),
 };

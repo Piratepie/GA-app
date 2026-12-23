@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 115 spec files / 433 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 116 spec files / 434 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -210,6 +210,10 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **News**
   - News has its own section (`/news`) with full articles, an author, drafts, scheduled and pinned articles, and search. The dashboard shows the latest three. See [architecture.md](./architecture.md#news).
   - Existing announcements became articles, and links in e-mails that were already sent still work. An announcement with a date in the future used to be visible at once; it now appears on that date.
+- [x] **Calendar**
+  - Deadlines moved from the dashboard to a full calendar (`/calendar`) with a month and a list. The dashboard shows the next four dates. Every existing deadline became an entry. See [architecture.md](./architecture.md#calendar).
+  - The API `/api/v1/calendar` replaces `/api/v1/deadlines`.
+  - Not built: a subscription for Google or Apple Calendar.
 - [x] **Register of decisions**
   - Everybody can search what the assemblies decided, with the vote and the text. Published votes and decided proposals appear by themselves; the team adds older decisions by hand or from a spreadsheet. See [architecture.md](./architecture.md#register-of-decisions).
   - The signed minutes and their register (ESN Statutes of July 2026, 40.2) stay the official record.

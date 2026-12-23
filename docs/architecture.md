@@ -91,6 +91,14 @@ The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone
 - The e-mail about an article waits until members can read it.
 - `news.manage` is enough to write. `dashboard.manage` includes it.
 
+## Calendar
+
+- `calendar_entries` holds what the team writes: events, deadlines and tasks. `calendar_links` connects an entry to opportunities, topics, proposals, votes and articles, and those pages show it.
+- Dates that the app already knows are **not** stored. `apps/api/src/features/calendar/automatic.ts` works them out on each request: the first day of an assembly, the last days for proposals, when opportunities and topics close, and when live topics start. Drafts, archived things and hidden modules stay out.
+- An entry for whole days has 00:00 UTC of its first and last day, so it is the same day in every time zone. Everything else is shown in the time zone of the app.
+- Members do not get the name of a linked draft. Only people with `calendar.manage` see that it is linked.
+- `calendar.manage` is enough to change entries. `dashboard.manage` includes it.
+
 ## Register of decisions
 
 - `/decisions` lists what every assembly decided, for everybody who is signed in. `features/decisions/register.ts` puts it together on each request, so nothing is stored twice.

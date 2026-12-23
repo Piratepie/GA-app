@@ -38,7 +38,7 @@ export function createMediaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'post',
     path: '/images',
     tags: ['Media'],
-    policy: requirePermission('news.manage', 'topics.manage', 'badges.manage'),
+    policy: requirePermission('news.manage', 'calendar.manage', 'topics.manage', 'badges.manage'),
     middleware: [uploadBodyLimit],
     responses: {
       201: {

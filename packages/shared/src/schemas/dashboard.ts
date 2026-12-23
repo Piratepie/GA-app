@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { CategoryColorSchema } from './categories.js';
 import { PaginationMetaSchema, PaginationQuerySchema } from './common.js';
 
 const isoDate = z.iso.datetime({ offset: true });
@@ -65,40 +64,6 @@ export const SaveCommunicationSchema = z.object({
 });
 export type SaveCommunicationInput = z.infer<typeof SaveCommunicationSchema>;
 export type SaveCommunicationPayload = z.input<typeof SaveCommunicationSchema>;
-
-export const DeadlineSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  at: z.string(),
-  target: z.string(),
-  action: z.string(),
-  actionColor: CategoryColorSchema.nullable(),
-  eventId: z.string().nullable(),
-  eventName: z.string().nullable(),
-  notifyScheduledAt: z.string().nullable(),
-  notifiedAt: z.string().nullable(),
-});
-export type DeadlineDto = z.infer<typeof DeadlineSchema>;
-
-export const DeadlinesListResponseSchema = z.object({
-  deadlines: z.array(DeadlineSchema),
-  /** Years with deadlines, newest first. */
-  years: z.array(z.number().int()),
-});
-export type DeadlinesListDto = z.infer<typeof DeadlinesListResponseSchema>;
-
-/** A deadline may lie in the past, so that a mistake can still be corrected afterwards. */
-export const SaveDeadlineSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  at: isoDate,
-  target: z.string().trim().max(200).default(''),
-  action: z.string().trim().max(200).default(''),
-  actionColor: CategoryColorSchema.nullable().optional(),
-  eventId,
-  notifyScheduledAt: isoDate.nullable().optional(),
-});
-export type SaveDeadlineInput = z.infer<typeof SaveDeadlineSchema>;
-export type SaveDeadlinePayload = z.input<typeof SaveDeadlineSchema>;
 
 export const UsefulLinkSchema = z.object({
   id: z.string(),

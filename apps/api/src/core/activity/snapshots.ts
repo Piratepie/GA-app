@@ -132,14 +132,6 @@ export const communication: Loader = async (prisma, id) => {
   return row && { label: row.name, values: row };
 };
 
-export const deadline: Loader = async (prisma, id) => {
-  const row = await prisma.deadline.findUnique({
-    where: { id },
-    select: { name: true, at: true, target: true, action: true, notifyScheduledAt: true },
-  });
-  return row && { label: row.name, values: row };
-};
-
 export const usefulLink: Loader = async (prisma, id) => {
   const row = await prisma.usefulLink.findUnique({
     where: { id },
@@ -595,4 +587,24 @@ export const voteInRegister: Loader = async (prisma, id) => {
     select: { text: true, decisionKind: true, inRegister: true },
   });
   return row && { label: quote(row.text), values: row };
+};
+
+export const calendarEntry: Loader = async (prisma, id) => {
+  const row = await prisma.calendarEntry.findUnique({
+    where: { id },
+    select: {
+      type: true,
+      name: true,
+      startsAt: true,
+      endsAt: true,
+      isAllDay: true,
+      location: true,
+      description: true,
+      target: true,
+      action: true,
+      notifyScheduledAt: true,
+      event: { select: { name: true } },
+    },
+  });
+  return row && { label: row.name, values: { ...row, event: row.event?.name } };
 };

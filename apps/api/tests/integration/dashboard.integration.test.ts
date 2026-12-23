@@ -2,8 +2,6 @@ import type {
   CleanupResultDto,
   CommunicationDto,
   CommunicationsListDto,
-  DeadlineDto,
-  DeadlinesListDto,
   StatisticsDto,
   UsefulLinkDto,
   UserBadgeDto,
@@ -57,20 +55,10 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
         ...payload,
       }),
     );
-  const createDeadline = (payload: object = {}) =>
-    expectOk(
-      manager<DeadlineDto>('POST', '/deadlines', {
-        name: 'Motions',
-        at: inMinutes(60),
-        target: 'Delegates',
-        ...payload,
-      }),
-    );
 
   it('sends a planned notification once, and only to people who want e-mail', async () => {
     await expectOk(nl('PUT', '/users/me/preferences', { emailNotificationsEnabled: false }));
     await createCommunication({ notifyScheduledAt: inMinutes(5) });
-    await createDeadline({ notifyScheduledAt: inMinutes(5) });
 
     await sendDueNotifications(bundle.deps);
     expect(emails()).toHaveLength(0);
@@ -81,10 +69,7 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
       sendDueNotifications(bundle.deps, later),
     ]);
     const toManager = emails().filter(({ to }) => to.startsWith('dashboard'));
-    expect(toManager.map(({ templateKey }) => templateKey).sort()).toEqual([
-      'notify-new-communication',
-      'notify-upcoming-deadline',
-    ]);
+    expect(toManager.map(({ templateKey }) => templateKey)).toEqual(['notify-new-communication']);
     const { email } = await bundle.prismaHandle.prisma.user.findUniqueOrThrow({
       where: { id: 'delegate_nl' },
     });
@@ -93,16 +78,17 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
 
   it('does not send a notification again after an ordinary edit, but does after a new plan', async () => {
     const plan = inMinutes(5);
-    const { id } = await createDeadline({ notifyScheduledAt: plan });
+    const { id } = await createCommunication({ notifyScheduledAt: plan });
     await sendDueNotifications(bundle.deps, new Date(inMinutes(6)));
     const sent = emails().length;
     expect(sent).toBeGreaterThan(0);
 
     const update = (notifyScheduledAt: string) =>
       expectOk(
-        manager<DeadlineDto>('PUT', `/deadlines/${id}`, {
-          name: 'Motions',
-          at: inMinutes(60),
+        manager<CommunicationDto>('PUT', `/communications/${id}`, {
+          name: 'Update',
+          content: '<p>Text</p>',
+          date: '2025-03-01T10:00:00Z',
           notifyScheduledAt,
         }),
       );
@@ -179,17 +165,6 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
     expect((await find('')).names).toEqual(['Old but important', 'Newest', 'Venue']);
     expect(await find('?pageSize=1&page=2')).toEqual({ names: ['Newest'], total: 3 });
     expect((await find('?search=ljubljana')).names).toEqual(['Venue']);
-  });
-
-  it('keeps past deadlines editable and out of the upcoming list', async () => {
-    const { id } = await createDeadline({ at: '2025-01-01T00:00:00Z' });
-    const edited = await manager<DeadlineDto>('PUT', `/deadlines/${id}`, {
-      name: 'Corrected',
-      at: '2025-01-02T00:00:00Z',
-    });
-    expect(edited.status).toBe(200);
-    const upcoming = await nl<DeadlinesListDto>('GET', '/deadlines');
-    expect(upcoming.body).toEqual({ deadlines: [], years: [2025] });
   });
 
   it('swaps links, also when both have the same position', async () => {
