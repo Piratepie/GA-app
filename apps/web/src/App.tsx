@@ -69,6 +69,16 @@ const EditProposalPage = lazyPage(
   () => import('@/features/proposals/ProposalFormPage'),
   'EditProposalPage',
 );
+const DecisionsPage = lazyPage(() => import('@/features/decisions/DecisionsPage'), 'DecisionsPage');
+const DecisionPage = lazyPage(() => import('@/features/decisions/DecisionPage'), 'DecisionPage');
+const NewDecisionPage = lazyPage(
+  () => import('@/features/decisions/DecisionFormPage'),
+  'NewDecisionPage',
+);
+const EditDecisionPage = lazyPage(
+  () => import('@/features/decisions/DecisionFormPage'),
+  'EditDecisionPage',
+);
 const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
 const TopicRedirectPage = lazyPage(
   () => import('@/features/topics/TopicRedirectPage'),
@@ -213,6 +223,24 @@ function AppRoutes() {
               <Route path=":id" element={<ProposalPage />} />
               <Route path=":id/edit" element={<EditProposalPage />} />
             </Route>
+            <Route path="/decisions" element={<DecisionsPage />} />
+            <Route
+              path="/decisions/new"
+              element={
+                <RequirePermission anyOf={['decisions.manage']}>
+                  <NewDecisionPage />
+                </RequirePermission>
+              }
+            />
+            <Route path="/decisions/:id" element={<DecisionPage />} />
+            <Route
+              path="/decisions/:id/edit"
+              element={
+                <RequirePermission anyOf={['decisions.manage']}>
+                  <EditDecisionPage />
+                </RequirePermission>
+              }
+            />
             <Route path="/links" element={<UsefulLinksPage />} />
             <Route path="/communications/new" element={<NewCommunicationPage />} />
             <Route path="/communications/:id" element={<CommunicationPage />} />

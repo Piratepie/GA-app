@@ -199,6 +199,20 @@ async function createContent(admin: ApiClient) {
     votingSessionId: votes[0],
   });
 
+  const decision = await admin.post<{ id: string }>('/api/v1/decisions', {
+    decidedOn: '2019-04-14',
+    assembly: `${LONG_NAME} ${run}`,
+    title: `${LONG_NAME} ${LONG_WORD}`,
+    outcome: 'ADOPTED',
+    result: LONG_WORD,
+    inFavour: 1_234_567,
+    against: 1_234_567,
+    abstentions: 1_234_567,
+    text: LONG_WORD,
+    sourceUrl: LONG_WORD,
+  });
+  expect(decision.status).toBe(201);
+
   return {
     paths: [
       '/dashboard',
@@ -210,6 +224,10 @@ async function createContent(admin: ApiClient) {
       `/proposals/new?event=${event.id}`,
       `/proposals/${proposal.body.id}`,
       `/proposals/${proposal.body.id}/edit`,
+      '/decisions',
+      '/decisions/new',
+      `/decisions/${decision.body.id}`,
+      `/decisions/${decision.body.id}/edit`,
       '/topics',
       '/topics/new',
       `/topics/${standard.id}`,
@@ -244,6 +262,7 @@ async function createContent(admin: ApiClient) {
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {
+      await admin.delete(`/api/v1/decisions/${decision.body.id}`);
       await admin.delete(`/api/v1/proposals/${proposal.body.id}`);
       for (const id of votes) await admin.delete(`/api/v1/voting-sessions/${id}`);
       await admin.delete(`/api/v1/opportunities/${opportunity.id}`);

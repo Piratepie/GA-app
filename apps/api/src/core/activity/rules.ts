@@ -273,6 +273,12 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
     agenda,
   ),
 
+  'POST /decisions': created('decisions.added', load.pastDecision),
+  'PUT /decisions/:id': on('decisions.changed', load.pastDecision),
+  'DELETE /decisions/:id': on('decisions.deleted', load.pastDecision),
+  'POST /decisions/import': on('decisions.imported'),
+  'PUT /decisions/:id/register': on('decisions.voteChanged', load.voteInRegister),
+
   'GET /activity/export': exported('log.exported'),
 };
 

@@ -568,3 +568,22 @@ export const startingOrganisation: Loader = async (prisma, eventId) => {
   const [pick] = row.startingPicks;
   return { label: row.name, values: { organisation: pick?.name, reason: pick?.reason } };
 };
+
+/** The register puts where a decision comes from in front of its id, such as `past-`. */
+const withoutSource = (id: string): string => id.slice(id.indexOf('-') + 1);
+
+export const pastDecision: Loader = async (prisma, id) => {
+  const row = await prisma.pastDecision.findUnique({
+    where: { id: withoutSource(id) },
+    omit: { id: true, createdAt: true, updatedAt: true },
+  });
+  return row && { label: row.title, values: row };
+};
+
+export const voteInRegister: Loader = async (prisma, id) => {
+  const row = await prisma.votingBallot.findUnique({
+    where: { id: withoutSource(id) },
+    select: { text: true, decisionKind: true, inRegister: true },
+  });
+  return row && { label: quote(row.text), values: row };
+};

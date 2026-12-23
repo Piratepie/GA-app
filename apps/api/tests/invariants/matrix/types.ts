@@ -1,5 +1,6 @@
 import type { AgendaFixtures } from './agenda-fixtures.js';
 import type { DashboardFixtures } from './dashboard-fixtures.js';
+import type { DecisionsFixtures } from './decisions-fixtures.js';
 import type { DelegationsFixtures } from './delegations-fixtures.js';
 import type { OrganisationsFixtures } from './national-organisations-fixtures.js';
 import type { ProposalsFixtures } from './proposals-fixtures.js';
@@ -27,6 +28,7 @@ export interface FixtureIds {
   organisations: () => Promise<OrganisationsFixtures>;
   delegations: () => Promise<DelegationsFixtures>;
   proposals: () => Promise<ProposalsFixtures>;
+  decisions: () => Promise<DecisionsFixtures>;
   topics: () => Promise<TopicsFixtures>;
   dashboard: () => Promise<DashboardFixtures>;
 }

@@ -7,6 +7,7 @@ export * from './categories.js';
 export * from './common.js';
 export * from './configurations.js';
 export * from './dashboard.js';
+export * from './decisions.js';
 export * from './delegations.js';
 export * from './events.js';
 export * from './ga-rules.js';

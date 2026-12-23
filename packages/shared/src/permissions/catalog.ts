@@ -6,6 +6,7 @@ export const PERMISSIONS = [
   'agenda.manage',
   'proposals.submit',
   'proposals.manage',
+  'decisions.manage',
   'topics.manage',
   'topics.answer',
   'topics.moderate',

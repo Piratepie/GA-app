@@ -53,6 +53,7 @@ const APPLICATION_TABLES = [
   'national_organisations',
   'categories',
   'email_templates',
+  'past_decisions',
   'app_configurations',
   'media_files',
   'sessions',
