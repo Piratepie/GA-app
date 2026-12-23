@@ -267,6 +267,17 @@ describe('Register of decisions (PostgreSQL 18)', () => {
     expect((await admin('DELETE', `/decisions/${vote?.id}`)).status).toBe(409);
     expect((await admin('DELETE', `/decisions/${id}`)).status).toBe(204);
     expect((await list(nl)).total).toBe(1);
+
+    const log = await bundle.prismaHandle.prisma.activityLogEntry.findMany({
+      where: { targetId: id },
+      orderBy: { seq: 'asc' },
+    });
+    expect(log.map((entry) => entry.action)).toEqual([
+      'decisions.added',
+      'decisions.changed',
+      'decisions.deleted',
+    ]);
+    expect(log[1]?.details).toContain('against');
   });
 
   it('imports a whole file or nothing, and skips what is there already', async () => {

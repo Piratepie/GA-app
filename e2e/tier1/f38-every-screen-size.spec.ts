@@ -38,6 +38,7 @@ const DIALOGS = [
   ['/agenda?', 'New item'],
   ['/voting', 'New voting session'],
   ['/configurations?tab=events', 'New event'],
+  ['/configurations?tab=organisations', 'New NO'],
   ['/configurations?tab=roles', 'New role'],
 ] as const;
 
@@ -105,6 +106,14 @@ async function createContent(admin: ApiClient) {
   const content = `<h2>${LONG_NAME}</h2><p>${LONG_WORD}</p><table><tr>${'<td>Column with text</td>'.repeat(8)}</tr></table>`;
   const event = await createEvent(admin, `${LONG_NAME} ${run}`);
   const category = await createCategory(admin, `Long category name ${run}`);
+  // Made-up codes, because the list is shared with the other tests.
+  const organisation = await admin.post<{ id: string }>('/api/v1/national-organisations', {
+    code: 'QX',
+    name: `${LONG_NAME} ${run}`,
+    sectionCount: 500,
+    hasVotingRight: true,
+  });
+  expect(organisation.status).toBe(201);
   const topic = { categoryId: category.id, eventId: event.id, content, publishedSince: now };
   const standard = await createTopic(admin, {
     ...topic,
@@ -158,6 +167,12 @@ async function createContent(admin: ApiClient) {
     name: event.name,
     startsOn: futureIso(90 * 24 * 60).slice(0, 10),
   });
+  const published = await admin.get<{ organisations: object[] }>('/api/v1/national-organisations');
+  const weights = await admin.put(`/api/v1/voting-weights/${event.id}`, {
+    hasOnlineVoting: false,
+    basis: published.body.organisations,
+  });
+  expect(weights.status).toBe(200);
   const proposal = await admin.post<{ id: string; updatedAt: string }>('/api/v1/proposals', {
     eventId: event.id,
     kind: 'STATUTES',
@@ -169,6 +184,15 @@ async function createContent(admin: ApiClient) {
     proposedText: LONG_WORD,
   });
   expect(proposal.status).toBe(201);
+  const delegation = await admin.put<{ id: string }>(
+    `/api/v1/delegations/${event.id}/${organisation.body.id}`,
+    { delegateIds: [PERSONAS.delegateNL.id], votingDelegateId: PERSONAS.delegateNL.id },
+  );
+  expect(delegation.status).toBe(200);
+  // A seat that does not follow the registrations yet, so that the voter list says so.
+  await admin.post(`/api/v1/voting-sessions/${votes[0]}/voters`, {
+    voters: [{ voterIdentifier: 'QX', label: `${LONG_NAME} QX`, weight: 50 }],
+  });
   await admin.post(`/api/v1/agenda/${event.id}/items`, {
     title: LONG_NAME,
     topicId: standard.id,
@@ -195,6 +219,7 @@ async function createContent(admin: ApiClient) {
       '/links',
       `/agenda?event=${event.id}`,
       `/agenda/projector?event=${event.id}`,
+      `/voting/starting-country?event=${event.id}`,
       `/proposals?event=${event.id}`,
       `/proposals/new?event=${event.id}`,
       `/proposals/${proposal.body.id}`,
@@ -214,6 +239,9 @@ async function createContent(admin: ApiClient) {
       `/opportunities/${opportunity.id}`,
       '/communications/new',
       '/voting',
+      `/voting/delegates?event=${event.id}`,
+      `/voting/delegates/edit?event=${event.id}&organisation=${organisation.body.id}`,
+      `/voting/weights?event=${event.id}`,
       `/voting/${votes[0]}/manage`,
       `/voting/${votes[1]}/manage`,
       `/voting/${votes[1]}`,
@@ -227,8 +255,10 @@ async function createContent(admin: ApiClient) {
         'emails',
         'categories',
         'events',
+        'organisations',
         'badges',
         'privacy',
+        'activity',
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {
@@ -238,6 +268,8 @@ async function createContent(admin: ApiClient) {
       await admin.delete(`/api/v1/opportunities/${opportunity.id}`);
       for (const { id } of [standard, live]) await admin.delete(`/api/v1/topics/${id}`);
       await admin.delete(`/api/v1/categories/${category.id}`);
+      await admin.delete(`/api/v1/delegations/${delegation.body.id}`);
+      await admin.delete(`/api/v1/national-organisations/${organisation.body.id}`);
       // An event with an agenda or proposals cannot be deleted.
       await admin.post(`/api/v1/events/${event.id}/archive`);
     },

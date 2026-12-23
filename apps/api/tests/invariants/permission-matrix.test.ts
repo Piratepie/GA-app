@@ -16,9 +16,20 @@ import { DASHBOARD_MATRIX } from './matrix/dashboard.js';
 import { createDashboardFixtures, type DashboardFixtures } from './matrix/dashboard-fixtures.js';
 import { DECISIONS_MATRIX } from './matrix/decisions.js';
 import { createDecisionsFixtures, type DecisionsFixtures } from './matrix/decisions-fixtures.js';
-import { PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
+import { DELEGATIONS_MATRIX } from './matrix/delegations.js';
+import {
+  createDelegationsFixtures,
+  type DelegationsFixtures,
+} from './matrix/delegations-fixtures.js';
+import { ORGANISATIONS_MATRIX } from './matrix/national-organisations.js';
+import {
+  createOrganisationsFixtures,
+  type OrganisationsFixtures,
+} from './matrix/national-organisations-fixtures.js';
+import { ACTIVITY_MATRIX, PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
 import { PROPOSALS_MATRIX } from './matrix/proposals.js';
 import { createProposalsFixtures, type ProposalsFixtures } from './matrix/proposals-fixtures.js';
+import { STARTING_ORGANISATION_MATRIX } from './matrix/starting-organisation.js';
 import { TOPICS_MATRIX } from './matrix/topics.js';
 import { createTopicsFixtures, type TopicsFixtures } from './matrix/topics-fixtures.js';
 import type { ActorKey, FixtureIds, MatrixEntry } from './matrix/types.js';
@@ -105,6 +116,8 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     const attJson = (await attRes.json()) as { id: string };
 
     let agenda: Promise<AgendaFixtures> | undefined;
+    let organisations: Promise<OrganisationsFixtures> | undefined;
+    let delegations: Promise<DelegationsFixtures> | undefined;
     let proposals: Promise<ProposalsFixtures> | undefined;
     let decisions: Promise<DecisionsFixtures> | undefined;
     let voting: Promise<VotingFixtures> | undefined;
@@ -119,6 +132,14 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       agenda: () => {
         agenda ??= createAgendaFixtures(bundle, ev.id);
         return agenda;
+      },
+      organisations: () => {
+        organisations ??= createOrganisationsFixtures(bundle);
+        return organisations;
+      },
+      delegations: () => {
+        delegations ??= createDelegationsFixtures(bundle, ev.id);
+        return delegations;
       },
       proposals: () => {
         proposals ??= createProposalsFixtures(bundle, ev.id);
@@ -737,9 +758,13 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       },
     },
     ...ROLES_MATRIX,
+    ...ACTIVITY_MATRIX,
     ...AGENDA_MATRIX,
+    ...ORGANISATIONS_MATRIX,
+    ...STARTING_ORGANISATION_MATRIX,
     ...PROPOSALS_MATRIX,
     ...DECISIONS_MATRIX,
+    ...DELEGATIONS_MATRIX,
     ...VOTING_MATRIX,
     ...TOPICS_MATRIX,
     ...DASHBOARD_MATRIX,
