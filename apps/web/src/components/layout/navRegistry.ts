@@ -10,13 +10,14 @@ import {
   type LucideIcon,
   MessageSquareText,
   Newspaper,
+  Radio,
   Scale,
   Settings,
   Vote,
 } from 'lucide-react';
 
 export interface NavItem {
-  key: ModuleKey | 'news' | 'calendar' | 'links' | 'legal' | 'decisions';
+  key: ModuleKey | 'now' | 'news' | 'calendar' | 'links' | 'legal' | 'decisions';
   path: string;
   labelKey: string;
   /** For the bar on a phone, where six long names do not fit. */
@@ -46,6 +47,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: LayoutDashboard,
     priority: 1,
     isVisible: () => true,
+  },
+  {
+    key: 'now',
+    path: '/now',
+    labelKey: 'nav.now',
+    icon: Radio,
+    priority: 2,
+    isVisible: (config) => !config.hideAgenda,
   },
   {
     key: 'news',

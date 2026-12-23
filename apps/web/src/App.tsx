@@ -47,6 +47,7 @@ const VotingWeightsPage = lazyPage(
   'VotingWeightsPage',
 );
 
+const NowPage = lazyPage(() => import('@/features/agenda/NowPage'), 'NowPage');
 const DelegatesPage = lazyPage(
   () => import('@/features/delegations/DelegatesPage'),
   'DelegatesPage',
@@ -227,6 +228,14 @@ function AppRoutes() {
           >
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/now"
+              element={
+                <RequireModuleEnabled moduleKey="agenda">
+                  <NowPage />
+                </RequireModuleEnabled>
+              }
+            />
             <Route
               path="/agenda"
               element={

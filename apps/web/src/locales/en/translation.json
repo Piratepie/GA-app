@@ -55,6 +55,7 @@
     "links": "Useful links",
     "linksShort": "Links",
     "more": "More",
+    "now": "Now",
     "legal": "Privacy and legal",
     "legalShort": "Legal",
     "news": "News",
@@ -772,6 +773,7 @@
         "NONE": "No quorum (second meeting for the same purpose)"
       }
     },
+    "toVotePage": "Open the page of this vote",
     "registered": {
       "title": "Registered delegates and proxies",
       "changes_one": "{{count}} seat is not held by who was registered and confirmed.",
@@ -1466,6 +1468,13 @@
       "for": "In favour",
       "against": "Against"
     }
+  },
+  "now": {
+    "title": "Now",
+    "wholeAgenda": "Whole agenda",
+    "youSpeak": "You have the floor.",
+    "noItem": "No item is being discussed now",
+    "aboutItem": "About this item"
   },
   "legal": {
     "title": "Privacy and legal",

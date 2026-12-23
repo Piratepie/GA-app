@@ -60,7 +60,8 @@ export function VotingSessionPage() {
   );
 }
 
-function SessionBody({ session }: { session: VotingSessionDto }) {
+/** What somebody can do or see in a vote now: the ballots, their receipt, the result or a notice. */
+export function SessionBody({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   if (session.resultsPublished) return <Results id={session.id} />;
 

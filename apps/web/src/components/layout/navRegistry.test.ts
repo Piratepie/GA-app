@@ -52,6 +52,7 @@ describe('getVisibleNavItems', () => {
     const keys = getVisibleNavItems(baseConfig, baseUser).map((i) => i.key);
     expect(keys).toEqual([
       'dashboard',
+      'now',
       'news',
       'calendar',
       'agenda',

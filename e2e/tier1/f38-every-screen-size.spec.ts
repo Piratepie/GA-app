@@ -251,6 +251,7 @@ async function createContent(admin: ApiClient) {
     paths: [
       '/dashboard',
       '/links',
+      `/now?event=${event.id}`,
       '/legal',
       '/legal/new',
       `/legal/${legal.body.id}`,
