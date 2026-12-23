@@ -4,6 +4,15 @@ import { expect } from '@playwright/test';
 
 export async function assertWcagAA(page: Page, screenLabel: string): Promise<void> {
   await page.waitForLoadState('domcontentloaded');
+  // Halfway through a colour transition the contrast is not what people get to read.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

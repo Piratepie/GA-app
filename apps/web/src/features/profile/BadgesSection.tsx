@@ -1,8 +1,9 @@
-import type { UserBadgeDto } from '@ga-app/shared';
+import type { BadgeDto, UserBadgeDto } from '@ga-app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BadgeImage } from '@/components/badges/BadgeImage';
+import { badgeRule } from '@/components/badges/badgeRule';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -10,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { apiGet } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { BadgesToEarn } from './BadgesToEarn';
 
 const MY_BADGES = ['badges', 'mine'] as const;
 
@@ -21,6 +23,11 @@ export function BadgesSection() {
     queryFn: () => apiGet<{ badges: UserBadgeDto[] }>('/users/me/badges'),
     staleTime: 0,
   });
+  const all = useQuery({
+    queryKey: ['badges', 'all'],
+    queryFn: () => apiGet<{ badges: BadgeDto[] }>('/badges'),
+  });
+  const openError = error ?? all.error;
   const [opened, setOpened] = useState<UserBadgeDto | null>(null);
 
   return (
@@ -28,7 +35,7 @@ export function BadgesSection() {
       <h2 id="badges" className="text-xl font-bold">
         {t('badges.title')}
       </h2>
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
+      {openError && <Alert variant="error">{errorMessage(openError)}</Alert>}
       {data?.badges.length === 0 && (
         <p className="text-sm text-muted-foreground">{t('badges.empty')}</p>
       )}
@@ -49,13 +56,34 @@ export function BadgesSection() {
           </li>
         ))}
       </ul>
-      {opened && <BadgeDialog badge={opened} onClose={() => setOpened(null)} />}
+      {data && all.data && (
+        <BadgesToEarn
+          badges={all.data.badges}
+          earnedIds={new Set(data.badges.map((badge) => badge.badgeId))}
+        />
+      )}
+      {opened && (
+        <BadgeDialog
+          badge={opened}
+          definition={all.data?.badges.find((badge) => badge.id === opened.badgeId)}
+          onClose={() => setOpened(null)}
+        />
+      )}
     </section>
   );
 }
 
-function BadgeDialog({ badge, onClose }: { badge: UserBadgeDto; onClose: () => void }) {
+function BadgeDialog({
+  badge,
+  definition,
+  onClose,
+}: {
+  badge: UserBadgeDto;
+  definition: BadgeDto | undefined;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
+  const rule = definition && badgeRule(t, definition);
   const queryClient = useQueryClient();
   const { badgeId } = badge;
 
@@ -81,6 +109,7 @@ function BadgeDialog({ badge, onClose }: { badge: UserBadgeDto; onClose: () => v
           )}
           <DialogTitle className="pr-0">{badge.name}</DialogTitle>
           <DialogDescription>{badge.description}</DialogDescription>
+          {rule && <p className="text-sm">{t('badges.howTo', { rule })}</p>}
           <p className="text-xs text-muted-foreground">
             {t('badges.earnedOn', { date: formatDate(badge.earnedAt) })}
           </p>

@@ -8,6 +8,8 @@ export const BadgeSchema = z.object({
   imageMediaId: z.string().nullable(),
   /** Always a path on this instance. */
   imageUrl: z.string(),
+  /** Null for a badge that is only ever given by hand. */
+  automatic: z.object({ isOn: z.boolean(), goal: z.number().int() }).nullable(),
 });
 export type BadgeDto = z.infer<typeof BadgeSchema>;
 
@@ -20,6 +22,19 @@ export const SaveBadgeSchema = z.strictObject({
   imageMediaId: z.string().min(1).nullable().optional(),
 });
 export type SaveBadgeInput = z.infer<typeof SaveBadgeSchema>;
+
+export const BadgeRuleSchema = z.strictObject({
+  isOn: z.boolean(),
+  /** Null goes back to the default. */
+  goal: z.number().int().min(1).max(1_000).nullable(),
+});
+export type BadgeRuleInput = z.infer<typeof BadgeRuleSchema>;
+
+/** How far somebody is with the badges that take more than one time. */
+export const BadgeProgressResponseSchema = z.object({
+  progress: z.array(z.object({ badgeId: z.string(), count: z.number().int() })),
+});
+export type BadgeProgressDto = z.infer<typeof BadgeProgressResponseSchema>;
 
 export const UserBadgeSchema = z.object({
   badgeId: z.string(),

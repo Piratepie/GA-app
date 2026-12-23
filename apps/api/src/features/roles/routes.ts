@@ -17,7 +17,7 @@ const tags = ['Permission roles'];
 /** Only administrators hand out permissions, so that no role can be used to get a stronger one. */
 export function createRolesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
-  const service = new RolesService(new RolesRepository(deps.prisma), deps.realtime);
+  const service = new RolesService(new RolesRepository(deps.prisma), deps.realtime, deps.badges);
 
   router.openapi(
     defineRoute({

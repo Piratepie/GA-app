@@ -10,6 +10,8 @@ export function sessionRights(session: VotingSessionDto) {
     canCheckIn: has('voting.checkin'),
     canChangeSeats: has('voting.seats'),
     canPublish: has('voting.publish'),
+    /** The download also has e-mail and IP addresses. */
+    canExportVoters: has('voting.setup') || has('voting.view'),
     /** Before they are published; a roll call shows its helpers who is present anyway. */
     canSeeResults:
       session.resultsPublished ||
