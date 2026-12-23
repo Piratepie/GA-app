@@ -1,4 +1,6 @@
 import {
+  BadgeProgressResponseSchema,
+  BadgeRuleSchema,
   BadgeSchema,
   BadgesListResponseSchema,
   SaveBadgeSchema,
@@ -63,6 +65,19 @@ export function createBadgesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
   router.openapi(
     defineRoute({
+      method: 'put',
+      path: '/{id}/rule',
+      tags,
+      policy: requirePermission('badges.manage'),
+      module,
+      request: { params, body: body(BadgeRuleSchema) },
+      responses: { 200: json('When the app gives this badge', BadgeSchema), ...errors },
+    }),
+    async (c) => c.json(await service.setRule(c.req.valid('param').id, c.req.valid('json')), 200),
+  );
+
+  router.openapi(
+    defineRoute({
       method: 'delete',
       path: '/{id}',
       tags,
@@ -95,6 +110,18 @@ export function createUserBadgesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       responses: { 200: json('Your badges', UserBadgesResponseSchema), ...errors },
     }),
     async (c) => c.json({ badges: await service.listEarned(currentUser(c).id) }, 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/me/badge-progress',
+      tags,
+      policy: requireAuth,
+      module,
+      responses: { 200: json('How far you are', BadgeProgressResponseSchema), ...errors },
+    }),
+    async (c) => c.json(await service.progress(currentUser(c).id), 200),
   );
 
   router.openapi(

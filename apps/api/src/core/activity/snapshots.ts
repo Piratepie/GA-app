@@ -110,7 +110,7 @@ export const event: Loader = async (prisma, id) => {
 export const badge: Loader = async (prisma, id) => {
   const row = await prisma.badge.findUnique({
     where: { id },
-    select: { name: true, description: true, imageMediaId: true },
+    select: { name: true, description: true, imageMediaId: true, goal: true, isAutomatic: true },
   });
   return row && { label: row.name, values: row };
 };

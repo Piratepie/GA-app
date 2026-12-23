@@ -211,6 +211,36 @@ export const BUILT_IN_BADGE_SPECS: ReadonlyArray<{
     autoTrigger: 'CHEERGIVER',
   },
   {
+    id: 'PRESENT',
+    name: 'Present!',
+    description: 'You were there when it counted. An assembly is nothing without its people.',
+    autoTrigger: 'PRESENT',
+  },
+  {
+    id: 'CROWD_FAVOURITE',
+    name: 'Crowd favourite',
+    description: 'You asked what everybody was wondering about. The room is behind you!',
+    autoTrigger: 'CROWD_FAVOURITE',
+  },
+  {
+    id: 'STANDING_OVATION',
+    name: 'Standing ovation',
+    description: 'What an answer! We can still hear the applause.',
+    autoTrigger: 'STANDING_OVATION',
+  },
+  {
+    id: 'FIRST_SPEECH',
+    name: 'You have the floor',
+    description: 'Speaking up in front of a full plenary takes courage. Well done!',
+    autoTrigger: 'FIRST_SPEECH',
+  },
+  {
+    id: 'LAWMAKER',
+    name: 'Lawmaker',
+    description: 'You put it in writing. Your idea is now up to the assembly.',
+    autoTrigger: 'LAWMAKER',
+  },
+  {
     id: 'CHAIRING_WIZARD',
     name: 'Chairing Wizard',
     description:
@@ -239,14 +269,14 @@ export const BUILT_IN_BADGE_SPECS: ReadonlyArray<{
     id: 'KNOW_IT_ALL',
     name: 'Know-It-All Streak',
     description: 'Soooo many questions, but you saw it through. Amazing job!',
-    autoTrigger: null,
+    autoTrigger: 'KNOW_IT_ALL',
   },
   {
     id: 'MIC_CATCHER',
     name: 'Mic catcher',
     description:
       "The boogeyperson of the Speakers List and the GA Administrator's worst nightmare.",
-    autoTrigger: null,
+    autoTrigger: 'MIC_CATCHER',
   },
   {
     id: 'ONLOOKER',

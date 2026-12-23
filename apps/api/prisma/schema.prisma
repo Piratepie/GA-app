@@ -1044,6 +1044,10 @@ model Badge {
   description  String   @map("description")
   imageUrl     String   @default("") @map("image_url")
   imageMediaId String?  @map("image_media_id")
+  /// How often somebody has to do it; null is the default of AUTOMATIC_BADGES
+  goal         Int?     @map("goal")
+  /// Off: only given by hand. Means nothing for badges that are not in AUTOMATIC_BADGES
+  isAutomatic  Boolean  @default(true) @map("is_automatic")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

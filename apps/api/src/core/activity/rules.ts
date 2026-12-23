@@ -289,6 +289,8 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'PUT /agenda/:eventId/motions/:id': on('agenda.motionHandled', load.motion),
   'DELETE /agenda/:eventId/motions/:id': on('agenda.motionWithdrawn', load.motion),
 
+  'PUT /badges/:id/rule': on('badges.ruleChanged', load.badge),
+
   'GET /activity/export': exported('log.exported'),
 };
 

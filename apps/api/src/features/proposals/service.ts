@@ -41,7 +41,7 @@ interface Settings {
 export class ProposalsService {
   constructor(
     private readonly repo: ProposalsRepository,
-    private readonly deps: Pick<AppDeps, 'jobs' | 'logger' | 'env' | 'notifier'>,
+    private readonly deps: Pick<AppDeps, 'badges' | 'jobs' | 'logger' | 'env' | 'notifier'>,
   ) {}
 
   async list(eventId: string | undefined, actor: CurrentUser): Promise<ProposalListDto> {
@@ -144,6 +144,7 @@ export class ProposalsService {
     if (row.status !== 'SUBMITTED' || iso(row.updatedAt) !== input.updatedAt) throw changed();
     if (input.decision === 'PUBLISH') {
       if (!(await this.repo.publish(row, input.note || null, new Date()))) throw changed();
+      await this.deps.badges.awardIfEligible(row.submittedById, 'LAWMAKER');
       if (row.parent) await this.notifyFollowers(row.parent, 'proposal.amended', actor);
     } else {
       await this.save(row, { status: 'RETURNED', reviewNote: input.note });

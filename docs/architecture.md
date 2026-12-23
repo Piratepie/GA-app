@@ -86,6 +86,14 @@ The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep ope
 - A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
 - The app prepares the vote, but does not take over its result. A person records the decision.
 
+## Badges
+
+- `AUTOMATIC_BADGES` in `packages/shared` lists the badges the app gives by itself, each with a default goal. `core/badges/counters.ts` says what is counted. A feature calls `badges.awardIfEligible` after somebody did something that counts.
+- People with `badges.manage` can change a goal or switch a badge to "only by hand". That is stored in `badges.goal` and `badges.is_automatic`; no goal means the default.
+- The team can see who has which badge. So a badge must never depend on something private: taking part in a vote, an anonymous message or an application.
+
+**To add an automatic badge:** add it to `AUTOMATIC_BADGES` and `BUILT_IN_BADGES`, write its counter, call `awardIfEligible`, add its rule under `badges.rules` in the translation file, and draw `apps/web/public/badges/<ID>.svg`.
+
 ## Following and notifications
 
 - `deps.notifier` (`core/notifications/notifier.ts`) tells people something: `notify` for people you name, `notifyFollowers` for everybody who follows it. It stores a line for the bell at the top and never fails the action itself.

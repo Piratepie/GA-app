@@ -33,6 +33,7 @@ export const ACTIVITY_ACTIONS = [
   'badges.deleted',
   'badges.given',
   'badges.takenBack',
+  'badges.ruleChanged',
   'dashboard.newsCreated',
   'dashboard.newsChanged',
   'dashboard.newsArchived',
