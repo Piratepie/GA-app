@@ -81,6 +81,8 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - An event has one agenda with items. At most one item is the current one, and each item has its own speakers' list.
 - Every change locks the row of the agenda first (`withLockedAgenda`), so two taps or two chairs cannot get in each other's way. The answer is always the whole agenda.
 - The order of the speakers' list is worked out when it is read: responses first, then the others, each in the order of asking.
+- Whoever asks for the floor chooses a question, a comment or a discussion (`kind`, which does not change the order), and gives a title, and context if they want. Everybody can unfold the context in the list. It opens by itself for the current speaker, also on the projector, so that the presenter can read along. A response, or somebody the chair adds by name, needs neither.
+- Somebody can wait with several requests, one for each question. Each has its own place in the order of asking, so requests that follow each other also get the floor after each other. The same title twice is refused, because it is a second tap, and so is a second response. One person can have 10 requests waiting for an item (`MAX_WAITING_REQUESTS`).
 - The speaking time counts from the clock of the server, so every screen shows the same.
 - A **procedural proposal** (point of order) is a `Motion` in the code, because "proposal" already means something else. It goes `WAITING`, `OPEN` (people can object), `VOTING` if needed, then `ADOPTED` or `REJECTED`. The chair can also dismiss it, and its author can withdraw it. The rules are in `features/agenda/motions.ts`.
 - One motion is open at a time. It suspends the speakers' list, and whoever was speaking gets that time back.

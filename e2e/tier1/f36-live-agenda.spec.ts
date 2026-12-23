@@ -58,10 +58,24 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await page.getByText('List settings').click();
       await page.getByLabel('Add somebody by name').fill('Guest speaker');
       await page.getByRole('button', { name: 'Add', exact: true }).click();
-      await expect(phone.getByText('1 person waiting')).toBeVisible();
+      await expect(phone.getByText('1 request to speak')).toBeVisible();
       await phone.getByRole('button', { name: 'Ask for the floor' }).click();
+      const subject = phone.getByLabel('What do you want to speak about?');
+      await expect(phone.getByRole('button', { name: 'Join the list' })).toBeDisabled();
+      await phone.getByRole('radio', { name: 'Ask a question' }).check();
+      await subject.fill('Travel costs');
+      await phone.getByLabel('More context (optional)').fill('Is the amount still enough?');
+      await assertWcagAA(phone, 'Joining the list on a phone');
+      await phone.getByRole('button', { name: 'Join the list' }).click();
       await expect(phone.getByText('You are number 2')).toBeVisible();
       await assertWcagAA(phone, 'Now page on a phone');
+
+      // Everybody sees the title; the context is folded until somebody opens it.
+      const context = page.getByText('Is the amount still enough?');
+      await expect(page.getByText('Question: Travel costs')).toBeVisible();
+      await expect(context).toBeHidden();
+      await page.getByText('More context: Travel costs').click();
+      await expect(context).toBeVisible();
 
       await page.getByLabel('Speaking time').selectOption('60');
       await page.getByRole('button', { name: 'Give the floor to Guest speaker' }).click();
@@ -73,8 +87,50 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await projector.goto(`${e2eEnv.baseUrl}/agenda/projector?event=${event.id}`);
       await expect(projector.getByRole('heading', { name: '2. Budget 2027' })).toBeVisible();
       await expect(projector.getByText('Guest speaker')).toBeVisible();
-      await expect(projector.getByText('1 person waiting')).toBeVisible();
+      await expect(projector.getByText('1 request to speak')).toBeVisible();
+      await expect(projector.getByText('Is the amount still enough?')).toBeHidden();
       await assertWcagAA(projector, 'Agenda on the projector');
+
+      // Whoever has to answer can read along, without anybody opening it.
+      await page
+        .getByRole('button', { name: `Give the floor to ${PERSONAS.delegateNL.firstName}` })
+        .first()
+        .click();
+      for (const screen of [projector, phone, page]) {
+        await expect(screen.getByText('Is the amount still enough?')).toBeVisible();
+      }
+      await assertWcagAA(projector, 'The context on the projector');
+
+      // The longest context, with a link and many line breaks, still fits on a small projector.
+      const link = `https://example.org/${'budget'.repeat(20)}`;
+      const words = `${link}${'\n'.repeat(40)}${'Is it still enough? '.repeat(30)}`;
+      const longest = `${words.slice(0, 596)} end`;
+      const { body: asked } = await adminClient.post<{ waiting: { id: string }[] }>(
+        `/api/v1/agenda/${event.id}/speakers`,
+        { name: 'Long speaker', title: 'A long question', context: longest },
+      );
+      await adminClient.post(`/api/v1/agenda/${event.id}/speakers/${asked.waiting[0]?.id}/call`);
+      await projector.setViewportSize({ width: 1366, height: 768 });
+      await expect(projector.getByText(link)).toBeInViewport({ ratio: 1 });
+      const tooWide = () =>
+        document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      expect(await projector.evaluate(tooWide)).toBeLessThanOrEqual(0);
+
+      await phone.getByRole('button', { name: 'Ask for the floor' }).click();
+      await phone.getByRole('radio', { name: 'Start a discussion' }).check();
+      await subject.fill('One more thing');
+      await phone.getByRole('button', { name: 'Join the list' }).click();
+      await expect(phone.getByText('You are number 1')).toBeVisible();
+
+      // One question per turn: a second one gets its own place, and can be taken back alone.
+      await phone.getByRole('button', { name: 'Ask for the floor again' }).click();
+      await phone.getByRole('radio', { name: 'Ask a question' }).check();
+      await subject.fill('A second question');
+      await phone.getByRole('button', { name: 'Join the list' }).click();
+      await expect(phone.getByText('You are number 1 and 2')).toBeVisible();
+      await assertWcagAA(phone, 'Two requests of one person on a phone');
+      await phone.getByRole('button', { name: 'Take back my request: A second question' }).click();
+      await expect(phone.getByText('You are number 1 on')).toBeVisible();
 
       // A closed list stops new speakers, but not somebody who was named.
       await phone.getByRole('button', { name: 'Take back my request' }).click();

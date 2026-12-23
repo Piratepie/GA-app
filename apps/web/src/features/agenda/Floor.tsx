@@ -1,10 +1,15 @@
-import type { AgendaDto } from '@ga-app/shared';
+import type { AgendaDto, SpeakerDto } from '@ga-app/shared';
 import { Hand, Mic, X } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import type { useChangeAgenda } from './api';
+import { RequestFloorDialog } from './RequestFloorDialog';
+import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
+import { SpeakerRow } from './SpeakerRow';
+import { SpeakerSubject } from './SpeakerSubject';
 import { SpeakingClock } from './SpeakingClock';
 
 interface Props {
@@ -26,6 +31,7 @@ export function Floor({ agenda, change }: Props) {
           <div className="mt-1 text-2xl">
             {speaking ? <SpeakerName speaker={speaking} /> : <p>{t('agenda.nobodySpeaking')}</p>}
           </div>
+          {speaking && <SpeakerSubject speaker={speaking} className="mt-1 text-lg" />}
         </div>
         {speaking?.calledAt && !motions.open && (
           <SpeakingClock
@@ -37,6 +43,7 @@ export function Floor({ agenda, change }: Props) {
           />
         )}
       </div>
+      {speaking && <SpeakerContext speaker={speaking} isOpen />}
       {motions.open && (
         <p className="font-semibold text-amber-950">{t('agenda.motions.suspended')}</p>
       )}
@@ -85,15 +92,11 @@ export function WaitingList({ agenda, change }: Props) {
   return (
     <ol className="divide-y divide-border">
       {waiting.map((speaker, index) => (
-        <li key={speaker.id} className="flex items-start gap-2 py-3">
-          <span className="w-6 shrink-0 text-right tabular-nums">{index + 1}.</span>
-          <div className="min-w-0 flex-1">
-            <SpeakerName speaker={speaker} />
-          </div>
+        <SpeakerRow key={speaker.id} speaker={speaker} place={index + 1}>
           {/* The first one has the large button above the list */}
           {canManage && index > 0 && (
             <RowButton
-              label={t('agenda.giveFloorTo', { name: speaker.name })}
+              label={t('agenda.giveFloorTo', { name: nameWithTitle(speaker) })}
               icon={Mic}
               disabled={change.isPending}
               onClick={() => change.mutate({ action: 'giveFloor', id: speaker.id })}
@@ -101,16 +104,21 @@ export function WaitingList({ agenda, change }: Props) {
           )}
           {canManage && !speaker.isOwn && (
             <RowButton
-              label={t('agenda.removeSpeaker', { name: speaker.name })}
+              label={t('agenda.removeSpeaker', { name: nameWithTitle(speaker) })}
               icon={X}
               disabled={change.isPending}
               onClick={() => change.mutate({ action: 'removeSpeaker', id: speaker.id })}
             />
           )}
-        </li>
+        </SpeakerRow>
       ))}
     </ol>
   );
+}
+
+/** Tells apart several requests of the same person, for somebody who only hears the buttons. */
+function nameWithTitle({ name, title }: SpeakerDto): string {
+  return [name, title].filter(Boolean).join(': ');
 }
 
 function RowButton({
@@ -137,41 +145,59 @@ function RowButton({
   );
 }
 
-/** The button to join the list, or somebody's place on it. */
+/** Somebody's places on the list, and the button to join it. */
 export function AskForFloor({ agenda, change }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
-  const place = agenda.waiting.findIndex((speaker) => speaker.isOwn);
-  const own = agenda.waiting[place];
+  const [isAsking, setIsAsking] = useState(false);
+  const own = agenda.waiting.filter((speaker) => speaker.isOwn);
+  const places = own.map((speaker) => String(agenda.waiting.indexOf(speaker) + 1));
   if (user?.isBanned) return null;
-  if (own) {
-    return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-4 py-2">
-        <p role="status" className="font-semibold">
-          {t('agenda.yourPlace', { place: place + 1 })}
-        </p>
-        <Button
-          variant="link"
-          className="px-0"
-          disabled={change.isPending}
-          onClick={() => change.mutate({ action: 'removeSpeaker', id: own.id })}
-        >
-          {t('agenda.withdraw')}
-        </Button>
-      </div>
-    );
-  }
   return (
-    <Button
-      className="w-full"
-      size="lg"
-      variant={agenda.canManage ? 'outline' : 'default'}
-      disabled={change.isPending || (!agenda.isListOpen && !agenda.canManage)}
-      onClick={() => change.mutate({ action: 'requestFloor', input: { type: 'SPEAK' } })}
-    >
-      <Hand className="h-5 w-5" aria-hidden="true" />
-      {t('agenda.askFloor')}
-    </Button>
+    <div className="space-y-3">
+      {own.length > 0 && (
+        <div className="rounded-lg bg-surface px-4 py-2">
+          <p role="status" className="py-1 font-semibold">
+            {t('agenda.yourPlace', { place: new Intl.ListFormat(i18n.language).format(places) })}
+          </p>
+          <ul>
+            {own.map((speaker) => (
+              <li key={speaker.id} className="flex flex-wrap items-center justify-between gap-x-4">
+                <div className="min-w-0">
+                  <SpeakerSubject speaker={speaker} />
+                </div>
+                <Button
+                  variant="link"
+                  className="px-0"
+                  disabled={change.isPending}
+                  aria-label={[t('agenda.withdraw'), speaker.title].filter(Boolean).join(': ')}
+                  onClick={() => change.mutate({ action: 'removeSpeaker', id: speaker.id })}
+                >
+                  {t('agenda.withdraw')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <Button
+        className="w-full"
+        size="lg"
+        variant={agenda.canManage || own.length > 0 ? 'outline' : 'default'}
+        disabled={change.isPending || (!agenda.isListOpen && !agenda.canManage)}
+        onClick={() => setIsAsking(true)}
+      >
+        <Hand className="h-5 w-5" aria-hidden="true" />
+        {t(own.length > 0 ? 'agenda.askFloorAgain' : 'agenda.askFloor')}
+      </Button>
+      {isAsking && (
+        <RequestFloorDialog
+          itemId={agenda.currentItemId}
+          change={change}
+          onClose={() => setIsAsking(false)}
+        />
+      )}
+    </div>
   );
 }
 
@@ -179,7 +205,8 @@ export function AskForFloor({ agenda, change }: Props) {
 export function RespondButton({ agenda, change }: Props) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  if (user?.isBanned || agenda.waiting.some((speaker) => speaker.isOwn)) return null;
+  if (user?.isBanned || agenda.waiting.some(({ isOwn, type }) => isOwn && type === 'RESPONSE'))
+    return null;
   return (
     <div className="space-y-1">
       <Button

@@ -22,7 +22,8 @@ export const AGENDA_MATRIX: MatrixEntry[] = [
   entry('PUT /agenda/:eventId/order', adminOnly(200), event, (f) => ({ itemIds: [f.itemId] })),
   entry('PUT /agenda/:eventId/current', adminOnly(200), event, () => ({ itemId: null })),
   entry('POST /agenda/:eventId/speakers', { ...signedIn(200), banned: [403] }, event, () => ({
-    type: 'SPEAK',
+    kind: 'QUESTION',
+    title: 'A question',
   })),
   entry('POST /agenda/:eventId/speakers/finish', adminOnly(200), event),
   entry('POST /agenda/:eventId/speakers/:id/call', adminOnly(200), waiting),

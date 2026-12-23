@@ -113,6 +113,15 @@ enum QuorumRule {
   @@map("quorum_rule")
 }
 
+/// What somebody who asks for the floor wants to do with it
+enum SpeakerKind {
+  QUESTION
+  COMMENT
+  DISCUSSION
+
+  @@map("speaker_kind")
+}
+
 enum SpeakerRequestType {
   SPEAK
   RESPONSE
@@ -1187,6 +1196,10 @@ model SpeakerRequest {
   userId      String?            @map("user_id")
   /// Somebody the chair added by name
   guestName   String?            @map("guest_name")
+  /// What they want to speak about; empty for a response or somebody the chair added
+  kind        SpeakerKind?       @map("kind")
+  title       String             @default("") @map("title")
+  context     String             @default("") @map("context")
   requestedAt DateTime           @default(now()) @map("requested_at") @db.Timestamptz(3)
   calledAt    DateTime?          @map("called_at") @db.Timestamptz(3)
   finishedAt  DateTime?          @map("finished_at") @db.Timestamptz(3)

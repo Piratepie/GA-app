@@ -86,7 +86,7 @@ test.describe('Tier 1 — F39: Rehearsal', () => {
       await page.getByRole('button', { name: /^Start with/ }).click();
       await page.getByRole('button', { name: 'Let others ask to speak' }).click();
       await expect(page.getByText(/joined the speakers' list/)).toBeVisible();
-      await expect(phone.getByText(/\d+ people waiting/)).toBeVisible();
+      await expect(phone.getByText(/\d+ requests to speak/)).toBeVisible();
       await assertFitsWidth(phone);
       await assertWcagAA(page, 'Practice plenary');
 

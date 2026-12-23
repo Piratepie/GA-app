@@ -75,13 +75,13 @@ function ContextDialog({ item, onClose }: { item: AgendaItemDto; onClose: () => 
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogTitle>{t('agenda.contextFor', { title: item.title })}</DialogTitle>
-        <DialogDescription>{t('agenda.contextHint')}</DialogDescription>
+        <DialogDescription>{t('agenda.editContextHint')}</DialogDescription>
         <form className="mt-4 space-y-4" onSubmit={submit}>
           {error && <Alert variant="error">{errorMessage(error)}</Alert>}
           {data && (
             <Suspense fallback={<Skeleton className="h-64 w-full" />}>
               <RichTextEditor
-                label={t('agenda.context')}
+                label={t('agenda.explanation')}
                 value={data.content}
                 onChange={setDraft}
                 allowImages={false}

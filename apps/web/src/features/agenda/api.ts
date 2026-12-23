@@ -6,7 +6,7 @@ import type {
   ProposalListDto,
   ProposeMotionPayload,
   ReplaceBallotsInput,
-  RequestFloorInput,
+  RequestFloorPayload,
   SaveAgendaItemContextInput,
   SaveAgendaItemInput,
   UpdateAgendaInput,
@@ -60,7 +60,7 @@ type AgendaChange =
   | { action: 'current'; itemId: string | null }
   | { action: 'order'; itemIds: string[] }
   | { action: 'deleteItem'; id: string }
-  | { action: 'requestFloor'; input: RequestFloorInput }
+  | { action: 'requestFloor'; input: RequestFloorPayload }
   | { action: 'removeSpeaker'; id: string }
   | { action: 'giveFloor'; id: string }
   | { action: 'endSpeech' }
