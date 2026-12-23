@@ -1,8 +1,9 @@
 import { Ellipsis } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router';
 import { cn } from '@/lib/cn';
+import { useMenu } from '@/lib/useMenu';
 import type { NavItem } from './navRegistry';
 
 /** The part of the menu that has no place in the bar. */
@@ -10,33 +11,9 @@ export function MoreMenu({ items, variant }: { items: NavItem[]; variant: 'phone
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const listId = useId();
-  const container = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const { container, button, isOpen, setIsOpen } = useMenu<HTMLDivElement>();
   const isPhone = variant === 'phone';
   const isHere = items.some(({ path }) => pathname === path || pathname.startsWith(`${path}/`));
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const closeOutside = (event: Event) => {
-      if (event.target instanceof Node && !container.current?.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setIsOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('focusin', closeOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('focusin', closeOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [isOpen]);
 
   if (items.length === 0) return null;
   return (
