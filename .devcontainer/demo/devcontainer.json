@@ -1,0 +1,20 @@
+{
+  // The online demo of docs/online-demo.md. To work on the code, use ../devcontainer.json instead.
+  // Without "image", GitHub uses its own standard one: it starts fastest and costs visitors no storage.
+  "name": "Try the app (demo, nothing to install)",
+  "postAttachCommand": "bash .devcontainer/demo/start.sh",
+  "portsAttributes": {
+    // Opens by itself as soon as something listens there, which start.sh leaves until the end
+    "3000": { "label": "Demo of the app", "onAutoForward": "openBrowser" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "customizations": {
+    "codespaces": { "openFiles": ["docs/online-demo.md"] },
+    "vscode": {
+      "settings": {
+        "workbench.editorAssociations": { "*.md": "vscode.markdown.preview.editor" },
+        "workbench.startupEditor": "none"
+      }
+    }
+  }
+}
