@@ -50,11 +50,11 @@ You can also [report a post or a person to GitHub](https://docs.github.com/en/co
 
 ## What happens with a report
 
-The maintainers deal with reports. They are a few volunteers without special training, so this is what we can promise:
+The maintainers deal with reports. At the moment that is one person: the volunteer who started this project, without special training. So this is what we can promise:
 
 1. **We answer.** We try to confirm within a week that we have read your report.
 2. **We keep it private.** Only the maintainers who deal with the report read it. We do not tell the other person who reported them, and we warn you if they could work it out. We only share more if you agree or the law requires it.
-3. **We stay out of our own cases.** A maintainer who is involved does not take part in the decision.
+3. **We stay out of our own cases.** A maintainer who is involved does not take part in the decision. As long as there is only one maintainer, [report it to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam) if it is about them.
 4. **We listen to both sides** before we decide, where that is safe. We may hide a post or lock a conversation while we look into it.
 5. **We tell you when we have decided**, and what we can about the outcome.
 
@@ -74,7 +74,7 @@ For something serious we can block somebody straight away. The person hears what
 
 ## ESN's own code of conduct
 
-Volunteers maintain this project. It is not an official project of ESN International, and ESN International does not handle the reports described above.
+This is a community project, started by one person on their own initiative. It is not part of ESN's structures, and no ESN body handles the reports described above.
 
 If you are active in ESN, [ESN's Code of Conduct](https://esn.org/sites/default/files/code_of_conduct.pdf) may also apply to what you do here. It has its own way to report something, described in that document. We do not pass your report on to ESN unless you ask us to.
 
