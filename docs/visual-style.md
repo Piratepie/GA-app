@@ -1,0 +1,39 @@
+# Visual style
+
+The app follows the spirit of ESN's Visual Identity Manual (the VIM, version of October 2020). Where a printed manual does not suit an app, readability comes first. This page says what we took over, where we depart from it and why.
+
+![Four laptop screens and four phone screens](./images/visual-style.png)
+
+## What comes from the manual
+
+| Manual                                                                       | In the app                                                                                                        |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Five ESN colours that "cannot be altered" (page 8)                           | `--esn-*` in `apps/web/src/index.css`, with the exact values. `theme.test.ts` checks them.                        |
+| "A combination of two is usually enough" (page 8)                            | Dark blue for buttons and links, plus one colour per part of the app.                                             |
+| A coloured band per chapter                                                  | A band on the left on a laptop and at the top on a phone. The colours are in `components/layout/sectionColor.ts`. |
+| All five colours on the cover                                                | `CoverBand`, on the login, error and guest voting pages. On a laptop it fills a quarter of the login page.        |
+| Display font for titles, Lato for text (page 9)                              | Oswald for `h1` and `h2`, Lato for everything else, `h3` included.                                                |
+| White pages, flat blocks, pale cyan panels                                   | White background, no shadows on cards and buttons, small corners, `--surface` is 5% ESN cyan.                     |
+| The ESN star, unchanged and with free space around it (pages 7 and 10 to 15) | `EsnBrandMark` and the app icons have the exact shape from the manual.                                            |
+
+## Where we depart from it
+
+- **Oswald instead of Kelson Sans.** The manual names Oswald as the alternative. We found no licence that lets an open-source project pass on Kelson Sans, while Oswald and Lato have the SIL Open Font License. To use Kelson Sans in your own installation, change `--font-display`.
+- **Black text on cyan, magenta, green and orange.** The manual also puts white on them. White is too hard to read there: WCAG 2.1 AA asks for a contrast of 4.5, and white reaches 2.2 to 4.2.
+- **No bright colours for text on white.** The manual uses them for chapter titles. In the app they are bands and labels; links are dark blue. A few small texts have a darker shade (`--esn-orange-text`, `--esn-pink-text`, `--esn-green-text`).
+- **Red, green and amber for errors, success and warnings.** People know these from other apps, and the ESN colours have no meaning of their own.
+- **The star next to the name of the app instead of the full logotype.** The descriptor "Erasmus Student Network" would be unreadable at that size. Star on the left and name on the right is how the manual builds event logos (page 17).
+
+## The logo
+
+- Never rotate, outline, recolour, crop or animate the star, and add no shadow. Do not use it as decoration, bullet or loading sign. One per screen is enough.
+- An organisation can upload its own logo under **Configurations > General & Branding**. It replaces the star on the login page and in the header, and keeps its proportions.
+- The ESN name and star belong to the Erasmus Student Network. The EUPL licence of the code does not cover them.
+
+## When you build a screen
+
+- Use the tokens (`bg-primary`, `bg-surface`, `border-border`, `text-muted-foreground`) and the parts in `components/ui`, no fixed colours.
+- For links use `text-esn-cyan-text`. The name is older than this style: it is dark blue on white and cyan on black.
+- For a projector, put the class `dark` on the page and use the same tokens.
+- Give a new part of the app a colour in `sectionColor.ts`. Without one it is dark blue.
+- The colour of a band or label is never the only way to tell something.

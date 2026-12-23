@@ -5,6 +5,7 @@ body:
       value: |
         No technical knowledge needed. Look first if somebody already had the same idea, and give it an upvote if so.
         Everybody on the internet can read this, so leave out personal data.
+        Our [code of conduct](https://github.com/Piratepie/GA-app/blob/main/CODE_OF_CONDUCT.md) applies here.
   - type: textarea
     id: situation
     attributes:

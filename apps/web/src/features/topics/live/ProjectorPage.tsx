@@ -33,7 +33,7 @@ export function ProjectorPage() {
                 : t('topics.live.notLive')}
         </h1>
         {!topic.isLoading && (
-          <Link to="/topics" className="text-lg text-sky-300 underline underline-offset-4">
+          <Link to="/topics" className="text-lg text-esn-cyan underline underline-offset-4">
             {t('topics.backToList')}
           </Link>
         )}
@@ -44,7 +44,7 @@ export function ProjectorPage() {
 
 function Screen({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-screen flex-col gap-8 bg-slate-950 p-6 text-white lg:p-10">
+    <main className="flex min-h-screen flex-col gap-8 dark bg-background p-6 text-foreground lg:p-10">
       {children}
     </main>
   );
@@ -68,7 +68,7 @@ function Projector({ topic }: { topic: TopicDto }) {
           <div className="flex flex-wrap gap-3">
             <Link
               to={`/topics/${topic.id}/live`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-400 px-4 text-sm font-semibold hover:bg-slate-800"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-input-border px-4 text-sm font-semibold hover:bg-surface"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               {t('topics.live.exit')}
@@ -97,7 +97,7 @@ function Projector({ topic }: { topic: TopicDto }) {
               title={t('topics.live.qrTitle')}
             />
           </div>
-          <figcaption className="text-sm text-slate-200">{t('topics.live.scan')}</figcaption>
+          <figcaption className="text-sm text-muted-foreground">{t('topics.live.scan')}</figcaption>
         </figure>
       </header>
       <div className={cn('grid flex-1 items-start gap-8', withAppreciations && 'grid-cols-2')}>
@@ -121,7 +121,7 @@ function Toggle({ label, onClick }: { label: string; onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="min-h-11 cursor-pointer rounded-lg border border-slate-400 px-4 text-sm font-semibold hover:bg-slate-800"
+      className="min-h-11 cursor-pointer rounded-lg border border-input-border px-4 text-sm font-semibold hover:bg-surface"
     >
       {label}
     </button>
@@ -132,7 +132,7 @@ function Column({ title, messages }: { title: string; messages: LiveMessageDto[]
   const { t } = useTranslation();
   return (
     <section className="min-w-0 space-y-4">
-      <h2 className="text-2xl font-semibold text-sky-300">{title}</h2>
+      <h2 className="text-2xl font-semibold text-esn-cyan">{title}</h2>
       <ul className="space-y-4">
         {messages.map((message) => (
           <li
@@ -140,8 +140,8 @@ function Column({ title, messages }: { title: string; messages: LiveMessageDto[]
             className={cn(
               'flex justify-between gap-6 rounded-xl border p-5',
               message.completedAt
-                ? 'border-slate-700 bg-slate-950 text-slate-300'
-                : 'border-slate-600 bg-slate-900',
+                ? 'border-border bg-background text-muted-foreground'
+                : 'border-border bg-surface',
             )}
           >
             <div className="min-w-0 space-y-2">
@@ -149,9 +149,11 @@ function Column({ title, messages }: { title: string; messages: LiveMessageDto[]
                 {message.summary ?? message.text}
               </p>
               {message.summary && message.text && (
-                <p className="line-clamp-4 break-words text-slate-200 lg:text-xl">{message.text}</p>
+                <p className="line-clamp-4 break-words text-muted-foreground lg:text-xl">
+                  {message.text}
+                </p>
               )}
-              <p className="text-sm text-slate-300 lg:text-lg">
+              <p className="text-sm text-muted-foreground lg:text-lg">
                 {message.author
                   ? `${message.author.name}, ${message.author.section}`
                   : t('topics.live.anonymousAuthor')}

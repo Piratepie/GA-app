@@ -41,7 +41,7 @@ test.describe('Tier 1 — F32: Packaging, Self-Host Deploy, CI/CD, Docs & Runtim
     }
   });
 
-  test('T1-F32-03: Zero third-party browser network requests and self-hosted @fontsource/poppins @m6 @ui @zero-3p', async ({
+  test('T1-F32-03: Zero third-party browser network requests and self-hosted fonts @m6 @ui @zero-3p', async ({
     browser,
   }) => {
     const ctx = await browser.newContext();
@@ -60,7 +60,7 @@ test.describe('Tier 1 — F32: Packaging, Self-Host Deploy, CI/CD, Docs & Runtim
         await page.goto(`${e2eEnv.baseUrl}${route}`);
       }
       const fontFamily = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
-      expect(fontFamily.toLowerCase()).toContain('poppins');
+      expect(fontFamily.toLowerCase()).toContain('lato');
       guard.assertNoThirdPartyRequests();
     } finally {
       guard.detach();

@@ -26,7 +26,7 @@ For the complete feature inventory (`#1`–`#32`), locked architectural decision
 
 - **Runtime**: Node.js 24 LTS (`>=24.0.0`), pnpm 10+ workspaces (`>=10.0.0`), strict TypeScript (`5.9`)
 - **Backend (`apps/api`)**: Hono 5 (`@hono/zod-openapi`), PostgreSQL 18 + Prisma 7 (`@prisma/adapter-pg`), `pg-boss` job queue, Hono `streamSSE`, Nodemailer + MJML + Handlebars, `sharp` inline image thumbnails, Pino structured logging
-- **Frontend (`apps/web`)**: React 19, Vite 8, React Router 8, TanStack Query 5, React Hook Form + Zod 4, `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4, `i18next` (`en` + NO translation scaffolding), self-hosted `@fontsource/poppins`
+- **Frontend (`apps/web`)**: React 19, Vite 8, React Router 8, TanStack Query 5, React Hook Form + Zod 4, `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4, `i18next` (`en` + NO translation scaffolding), self-hosted `@fontsource/lato` and `@fontsource/oswald`
 - **Quality & Guardrails**: Biome (`@biomejs/biome`), `dependency-cruiser`, Vitest + Testcontainers + `fast-check`, Playwright + `@axe-core/playwright`
 
 ---
@@ -137,7 +137,7 @@ pnpm dev
 
 ### Dev Login vs. Fake CAS Login
 
-- **Fake CAS (CAS 2/3)**: Always enabled. Clicking **Sign in with ESN Accounts (CAS)** redirects to `${CAS_URL}/login`, where Fake CAS lets you pick any of the 8 seeded personas (or type any configured username from `fake-cas/users.json`) and completes a real CAS ticket validation round-trip (`/p3/serviceValidate`).
+- **Fake CAS (CAS 2/3)**: Always enabled. Clicking **Sign in with ESN Accounts** redirects to `${CAS_URL}/login`, where Fake CAS lets you pick any of the 8 seeded personas (or type any configured username from `fake-cas/users.json`) and completes a real CAS ticket validation round-trip (`/p3/serviceValidate`).
 - **Dev Login (`DevProvider`)**: Available in non-production environments when `AUTH_PROVIDER=dev` or `DEV_AUTH_ENABLED=true`. **Hard-blocked at startup** when `NODE_ENV=production` (the API refuses to start if `AUTH_PROVIDER=dev`, `DEV_AUTH_ENABLED=true`, or `dev-*` secrets are configured in production).
 
 When finished, tear down local containers with:
@@ -242,6 +242,7 @@ The production setup is deliberately simple and self-hostable by any ESN Nationa
 ## Contributing & Documentation
 
 - **Questions and ideas**: Ask or share them in [Discussions](https://github.com/Piratepie/GA-app/discussions). You need a free GitHub account, but no technical knowledge.
+- **Code of Conduct**: [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) says how we treat each other here, and how to report a problem.
 - **Contributor Guide**: Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) for branching conventions, coding standards, architecture rules, accessibility/i18n expectations, and our clean-room EUPL-1.2 policy.
 - **Architecture**: [`docs/architecture.md`](./docs/architecture.md)
 - **Installing and updating a server**: [`docs/install.md`](./docs/install.md)
@@ -253,4 +254,4 @@ The production setup is deliberately simple and self-hostable by any ESN Nationa
 
 ## Licence
 
-ESN Assembly v2 (`GA-app`) is a clean-room implementation licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**. See [`LICENSE`](./LICENSE) for the full licence text.
+ESN Assembly v2 (`GA-app`) is a clean-room implementation licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**. See [`LICENSE`](./LICENSE) for the full licence text. The licence does not cover the ESN name and star, which belong to the Erasmus Student Network.

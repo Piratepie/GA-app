@@ -1,0 +1,52 @@
+name: Something is broken
+description: The app does something wrong, or does nothing. No technical knowledge needed.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Is an assembly going on right now?** First tell the people who run the app there. They can help at once, and we may not read this in time.
+
+        Everybody on the internet can read this. Leave out names, e-mail addresses, passwords and vote results, also in screenshots.
+        Could somebody misuse the problem, for example to see a secret vote? Do not write it here: [report it privately](https://github.com/Piratepie/GA-app/security/advisories/new).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What went wrong?
+      description: Copy any message you saw. You can paste a screenshot here.
+      placeholder: I pressed "Ask for the floor" and nothing happened.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do just before?
+      description: Name the screen and what you pressed, step by step.
+      placeholder: |
+        1. I opened the agenda.
+        2. I pressed ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: input
+    id: device
+    attributes:
+      label: Which device and browser?
+      placeholder: iPhone 15 with Safari, or a Windows laptop with Chrome
+  - type: dropdown
+    id: how-often
+    attributes:
+      label: Does it happen again when you try again?
+      options:
+        - Every time
+        - Sometimes
+        - It happened once
+        - I did not try again
+  - type: textarea
+    id: technical
+    attributes:
+      label: For people who run the app
+      description: The version (such as `latest`, `edge` or a commit) and lines from the log. Take out names, addresses and secrets first.

@@ -4,6 +4,7 @@ ESN Assembly: topics, live wall, opportunities and statutory voting for ESN Gene
 
 - [docs/architecture.md](./docs/architecture.md): how it fits together. Read this before changing code.
 - [docs/HANDOFF.md](./docs/HANDOFF.md): decisions that are final, status, and choices worth knowing.
+- [docs/visual-style.md](./docs/visual-style.md): colours, fonts and logo, after ESN's Visual Identity Manual. Read this before building a screen.
 - [CONTRIBUTING.md](./CONTRIBUTING.md): setup, git workflow, code style.
 
 ## Commands
@@ -53,3 +54,4 @@ Changes to voting, authentication, permissions and the database schema need a re
 - New behaviour has a test that fails without your change.
 - Text is in the translation file, and names say what they mean.
 - `docs/` still tells the truth. If the app stores, shows or sends new personal data, or deletes it differently, update the tables in [docs/data-protection.md](./docs/data-protection.md).
+- The pull request uses the headings of `.github/pull_request_template.md`. Tools that open one through the API do not fill it in by themselves.
