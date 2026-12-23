@@ -94,11 +94,33 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     policy: requireAuth,
     module: 'agenda',
     request: { params: z.object({ eventId: z.string().min(1) }) },
-    responses: { 200: { description: 'Says when the agenda or the speakers list changed' } },
+    responses: {
+      200: {
+        description: 'Says when the agenda, the speakers list or a vote of the event changed',
+      },
+    },
   });
 
   router.openapi(agendaSseRoute, (c) =>
     createSseResponse(c, deps.realtime, realtimeChannels.agenda(c.req.valid('param').eventId)),
+  );
+
+  const startingOrganisationSseRoute = defineRoute({
+    method: 'get',
+    path: '/starting-organisation/{eventId}',
+    tags: ['Realtime'],
+    policy: requireAuth,
+    module: 'voting',
+    request: { params: z.object({ eventId: z.string().min(1) }) },
+    responses: { 200: { description: 'Says when a starting country was picked for the event' } },
+  });
+
+  router.openapi(startingOrganisationSseRoute, (c) =>
+    createSseResponse(
+      c,
+      deps.realtime,
+      realtimeChannels.startingOrganisation(c.req.valid('param').eventId),
+    ),
   );
 
   return router;

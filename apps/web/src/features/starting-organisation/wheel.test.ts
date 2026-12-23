@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { sliceAngle, sliceColor, wheelRotation } from './wheel';
+
+const COLORS = 5;
+
+describe('the wheel', () => {
+  it('stops with the arrow in the picked slice, for every slice', () => {
+    for (const count of [1, 2, 7, 45]) {
+      for (let index = 0; index < count; index++) {
+        const rotation = wheelRotation(index, count, 3);
+        const atTheTop = (((-rotation % 360) + 360) % 360) / sliceAngle(count);
+        expect(Math.floor(atTheTop)).toBe(index);
+      }
+    }
+  });
+
+  it('always turns forward, by several turns', () => {
+    expect(wheelRotation(44, 45, 2) - wheelRotation(0, 45, 1)).toBeGreaterThan(4 * 360);
+    expect(wheelRotation(44, 45, 1)).toBeGreaterThan(4 * 360);
+  });
+
+  it('gives neighbours different colours', () => {
+    for (let count = 2; count <= 100; count++) {
+      const colors = Array.from({ length: count }, (_, i) => sliceColor(i, count, COLORS));
+      colors.forEach((color, i) => {
+        expect(color, `${i} of ${count}`).not.toBe(colors[(i + 1) % count]);
+      });
+    }
+  });
+});

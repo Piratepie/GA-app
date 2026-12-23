@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
+import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { RichText } from '@/components/ui/rich-text';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
@@ -59,6 +61,7 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
             })}
           </p>
         )}
+        {!topic.isDraft && <FollowButton type="topic" id={topic.id} />}
         <RichText html={topic.content} />
         {topic.attachments.length > 0 && <AttachmentList attachments={topic.attachments} />}
         {(canManage || can('topics.moderate')) && (
@@ -74,6 +77,8 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
           </div>
         )}
       </Card>
+
+      <LinkedDates type="TOPIC" id={topic.id} name={topic.name} />
 
       {topic.canPost ? (
         <Card className="p-5">

@@ -3,6 +3,7 @@ import {
   dayIn,
   deadlineTypeOf,
   type GaRules,
+  type NotificationEvent,
   type ProposalDeadline,
   type ProposalDto,
   type ProposalListDto,
@@ -19,6 +20,7 @@ import {
 } from '@ga-app/shared';
 import { iso, isoDay } from '../../core/dates.js';
 import { toLink } from '../../core/db/links.js';
+import { proposalReference } from '../../core/db/proposals.js';
 import { toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
@@ -39,7 +41,7 @@ interface Settings {
 export class ProposalsService {
   constructor(
     private readonly repo: ProposalsRepository,
-    private readonly deps: Pick<AppDeps, 'badges' | 'jobs' | 'logger' | 'env'>,
+    private readonly deps: Pick<AppDeps, 'badges' | 'jobs' | 'logger' | 'env' | 'notifier'>,
   ) {}
 
   async list(eventId: string | undefined, actor: CurrentUser): Promise<ProposalListDto> {
@@ -129,6 +131,11 @@ export class ProposalsService {
       throw conflict('PROPOSAL_DECIDED', 'The assembly has already decided on this proposal');
     }
     await this.save(row, { status: 'WITHDRAWN' });
+    if (row.status === 'PUBLISHED') {
+      // Others cannot open it any more, so this leads to the list.
+      const path = `/proposals?event=${row.eventId}`;
+      await this.notifyFollowers(row, 'proposal.withdrawn', actor, path);
+    }
     return this.get(id, actor);
   }
 
@@ -138,6 +145,7 @@ export class ProposalsService {
     if (input.decision === 'PUBLISH') {
       if (!(await this.repo.publish(row, input.note || null, new Date()))) throw changed();
       await this.deps.badges.awardIfEligible(row.submittedById, 'LAWMAKER');
+      if (row.parent) await this.notifyFollowers(row.parent, 'proposal.amended', actor);
     } else {
       await this.save(row, { status: 'RETURNED', reviewNote: input.note });
     }
@@ -154,6 +162,11 @@ export class ProposalsService {
       throw badRequest('LINK_NOT_FOUND', 'The linked vote does not exist any more');
     }
     await this.save(row, input);
+    if (input.outcome && input.outcome !== row.outcome) {
+      const event = input.outcome === 'ADOPTED' ? 'proposal.adopted' : 'proposal.rejected';
+      await this.notifyFollowers(row, event, actor);
+      if (row.parent) await this.notifyFollowers(row.parent, 'proposal.amendmentDecided', actor);
+    }
     return this.get(id, actor);
   }
 
@@ -196,6 +209,16 @@ export class ProposalsService {
     data: Parameters<ProposalsRepository['update']>[1],
   ): Promise<void> {
     if (!(await this.repo.update(row, data))) throw changed();
+  }
+
+  private notifyFollowers(
+    { id, title }: Pick<ProposalRow, 'id' | 'title'>,
+    event: NotificationEvent,
+    actor: CurrentUser,
+    path = `/proposals/${id}`,
+  ): Promise<void> {
+    const target = { type: 'proposal' as const, id };
+    return this.deps.notifier.notifyFollowers({ event, target, title, path, actorId: actor.id });
   }
 
   private async notifySubmitter(
@@ -270,16 +293,10 @@ function isEditable(row: ProposalRow, actor: CurrentUser, settings: Settings): b
   return actor.permissions.has('proposals.manage') || isOpen(row.event, settings, type);
 }
 
-/** Such as P3, or P3-A1 for the first amendment to it. */
-function referenceOf(row: ProposalSummaryRow): string | null {
-  if (row.number === null) return null;
-  return row.parent ? `P${row.parent.number}-A${row.number}` : `P${row.number}`;
-}
-
 function toSummary(row: ProposalSummaryRow, actor: CurrentUser): ProposalSummaryDto {
   return {
     id: row.id,
-    reference: referenceOf(row),
+    reference: proposalReference(row),
     parentId: row.parentId,
     kind: row.kind,
     title: row.title,
