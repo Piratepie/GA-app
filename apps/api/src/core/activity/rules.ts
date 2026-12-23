@@ -294,6 +294,9 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'POST /topics/:id/reports/dismiss': on('topics.reportsDismissed', load.topic),
   'POST /topics/:id/reports/:reportId/confirm': on('topics.reportConfirmed', load.topic),
 
+  'POST /rehearsal': on('rehearsal.started', undefined, { idFrom: '' }),
+  'DELETE /rehearsal': on('rehearsal.ended', undefined, { idFrom: '' }),
+
   'GET /activity/export': exported('log.exported'),
 };
 

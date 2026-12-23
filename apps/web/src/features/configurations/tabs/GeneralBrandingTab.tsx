@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { ApiError, apiUploadImage } from '@/lib/api';
+import { apiUrl } from '@/lib/basePath';
 import { getSupportedTimezones } from '@/lib/timezones';
 import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
 
@@ -154,7 +155,7 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
               type="email"
               value={supportEmail}
               onChange={(e) => setSupportEmail(e.target.value)}
-              placeholder="support@esn.org"
+              placeholder="assembly@example.org"
             />
           </div>
 
@@ -243,7 +244,7 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
             <div className="flex h-28 items-center justify-center rounded-lg border border-border bg-white p-4">
               {appLogoMediaId ? (
                 <img
-                  src={`/api/v1/media/images/${appLogoMediaId}?thumb=true`}
+                  src={apiUrl(`/media/images/${appLogoMediaId}?thumb=true`)}
                   alt="Light theme application logo preview"
                   className="max-h-20 max-w-full object-contain"
                 />
@@ -285,7 +286,7 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
             <div className="flex h-28 items-center justify-center rounded-lg dark border border-border bg-background p-4">
               {appLogoDarkMediaId ? (
                 <img
-                  src={`/api/v1/media/images/${appLogoDarkMediaId}?thumb=true`}
+                  src={apiUrl(`/media/images/${appLogoDarkMediaId}?thumb=true`)}
                   alt="Dark theme application logo preview"
                   className="max-h-20 max-w-full object-contain"
                 />

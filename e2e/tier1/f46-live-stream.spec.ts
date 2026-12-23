@@ -42,6 +42,7 @@ test.describe('Tier 1 — F46: Live stream', () => {
       await page.goto(url);
       await phone.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);
 
+      await page.getByRole('button', { name: 'More actions' }).click();
       await page.getByRole('button', { name: 'Live stream' }).click();
       await page.getByLabel('Address of the stream').fill('https://zoom.us/j/123456789');
       await expect(page.getByText('This cannot play inside the app')).toBeVisible();

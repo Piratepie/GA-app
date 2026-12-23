@@ -1,7 +1,8 @@
 import type { VotingSessionDto } from '@ga-app/shared';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -117,34 +118,36 @@ function SessionActions({ session }: { session: VotingSessionDto }) {
     }
   };
 
-  const smallButton = (label: string, onClick: () => void): ReactNode => (
-    <Button variant="outline" size="sm" className="min-h-11" onClick={onClick}>
-      {label}
-    </Button>
-  );
-
   return (
-    <div className="flex flex-wrap gap-2">
-      <Link
-        to={`/voting/${session.id}`}
-        className={buttonVariants({ variant: 'outline', size: 'sm', className: 'min-h-11' })}
+    <>
+      <ActionBar
+        label={t('voting.manage.actions')}
+        more={[
+          canSetUp && {
+            label: t('voting.manage.duplicate'),
+            onSelect: () => void run('duplicate', (copy) => navigate(`/voting/${copy.id}/manage`)),
+          },
+          canSetUp &&
+            session.status !== 'OPEN' && {
+              label: t(session.archivedAt ? 'common.unarchive' : 'common.archive'),
+              onSelect: () => void run(session.archivedAt ? 'unarchive' : 'archive'),
+            },
+          can('voting.delete') && {
+            label: t('common.delete'),
+            onSelect: () => setDeleting(true),
+            isDestructive: true,
+          },
+        ]}
       >
-        {t('voting.manage.memberView')}
-      </Link>
-      {canSetUp &&
-        isEditable &&
-        smallButton(t('voting.manage.editDetails'), () => setEditing(true))}
-      {canSetUp &&
-        smallButton(t('voting.manage.duplicate'), () => {
-          void run('duplicate', (copy) => navigate(`/voting/${copy.id}/manage`));
-        })}
-      {canSetUp &&
-        session.status !== 'OPEN' &&
-        smallButton(t(session.archivedAt ? 'common.unarchive' : 'common.archive'), () => {
-          void run(session.archivedAt ? 'unarchive' : 'archive');
-        })}
-      {can('voting.delete') && smallButton(t('common.delete'), () => setDeleting(true))}
-
+        <Link to={`/voting/${session.id}`} className={buttonVariants({ variant: 'outline' })}>
+          {t('voting.manage.memberView')}
+        </Link>
+        {canSetUp && isEditable && (
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            {t('voting.manage.editDetails')}
+          </Button>
+        )}
+      </ActionBar>
       {editing && (
         <SessionFormDialog
           session={session}
@@ -164,6 +167,6 @@ function SessionActions({ session }: { session: VotingSessionDto }) {
         }}
         onClose={() => setDeleting(false)}
       />
-    </div>
+    </>
   );
 }

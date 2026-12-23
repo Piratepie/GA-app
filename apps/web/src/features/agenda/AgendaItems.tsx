@@ -162,7 +162,7 @@ function ItemCard({
             <p className="text-sm text-muted-foreground">{planning.join(', ')}</p>
           )}
           {!isCurrent && item.description && (
-            <p className="text-sm break-words whitespace-pre-wrap">{item.description}</p>
+            <p className="text-base break-words whitespace-pre-wrap">{item.description}</p>
           )}
           {!isCurrent && <ItemLinks item={item} />}
         </div>

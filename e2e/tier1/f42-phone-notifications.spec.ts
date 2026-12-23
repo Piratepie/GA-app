@@ -56,6 +56,22 @@ test.describe('Tier 1 — F42: Phone notifications', () => {
         });
       });
       await cdp.send('ServiceWorker.enable');
+      const [worker] = context.serviceWorkers();
+      if (!worker) throw new Error('The service worker does not run');
+      // Chrome drops a notification when somebody asks for the list while it is being shown,
+      // so the test asks only after that.
+      const isShown = await worker.evaluateHandle(() => {
+        const { registration } = globalThis as unknown as {
+          registration: ServiceWorkerRegistration;
+        };
+        const show = registration.showNotification.bind(registration);
+        const state = { done: false };
+        registration.showNotification = async (...args) => {
+          await show(...args);
+          state.done = true;
+        };
+        return state;
+      });
       await cdp.send('ServiceWorker.deliverPushMessage', {
         origin: e2eEnv.baseUrl,
         registrationId: await registered,
@@ -75,11 +91,10 @@ test.describe('Tier 1 — F42: Phone notifications', () => {
           const notifications = await registration.getNotifications();
           return notifications.map(({ title, body }) => ({ title, body }));
         });
-      await expect.poll(shown).toEqual([{ title: 'Voting is open', body: 'Budget' }]);
+      await expect.poll(() => isShown.evaluate(({ done }) => done)).toBe(true);
+      expect(await shown()).toEqual([{ title: 'Voting is open', body: 'Budget' }]);
 
       // A test cannot tap a notification of the system, so this sends the tap to the app.
-      const [worker] = context.serviceWorkers();
-      if (!worker) throw new Error('The service worker does not run');
       await worker.evaluate(async () => {
         const scope = globalThis as unknown as {
           registration: ServiceWorkerRegistration;

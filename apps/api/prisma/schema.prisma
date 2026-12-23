@@ -273,6 +273,8 @@ model AppConfiguration {
   votingEntityLabel           String             @default("Section") @map("voting_entity_label")
   allowedCountries            String[]           @default([]) @map("allowed_countries")
   allowedSections             String[]           @default([]) @map("allowed_sections")
+  /// An administrator confirmed that everybody with an ESN account may sign in
+  openLoginConfirmed          Boolean            @default(false) @map("open_login_confirmed")
   roleMapping                 Json               @map("role_mapping")
   votingRules                 Json               @map("voting_rules")
   /// Deadlines, majorities and other numbers; what is missing has the default of GaRulesSchema

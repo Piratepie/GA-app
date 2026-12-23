@@ -13,6 +13,7 @@ import type { StatisticsRecorder } from './core/statistics/recorder.js';
 import type { StorageAdapter } from './core/storage/adapter.js';
 import type { Env } from './env.js';
 import type { PrismaClient, Session } from './generated/prisma/client.js';
+import type { RehearsalControls } from './rehearsal/controls.js';
 
 export interface AppDeps {
   env: Env;
@@ -28,6 +29,8 @@ export interface AppDeps {
   devProvider: DevProvider | null;
   badges: BadgeAwarder;
   statistics: StatisticsRecorder;
+  /** Runs the practice GA. Null inside the practice GA itself. */
+  rehearsal: RehearsalControls | null;
   activity: ActivityLog;
 }
 

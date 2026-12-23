@@ -99,7 +99,7 @@ function ReportedQuestion({
                 </a>
               )}
               {notes.map((report) => (
-                <p key={report.id} className="text-sm break-words whitespace-pre-wrap">
+                <p key={report.id} className="text-base break-words whitespace-pre-wrap">
                   {report.note}
                 </p>
               ))}
