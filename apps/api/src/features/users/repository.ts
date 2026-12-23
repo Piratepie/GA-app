@@ -1,4 +1,5 @@
 import type { UpdatePreferencesInput, UserSummaryDto } from '@ga-app/shared';
+import { removeMemberFromActivityLog } from '../../core/activity/index.js';
 import { FORMER_MEMBER_ID, toUserSummary, USER_SUMMARY_SELECT } from '../../core/db/users.js';
 import type { PrismaClient, User } from '../../generated/prisma/client.js';
 
@@ -87,6 +88,7 @@ export class UsersRepository {
         where: { changedByUserId: id },
         data: { changedByUserId: FORMER_MEMBER_ID },
       });
+      await removeMemberFromActivityLog(tx, id);
       await tx.user.delete({ where: { id } });
       return 'removed';
     });

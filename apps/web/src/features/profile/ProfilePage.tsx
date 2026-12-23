@@ -1,8 +1,8 @@
 import { type AuthUser, formatUserOrigin } from '@ga-app/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, LogOut, Mail } from 'lucide-react';
+import { ExternalLink, LogOut, Mail, Scale } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -151,6 +151,13 @@ export function ProfilePage() {
                   {t('auth.privacyPolicy')}
                 </a>
               )}
+              <Link
+                to="/legal"
+                className="inline-flex min-h-11 items-center gap-1.5 font-medium text-esn-cyan-text underline-offset-4 hover:underline"
+              >
+                <Scale className="h-4 w-4" aria-hidden="true" />
+                {t('nav.legal')}
+              </Link>
             </CardContent>
           </Card>
         </div>

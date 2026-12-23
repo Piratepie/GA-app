@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LinkedDates } from '@/features/calendar';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -54,11 +55,13 @@ export function VotingSessionPage() {
       </header>
 
       <SessionBody session={session} />
+      <LinkedDates type="VOTE" id={session.id} name={session.name} />
     </div>
   );
 }
 
-function SessionBody({ session }: { session: VotingSessionDto }) {
+/** What somebody can do or see in a vote now: the ballots, their receipt, the result or a notice. */
+export function SessionBody({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   if (session.resultsPublished) return <Results id={session.id} />;
 

@@ -1,4 +1,13 @@
-import type { BadgeDto, SaveBadgeInput, UserBadgeDto } from '@ga-app/shared';
+import {
+  type BadgeDto,
+  type BadgeProgressDto,
+  type BadgeRuleInput,
+  hasAdjustableGoal,
+  isAutomaticBadgeId,
+  type SaveBadgeInput,
+  type UserBadgeDto,
+} from '@ga-app/shared';
+import { badgeGoal } from '../../core/badges/awarder.js';
 import { iso } from '../../core/dates.js';
 import { badRequest, notFound } from '../../core/errors.js';
 import type { Badge } from '../../generated/prisma/client.js';
@@ -19,6 +28,9 @@ function toBadgeDto(badge: Badge): BadgeDto {
     isBuiltIn: badge.isBuiltIn,
     imageMediaId: badge.imageMediaId,
     imageUrl: imageUrl(badge),
+    automatic: isAutomaticBadgeId(badge.id)
+      ? { isOn: badge.isAutomatic, goal: badgeGoal(badge.id, badge.goal) }
+      : null,
   };
 }
 
@@ -49,6 +61,30 @@ export class BadgesService {
     await this.requireCustom(id);
     await this.requireImage(input);
     return toBadgeDto(await this.repo.update(id, input));
+  }
+
+  /** Who already has the badge keeps it. */
+  async setRule(id: string, input: BadgeRuleInput): Promise<BadgeDto> {
+    if (!(await this.repo.find(id))) throw notFound('BADGE_NOT_FOUND', 'Badge not found');
+    if (!isAutomaticBadgeId(id)) {
+      throw badRequest('BADGE_NOT_AUTOMATIC', 'This badge can only be given by hand');
+    }
+    if (input.goal !== null && !hasAdjustableGoal(id)) {
+      throw badRequest('BADGE_GOAL_FIXED', 'This badge is for the first time');
+    }
+    return toBadgeDto(await this.repo.setRule(id, input));
+  }
+
+  async progress(userId: string): Promise<BadgeProgressDto> {
+    const open = (await this.repo.listOpen(userId)).map(({ id }) => id).filter(isAutomaticBadgeId);
+    return {
+      progress: await Promise.all(
+        open.filter(hasAdjustableGoal).map(async (badgeId) => ({
+          badgeId,
+          count: await this.repo.countFor(badgeId, userId),
+        })),
+      ),
+    };
   }
 
   async delete(id: string): Promise<void> {

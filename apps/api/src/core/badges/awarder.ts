@@ -1,9 +1,12 @@
-import type { BadgeAutoTrigger } from '@ga-app/shared';
+import { AUTOMATIC_BADGES, type AutomaticBadgeId } from '@ga-app/shared';
 import type { Logger } from 'pino';
 import type { PrismaClient } from '../../generated/prisma/client.js';
+import { FORMER_MEMBER_ID } from '../db/users.js';
+import { BADGE_COUNTERS } from './counters.js';
 
-export interface BadgeAwardContext {
-  topicId?: string;
+/** The number an administrator chose, or else the default. */
+export function badgeGoal(id: AutomaticBadgeId, chosen: number | null): number {
+  return chosen ?? AUTOMATIC_BADGES[id].goal;
 }
 
 export class BadgeAwarder {
@@ -12,71 +15,30 @@ export class BadgeAwarder {
     private readonly logger: Logger,
   ) {}
 
-  async awardBadge(userId: string, badgeId: string): Promise<void> {
-    try {
-      await this.prisma.userBadge.createMany({
-        data: [{ userId: userId.toLowerCase(), badgeId }],
-        skipDuplicates: true,
-      });
-    } catch (err) {
-      this.logger.warn({ err, userId, badgeId }, 'Failed to award badge (non-fatal)');
-    }
-  }
-
-  async awardIfEligible(
-    userId: string,
-    trigger: BadgeAutoTrigger,
-    context?: BadgeAwardContext,
-  ): Promise<void> {
+  /**
+   * Call this after somebody did something that counts for these badges. It gives those whose goal
+   * is reached. A failure is logged only, because a badge must never stop the work itself.
+   */
+  async awardIfEligible(userId: string, ...badgeIds: AutomaticBadgeId[]): Promise<void> {
+    if (userId === FORMER_MEMBER_ID) return;
     const uid = userId.toLowerCase();
     try {
-      switch (trigger) {
-        case 'RISING_STAR':
-          await this.awardBadge(uid, 'RISING_STAR');
-          return;
-        case 'FIRST_QUESTION': {
-          const count = await this.prisma.question.count({ where: { authorUserId: uid } });
-          if (count >= 1) await this.awardBadge(uid, 'FIRST_QUESTION');
-          return;
-        }
-        case 'QUESTIONS_MASTER': {
-          const count = await this.prisma.question.count({ where: { authorUserId: uid } });
-          if (count >= 10) await this.awardBadge(uid, 'QUESTIONS_MASTER');
-          return;
-        }
-        case 'FIRST_DANCE': {
-          if (!context?.topicId) return;
-          const count = await this.prisma.question.count({ where: { topicId: context.topicId } });
-          if (count === 1) await this.awardBadge(uid, 'FIRST_DANCE');
-          return;
-        }
-        case 'NEWCOMER': {
-          const [qUpvotes, mUpvotes] = await Promise.all([
-            this.prisma.questionUpvote.count({ where: { userId: uid } }),
-            this.prisma.liveMessageUpvote.count({ where: { userId: uid } }),
-          ]);
-          if (qUpvotes + mUpvotes >= 1) await this.awardBadge(uid, 'NEWCOMER');
-          return;
-        }
-        case 'LOVE_GIVER': {
-          const [qUpvotes, mUpvotes] = await Promise.all([
-            this.prisma.questionUpvote.count({ where: { userId: uid } }),
-            this.prisma.liveMessageUpvote.count({ where: { userId: uid } }),
-          ]);
-          if (qUpvotes + mUpvotes >= 15) await this.awardBadge(uid, 'LOVE_GIVER');
-          return;
-        }
-        case 'CHEERGIVER': {
-          const claps = await this.prisma.answerClap.count({ where: { userId: uid } });
-          if (claps >= 15) await this.awardBadge(uid, 'CHEERGIVER');
-          return;
-        }
+      const open = await this.prisma.badge.findMany({
+        where: { id: { in: badgeIds }, isAutomatic: true, userBadges: { none: { userId: uid } } },
+        select: { id: true, goal: true },
+      });
+      for (const badgeId of badgeIds) {
+        const badge = open.find(({ id }) => id === badgeId);
+        if (!badge) continue;
+        const count = await BADGE_COUNTERS[badgeId](this.prisma, uid);
+        if (count < badgeGoal(badgeId, badge.goal)) continue;
+        await this.prisma.userBadge.createMany({
+          data: [{ userId: uid, badgeId }],
+          skipDuplicates: true,
+        });
       }
     } catch (err) {
-      this.logger.warn(
-        { err, userId: uid, trigger },
-        'Failed evaluating badge trigger (non-fatal)',
-      );
+      this.logger.warn({ err, userId: uid, badgeIds }, 'Failed to award badges (non-fatal)');
     }
   }
 }

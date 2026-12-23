@@ -9,6 +9,7 @@ export const PermissionRoleSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string(),
+  /** Can be empty: a role such as Organising Committee is there for its badge. */
   permissions: z.array(PermissionSchema),
   /** Everybody with one of these ESN roles has this role, without being listed as a member. */
   esnRoles: z.array(UserRoleSchema),
@@ -31,7 +32,7 @@ const unique = <T>(values: T[]): T[] => [...new Set(values)];
 export const SavePermissionRoleSchema = z.object({
   name: z.string().trim().min(1, 'Role name is required').max(80),
   description: z.string().trim().max(500).default(''),
-  permissions: z.array(PermissionSchema).min(1, 'Choose at least one permission').transform(unique),
+  permissions: z.array(PermissionSchema).transform(unique),
   esnRoles: z.array(UserRoleSchema).default([]).transform(unique),
   members: z
     .array(z.string().trim().toLowerCase().min(1).max(120))

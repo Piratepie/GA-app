@@ -1,3 +1,4 @@
+import { BUILT_IN_BADGES } from '@ga-app/shared';
 import { resetDatabase } from '@ga-app/test-utils';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,13 +19,13 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
     await pool.end();
   });
 
-  it('contains all 45 normalized tables and upholds voting_results strict secrecy schema', async () => {
+  it('contains all 60 normalized tables and upholds voting_results strict secrecy schema', async () => {
     const tablesRes = await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables
        WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name != '_prisma_migrations'
        ORDER BY table_name`,
     );
-    expect(tablesRes.rows).toHaveLength(45);
+    expect(tablesRes.rows).toHaveLength(60);
 
     const votingResultsCols = await pool.query<{ column_name: string }>(
       `SELECT column_name FROM information_schema.columns
@@ -149,8 +150,8 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
     ]);
 
     expect(Number(cfg.rows[0]?.count)).toBe(1);
-    expect(Number(badges.rows[0]?.count)).toBe(19);
-    expect(Number(templates.rows[0]?.count)).toBe(9);
+    expect(Number(badges.rows[0]?.count)).toBe(BUILT_IN_BADGES.length);
+    expect(Number(templates.rows[0]?.count)).toBe(10);
     expect(Number(users.rows[0]?.count)).toBe(8);
   });
 });

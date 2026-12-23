@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { RichText } from '@/components/ui/rich-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
+import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -40,6 +41,7 @@ export function OpportunityPage() {
   return (
     <div className="space-y-6">
       <Overview opportunity={opportunity.data} />
+      <LinkedDates type="OPPORTUNITY" id={id} name={opportunity.data.name} />
       <Applications opportunity={opportunity.data} applications={applications.data.applications} />
     </div>
   );

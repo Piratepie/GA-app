@@ -31,14 +31,22 @@ export class EventsRepository {
 
   async countReferences(
     id: string,
-  ): Promise<Record<'topics' | 'votingSessions' | 'agendaItems' | 'proposals', number>> {
-    const [topics, votingSessions, agendaItems, proposals] = await Promise.all([
-      this.prisma.topic.count({ where: { eventId: id } }),
-      this.prisma.votingSession.count({ where: { eventId: id } }),
-      this.prisma.agendaItem.count({ where: { eventId: id } }),
-      this.prisma.proposal.count({ where: { eventId: id } }),
-    ]);
-    return { topics, votingSessions, agendaItems, proposals };
+  ): Promise<
+    Record<
+      'topics' | 'votingSessions' | 'agendaItems' | 'proposals' | 'delegations' | 'votingWeights',
+      number
+    >
+  > {
+    const [topics, votingSessions, agendaItems, proposals, delegations, votingWeights] =
+      await Promise.all([
+        this.prisma.topic.count({ where: { eventId: id } }),
+        this.prisma.votingSession.count({ where: { eventId: id } }),
+        this.prisma.agendaItem.count({ where: { eventId: id } }),
+        this.prisma.proposal.count({ where: { eventId: id } }),
+        this.prisma.delegation.count({ where: { eventId: id } }),
+        this.prisma.publishedVotingWeights.count({ where: { eventId: id } }),
+      ]);
+    return { topics, votingSessions, agendaItems, proposals, delegations, votingWeights };
   }
 
   async delete(id: string): Promise<void> {
