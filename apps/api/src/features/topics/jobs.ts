@@ -19,6 +19,22 @@ export async function sweepTopics(deps: AppDeps, now = new Date()): Promise<void
   }
 }
 
+const ANONYMOUS_AUTHOR_DAYS = 30;
+const DAY_MS = 24 * 60 * 60_000;
+
+/**
+ * Runs every night. A moderator can ban the author of an anonymous message until 30 days after the
+ * topic closed. After that nobody needs to know who it was, so the database forgets it too.
+ */
+export async function forgetAnonymousAuthors(deps: AppDeps, now = new Date()): Promise<void> {
+  const cutoff = new Date(now.getTime() - ANONYMOUS_AUTHOR_DAYS * DAY_MS);
+  const messages = await new TopicsRepository(deps.prisma).forgetAnonymousAuthors(cutoff);
+  if (messages > 0) deps.logger.info({ messages }, 'Forgot who wrote old anonymous messages');
+}
+
 export async function registerTopicJobs(deps: AppDeps): Promise<void> {
   await deps.jobs.schedule('topics-sweep', '* * * * *', () => sweepTopics(deps));
+  await deps.jobs.schedule('topics-forget-authors', '45 3 * * *', () =>
+    forgetAnonymousAuthors(deps),
+  );
 }

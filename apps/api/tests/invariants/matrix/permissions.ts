@@ -36,6 +36,20 @@ export const ROLES_MATRIX: MatrixEntry[] = [
   },
 ];
 
+const REHEARSAL = '/api/v1/rehearsal';
+
+export const REHEARSAL_MATRIX: MatrixEntry[] = (
+  [
+    ['GET', 200],
+    ['POST', 200],
+    ['DELETE', 204],
+  ] as const
+).map(([method, status]) => ({
+  routeKey: `${method} ${REHEARSAL}`,
+  expected: adminOnly(status),
+  buildRequest: async () => ({ method, path: REHEARSAL }),
+}));
+
 /** Reading the log. There is nothing to change it with. */
 export const ACTIVITY_MATRIX: MatrixEntry[] = ['', '/check', '/export'].map((path) => ({
   routeKey: `GET /api/v1/activity${path}`,
@@ -77,6 +91,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /agenda/:eventId/speakers/finish',
     'POST /agenda/:eventId/speakers/:id/call',
     'DELETE /agenda/:eventId/speakers/:id',
+    'GET /minutes/:eventId',
     'PUT /agenda/:eventId/motions/:id',
     ...PROPOSE_MOTIONS,
     'POST /starting-organisation/:eventId',
@@ -261,4 +276,6 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
   ],
   'statistics.view': ['GET /statistics', 'GET /statistics/overview'],
   'activity.view': ['GET /activity', 'GET /activity/check', 'GET /activity/export'],
+  'rehearsal.join': ['GET /rehearsal'],
+  'rehearsal.manage': ['GET /rehearsal', 'POST /rehearsal', 'DELETE /rehearsal'],
 };

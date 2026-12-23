@@ -54,7 +54,7 @@ export function AppShell() {
         {t('common.skipToContent')}
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
+      <header className="sticky top-(--rehearsal-bar,0px) z-30 border-b border-border bg-background/95 backdrop-blur-xs">
         <div className={cn('h-1.5 w-full lg:hidden', color)} aria-hidden="true" />
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2">
           <Link
@@ -157,7 +157,7 @@ export function AppShell() {
               to={item.path}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-11 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium transition-colors',
+                  'flex min-h-11 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[13px] font-medium transition-colors',
                   isActive ? 'bg-primary text-primary-foreground font-semibold' : 'text-foreground',
                 )
               }

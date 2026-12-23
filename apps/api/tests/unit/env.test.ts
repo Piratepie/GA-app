@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DevProvider } from '../../src/core/auth/dev-provider.js';
-import { assertSafeProductionConfig, isDevAuthEnabled } from '../../src/env.js';
+import { assertSafeProductionConfig, isDevAuthEnabled, parseEnv } from '../../src/env.js';
 import { makeTestEnv } from '../setup/test-app.js';
 
 describe('env & production DevProvider fail-fast guard', () => {
@@ -55,5 +55,19 @@ describe('env & production DevProvider fail-fast guard', () => {
     expect(() => assertSafeProductionConfig(env)).not.toThrow();
     expect(isDevAuthEnabled(env)).toBe(false);
     expect(() => new DevProvider(env)).toThrow(/DevProvider cannot be instantiated in production/i);
+  });
+
+  it('starts without a valid contact address, and leaves it empty', () => {
+    const required = {
+      DATABASE_URL: 'postgresql://localhost/assembly',
+      SESSION_SECRET: 'x'.repeat(32),
+      STATS_HMAC_SECRET: 'x'.repeat(32),
+    };
+    for (const CONTACT_EMAIL of [undefined, '', 'not an address']) {
+      expect(parseEnv({ ...required, CONTACT_EMAIL }).CONTACT_EMAIL).toBe('');
+    }
+    expect(parseEnv({ ...required, CONTACT_EMAIL: 'ga@example.org' }).CONTACT_EMAIL).toBe(
+      'ga@example.org',
+    );
   });
 });

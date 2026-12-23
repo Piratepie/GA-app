@@ -2,6 +2,7 @@ import { Link2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import { BASE_PATH } from '@/lib/basePath';
 
 /** Copies the address of one item on a screen. `path` is an address in this app. */
 export function CopyLinkButton({ path, to }: { path: string; to: string }) {
@@ -9,7 +10,7 @@ export function CopyLinkButton({ path, to }: { path: string; to: string }) {
   const { notify } = useToast();
 
   const copy = async () => {
-    const url = `${window.location.origin}${path}`;
+    const url = `${window.location.origin}${BASE_PATH}${path}`;
     try {
       await navigator.clipboard.writeText(url);
       notify(t('common.link.copied'), 'success');

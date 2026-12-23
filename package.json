@@ -27,7 +27,8 @@
     "test": "pnpm test:unit && pnpm test:integration",
     "e2e": "scripts/e2e.sh",
     "smoke": "pnpm --filter @ga-app/web test:smoke",
-    "check": "pnpm lint && pnpm db:validate && pnpm db:generate && pnpm typecheck && pnpm lint:deps && pnpm test"
+    "check": "pnpm check:fast && pnpm test:integration",
+    "check:fast": "pnpm lint && pnpm db:validate && pnpm db:generate && pnpm typecheck && pnpm lint:deps && pnpm test:unit"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

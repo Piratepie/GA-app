@@ -31,6 +31,12 @@ domain=$(required "Address of the app, for example assembly.esn.example")
 domain=${domain#https://}
 domain=${domain%/}
 admin=$(required "ESN Accounts username of the first administrator")
+# An apostrophe in the name becomes a typographic one, because quote() cannot hold the plain one
+organisation=$(required "Name of the organisation that runs this app" | sed "s/'/’/g")
+contact=''
+until printf '%s' "$contact" | grep -Eq '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'; do
+  contact=$(required "E-mail address for questions about the app and personal data, shown to everybody")
+done
 smtp_host=$(required "SMTP server")
 smtp_port=$(ask "SMTP port" 587)
 smtp_user=$(ask "SMTP username")
@@ -45,6 +51,8 @@ umask 077
 {
   echo "APP_DOMAIN=$(quote "$domain")"
   echo "BOOTSTRAP_ADMIN=$(quote "$admin")"
+  echo "ORGANISATION_NAME=$(quote "$organisation")"
+  echo "CONTACT_EMAIL=$(quote "$contact")"
   echo "SMTP_HOST=$(quote "$smtp_host")"
   echo "SMTP_PORT=$(quote "$smtp_port")"
   echo "SMTP_SECURE=$smtp_secure"

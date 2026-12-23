@@ -13,7 +13,7 @@ import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { InMemoryJobQueue } from '../../src/core/jobs/queue.js';
 import { realtimeChannels } from '../../src/core/realtime/hub.js';
-import { sweepTopics } from '../../src/features/topics/jobs.js';
+import { forgetAnonymousAuthors, sweepTopics } from '../../src/features/topics/jobs.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
@@ -418,6 +418,37 @@ describe('Topics, questions and the live wall (PostgreSQL 18)', () => {
 
       const own = await post(admin, live.id, { type: 'QUESTION', summary: 'Mine' });
       expect((await admin('POST', `${path}/${own.body.id}/delete-and-ban`)).status).toBe(409);
+    });
+
+    it('forgets who wrote an anonymous message 30 days after the topic closed', async () => {
+      const { prisma } = bundle.prismaHandle;
+      const [closed, open] = [
+        await createLiveTopic(admin, context),
+        await createLiveTopic(admin, context),
+      ];
+      const ask = (topicId: string, summary: string, anonymous = true) =>
+        expectOk(post(nl, topicId, { type: 'QUESTION', summary, anonymous }));
+      const secret = await ask(closed.id, 'Secret');
+      await ask(closed.id, 'Signed', false);
+      await ask(open.id, 'Still open');
+      await expectOk(admin('POST', `/topics/${closed.id}/close`));
+      const authors = async () => {
+        const rows = await prisma.liveMessage.findMany();
+        return Object.fromEntries(rows.map((row) => [row.summary, row.authorUserId]));
+      };
+      const run = (days: number) =>
+        forgetAnonymousAuthors(bundle.deps, new Date(Date.now() + days * 24 * 60 * 60_000));
+      const known = { Secret: 'delegate_nl', Signed: 'delegate_nl', 'Still open': 'delegate_nl' };
+
+      await run(29);
+      expect(await authors()).toEqual(known);
+      await run(31);
+      expect(await authors()).toEqual({ ...known, Secret: '#former-member' });
+
+      const path = `/topics/${closed.id}/messages/${secret.id}`;
+      const ban = await admin<ErrorBody>('POST', `${path}/delete-and-ban`);
+      expect([ban.status, ban.body.error.code]).toEqual([409, 'AUTHOR_UNKNOWN']);
+      expect((await admin('DELETE', path)).status).toBeLessThan(300);
     });
 
     it('limits how fast one person can post', async () => {

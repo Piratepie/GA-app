@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '@/lib/api';
+import { BASE_PATH } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useLiveTopicUpdates, useMessages, useTopic } from '../api';
@@ -92,12 +93,14 @@ function Projector({ topic }: { topic: TopicDto }) {
         <figure className="shrink-0 space-y-2 text-center">
           <div className="rounded-xl bg-white p-3" data-testid="projector-qr">
             <QRCodeSVG
-              value={`${window.location.origin}/topics/${topic.id}/live`}
-              size={176}
+              value={`${window.location.origin}${BASE_PATH}/topics/${topic.id}/live`}
+              size={208}
               title={t('topics.live.qrTitle')}
             />
           </div>
-          <figcaption className="text-sm text-muted-foreground">{t('topics.live.scan')}</figcaption>
+          <figcaption className="text-lg text-muted-foreground lg:text-2xl">
+            {t('topics.live.scan')}
+          </figcaption>
         </figure>
       </header>
       <div className={cn('grid flex-1 items-start gap-8', withAppreciations && 'grid-cols-2')}>
@@ -149,11 +152,11 @@ function Column({ title, messages }: { title: string; messages: LiveMessageDto[]
                 {message.summary ?? message.text}
               </p>
               {message.summary && message.text && (
-                <p className="line-clamp-4 break-words text-muted-foreground lg:text-xl">
+                <p className="line-clamp-4 break-words text-muted-foreground lg:text-2xl">
                   {message.text}
                 </p>
               )}
-              <p className="text-sm text-muted-foreground lg:text-lg">
+              <p className="text-base text-muted-foreground lg:text-2xl">
                 {message.author
                   ? `${message.author.name}, ${message.author.section}`
                   : t('topics.live.anonymousAuthor')}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -145,32 +146,48 @@ function ManagerActions({ opportunity }: { opportunity: OpportunityDto }) {
     }
   };
   const actionButton = (name: OpportunityAction, label: string) => (
-    <Button size="sm" variant="outline" disabled={action.isPending} onClick={() => void run(name)}>
+    <Button variant="outline" disabled={action.isPending} onClick={() => void run(name)}>
       {label}
     </Button>
   );
 
+  const menuAction = (name: OpportunityAction, label: string) => ({
+    label,
+    disabled: action.isPending,
+    onSelect: () => void run(name),
+  });
+
   return (
-    <fieldset className="flex flex-wrap gap-2" aria-label={t('opportunities.manage')}>
-      {!opportunity.archivedAt &&
-        (opportunity.isClosed
-          ? actionButton('open', t('opportunities.open'))
-          : actionButton('close', t('opportunities.close')))}
-      <Link
-        to={`/opportunities/${opportunity.id}/edit`}
-        className={buttonVariants({ size: 'sm', variant: 'outline' })}
+    <>
+      <ActionBar
+        label={t('opportunities.manage')}
+        more={[
+          can('statistics.view') && {
+            label: t('statistics.title'),
+            onSelect: () => setShowStatistics(true),
+          },
+          opportunity.canAdminister && menuAction('duplicate', t('topics.admin.duplicate')),
+          opportunity.archivedAt
+            ? menuAction('unarchive', t('common.unarchive'))
+            : menuAction('archive', t('common.archive')),
+          opportunity.canAdminister && {
+            label: t('common.delete'),
+            onSelect: () => setDeleting(true),
+            isDestructive: true,
+          },
+        ]}
       >
-        {t('common.edit')}
-      </Link>
-      {opportunity.archivedAt
-        ? actionButton('unarchive', t('common.unarchive'))
-        : actionButton('archive', t('common.archive'))}
-      {opportunity.canAdminister && actionButton('duplicate', t('topics.admin.duplicate'))}
-      {opportunity.canAdminister && (
-        <Button size="sm" variant="outline" onClick={() => setDeleting(true)}>
-          {t('common.delete')}
-        </Button>
-      )}
+        {!opportunity.archivedAt &&
+          (opportunity.isClosed
+            ? actionButton('open', t('opportunities.open'))
+            : actionButton('close', t('opportunities.close')))}
+        <Link
+          to={`/opportunities/${opportunity.id}/edit`}
+          className={buttonVariants({ variant: 'outline' })}
+        >
+          {t('common.edit')}
+        </Link>
+      </ActionBar>
       <ConfirmDialog
         open={deleting}
         title={t('opportunities.deleteTitle')}
@@ -183,11 +200,6 @@ function ManagerActions({ opportunity }: { opportunity: OpportunityDto }) {
           navigate('/opportunities');
         }}
       />
-      {can('statistics.view') && (
-        <Button size="sm" variant="outline" onClick={() => setShowStatistics(true)}>
-          {t('statistics.title')}
-        </Button>
-      )}
       {showStatistics && (
         <StatisticsDialog
           entityType="OPPORTUNITIES"
@@ -195,6 +207,6 @@ function ManagerActions({ opportunity }: { opportunity: OpportunityDto }) {
           onClose={() => setShowStatistics(false)}
         />
       )}
-    </fieldset>
+    </>
   );
 }

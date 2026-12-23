@@ -1,6 +1,11 @@
 import type { UpdatePreferencesInput, UserSummaryDto } from '@ga-app/shared';
 import { removeMemberFromActivityLog } from '../../core/activity/index.js';
-import { FORMER_MEMBER_ID, toUserSummary, USER_SUMMARY_SELECT } from '../../core/db/users.js';
+import {
+  ensureFormerMember,
+  FORMER_MEMBER_ID,
+  toUserSummary,
+  USER_SUMMARY_SELECT,
+} from '../../core/db/users.js';
 import type { PrismaClient, User } from '../../generated/prisma/client.js';
 
 const MAX_RESULTS = 20;
@@ -50,10 +55,7 @@ export class UsersRepository {
       if (!member) return 'not-found';
       if (member.is_admin) return 'is-admin';
 
-      await tx.user.createMany({
-        data: [{ id: FORMER_MEMBER_ID, email: '', firstName: 'Former', lastName: 'member' }],
-        skipDuplicates: true,
-      });
+      await ensureFormerMember(tx);
       const byMember = { where: { authorUserId: id }, data: { authorUserId: FORMER_MEMBER_ID } };
       await tx.question.updateMany(byMember);
       await tx.answer.updateMany(byMember);

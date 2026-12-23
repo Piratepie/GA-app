@@ -64,7 +64,7 @@ export function MessageCard({
         </Badge>
       )}
       {message.summary && <h3 className="font-semibold break-words">{message.summary}</h3>}
-      {message.text && <p className="text-sm break-words whitespace-pre-wrap">{message.text}</p>}
+      {message.text && <p className="text-base break-words whitespace-pre-wrap">{message.text}</p>}
       {message.answeredIn && (
         <p className="text-sm break-words">
           {t('topics.reports.answeredIn')}{' '}

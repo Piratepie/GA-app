@@ -151,6 +151,8 @@ export const ACTIVITY_ACTIONS = [
   'legal.changed',
   'legal.moved',
   'legal.deleted',
+  'rehearsal.started',
+  'rehearsal.ended',
   'log.exported',
   'log.personalDataRemoved',
   'log.missed',

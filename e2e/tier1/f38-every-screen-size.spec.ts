@@ -85,6 +85,16 @@ async function findProblems(page: Page): Promise<string[]> {
         problems.push(`${name(element)} is too small to tap`);
       }
     }
+    for (const element of Array.from(document.querySelectorAll('body *'))) {
+      const hasText = Array.from(element.childNodes).some(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+      );
+      const box = element.getBoundingClientRect();
+      // The bar at the bottom of a phone has no room for more, and drawings scale with the screen.
+      if (!hasText || box.width <= 1 || box.height <= 1 || element.closest('nav, svg')) continue;
+      const fontSize = Number.parseFloat(getComputedStyle(element).fontSize);
+      if (fontSize < 14) problems.push(`the letters of ${name(element)} are small (${fontSize})`);
+    }
     for (const field of Array.from(
       document.querySelectorAll('input, select, textarea, [contenteditable="true"]'),
     )) {
@@ -265,8 +275,12 @@ async function createContent(admin: ApiClient) {
   });
   expect(decision.status).toBe(201);
 
+  const rehearsal = await admin.post('/api/v1/rehearsal');
+  expect(rehearsal.status).toBe(200);
+
   return {
     paths: [
+      '/rehearsal/',
       '/dashboard',
       '/links',
       `/now?event=${event.id}`,
@@ -329,10 +343,12 @@ async function createContent(admin: ApiClient) {
         'organisations',
         'badges',
         'privacy',
+        'rehearsal',
         'activity',
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {
+      await admin.delete('/api/v1/rehearsal');
       await admin.delete(`/api/v1/legal-documents/${legal.body.id}`);
       await admin.delete(`/api/v1/calendar/${entry.body.id}`);
       await admin.delete(`/api/v1/communications/${article.body.id}`);

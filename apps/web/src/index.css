@@ -31,6 +31,9 @@
   --radius-xl: 0.25rem;
   /* Oswald is narrow already. */
   --tracking-tight: 0;
+  /* 14 px, the same as text-sm: the smallest text that people can read in a plenary room. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: calc(1.25 / 0.875);
 }
 
 :root {
@@ -229,5 +232,15 @@ details[open] > summary::after {
   }
   to {
     transform: none;
+  }
+}
+
+/* Pages of a rehearsal have a bar at the top, and the header sticks below it. Outside the layers, so
+   that it also counts for the class that makes a page as high as the screen. */
+:root:has([data-testid="rehearsal-bar"]) {
+  --rehearsal-bar: 3rem;
+
+  .min-h-screen {
+    min-height: calc(100vh - var(--rehearsal-bar));
   }
 }

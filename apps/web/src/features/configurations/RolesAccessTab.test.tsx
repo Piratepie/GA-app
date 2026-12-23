@@ -41,6 +41,7 @@ function makeAdminConfig(): AdminConfiguration {
     bannedUsers: [],
     allowedCountries: [],
     allowedSections: [],
+    openLoginConfirmed: false,
     roleMapping: { ...ESN_DEFAULT_ROLE_MAP },
     votingRules: { ...DEFAULT_VOTING_RULES },
     gaRules: DEFAULT_GA_RULES,

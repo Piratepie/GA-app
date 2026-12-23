@@ -25,6 +25,7 @@
     "backToLogin": "Back to sign in",
     "backToDashboard": "Back to dashboard",
     "choose": "Choose...",
+    "moreActions": "More actions",
     "previous": "Previous",
     "next": "Next",
     "pages": "Pages",
@@ -125,6 +126,7 @@
       "privacy": "Privacy",
       "roles": "Permission Roles",
       "assembly": "Assembly Rules",
+      "rehearsal": "Rehearsal",
       "organisations": "National Organisations",
       "activity": "Activity Log"
     },
@@ -357,8 +359,7 @@
       "internalRulesMajority": "Changes to the Internal Rules",
       "otherMajority": "Other proposals",
       "amendmentMajority": "Amendments to proposals",
-      "proceduralMajority": "Procedural proposals",
-      "exclusionMajority": "Excluding somebody from the assembly",
+      "minutesDays": "Days after the assembly to send the minutes",
       "speakingSeconds": "Speaking time of a new agenda, in seconds",
       "sources": {
         "boardSubmitDays": "Statutes 70.1a and 71.1: 61 days",
@@ -371,9 +372,10 @@
         "internalRulesMajority": "Statutes 71.2: simple majority",
         "otherMajority": "Statutes 33.5: relative majority",
         "amendmentMajority": "Statutes 70.4 and 71.3: simple majority",
+        "minutesDays": "Statutes 40.1: 30 days. The draft minutes show the date.",
+        "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly.",
         "proceduralMajority": "Statutes 33.5: relative majority",
         "exclusionMajority": "Statutes 34.5: more than two thirds",
-        "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly.",
         "delegationSubmitDays": "Statutes 34.1 and 38.4: before the meeting begins, so 1 day",
         "maxDelegates": "Statutes 34.1: 3 delegates",
         "maxProxies": "Statutes 38.4: 2 proxies. There is no maximum for decisions that a notary has to certify, so raise it for those.",
@@ -382,6 +384,8 @@
         "weightReferenceOnlineDays": "Statutes 38.3: 15 days",
         "weightPublishDays": "Statutes 38.3: 7 days"
       },
+      "proceduralMajority": "Procedural proposals",
+      "exclusionMajority": "Excluding somebody from the assembly",
       "delegationSubmitDays": "National Organisations: register delegates and proxies",
       "maxDelegates": "Delegates per National Organisation",
       "maxProxies": "Proxies that one holder can have",
@@ -411,6 +415,22 @@
       "deleteText": "{{name}} will no longer be in the list. To take away only its vote, switch off the right to vote instead.",
       "weight": "Weight",
       "publishLink": "See all voting weights and publish them for an assembly"
+    },
+    "setup": {
+      "title": "Finish setting up the app",
+      "description": "Only administrators see this list. It disappears when everything is done.",
+      "organisation": "Fill in the name of your organisation",
+      "organisationText": "People have to know who runs this app and is responsible for their personal data.",
+      "contact": "Fill in a contact address",
+      "contactText": "People write to it with questions about the app or their personal data.",
+      "privacy": "Add your privacy policy",
+      "privacyText": "The law asks you to tell people what you do with their personal data. Publish a text here, or link to the one on your website.",
+      "login": "Choose who may sign in",
+      "loginText": "Now everybody with an ESN account can sign in, from every country. Limit it to your own sections, or confirm that this is what you want.",
+      "fillIn": "Fill in",
+      "openPrivacy": "Open Privacy and legal",
+      "limitLogin": "Limit it",
+      "confirmLogin": "Everybody may sign in"
     }
   },
   "errors": {
@@ -514,7 +534,11 @@
     "ASSEMBLY_DATE_MISSING": "Set the first day of this event first.",
     "NO_WEIGHTS": "No National Organisation has both Sections and the right to vote.",
     "SESSION_WITHOUT_EVENT": "Choose the event of this session first.",
-    "NOTHING_TO_POSTPONE": "No deletion is planned, so there is nothing to postpone."
+    "NOTHING_TO_POSTPONE": "No deletion is planned, so there is nothing to postpone.",
+    "REHEARSAL_NOT_RUNNING": "There is no rehearsal at the moment.",
+    "REHEARSAL_BUSY": "The rehearsal is being started or ended right now. Try again in a moment.",
+    "REHEARSAL_FAILED": "The rehearsal could not be started. Ask whoever maintains the server to look at the log.",
+    "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message."
   },
   "voting": {
     "title": "Voting",
@@ -641,6 +665,7 @@
     },
     "manage": {
       "open": "Manage",
+      "actions": "Manage this vote",
       "memberView": "Member view",
       "editDetails": "Edit details",
       "duplicate": "Duplicate",
@@ -972,7 +997,7 @@
       "close": "Close topic",
       "duplicate": "Duplicate",
       "export": "Export to Excel",
-      "related": "Related topics...",
+      "related": "Related topics",
       "deleteTitle": "Delete this topic?",
       "deleteText": "All its questions, answers and messages are deleted too. This cannot be undone. Archive it instead to keep them."
     },
@@ -1017,7 +1042,7 @@
       },
       "appreciationText": "Your appreciation",
       "anonymous": "Post without my name",
-      "anonymousHint": "Nobody can see who wrote it, not even administrators. They can delete it and block its author without learning who that is.",
+      "anonymousHint": "Nobody can see who wrote it, not even administrators. They can delete it and block its author without learning who that is. 30 days after the topic closes, the app forgets it too.",
       "signedHint": "Questions here show your name.",
       "anonymousAuthor": "Anonymous",
       "waiting": "You can post here once the chair opens this topic.",
@@ -1464,6 +1489,16 @@
         "hint": "Check and publish what was submitted, also enter late proposals, and record what the assembly decided."
       }
     },
+    "rehearsal": {
+      "join": {
+        "label": "Take part in rehearsals",
+        "hint": "Join a practice GA that somebody started. It has no real sections, votes or members."
+      },
+      "manage": {
+        "label": "Manage rehearsals",
+        "hint": "Start, start over and end a practice GA."
+      }
+    },
     "news": {
       "manage": {
         "label": "Manage the news",
@@ -1507,6 +1542,7 @@
   },
   "agenda": {
     "title": "Agenda",
+    "manage": "Manage the agenda",
     "titleOf": "Agenda of {{event}}",
     "event": "Event",
     "noEvent": "There are no events yet. An administrator can add one in the settings.",
@@ -1522,6 +1558,12 @@
     "newItem": "New item",
     "editItem": "Edit item",
     "projector": "Projector",
+    "minutes": "Draft minutes",
+    "minutesHint": "The attendance, items, speakers, votes and decisions so far. You only add what was said.",
+    "minutesAs": {
+      "md": "Download as Markdown",
+      "docx": "Download for Word"
+    },
     "exitProjector": "Back to the agenda",
     "break": "Break",
     "upNext": "Next: {{title}}",
@@ -2129,6 +2171,7 @@
       "delegations": "Delegates and proxies",
       "decisions": "Decisions",
       "legal": "Privacy and legal",
+      "rehearsal": "Rehearsal",
       "log": "This log",
       "other": "Other"
     },
@@ -2362,7 +2405,83 @@
       },
       "other": {
         "action": "Did something the log has no description for"
+      },
+      "rehearsal": {
+        "started": "Started a rehearsal",
+        "ended": "Ended the rehearsal and deleted its data"
       }
+    }
+  },
+  "rehearsal": {
+    "title": "Rehearsal",
+    "intro": "Practise a GA with made-up sections, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
+    "off": "There is no rehearsal at the moment.",
+    "running": "Running since {{date}}",
+    "start": "Start a rehearsal",
+    "starting": "Preparing the practice GA...",
+    "started": "The rehearsal is ready.",
+    "open": "Open the rehearsal",
+    "startOver": "Start over",
+    "startOverTitle": "Start over?",
+    "startOverText": "Everything done in this rehearsal is deleted, and everybody has to choose a person again. You get a new practice GA with your current settings.",
+    "end": "End rehearsal",
+    "endTitle": "End the rehearsal?",
+    "endText": "Everything done in this rehearsal is deleted. The real app does not change.",
+    "ended": "The rehearsal has ended.",
+    "shareTitle": "Let your team join",
+    "shareText": "Scan this code or open the address below. Everybody first signs in with their own account and then chooses who to play.",
+    "shareRights": "Administrators can always join. Others need a role with the permission \"Take part in rehearsals\", which you give under Permission Roles.",
+    "qrTitle": "QR code to join the rehearsal",
+    "invitation": "A rehearsal is running",
+    "join": "Join the rehearsal",
+    "barLabel": "Rehearsal",
+    "barText": "Nothing here is real or counts.",
+    "playing": "You are {{name}}.",
+    "switch": "Choose another person",
+    "leave": "Leave the rehearsal",
+    "whoTitle": "Who do you want to play?",
+    "whoText": "Everybody here is made up. Lead the GA as the chair, or see what a delegate sees. The app can vote, check in and speak for everybody that nobody plays.",
+    "taken": "In use",
+    "you": "You",
+    "play": "Play {{name}}",
+    "signInFirst": "Sign in to the real app first. After that you can choose who to play.",
+    "signIn": "Sign in",
+    "notAllowed": "You cannot take part in rehearsals yet. Ask an administrator for a role with the permission \"Take part in rehearsals\".",
+    "backToApp": "Back to the real app",
+    "kinds": {
+      "CHAIR": "Practice team",
+      "DELEGATE": "Delegates and observer"
+    },
+    "about": {
+      "CHAIR": "Can do everything: lead the agenda, run votes and change settings.",
+      "SCRUTINEER": "Runs the votes and the roll call.",
+      "DELEGATE": "Votes for {{section}}.",
+      "DELEGATE_PROXY": "Votes for {{section}}, and for ESN Neverland as a proxy.",
+      "OBSERVER": "Watches without a vote."
+    },
+    "actions": {
+      "vote": "Let the others vote",
+      "voteShort": "Others vote",
+      "checkIn": "Check in the others",
+      "checkInShort": "Check in",
+      "speak": "Let others ask to speak",
+      "speakShort": "Others speak",
+      "write": "Let others write",
+      "writeShort": "Others write"
+    },
+    "done": {
+      "vote_zero": "Everybody else has already voted.",
+      "vote_one": "{{count}} vote cast.",
+      "vote_other": "{{count}} votes cast.",
+      "checkIn_zero": "Everybody else is already present.",
+      "checkIn_one": "{{count}} seat checked in.",
+      "checkIn_other": "{{count}} seats checked in.",
+      "speak_zero": "Everybody else is already waiting.",
+      "speak_one": "{{count}} person joined the speakers' list.",
+      "speak_other": "{{count}} people joined the speakers' list.",
+      "write_zero": "There is nobody left to write.",
+      "write_one": "{{count}} new message.",
+      "write_other": "{{count}} new messages."
     }
   }
 }

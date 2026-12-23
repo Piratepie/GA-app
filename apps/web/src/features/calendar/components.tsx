@@ -3,7 +3,7 @@ import { MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CategoryBadge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
+import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { formatWhen } from './days';
@@ -73,35 +73,23 @@ export function LinkList({ links }: { links: CalendarLinkDto[] }) {
   );
 }
 
-export function ItemCard({
-  item,
-  headingLevel = 3,
-}: {
-  item: CalendarItemDto;
-  headingLevel?: 3 | 4;
-}) {
+function ItemRow({ item, headingLevel = 3 }: { item: CalendarItemDto; headingLevel?: 3 | 4 }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
-  const Heading = `h${headingLevel}` as const;
   const path = itemPath(item, config);
   const title = itemTitle(item, t);
   // A single link of an automatic item is where its title goes already
   const showsLinks = item.links.length > (item.source === 'MANUAL' ? 0 : 1);
   return (
-    <Card className="space-y-2 p-4">
-      <TypeBadge type={item.type} />
-      <Heading className="font-semibold break-words">
-        {path ? (
-          <Link to={path} className="underline-offset-4 hover:underline">
-            {title}
-          </Link>
-        ) : (
-          title
-        )}
-      </Heading>
+    <EntryRow
+      title={title}
+      to={path}
+      headingLevel={headingLevel}
+      badges={<TypeBadge type={item.type} />}
+    >
       <ItemFacts item={item} />
       {showsLinks && <LinkList links={item.links} />}
-    </Card>
+    </EntryRow>
   );
 }
 
@@ -113,12 +101,12 @@ export function ItemList({
   headingLevel?: 3 | 4;
 }) {
   return (
-    <ul className="grid gap-3">
+    <EntryList>
       {items.map((item) => (
         <li key={item.id}>
-          <ItemCard item={item} headingLevel={headingLevel} />
+          <ItemRow item={item} headingLevel={headingLevel} />
         </li>
       ))}
-    </ul>
+    </EntryList>
   );
 }
