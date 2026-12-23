@@ -1,0 +1,33 @@
+name: Something is hard to use for you
+description: You cannot read, hear, reach or operate something, with or without assistive technology.
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You do not have to tell us about a disability, and you do not need a screenshot or technical words.
+
+        **Is an assembly going on right now?** First tell the people who run it, so that they can help you take part at once.
+
+        Everybody on the internet can read this. Leave out personal data and vote results.
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What did you want to do, and what got in the way?
+      placeholder: I wanted to vote with the keyboard, but I could not reach the button.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: On which screen?
+      placeholder: The agenda, or the page of a vote
+  - type: input
+    id: setup
+    attributes:
+      label: What do you use?
+      description: Only if you want to share it. The device, the browser, and any assistive technology or setting, such as a screen reader or large text.
+  - type: textarea
+    id: help
+    attributes:
+      label: What would help, or how do you get around it now?

@@ -51,6 +51,7 @@ export function toUpdateConfigurationPayload(
     votingRules: config.votingRules,
     gaRules: config.gaRules,
     personalDataRetentionMonths: config.personalDataRetentionMonths,
+    statisticsSmallestGroup: config.statisticsSmallestGroup,
     activityLogMonths: config.activityLogMonths,
     ...patch,
   };

@@ -7,6 +7,7 @@ import type {
 import { badRequest } from '../../core/errors.js';
 import { computeHourBucket } from '../../core/statistics/recorder.js';
 import type { AppDeps } from '../../types.js';
+import { mergeSmallGroups } from './privacy.js';
 import type { SeriesRow, StatisticsRepository } from './repository.js';
 
 const MAX_TIME_POINTS = 1_500;
@@ -15,8 +16,12 @@ const UNUSED_FILE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60_000;
 
 /** `2026-12-31T23` names an hour, its first 10 characters the day and its first 7 the month. */
-const INTERVAL_LENGTH: Record<StatisticGranularity, number> = { HOURLY: 13, DAILY: 10, MONTHLY: 7 };
-const INTERVAL_START_SUFFIX: Record<StatisticGranularity, string> = {
+export const INTERVAL_LENGTH: Record<StatisticGranularity, number> = {
+  HOURLY: 13,
+  DAILY: 10,
+  MONTHLY: 7,
+};
+export const INTERVAL_START_SUFFIX: Record<StatisticGranularity, string> = {
   HOURLY: ':00:00.000Z',
   DAILY: 'T00:00:00.000Z',
   MONTHLY: '-01T00:00:00.000Z',
@@ -50,7 +55,7 @@ function toSeries(rows: readonly SeriesRow[], intervals: readonly string[]) {
     const index = position.get(interval);
     if (index === undefined) continue;
     const values = series.get(name) ?? intervals.map(() => 0);
-    values[index] = users;
+    values[index] = (values[index] ?? 0) + users;
     series.set(name, values);
   }
   return Object.fromEntries(series);
@@ -75,20 +80,24 @@ export class StatisticsService {
       intervalLength: INTERVAL_LENGTH[granularity],
     };
     const wholePeriod = { ...filter, intervalLength: 0 };
-    const [totals, countries, sections, perCountry, perSection] = await Promise.all([
+    const [totals, countries, sections, perCountry, perSection, smallestGroup] = await Promise.all([
       this.repo.totals(filter),
       this.repo.series(filter, 'country'),
       this.repo.series(filter, 'section'),
       this.repo.series(wholePeriod, 'country'),
       this.repo.series(wholePeriod, 'section'),
+      this.repo.smallestGroup(),
     ]);
+    const byCountry = mergeSmallGroups(perCountry, countries, smallestGroup);
+    const bySection = mergeSmallGroups(perSection, sections, smallestGroup);
     return {
       timePoints: intervals.map((interval) => interval + INTERVAL_START_SUFFIX[granularity]),
       totals,
-      byCountry: toSeries(countries, intervals),
-      bySection: toSeries(sections, intervals),
-      usersByCountry: Object.fromEntries(perCountry.map(({ name, users }) => [name, users])),
-      usersBySection: Object.fromEntries(perSection.map(({ name, users }) => [name, users])),
+      byCountry: toSeries(byCountry.series, intervals),
+      bySection: toSeries(bySection.series, intervals),
+      usersByCountry: byCountry.totals,
+      usersBySection: bySection.totals,
+      smallestGroup,
     };
   }
 
