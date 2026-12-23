@@ -43,7 +43,7 @@ Installations only get releases, not every change on `main`. On GitHub, open **R
 | When                       | What                                                                                                             |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Weekly                     | Answer new questions in [Discussions](https://github.com/Piratepie/GA-app/discussions)                           |
-| Monthly                    | Merge Renovate's update pull request once the checks pass, make a release, then update the server                |
+| Monthly                    | Merge Dependabot's update pull requests once the checks pass, make a release, then update the server             |
 | Monthly                    | Check that last night's backup exists and is not empty                                                           |
 | A month before an assembly | Run the [load test](../load-tests/README.md) on a test installation; ask users for feedback                      |
 | A week before              | Last update, trial vote, backup                                                                                  |
