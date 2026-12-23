@@ -57,6 +57,12 @@ docker compose exec -T app sh -c 'touch /data/files/test && rm /data/files/test'
 
 ./backup.sh
 [ -s backups/*/database.dump ] && [ -s backups/*/files.tar ]
+# Of the old backups only those go that are not among the newest three
+mkdir backups/2020-01-01_030000 backups/2020-01-02_030000 backups/2020-01-03_030000
+sleep 1
+./backup.sh
+[ ! -e backups/2020-01-01_030000 ] && [ ! -e backups/2020-01-02_030000 ] \
+  && [ -d backups/2020-01-03_030000 ] || { echo "FAIL wrong old backups deleted"; exit 1; }
 
 # The data has to survive a restart
 docker compose restart app

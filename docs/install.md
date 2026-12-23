@@ -39,11 +39,13 @@ Make a backup first. The app updates its own database when it starts.
 docker compose pull && docker compose up -d
 ```
 
-Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `2.1.0`. `edge` is the newest state of `main`, for test installations only. You cannot go back to an older version after a database change; restore the backup instead.
+The dashboard tells administrators when the installed version is more than six months old. Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `2.1.0`. `edge` is the newest state of `main`, for test installations only. You cannot go back to an older version after a database change; restore the backup instead.
 
 ## Back up and restore
 
 `./backup.sh` saves the database and the files in `backups/`. Run it every night with cron, and copy the result **and** `.env` to another machine.
+
+After each backup, the script deletes the ones older than 30 days, because they still hold personal data that the app has deleted since. It always keeps the newest three. To change the period, set `BACKUP_DAYS` in `.env`. Copies on another machine are yours to delete.
 
 To restore into a new installation with the same `.env`:
 
