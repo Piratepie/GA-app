@@ -20,7 +20,7 @@ docker compose up -d
 
 The setup asks for the domain, the first administrator and the SMTP account, and writes them to `.env` with fresh secrets. The database is created and Caddy gets an HTTPS certificate by itself. After about a minute, open `https://<your domain>` and sign in as the administrator you named.
 
-Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. Under **Privacy** you choose after how many months applications and other personal data are deleted; until you do, everything is kept.
+Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. The app deletes old personal data by itself, such as applications 12 months after the opportunity closed. You can change the periods under **Privacy**. Administrators get an e-mail 30 days before the first time and can postpone it there. Fill in the first day of every event, because around an assembly nothing is deleted.
 
 In the menu, open **Privacy and legal** and add your own privacy policy and data protection information, or link to them. People can read these before they sign in. The app comes with empty drafts only.
 

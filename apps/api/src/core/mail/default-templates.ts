@@ -142,6 +142,18 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Open the Proposal',
     ),
   },
+  'notify-data-deletion': {
+    key: 'notify-data-deletion',
+    subject: 'Old personal data will be deleted from {{title}}',
+    bodyMjml: wrapMjml(
+      'Old Personal Data Will Be Deleted',
+      `        <mj-text>Hello {{user}},</mj-text>
+        <mj-text>You are an administrator of the app. To protect people, it deletes personal data that is no longer needed. From <strong>{{title}}</strong> it deletes for the first time:</mj-text>
+        <mj-text background-color="#f2fbfe" padding="12px 16px">{{detail}}</mj-text>
+        <mj-text>Votes, results, proposals, decisions, topics, questions and answers always stay. You do not have to do anything. If you still need the old data, export it before that date, or postpone the deletion by three months.</mj-text>`,
+      'See or Postpone',
+    ),
+  },
   'notify-delegation-reviewed': {
     key: 'notify-delegation-reviewed',
     subject: 'Your registration for {{title}} was checked',

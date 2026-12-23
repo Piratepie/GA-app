@@ -65,41 +65,12 @@ export class StatisticsRepository {
     };
   }
 
-  /**
-   * Deletes the applications to opportunities archived before `cutoff`, who asked for the floor or
-   * made a procedural proposal before it, and the registrations for assemblies before it. Also
-   * forgets from which address and device people voted before it. The files follow with the unused files.
-   */
-  async deletePersonalData(cutoff: Date): Promise<number> {
-    const [applications] = await this.prisma.$transaction([
-      this.prisma.application.deleteMany({
-        where: { opportunity: { archivedAt: { lt: cutoff } } },
-      }),
-      this.prisma.votingTicket.updateMany({
-        where: { session: { endsAt: { lt: cutoff } } },
-        data: { ipAddress: null, userAgent: null },
-      }),
-      this.prisma.speakerRequest.deleteMany({ where: { requestedAt: { lt: cutoff } } }),
-      this.prisma.motion.deleteMany({ where: { createdAt: { lt: cutoff } } }),
-      this.prisma.delegation.deleteMany({ where: { event: { startsOn: { lt: cutoff } } } }),
-    ]);
-    return applications.count;
-  }
-
   async smallestGroup(): Promise<number> {
     const config = await this.prisma.appConfiguration.findUniqueOrThrow({
       where: { id: 1 },
       select: { statisticsSmallestGroup: true },
     });
     return config.statisticsSmallestGroup;
-  }
-
-  async personalDataRetentionMonths(): Promise<number | null> {
-    const config = await this.prisma.appConfiguration.findUnique({
-      where: { id: 1 },
-      select: { personalDataRetentionMonths: true },
-    });
-    return config?.personalDataRetentionMonths ?? null;
   }
 
   /** Private files that belong to nothing, for example because an application was withdrawn. */

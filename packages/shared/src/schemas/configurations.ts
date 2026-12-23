@@ -93,7 +93,10 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   roleMapping: RoleMappingSchema,
   votingRules: VotingRulesSchema,
   gaRules: GaRulesSchema,
-  personalDataRetentionMonths: z.number().int().nullable(),
+  personalDataRetentionMonths: z.number().int(),
+  voterAddressMonths: z.number().int(),
+  /** Nothing is deleted before this moment; null while there is nothing to delete. */
+  personalDataDeletionFrom: z.string().nullable(),
   statisticsSmallestGroup: z.number().int(),
   activityLogMonths: z.number().int(),
   updatedAt: z.string(),
@@ -153,8 +156,13 @@ export const UpdateConfigurationSchema = z
     votingRules: VotingRulesSchema,
     /** Left out: the rules stay as they are. */
     gaRules: GaRulesSchema.optional(),
-    /** Months after an opportunity is archived or a vote has ended; null keeps everything. */
-    personalDataRetentionMonths: z.number().int().min(1).max(120).nullable().default(null),
+    /** Months until old personal data is deleted. Left out: it stays as it is. */
+    personalDataRetentionMonths: z.number().int().min(6).max(36).optional(),
+    /**
+     * Months until the addresses of voters are forgotten. Three at least, because the Statutes
+     * (38.10) give people 60 days to contest a vote. Left out: it stays as it is.
+     */
+    voterAddressMonths: z.number().int().min(3).max(36).optional(),
     /** Countries and sections with fewer readers are not named. Left out: it stays as it is. */
     statisticsSmallestGroup: z.number().int().min(1).max(50).optional(),
     /**

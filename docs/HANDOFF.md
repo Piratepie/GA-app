@@ -173,7 +173,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Added: a Content-Security-Policy that only allows our own server, refusal of changes sent from other websites (`core/web-security.ts`), and cache headers for the web app.
   - Zod runs with `jitless` in the browser because of that policy (`apps/web/src/lib/zod.ts`).
 - [x] **After the milestones**
-  - Personal data (**Configurations > Privacy**): `personalDataRetentionMonths` is empty by default, which keeps everything. With a period set, the nightly clean-up deletes applications of opportunities archived longer ago, the speakers' lists that are older, and the IP addresses of voters of votes that ended longer ago. "Remove a member's data" keeps their posts and votes under a former member without a name. E-mails already queued are not covered; pg-boss removes those itself.
+  - Personal data (**Configurations > Privacy**): old personal data is deleted every night, 12 months after the opportunity, vote or assembly by default, and the IP addresses of voters after 3 months. Administrators are told 30 days before the first time and can postpone it. See "Old personal data" in `docs/architecture.md`. "Remove a member's data" keeps their posts and votes under a former member without a name. E-mails already queued are not covered; pg-boss removes those itself.
   - A show of hands can be written down per seat. The totals are then derived from the seats (`voting_public_choices`).
   - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
@@ -286,7 +286,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [ ] **Left for people**
   - Fill in and publish the texts under **Privacy and legal**, approved by the person responsible for data protection.
   - Mention the activity log in the privacy policy.
-  - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
+  - Check the periods in **Configurations > Privacy** after which the app deletes personal data, and name them in the privacy policy.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.
   - A trial assembly on a real server, with the projector of the venue, an Android phone and an iPhone.
   - A security review by somebody who did not write the code, of voting and login in particular.

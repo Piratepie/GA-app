@@ -11,8 +11,9 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { apiDelete } from '@/lib/api';
+import { formatDate } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
+import { toUpdateConfigurationPayload, usePostponeDeletion, useUpdateConfig } from '../api';
 import { MemberSearch } from '../MemberSearch';
 
 export function PrivacyTab({ config }: { config: AdminConfiguration }) {
@@ -32,18 +33,34 @@ function RetentionCard({ config }: { config: AdminConfiguration }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const updateConfig = useUpdateConfig();
-  const current = config.personalDataRetentionMonths;
-  const [months, setMonths] = useState(current);
+  const postpone = usePostponeDeletion();
+  const errorMessage = useErrorMessage();
+  const [months, setMonths] = useState(config.personalDataRetentionMonths);
+  const [addressMonths, setAddressMonths] = useState(config.voterAddressMonths);
   const [confirming, setConfirming] = useState(false);
-  // A period that was set through the API stays available.
-  const periods = [...new Set([...PERIODS, ...(current ? [current] : [])])].sort((a, b) => a - b);
+  const from = config.personalDataDeletionFrom;
+  const isChanged =
+    months !== config.personalDataRetentionMonths || addressMonths !== config.voterAddressMonths;
 
   const save = async () => {
     await updateConfig.mutateAsync(
-      toUpdateConfigurationPayload(config, { personalDataRetentionMonths: months }),
+      toUpdateConfigurationPayload(config, {
+        personalDataRetentionMonths: months,
+        voterAddressMonths: addressMonths,
+      }),
     );
     notify(t('configurations.savedSuccess'), 'success');
   };
+  const postponeDeletion = () =>
+    postpone.mutate(undefined, {
+      onSuccess: ({ personalDataDeletionFrom: until }) =>
+        until &&
+        notify(
+          t('configurations.privacy.postponed', { date: formatDate(until, config.timezone) }),
+          'success',
+        ),
+      onError: (error) => notify(errorMessage(error), 'error'),
+    });
 
   return (
     <Card>
@@ -52,40 +69,87 @@ function RetentionCard({ config }: { config: AdminConfiguration }) {
         <CardDescription>{t('configurations.privacy.retentionDescription')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="max-w-sm">
-          <Field id="retention-months" label={t('configurations.privacy.retentionLabel')}>
-            <Select
-              id="retention-months"
-              value={months ?? ''}
-              onChange={(event) => setMonths(Number(event.target.value) || null)}
-            >
-              <option value="">{t('configurations.privacy.keepAll')}</option>
-              {periods.map((count) => (
-                <option key={count} value={count}>
-                  {t('configurations.privacy.months', { count })}
-                </option>
-              ))}
-            </Select>
-          </Field>
+        <div className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm">
+          <p>
+            {!from
+              ? t('configurations.privacy.retentionNone')
+              : t(
+                  new Date(from) > new Date()
+                    ? 'configurations.privacy.retentionPlanned'
+                    : 'configurations.privacy.retentionActive',
+                  { date: formatDate(from, config.timezone) },
+                )}
+          </p>
+          <p>{t('configurations.privacy.retentionQuiet')}</p>
+          {from && (
+            <Button variant="outline" disabled={postpone.isPending} onClick={postponeDeletion}>
+              {t('configurations.privacy.postpone')}
+            </Button>
+          )}
         </div>
-        <Button disabled={months === current} onClick={() => setConfirming(true)}>
+        <div className="grid gap-6 md:grid-cols-2">
+          <PeriodField
+            id="retention-months"
+            label={t('configurations.privacy.retentionLabel')}
+            hint={t('configurations.privacy.retentionHint')}
+            periods={PERIODS}
+            value={months}
+            onChange={setMonths}
+          />
+          <PeriodField
+            id="address-months"
+            label={t('configurations.privacy.addressLabel')}
+            hint={t('configurations.privacy.addressHint')}
+            periods={[3, ...PERIODS]}
+            value={addressMonths}
+            onChange={setAddressMonths}
+          />
+        </div>
+        <Button disabled={!isChanged} onClick={() => setConfirming(true)}>
           {t('common.save')}
         </Button>
         <ConfirmDialog
           open={confirming}
           title={t('configurations.privacy.retentionConfirmTitle')}
-          description={
-            months === null
-              ? t('configurations.privacy.retentionConfirmKeep')
-              : t('configurations.privacy.retentionConfirmDelete', { count: months })
-          }
+          description={t('configurations.privacy.retentionConfirmText')}
           confirmLabel={t('common.save')}
-          destructive={months !== null}
+          destructive
           onConfirm={save}
           onClose={() => setConfirming(false)}
         />
       </CardContent>
     </Card>
+  );
+}
+
+function PeriodField({
+  id,
+  label,
+  hint,
+  periods,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  periods: number[];
+  value: number;
+  onChange: (months: number) => void;
+}) {
+  const { t } = useTranslation();
+  // A period that was set through the API stays available.
+  const options = [...new Set([...periods, value])].sort((a, b) => a - b);
+  return (
+    <Field id={id} label={label} hint={hint}>
+      <Select id={id} value={value} onChange={(event) => onChange(Number(event.target.value))}>
+        {options.map((count) => (
+          <option key={count} value={count}>
+            {t('configurations.privacy.months', { count })}
+          </option>
+        ))}
+      </Select>
+    </Field>
   );
 }
 

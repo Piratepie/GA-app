@@ -125,6 +125,11 @@ export const CleanupResultSchema = z.object({
   statistics: z.number().int(),
   notifications: z.number().int(),
   applications: z.number().int(),
+  voterAddresses: z.number().int(),
+  voterEmails: z.number().int(),
+  delegations: z.number().int(),
+  speakerRequests: z.number().int(),
+  motions: z.number().int(),
   privateFiles: z.number().int(),
 });
 export type CleanupResultDto = z.infer<typeof CleanupResultSchema>;

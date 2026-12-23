@@ -286,15 +286,21 @@
     "findMember": "Find a member by name, username, section or country",
     "privacy": {
       "retentionTitle": "Automatic deletion",
-      "retentionDescription": "Applications contain motivations, CVs and other personal documents. Choose how long to keep them.",
-      "retentionLabel": "Delete personal data after",
-      "keepAll": "Never, keep everything",
+      "retentionDescription": "Every night, the app deletes personal data that nobody needs any more. Votes, results, proposals, decisions, published voting weights, topics, questions and answers always stay.",
+      "retentionLabel": "Personal data",
+      "retentionHint": "Applications and their documents, counted from when the opportunity closes. E-mail addresses in voter lists, delegates and proxies, speakers' lists and points of order, counted from the vote or the assembly.",
+      "addressLabel": "IP addresses and browsers of voters",
+      "addressHint": "Counted from the end of the vote. Three months at least, because people can contest a vote.",
+      "retentionQuiet": "From two weeks before an assembly until 90 days after it, the app deletes nothing. Fill in the first day of your events, so that it knows when that is.",
+      "retentionNone": "There is nothing old enough yet. Administrators get an e-mail 30 days before the app deletes something for the first time.",
+      "retentionPlanned": "The app deletes old personal data for the first time on {{date}}. If you still need it, export it before then or postpone the deletion.",
+      "retentionActive": "The app has deleted old personal data since {{date}}. The activity log shows how much.",
+      "postpone": "Postpone by three months",
+      "postponed": "The deletion is postponed until {{date}}. Administrators get another e-mail 30 days before.",
+      "retentionConfirmText": "The new periods also count for what is there already. What the app deletes cannot be brought back.",
       "months_one": "{{count}} month",
       "months_other": "{{count}} months",
       "retentionConfirmTitle": "Change automatic deletion?",
-      "retentionConfirmKeep": "Applications and their documents are kept until somebody deletes them by hand.",
-      "retentionConfirmDelete_one": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} month ago, the speakers' lists that are older than {{count}} month, the registrations of delegates for events that started more than {{count}} month ago, and the IP addresses of votes that ended more than {{count}} month ago. This also applies to what is there already, and cannot be undone.",
-      "retentionConfirmDelete_other": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} months ago, the speakers' lists that are older than {{count}} months, the registrations of delegates for events that started more than {{count}} months ago, and the IP addresses of votes that ended more than {{count}} months ago. This also applies to what is there already, and cannot be undone.",
       "smallGroupsTitle": "Small groups in the statistics",
       "smallGroupsDescription": "In a very small group, a number can tell what one person read. The statistics leave those numbers out.",
       "smallestGroup": "Smallest group with a number",
@@ -507,7 +513,8 @@
     "WEIGHTS_NOT_PUBLISHED": "The voting weights for this event are not published yet.",
     "ASSEMBLY_DATE_MISSING": "Set the first day of this event first.",
     "NO_WEIGHTS": "No National Organisation has both Sections and the right to vote.",
-    "SESSION_WITHOUT_EVENT": "Choose the event of this session first."
+    "SESSION_WITHOUT_EVENT": "Choose the event of this session first.",
+    "NOTHING_TO_POSTPONE": "No deletion is planned, so there is nothing to postpone."
   },
   "voting": {
     "title": "Voting",
@@ -1759,6 +1766,9 @@
         "question_other": "{{count}} new questions",
         "answer_one": "A new answer",
         "answer_other": "{{count}} new answers"
+      },
+      "data": {
+        "deletion": "Old personal data will be deleted"
       }
     },
     "settings": {
@@ -2172,7 +2182,9 @@
       },
       "settings": {
         "changed": "Changed the settings",
-        "cleanedUp": "Started the clean-up of old data"
+        "cleanedUp": "Started the clean-up of old data",
+        "deletionPostponed": "Postponed the deletion of old personal data",
+        "oldDataDeleted": "Deleted old personal data"
       },
       "roles": {
         "created": "Created a permission role",
