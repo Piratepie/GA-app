@@ -12,8 +12,8 @@ export const SpeakerRequestTypeSchema = z.enum(['SPEAK', 'RESPONSE', 'PROCEDURAL
 export type SpeakerRequestType = z.infer<typeof SpeakerRequestTypeSchema>;
 
 export const SPEAKER_TITLE_MAX = 100;
-/** Fits on the projector. */
-export const SPEAKER_CONTEXT_MAX = 1_000;
+/** Has to fit on the projector; f36-live-agenda.spec.ts checks it on a small one. */
+export const SPEAKER_CONTEXT_MAX = 600;
 
 export const SpeakerSchema = z.object({
   id: z.string(),
@@ -116,6 +116,8 @@ export const RequestFloorSchema = z
     type: SpeakerRequestTypeSchema.exclude(['PROCEDURAL']).default('SPEAK'),
     /** Only for the chair, to add somebody who has no phone at hand. */
     name: z.string().trim().min(1).max(140).optional(),
+    /** What they saw as the current item, to refuse a question that comes too late. */
+    itemId: z.string().min(1).optional(),
     title: z.string().trim().max(SPEAKER_TITLE_MAX).default(''),
     context: z.string().trim().max(SPEAKER_CONTEXT_MAX).default(''),
   })

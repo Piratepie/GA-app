@@ -131,6 +131,17 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(speaking).toMatchObject(subject);
   });
 
+  it('refuses a question that was written for the item before', async () => {
+    await publish();
+    const itemId = await addItem('Budget');
+    await setCurrent(itemId);
+    await expectOk(ask(it_, { itemId, title: 'In time' }));
+    await setCurrent(await addItem('Elections'));
+    const late = await ask(nl, { itemId, title: 'Too late' });
+    expect(late.body.error.code).toBe('ITEM_FINISHED');
+    expect((await get(nl)).waiting).toEqual([]);
+  });
+
   it('puts somebody on the list once, also after two taps at the same time', async () => {
     await publish();
     await setCurrent(await addItem('Budget'));

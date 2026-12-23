@@ -118,7 +118,13 @@ function AskForFloor({
         <Hand className="h-5 w-5" aria-hidden="true" />
         {t('agenda.askFloor')}
       </Button>
-      {isAsking && <RequestFloorDialog change={change} onClose={() => setIsAsking(false)} />}
+      {isAsking && (
+        <RequestFloorDialog
+          itemId={agenda.currentItemId}
+          change={change}
+          onClose={() => setIsAsking(false)}
+        />
+      )}
       <div className="space-y-1">
         <Button
           variant="outline"

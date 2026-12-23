@@ -1,13 +1,16 @@
 import type { SpeakerDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/cn';
 
 /** The context they wrote. Open for whoever speaks, so that the presenter can read along. */
 export function SpeakerContext({
   speaker,
   isOpen = false,
+  textClassName = 'whitespace-pre-wrap',
 }: {
   speaker: SpeakerDto;
   isOpen?: boolean;
+  textClassName?: string;
 }) {
   const { t } = useTranslation();
   if (!speaker.context) return null;
@@ -18,7 +21,7 @@ export function SpeakerContext({
         {t('agenda.moreContext')}
         <span className="sr-only">: {speaker.title}</span>
       </summary>
-      <p className="break-words whitespace-pre-wrap">{speaker.context}</p>
+      <p className={cn('break-words', textClassName)}>{speaker.context}</p>
     </details>
   );
 }

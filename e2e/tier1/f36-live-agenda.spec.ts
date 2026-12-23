@@ -89,6 +89,22 @@ test.describe('Tier 1 — F36: Live agenda', () => {
         await expect(screen.getByText('Is the amount still enough?')).toBeVisible();
       }
       await assertWcagAA(projector, 'The context on the projector');
+
+      // The longest context, with a link and many line breaks, still fits on a small projector.
+      const link = `https://example.org/${'budget'.repeat(20)}`;
+      const words = `${link}${'\n'.repeat(40)}${'Is it still enough? '.repeat(30)}`;
+      const longest = `${words.slice(0, 596)} end`;
+      const { body: asked } = await adminClient.post<{ waiting: { id: string }[] }>(
+        `/api/v1/agenda/${event.id}/speakers`,
+        { name: 'Long speaker', title: 'A long question', context: longest },
+      );
+      await adminClient.post(`/api/v1/agenda/${event.id}/speakers/${asked.waiting[0]?.id}/call`);
+      await projector.setViewportSize({ width: 1366, height: 768 });
+      await expect(projector.getByText(link)).toBeInViewport({ ratio: 1 });
+      const tooWide = () =>
+        document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      expect(await projector.evaluate(tooWide)).toBeLessThanOrEqual(0);
+
       await phone.getByRole('button', { name: 'Ask for the floor' }).click();
       await subject.fill('One more thing');
       await phone.getByRole('button', { name: 'Join the list' }).click();

@@ -17,11 +17,12 @@ export function SpeakerRow({
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
       <span className="w-6 shrink-0 text-right tabular-nums">{place}.</span>
-      <div className="min-w-0 flex-1">
+      {/* On a phone the buttons go below, so that the title keeps a readable width. */}
+      <div className="min-w-48 flex-1">
         <SpeakerName speaker={speaker} />
         {speaker.title && <p className="break-words">{speaker.title}</p>}
       </div>
-      {children}
+      <div className="ml-auto flex items-center gap-3 empty:hidden">{children}</div>
       {speaker.context && (
         <div className="w-full pl-9">
           <SpeakerContext speaker={speaker} />

@@ -143,7 +143,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     expect(text).toContain('The plans for <2028> & later');
     expect(text).toContain('P1: More days for documents, proposed by');
     expect(text).toContain('First speaker: Travel costs. [Summary]');
-    expect(text).toContain('[Written beforehand: Is it still enough?]');
+    expect(text).toContain('[Written beforehand] Is it still enough?');
     expect(text).not.toContain('Never called');
     // Of 10 votes 7 were for and 2 against; the absent one does not count for the majority.
     expect(text).toContain('Approve\n7\n70.00%\n77.78%\n');
@@ -178,6 +178,17 @@ describe('Draft minutes (PostgreSQL 18)', () => {
   it('is Markdown unless Word is asked for', async () => {
     await hold('FORM_SECRET');
     await addItem({ title: '1. Budget | *2028*', description: '# not a heading\n- not a list' });
+    await expectOk(admin('PUT', `/agenda/${eventId}`, { isPublished: true }));
+    const { items } = await expectOk(admin<AgendaDto>('GET', `/agenda?eventId=${eventId}`));
+    await expectOk(admin('PUT', `/agenda/${eventId}/current`, { itemId: items[0]?.id }));
+    const { waiting } = await expectOk(
+      admin<AgendaDto>('POST', `/agenda/${eventId}/speakers`, {
+        name: 'Guest',
+        title: '[Click](https://example.org)',
+        context: '<img src="https://example.org">',
+      }),
+    );
+    await expectOk(admin('POST', `/agenda/${eventId}/speakers/${waiting[0]?.id}/call`));
     const response = await bundle.app.request(`/api/v1/minutes/${eventId}`, {
       headers: { cookie: admin.cookie ?? '' },
     });
@@ -188,6 +199,9 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     expect(text).toContain('### 1\\. Budget \\| \\*2028\\*\n');
     expect(text).toContain('\\# not a heading  \n\\- not a list');
     expect(text).toContain('| **Approve** | **7** | **70.00%** | **77.78%** |');
+    // What members write cannot become a link or a picture.
+    expect(text).not.toMatch(/(?<!\\)\[Click|(?<!\\)<img/);
+    expect(text).toContain('**[Written beforehand]** ');
     expect(text).toContain('**Outcome:** “Approve” won with 77.78%.');
   });
 

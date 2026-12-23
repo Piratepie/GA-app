@@ -341,7 +341,8 @@ function discussion({ speakers }: MinutesItem): Block[] {
             todo('Summary'),
           ),
           // What they wrote beforehand helps to write the summary, but is not what they said.
-          ...(context ? [paragraph(todo(`Written beforehand: ${context}`))] : []),
+          // Outside the note, because the text of a note is not escaped.
+          ...(context ? [paragraph(todo('Written beforehand'), ' ', context)] : []),
         ])
       : [
           paragraph(
