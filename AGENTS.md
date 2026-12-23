@@ -41,5 +41,5 @@ Changes to voting, authentication, permissions and the database schema need a re
 - You tried it in the running app, if people can notice the change: see [the verify skill](./.claude/skills/verify/SKILL.md).
 - New behaviour has a test that fails without your change.
 - Names say what they mean.
-- `docs/` still tells the truth.
+- `docs/` still tells the truth. If the app stores, shows or sends new personal data, or deletes it differently, update the tables in [docs/data-protection.md](./docs/data-protection.md).
 - The pull request uses the headings of `.github/pull_request_template.md`. Tools that open one through the API do not fill it in by themselves.
