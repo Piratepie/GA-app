@@ -1,4 +1,4 @@
-import type { ProposalDto, SubmitProposalPayload } from '@ga-app/shared';
+import { dayIn, daysBefore, type ProposalDto, type SubmitProposalPayload } from '@ga-app/shared';
 import type { ApiClient } from './api-client.js';
 import { expectOk } from './expect-ok.js';
 
@@ -9,9 +9,12 @@ export const PROPOSAL = {
   proposedText: 'Documents are sent 40 days before.',
 };
 
-/** The day `days` from now, as YYYY-MM-DD. */
+/** The default of the app. It decides there which day it is, and so whether a deadline is over. */
+const APP_TIME_ZONE = 'Europe/Brussels';
+
+/** The day `days` from now in the time zone of the app, as YYYY-MM-DD. */
 export function dayFromNow(days: number): string {
-  return new Date(Date.now() + days * 24 * 60 * 60_000).toISOString().slice(0, 10);
+  return daysBefore(dayIn(APP_TIME_ZONE, new Date()), -days);
 }
 
 export function submitProposal(
