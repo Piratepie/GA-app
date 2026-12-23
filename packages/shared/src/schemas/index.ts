@@ -15,6 +15,7 @@ export * from './national-organisations.js';
 export * from './opportunities.js';
 export * from './proposals.js';
 export * from './roles.js';
+export * from './starting-organisation.js';
 export * from './statistics.js';
 export * from './topics.js';
 export * from './users.js';

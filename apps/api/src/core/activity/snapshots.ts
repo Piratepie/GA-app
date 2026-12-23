@@ -551,3 +551,20 @@ export const delegation: Loader = async (prisma, id) => {
     },
   };
 };
+
+export const startingOrganisation: Loader = async (prisma, eventId) => {
+  const row = await prisma.gaEvent.findUnique({
+    where: { id: eventId },
+    select: {
+      name: true,
+      startingPicks: {
+        orderBy: { pickedAt: 'desc' },
+        take: 1,
+        select: { name: true, reason: true },
+      },
+    },
+  });
+  if (!row) return null;
+  const [pick] = row.startingPicks;
+  return { label: row.name, values: { organisation: pick?.name, reason: pick?.reason } };
+};

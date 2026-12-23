@@ -53,6 +53,12 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - `code` is what section codes start with, such as `BE`. `findOwnOrganisation` in `packages/shared` finds the organisation of a member with it.
 - Everybody signed in can read the list. Changing it needs the permission `organisations.manage`.
 
+## Starting country
+
+- For each event, one National Organisation with the right to vote is picked at random. Quorum checks, and shows of hands that are counted per seat, list the seats by name from there (`callingOrder` in `packages/shared`). Statutes 38.7(a) ask for this when votes are called out; for the quorum check it is a choice of the GA team. The order never changes a count.
+- The server picks (`features/starting-organisation`), and the wheel on `/voting/starting-country` only shows the result. Everybody signed in can watch; `agenda.manage` or `voting.run` is needed to pick.
+- A new pick is a new row with a reason. The newest counts, and all of them stay visible, each with the list it was picked from.
+
 ## Voting weights
 
 - `calculateVotingWeights` in `packages/shared/src/voting/weights.ts` turns the list into weights (Statutes 38.2). The weights are whole numbers with exactly the right proportions, so nothing is rounded before or during a vote. Only percentages on the screen are.
@@ -96,7 +102,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 ## Live updates
 
-The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
+The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session, an agenda or the starting country of an event. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
 
 ## Background jobs
 

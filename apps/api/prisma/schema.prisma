@@ -163,8 +163,8 @@ model User {
   updatedAt                 DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   sessions               Session[]
-  updatedEmailTemplates  EmailTemplate[]          @relation("EmailTemplateUpdatedBy")
-  ownedMediaFiles        MediaFile[]              @relation("MediaOwner")
+  updatedEmailTemplates  EmailTemplate[]            @relation("EmailTemplateUpdatedBy")
+  ownedMediaFiles        MediaFile[]                @relation("MediaOwner")
   topicSubjects          TopicSubject[]
   questions              Question[]
   questionUpvotes        QuestionUpvote[]
@@ -174,22 +174,23 @@ model User {
   liveMessageUpvotes     LiveMessageUpvote[]
   userDrafts             UserDraft[]
   managedOpportunities   OpportunityManager[]
-  applications           Application[]            @relation("ApplicationApplicant")
-  reviewedApplications   Application[]            @relation("ApplicationReviewer")
+  applications           Application[]              @relation("ApplicationApplicant")
+  reviewedApplications   Application[]              @relation("ApplicationReviewer")
   scrutineerSessions     VotingScrutineer[]
   helperSessions         VotingHelper[]
   permissionRoles        PermissionRoleMember[]
-  heldTickets            VotingTicket[]           @relation("TicketHolder")
-  previousHolderChanges  TicketHolderChange[]     @relation("TicketPreviousHolder")
-  newHolderChanges       TicketHolderChange[]     @relation("TicketNewHolder")
-  initiatedTicketChanges TicketHolderChange[]     @relation("TicketChangedBy")
+  heldTickets            VotingTicket[]             @relation("TicketHolder")
+  previousHolderChanges  TicketHolderChange[]       @relation("TicketPreviousHolder")
+  newHolderChanges       TicketHolderChange[]       @relation("TicketNewHolder")
+  initiatedTicketChanges TicketHolderChange[]       @relation("TicketChangedBy")
   userBadges             UserBadge[]
   speakerRequests        SpeakerRequest[]
   proposals              Proposal[]
+  startingPicks          StartingOrganisationPick[]
   delegations            DelegationMember[]
-  votingDelegations      Delegation[]             @relation("VotingDelegate")
-  proxies                Delegation[]             @relation("ProxyPerson")
-  submittedDelegations   Delegation[]             @relation("DelegationSubmitter")
+  votingDelegations      Delegation[]               @relation("VotingDelegate")
+  proxies                Delegation[]               @relation("ProxyPerson")
+  submittedDelegations   Delegation[]               @relation("DelegationSubmitter")
   publishedVotingWeights PublishedVotingWeights[]
 
   @@map("users")
@@ -296,10 +297,31 @@ model GaEvent {
   usefulLinks    UsefulLink[]
   agenda         Agenda?
   agendaItems    AgendaItem[]
+  startingPicks  StartingOrganisationPick[]
   votingWeights  PublishedVotingWeights?
 
   @@index([archivedAt, name])
   @@map("ga_events")
+}
+
+/// Which organisation is asked first during an event. The newest pick counts, the others stay
+model StartingOrganisationPick {
+  id             String   @id @default(cuid()) @map("id")
+  eventId        String   @map("event_id")
+  /// Copies, because the list of organisations can change later
+  code           String   @map("code")
+  name           String   @map("name")
+  /// Everybody who could have been picked: [{ code, name }]
+  organisations  Json     @map("organisations")
+  reason         String?  @map("reason")
+  pickedByUserId String?  @map("picked_by_user_id")
+  pickedAt       DateTime @default(now()) @map("picked_at") @db.Timestamptz(3)
+
+  event    GaEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  pickedBy User?   @relation(fields: [pickedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, pickedAt])
+  @@map("starting_organisation_picks")
 }
 
 /// A member of the association. In most countries this is the national level of ESN.

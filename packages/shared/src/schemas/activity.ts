@@ -55,6 +55,7 @@ export const ACTIVITY_ACTIONS = [
   'agenda.floorGiven',
   'agenda.floorFinished',
   'agenda.floorRemoved',
+  'agenda.startingOrganisationPicked',
   'proposals.submitted',
   'proposals.changed',
   'proposals.withdrawn',

@@ -204,6 +204,7 @@ async function createContent(admin: ApiClient) {
       '/dashboard',
       `/agenda?event=${event.id}`,
       `/agenda/projector?event=${event.id}`,
+      `/voting/starting-country?event=${event.id}`,
       `/proposals?event=${event.id}`,
       `/proposals/new?event=${event.id}`,
       `/proposals/${proposal.body.id}`,

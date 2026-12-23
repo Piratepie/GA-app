@@ -435,6 +435,9 @@
     "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
     "ORGANISATION_EXISTS": "There is already a National Organisation with this code or name.",
     "ORGANISATION_NOT_FOUND": "This National Organisation is not in the list any more.",
+    "ALREADY_PICKED": "Somebody else picked a starting country just now.",
+    "NO_ORGANISATIONS": "There are no National Organisations with the right to vote to pick from.",
+    "EVENT_ARCHIVED": "This event is archived.",
     "DELEGATION_CHANGED": "Somebody else changed this registration in the meantime. Open it again to see the change.",
     "DELEGATION_NOT_FOUND": "This registration does not exist any more.",
     "REGISTRATION_CLOSED": "Registration is closed. Contact the GA team.",
@@ -1455,6 +1458,32 @@
       "against": "Against"
     }
   },
+  "startingCountry": {
+    "title": "Starting country",
+    "intro_one": "{{count}} country has the right to vote. Quorum checks and votes that are called out during this event start with the country that is picked here, and then go on in alphabetical order.",
+    "intro_other": "The wheel has all {{count}} countries with the right to vote. Quorum checks and votes that are called out during this event start with the country that is picked here, and then go on in alphabetical order.",
+    "empty": "There are no countries to pick from yet. First add the National Organisations with the right to vote.",
+    "fillList": "Open the list of National Organisations",
+    "pick": "Pick a country",
+    "spinning": "Picking a country...",
+    "explain": "Quorum checks and votes that are called out during this event start here, and then go on in alphabetical order.",
+    "again": "Pick again",
+    "againTitle": "Pick another country?",
+    "againText": "Everybody can see that there was a new pick, what was picked before, and your reason. Lists that are open now change their order.",
+    "reason": "Reason",
+    "reasonWas": "Reason for the new pick: {{reason}}",
+    "pickedBy_one": "Picked at random from {{count}} country by {{name}}, {{time}}.",
+    "pickedBy_other": "Picked at random from {{count}} countries by {{name}}, {{time}}.",
+    "formerMember": "a former member",
+    "history_one": "{{count}} pick for this event",
+    "history_other": "{{count}} picks for this event, the newest first",
+    "back": "Back",
+    "startsAt": "This list starts at {{name}}, the starting country of this event.",
+    "notInList": "{{name}} is the starting country of this event, but has no seat here. This list is in alphabetical order.",
+    "notPicked": "No starting country was picked for this event yet, so this list starts at A.",
+    "show": "Show the pick",
+    "pickNow": "Pick a country"
+  },
   "delegations": {
     "title": "Delegates and proxies",
     "back": "All votes",
@@ -1676,7 +1705,8 @@
         "floorRequested": "Asked for the floor",
         "floorGiven": "Gave somebody the floor",
         "floorFinished": "Ended a speaking turn",
-        "floorRemoved": "Took somebody off the speakers' list"
+        "floorRemoved": "Took somebody off the speakers' list",
+        "startingOrganisationPicked": "Picked at random who starts the roll call or the speeches"
       },
       "proposals": {
         "submitted": "Submitted a proposal",

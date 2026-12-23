@@ -267,6 +267,12 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'DELETE /delegations/:id': on('delegations.deleted', load.delegation),
   [`POST ${SESSION}/registered-voters`]: on('voting.registeredVotersSeated', load.voters),
 
+  'POST /starting-organisation/:eventId': on(
+    'agenda.startingOrganisationPicked',
+    load.startingOrganisation,
+    agenda,
+  ),
+
   'GET /activity/export': exported('log.exported'),
 };
 
