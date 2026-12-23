@@ -1,7 +1,7 @@
 import type { GuestVotingSessionDto } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/dates';
@@ -44,14 +44,14 @@ function GuestLayout({ children }: { children: ReactNode }) {
         <p className="text-sm font-semibold text-muted-foreground">{config.appTitle}</p>
         {children}
         {/* In a new tab, so that the guest does not lose the ballot */}
-        <a
-          href="/legal"
+        <Link
+          to="/legal"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center text-sm underline"
         >
           {t('nav.legal')}
-        </a>
+        </Link>
       </main>
     </div>
   );
