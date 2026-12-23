@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
+import { useCallingOrder } from '@/features/starting-organisation';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { useSaveImmediateResults, useVotingResults } from '../api';
@@ -85,6 +86,7 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
     results.ballots.some((ballot) => ballot.seatChoices),
   );
   const [publishing, setPublishing] = useState(false);
+  const { seats, notice } = useCallingOrder(session);
 
   const countOf = (ballotId: string, key: string) => Number(counts[ballotId]?.[key] || 0);
   const sumOf = (ballotId: string) =>
@@ -151,6 +153,7 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
           <Label htmlFor="count-per-seat">{t('voting.immediate.perSeat')}</Label>
         </div>
       )}
+      {session.tickets.length > 0 && isPerSeat && notice}
       {session.tickets.length > 0 && !isPerSeat && (
         <Card className="p-5">
           <details>
@@ -205,7 +208,7 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
           {isPerSeat ? (
             <SeatChoices
               ballot={ballot}
-              seats={session.tickets}
+              seats={seats}
               isWeighted={session.isWeighted}
               choices={seatChoices[ballot.id] ?? {}}
               onChange={(choices) => {

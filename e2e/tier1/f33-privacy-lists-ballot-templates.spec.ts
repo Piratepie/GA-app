@@ -171,7 +171,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       const labels = page
         .getByRole('navigation', { name: 'Mobile bottom navigation' })
         .locator('span');
-      await expect(labels).toHaveCount(7);
+      await expect(labels).toHaveCount(6);
       const cutOff = await labels.evaluateAll((spans) =>
         spans.filter((span) => span.scrollWidth > span.clientWidth).map((span) => span.textContent),
       );

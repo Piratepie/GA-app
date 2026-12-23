@@ -20,6 +20,7 @@ import {
 } from '@ga-app/shared';
 import { iso, isoDay } from '../../core/dates.js';
 import { toLink } from '../../core/db/links.js';
+import { proposalReference } from '../../core/db/proposals.js';
 import { toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
@@ -291,16 +292,10 @@ function isEditable(row: ProposalRow, actor: CurrentUser, settings: Settings): b
   return actor.permissions.has('proposals.manage') || isOpen(row.event, settings, type);
 }
 
-/** Such as P3, or P3-A1 for the first amendment to it. */
-function referenceOf(row: ProposalSummaryRow): string | null {
-  if (row.number === null) return null;
-  return row.parent ? `P${row.parent.number}-A${row.number}` : `P${row.number}`;
-}
-
 function toSummary(row: ProposalSummaryRow, actor: CurrentUser): ProposalSummaryDto {
   return {
     id: row.id,
-    reference: referenceOf(row),
+    reference: proposalReference(row),
     parentId: row.parentId,
     kind: row.kind,
     title: row.title,

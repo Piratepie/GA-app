@@ -66,8 +66,9 @@ export class StatisticsRepository {
   }
 
   /**
-   * Deletes the applications to opportunities archived before `cutoff` and who asked for the floor
-   * before it, and forgets from which address and device people voted before it. The files follow with the unused files.
+   * Deletes the applications to opportunities archived before `cutoff`, who asked for the floor or
+   * made a procedural proposal before it, and the registrations for assemblies before it. Also
+   * forgets from which address and device people voted before it. The files follow with the unused files.
    */
   async deletePersonalData(cutoff: Date): Promise<number> {
     const [applications] = await this.prisma.$transaction([
@@ -79,6 +80,8 @@ export class StatisticsRepository {
         data: { ipAddress: null, userAgent: null },
       }),
       this.prisma.speakerRequest.deleteMany({ where: { requestedAt: { lt: cutoff } } }),
+      this.prisma.motion.deleteMany({ where: { createdAt: { lt: cutoff } } }),
+      this.prisma.delegation.deleteMany({ where: { event: { startsOn: { lt: cutoff } } } }),
     ]);
     return applications.count;
   }
@@ -91,13 +94,14 @@ export class StatisticsRepository {
     return config?.personalDataRetentionMonths ?? null;
   }
 
-  /** Private files that belong to no application, for example because it was withdrawn. */
+  /** Private files that belong to nothing, for example because an application was withdrawn. */
   findUnusedPrivateFiles(uploadedBefore: Date) {
     return this.prisma.mediaFile.findMany({
       where: {
         kind: 'PRIVATE_ATTACHMENT',
         createdAt: { lt: uploadedBefore },
         applicationAttachments: { none: {} },
+        delegations: { none: {} },
       },
       select: { id: true, storageKey: true },
     });

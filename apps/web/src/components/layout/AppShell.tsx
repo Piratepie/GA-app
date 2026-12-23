@@ -12,7 +12,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useUserSse } from '@/lib/useUserSse';
-import { getVisibleNavItems } from './navRegistry';
+import { MoreMenu } from './MoreMenu';
+import { getVisibleNavItems, LAPTOP_PLACES, PHONE_PLACES, splitNavItems } from './navRegistry';
 
 export function AppShell() {
   const { t } = useTranslation();
@@ -25,6 +26,8 @@ export function AppShell() {
   if (!user) return null;
 
   const visibleNav = getVisibleNavItems(config, user);
+  const laptop = splitNavItems(visibleNav, LAPTOP_PLACES);
+  const phone = splitNavItems(visibleNav, PHONE_PLACES);
   const logoUrl = getLogoUrl(false, true);
 
   const handleLogout = async () => {
@@ -63,7 +66,7 @@ export function AppShell() {
           </Link>
 
           <nav aria-label={t('nav.primaryNavLabel')} className="hidden items-center gap-1 lg:flex">
-            {visibleNav.map((item) => {
+            {laptop.bar.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
@@ -71,7 +74,7 @@ export function AppShell() {
                   to={item.path}
                   className={({ isActive }) =>
                     cn(
-                      'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      'inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors xl:px-3',
                       isActive
                         ? 'bg-primary text-primary-foreground font-semibold'
                         : 'text-foreground hover:bg-surface',
@@ -83,6 +86,7 @@ export function AppShell() {
                 </NavLink>
               );
             })}
+            <MoreMenu items={laptop.more} variant="laptop" />
           </nav>
 
           <div className="flex items-center gap-2">
@@ -107,7 +111,9 @@ export function AppShell() {
               className="min-h-11 whitespace-nowrap"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">{t('common.signOut')}</span>
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                {t('common.signOut')}
+              </span>
             </Button>
           </div>
         </div>
@@ -133,7 +139,7 @@ export function AppShell() {
         aria-label={t('nav.mobileNavLabel')}
         className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-background px-1 py-1 lg:hidden"
       >
-        {visibleNav.map((item) => {
+        {phone.bar.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -151,6 +157,7 @@ export function AppShell() {
             </NavLink>
           );
         })}
+        <MoreMenu items={phone.more} variant="phone" />
       </nav>
     </div>
   );

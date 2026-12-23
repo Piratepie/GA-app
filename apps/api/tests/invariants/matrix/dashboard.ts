@@ -2,10 +2,11 @@ import {
   BADGE,
   COMMUNICATION,
   type DashboardFixtures,
-  DEADLINE,
+  ENTRY,
+  LEGAL,
   LINK,
 } from './dashboard-fixtures.js';
-import { adminOnly, entriesFor, type MatrixEntry, signedIn } from './types.js';
+import { adminOnly, entriesFor, everyone, type MatrixEntry, signedIn } from './types.js';
 
 const entry = entriesFor((ctx) => ctx.dashboard());
 
@@ -14,8 +15,9 @@ const managers = (status: number): MatrixEntry['expected'] => ({
   dashMgr: [status],
 });
 const communication = (f: DashboardFixtures) => [f.communicationId];
-const deadline = (f: DashboardFixtures) => [f.deadlineId];
+const calendarEntry = (f: DashboardFixtures) => [f.entryId];
 const link = (f: DashboardFixtures) => [f.linkId];
+const legal = (f: DashboardFixtures) => [f.legalId];
 const badge = (f: DashboardFixtures) => [f.badgeId];
 const earned = (f: DashboardFixtures) => ['delegate_nl', f.badgeId];
 
@@ -28,10 +30,18 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
   entry('POST /communications/:id/unarchive', managers(200), communication),
   entry('DELETE /communications/:id', managers(204), communication),
 
-  entry('GET /deadlines', signedIn(200)),
-  entry('POST /deadlines', managers(201), undefined, () => DEADLINE),
-  entry('PUT /deadlines/:id', managers(200), deadline, () => DEADLINE),
-  entry('DELETE /deadlines/:id', managers(204), deadline),
+  entry(
+    'GET /calendar',
+    signedIn(200),
+    undefined,
+    undefined,
+    '?from=2026-01-01T00:00:00Z&to=2026-12-31T00:00:00Z',
+  ),
+  entry('GET /calendar/linked', signedIn(200), undefined, undefined, '?type=TOPIC&id=none'),
+  entry('POST /calendar', managers(201), undefined, () => ENTRY),
+  entry('GET /calendar/:id', signedIn(200), calendarEntry),
+  entry('PUT /calendar/:id', managers(200), calendarEntry, () => ENTRY),
+  entry('DELETE /calendar/:id', managers(204), calendarEntry),
 
   entry('GET /useful-links', signedIn(200)),
   entry('POST /useful-links', managers(201), undefined, () => LINK),
@@ -40,6 +50,15 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
     otherLinkId: f.otherLinkId,
   })),
   entry('DELETE /useful-links/:id', managers(204), link),
+
+  entry('GET /legal-documents', everyone(200)),
+  entry('GET /legal-documents/:id', everyone(200), legal),
+  entry('POST /legal-documents', adminOnly(201), undefined, () => LEGAL),
+  entry('PUT /legal-documents/:id', adminOnly(200), legal, () => LEGAL),
+  entry('POST /legal-documents/:id/swap-sort', adminOnly(200), legal, (f) => ({
+    otherDocumentId: f.otherLegalId,
+  })),
+  entry('DELETE /legal-documents/:id', adminOnly(204), legal),
 
   entry('GET /badges', signedIn(200)),
   entry('POST /badges', adminOnly(201), undefined, () => BADGE),
