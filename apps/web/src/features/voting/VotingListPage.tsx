@@ -51,12 +51,20 @@ export function VotingListPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('voting.title')}</h1>
-        {can('voting.create') && (
-          <Button onClick={() => setCreating(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('voting.newSession')}
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <Link to="/voting/delegates" className={buttonVariants({ variant: 'outline' })}>
+            {t('delegations.title')}
+          </Link>
+          <Link to="/voting/weights" className={buttonVariants({ variant: 'outline' })}>
+            {t('voting.weights.title')}
+          </Link>
+          {can('voting.create') && (
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('voting.newSession')}
+            </Button>
+          )}
+        </div>
       </div>
 
       <FilterPanel

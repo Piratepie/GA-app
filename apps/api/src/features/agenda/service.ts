@@ -51,6 +51,7 @@ export class AgendaService {
       isPublished: agenda?.isPublished ?? false,
       isListOpen: agenda?.isListOpen ?? true,
       speakingSeconds: agenda?.speakingSeconds ?? null,
+      streamUrl: isVisible ? (agenda?.streamUrl ?? null) : null,
       currentItemId,
       items: items.map((item) => toItemDto(item, actor, now)),
       speaking:
