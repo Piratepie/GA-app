@@ -20,6 +20,7 @@ export function PrivacyTab({ config }: { config: AdminConfiguration }) {
   return (
     <div className="space-y-6">
       <RetentionCard config={config} />
+      <UnusedAccountsCard config={config} />
       <SmallGroupsCard config={config} />
       <ActivityLogCard config={config} />
       <RemoveMemberCard />
@@ -150,6 +151,56 @@ function PeriodField({
         ))}
       </Select>
     </Field>
+  );
+}
+
+const ACCOUNT_PERIODS = [24, 36, 60];
+
+function UnusedAccountsCard({ config }: { config: AdminConfiguration }) {
+  const { t } = useTranslation();
+  const { notify } = useToast();
+  const updateConfig = useUpdateConfig();
+  const errorMessage = useErrorMessage();
+  const current = config.unusedAccountMonths;
+  const [months, setMonths] = useState(current);
+  const periods = [...new Set([...ACCOUNT_PERIODS, ...(current ? [current] : [])])].sort(
+    (a, b) => a - b,
+  );
+
+  const save = () =>
+    updateConfig.mutate(toUpdateConfigurationPayload(config, { unusedAccountMonths: months }), {
+      onSuccess: () => notify(t('configurations.savedSuccess'), 'success'),
+      onError: (error) => notify(errorMessage(error), 'error'),
+    });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('configurations.privacy.accountsTitle')}</CardTitle>
+        <CardDescription>{t('configurations.privacy.accountsDescription')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="max-w-sm">
+          <Field id="account-months" label={t('configurations.privacy.accountsLabel')}>
+            <Select
+              id="account-months"
+              value={months ?? ''}
+              onChange={(event) => setMonths(Number(event.target.value) || null)}
+            >
+              {periods.map((count) => (
+                <option key={count} value={count}>
+                  {t('configurations.privacy.months', { count })}
+                </option>
+              ))}
+              <option value="">{t('configurations.privacy.accountsKeep')}</option>
+            </Select>
+          </Field>
+        </div>
+        <Button disabled={months === current || updateConfig.isPending} onClick={save}>
+          {t('configurations.privacy.accountsSave')}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 

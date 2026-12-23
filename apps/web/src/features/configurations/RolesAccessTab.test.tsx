@@ -49,6 +49,7 @@ function makeAdminConfig(): AdminConfiguration {
     voterAddressMonths: 3,
     personalDataDeletionFrom: null,
     statisticsSmallestGroup: 3,
+    unusedAccountMonths: 36,
     activityLogMonths: 36,
     updatedAt: '2026-01-01T00:00:00.000Z',
   };

@@ -42,6 +42,7 @@ export interface AdminConfigurationDto {
   votingRules: VotingRulesDto;
   personalDataRetentionMonths?: number;
   voterAddressMonths?: number;
+  unusedAccountMonths?: number | null;
   updatedAt?: string;
 }
 
@@ -88,6 +89,7 @@ export function toUpdateConfigurationPayload(
     votingRules: { ...cfg.votingRules },
     personalDataRetentionMonths: cfg.personalDataRetentionMonths,
     voterAddressMonths: cfg.voterAddressMonths,
+    unusedAccountMonths: cfg.unusedAccountMonths,
   };
 }
 

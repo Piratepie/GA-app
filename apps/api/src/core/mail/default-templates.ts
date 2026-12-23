@@ -142,6 +142,17 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Open the Proposal',
     ),
   },
+  'notify-account-removal': {
+    key: 'notify-account-removal',
+    subject: 'Your account in {{title}} will be removed',
+    bodyMjml: wrapMjml(
+      'Your Account Will Be Removed',
+      `        <mj-text>Hello {{user}},</mj-text>
+        <mj-text>You have not signed in to <strong>{{title}}</strong> for a long time. To protect your personal data, the app removes your account after <strong>{{detail}}</strong>.</mj-text>
+        <mj-text>If you want to keep it, sign in before that date. If not, you do not have to do anything. Questions and answers you wrote stay without your name, and your votes stay counted. Your ESN account itself does not change.</mj-text>`,
+      'Sign In to Keep It',
+    ),
+  },
   'notify-data-deletion': {
     key: 'notify-data-deletion',
     subject: 'Old personal data will be deleted from {{title}}',

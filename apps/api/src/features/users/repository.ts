@@ -6,7 +6,7 @@ import {
   toUserSummary,
   USER_SUMMARY_SELECT,
 } from '../../core/db/users.js';
-import type { PrismaClient, User } from '../../generated/prisma/client.js';
+import type { Prisma, PrismaClient, User } from '../../generated/prisma/client.js';
 
 const MAX_RESULTS = 20;
 
@@ -46,14 +46,21 @@ export class UsersRepository {
    * Deletes a member and everything that identifies them. Questions, answers and messages stay
    * readable for the others under the name "Former member"; votes stay counted. Upvotes, reports,
    * drafts, badges, sessions and roles are deleted by the database together with the account.
+   * `onlyIf` is checked once more behind the lock, for somebody who signs in at that moment.
    */
-  async removeMember(id: string): Promise<'removed' | 'not-found' | 'is-admin'> {
+  async removeMember(
+    id: string,
+    onlyIf?: Prisma.UserWhereInput,
+  ): Promise<'removed' | 'not-found' | 'is-admin'> {
     return this.prisma.$transaction(async (tx) => {
       // Locked, so that nothing new can be posted under this name halfway.
       const [member] = await tx.$queryRaw<Array<{ is_admin: boolean }>>`
         SELECT is_admin FROM users WHERE id = ${id} FOR UPDATE`;
       if (!member) return 'not-found';
       if (member.is_admin) return 'is-admin';
+      if (onlyIf && !(await tx.user.findFirst({ where: { AND: [{ id }, onlyIf] } }))) {
+        return 'not-found';
+      }
 
       await ensureFormerMember(tx);
       const byMember = { where: { authorUserId: id }, data: { authorUserId: FORMER_MEMBER_ID } };

@@ -44,6 +44,10 @@ export function markdownResponse(text: string, fileName: string): Response {
   return downloadResponse(Buffer.from(text), fileName, 'text/markdown; charset=utf-8');
 }
 
+export function jsonFileResponse(data: unknown, fileName: string): Response {
+  return downloadResponse(Buffer.from(JSON.stringify(data, null, 2)), fileName, 'application/json');
+}
+
 function downloadResponse(buffer: Buffer, fileName: string, mimeType: string): Response {
   return new Response(new Uint8Array(buffer), {
     status: 200,

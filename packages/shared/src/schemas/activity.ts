@@ -10,6 +10,7 @@ export const ACTIVITY_ACTIONS = [
   'account.becameAdmin',
   'access.changed',
   'access.memberRemoved',
+  'access.unusedAccountsRemoved',
   'settings.changed',
   'settings.cleanedUp',
   'settings.deletionPostponed',

@@ -109,7 +109,10 @@
     "sendFeedback": "Send feedback",
     "preferences": "Preferences",
     "emailNotifications": "Send me emails",
-    "emailNotificationsHint": "About answers, applications, announcements, deadlines and open votes."
+    "emailNotificationsHint": "About answers, applications, announcements, deadlines and open votes.",
+    "myData": "Your data",
+    "myDataText": "Download everything the app has about you: your account, posts, applications, seats in votes and more. How you voted in a secret vote is not in it, because the app does not know that.",
+    "downloadMyData": "Download my data"
   },
   "configurations": {
     "title": "Configurations",
@@ -317,7 +320,12 @@
       "logTitle": "Activity log",
       "logDescription": "After this period, names and details are taken out of the activity log. What was done and when stays. It is two years at least, so that nobody can use this to hide what they did.",
       "logLabel": "Keep names and details for",
-      "logSave": "Save log period"
+      "logSave": "Save log period",
+      "accountsTitle": "Accounts nobody uses",
+      "accountsDescription": "The app removes accounts of people who no longer sign in. They get an e-mail 30 days before and keep their account by signing in. Questions, answers and proposals stay under the name \"Former member\", and votes stay counted. Administrators, blocked members and people with a seat in a vote that is not over keep their account.",
+      "accountsLabel": "Remove after this time without signing in",
+      "accountsKeep": "Never, keep every account",
+      "accountsSave": "Save account period"
     },
     "roles": {
       "description": "Put together roles for the people who help with the assembly, now or later. A role is a set of permissions. Somebody can have several roles, which add up. Administrators can always do everything.",
@@ -2221,7 +2229,9 @@
       },
       "access": {
         "changed": "Changed who has access",
-        "memberRemoved": "Removed the data of a member"
+        "memberRemoved": "Removed the data of a member",
+        "unusedAccountsRemoved_one": "Removed {{count}} account that nobody used",
+        "unusedAccountsRemoved_other": "Removed {{count}} accounts that nobody used"
       },
       "settings": {
         "changed": "Changed the settings",

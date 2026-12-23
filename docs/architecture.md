@@ -194,7 +194,8 @@ The browser keeps one `EventSource` connection per channel: the user, a topic, a
 - **No surprise:** when something is about to become old for the first time, administrators get an e-mail and a notification with the date and the numbers, 30 days ahead. `personalDataDeletionFrom` is that date. Postponing moves it three months and asks for a new warning.
 - Nothing is deleted from two weeks before the first day of an event until 90 days after it.
 - The activity log says how much was deleted, without names.
-- **For new personal data:** add it to `findOld`, `TEXTS`, `countOld` and `deleteOld`, unless it has to stay.
+- **For new personal data:** add it to `findOld`, `TEXTS`, `countOld` and `deleteOld`, unless it has to stay. If it belongs to a person, also add it to `features/users/own-data.ts`, which fills the file behind "Download my data".
+- **Accounts nobody uses** go after three years without a login (`features/users/unused-accounts.ts`), 30 days after an e-mail. Their posts move to "Former member", as when an administrator removes a member. Administrators, banned members and people with a seat in a vote that is not over stay.
 
 ## Anonymous messages
 
