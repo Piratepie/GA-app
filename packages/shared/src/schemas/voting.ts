@@ -419,6 +419,8 @@ export const RollCallResultsSchema = z.object({
 });
 
 export const HolderCandidatesResponseSchema = z.object({
-  users: z.array(z.object({ id: z.string(), name: z.string(), section: z.string() })),
+  users: z.array(
+    z.object({ id: z.string(), name: z.string(), section: z.string(), country: z.string() }),
+  ),
 });
 export type HolderCandidateDto = z.infer<typeof HolderCandidatesResponseSchema>['users'][number];

@@ -1,5 +1,6 @@
 import type {
   GuestCodeDto,
+  HolderCandidateDto,
   QuorumDto,
   VoteReceiptDto,
   VoterRollDto,
@@ -324,6 +325,24 @@ describe('Voting (PostgreSQL 18)', () => {
   });
 
   describe('scrutineers and seat holders', () => {
+    it('finds a holder by country, because people represent their National Organisation', async () => {
+      const session = await createVote(admin, { seats: SEATS, start: false });
+      await bundle.deps.prisma.user.update({
+        where: { id: 'delegate_it' },
+        data: { lastLoginAt: new Date() },
+      });
+      const { body } = await admin<{ users: HolderCandidateDto[] }>(
+        'GET',
+        `/voting-sessions/${session.id}/holder-candidates?q=italy`,
+      );
+      expect(body.users).toContainEqual({
+        id: 'delegate_it',
+        name: 'Marco Delegate',
+        section: 'ESN Roma',
+        country: 'Italy',
+      });
+    });
+
     it('lets an assigned scrutineer run the session, but not create or delete one', async () => {
       const session = await createVote(admin, {
         seats: SEATS,

@@ -154,4 +154,13 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
     expect(Number(templates.rows[0]?.count)).toBe(12);
     expect(Number(users.rows[0]?.count)).toBe(8);
   });
+
+  it('shows people with their country in a new installation', async () => {
+    await resetDatabase(pool);
+    await runSeed(dbUrl);
+    const { rows } = await pool.query(
+      'SELECT "users_origin_display", "voting_entity_label" FROM "app_configurations"',
+    );
+    expect(rows).toEqual([{ users_origin_display: 'country', voting_entity_label: 'Country' }]);
+  });
 });

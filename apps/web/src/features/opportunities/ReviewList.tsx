@@ -1,4 +1,4 @@
-import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
+import { type ApplicationDto, formatUserOrigin, type OpportunityDto } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -82,7 +82,12 @@ function ReviewCard({ application, isLinked }: { application: ApplicationDto; is
           <div>
             <h3 className="font-semibold">{applicant.name}</h3>
             <p className="text-xs text-muted-foreground">
-              {applicant.section}, {formatDateTime(application.createdAt, config.timezone)}
+              {[
+                formatUserOrigin(applicant, config.usersOriginDisplay),
+                formatDateTime(application.createdAt, config.timezone),
+              ]
+                .filter(Boolean)
+                .join(', ')}
             </p>
           </div>
         </div>

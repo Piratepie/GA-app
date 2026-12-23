@@ -1,4 +1,4 @@
-import type { AdminConfiguration, UserSummaryDto } from '@ga-app/shared';
+import { type AdminConfiguration, formatUserOrigin, type UserSummaryDto } from '@ga-app/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -332,7 +332,7 @@ function RemoveMemberCard() {
             <p className="text-sm">
               <span className="font-semibold">{member.name}</span>{' '}
               <span className="text-muted-foreground">
-                {[member.id, member.section].filter(Boolean).join(', ')}
+                {[member.id, formatUserOrigin(member, 'both')].filter(Boolean).join(', ')}
               </span>
             </p>
             <Button variant="destructive" onClick={() => setConfirming(true)}>

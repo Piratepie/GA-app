@@ -152,7 +152,7 @@
       "originSection": "Section only",
       "originBoth": "Country & Section",
       "votingEntityLabel": "Voting entity label",
-      "votingEntityLabelHint": "Label used for voting seats (e.g. Section, Country, Member Organisation).",
+      "votingEntityLabelHint": "Label used for voting seats (e.g. Country, Section, Member Organisation).",
       "legalEntityName": "Legal entity name",
       "privacyPolicyUrl": "Privacy policy URL",
       "logosCardTitle": "Application Logos",

@@ -477,6 +477,7 @@ export class VotingSessionsService {
       id: user.id,
       name: `${user.firstName} ${user.lastName}`.trim(),
       section: user.section,
+      country: user.country,
     }));
   }
 
