@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { RichText } from '@/components/ui/rich-text';
@@ -31,9 +32,9 @@ export function ArticlePage() {
         {t('news.back')}
       </Link>
       <article>
-        <Card className="overflow-hidden">
+        <Card>
           {data.imageUrl && (
-            <img src={data.imageUrl} alt="" className="max-h-96 w-full object-cover" />
+            <img src={data.imageUrl} alt="" className="max-h-96 w-full rounded-t-xl object-cover" />
           )}
           <div className="space-y-6 p-5 sm:p-8">
             <header className="space-y-3">
@@ -64,31 +65,27 @@ function ManagerActions({ article }: { article: CommunicationDto }) {
   const isArchived = article.archivedAt !== null;
 
   return (
-    <fieldset className="flex flex-wrap gap-2" aria-label={t('news.manage')}>
-      <Link
-        to={`/news/${article.id}/edit`}
-        className={buttonVariants({ size: 'sm', variant: 'outline' })}
+    <>
+      <ActionBar
+        label={t('news.manage')}
+        more={[
+          can('statistics.view') && {
+            label: t('statistics.title'),
+            onSelect: () => setOpen('statistics'),
+          },
+          {
+            label: t(isArchived ? 'common.unarchive' : 'common.archive'),
+            disabled: archive.isPending,
+            onSelect: () =>
+              archive.mutate(!isArchived, { onError: (err) => notify(errorMessage(err), 'error') }),
+          },
+          { label: t('common.delete'), onSelect: () => setOpen('delete'), isDestructive: true },
+        ]}
       >
-        {t('common.edit')}
-      </Link>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={archive.isPending}
-        onClick={() =>
-          archive.mutate(!isArchived, { onError: (err) => notify(errorMessage(err), 'error') })
-        }
-      >
-        {t(isArchived ? 'common.unarchive' : 'common.archive')}
-      </Button>
-      {can('statistics.view') && (
-        <Button size="sm" variant="outline" onClick={() => setOpen('statistics')}>
-          {t('statistics.title')}
-        </Button>
-      )}
-      <Button size="sm" variant="outline" onClick={() => setOpen('delete')}>
-        {t('common.delete')}
-      </Button>
+        <Link to={`/news/${article.id}/edit`} className={buttonVariants({ variant: 'outline' })}>
+          {t('common.edit')}
+        </Link>
+      </ActionBar>
       <ConfirmDialog
         open={open === 'delete'}
         title={t('dashboard.deleteTitle', { name: article.name })}
@@ -108,6 +105,6 @@ function ManagerActions({ article }: { article: CommunicationDto }) {
           onClose={() => setOpen(null)}
         />
       )}
-    </fieldset>
+    </>
   );
 }

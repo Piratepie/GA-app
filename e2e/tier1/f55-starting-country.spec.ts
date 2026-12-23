@@ -121,7 +121,9 @@ test.describe('Tier 1 — F55: Starting country', () => {
       });
       await page.goto(show);
       await page.getByRole('switch', { name: /how each seat votes/ }).click();
-      await expect(page.getByRole('group').first()).toHaveAccessibleName(first);
+      await expect(page.getByRole('tabpanel').getByRole('group').first()).toHaveAccessibleName(
+        first,
+      );
 
       // A second pick needs a reason, and the first one stays visible for everybody.
       await page.goto(wheelUrl);

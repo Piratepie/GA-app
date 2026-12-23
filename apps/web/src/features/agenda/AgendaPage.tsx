@@ -1,8 +1,9 @@
 import type { AgendaDto } from '@ga-app/shared';
-import { Dices, MonitorPlay, Plus, Presentation } from 'lucide-react';
+import { Plus, Presentation } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -133,9 +134,20 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
         />
         <Label htmlFor="agenda-published">{t('agenda.published')}</Label>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <ActionBar
+        label={t('agenda.manage')}
+        more={[
+          { label: t('stream.title'), onSelect: () => setEditingStream(true) },
+          !config?.hideVoting && {
+            label: t('startingCountry.title'),
+            to: `/voting/starting-country?event=${eventId}`,
+          },
+        ]}
+      >
         {next && (
           <Button
+            // With somebody waiting to speak, giving the floor is the main button.
+            variant={currentIndex >= 0 && agenda.waiting.length > 0 ? 'outline' : 'default'}
             className="whitespace-normal"
             disabled={change.isPending}
             onClick={() => change.mutate({ action: 'current', itemId: next.id })}
@@ -156,10 +168,6 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           <Plus className="h-4 w-4" aria-hidden="true" />
           {t('agenda.newItem')}
         </Button>
-        <Button variant="outline" onClick={() => setEditingStream(true)}>
-          <MonitorPlay className="h-4 w-4" aria-hidden="true" />
-          {t('stream.title')}
-        </Button>
         <Link
           to={`/agenda/projector?event=${eventId}`}
           className={buttonVariants({ variant: 'outline' })}
@@ -167,16 +175,7 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           <Presentation className="h-4 w-4" aria-hidden="true" />
           {t('agenda.projector')}
         </Link>
-        {!config?.hideVoting && (
-          <Link
-            to={`/voting/starting-country?event=${eventId}`}
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            <Dices className="h-4 w-4" aria-hidden="true" />
-            {t('startingCountry.title')}
-          </Link>
-        )}
-      </div>
+      </ActionBar>
       {adding && (
         <AgendaItemDialog eventId={eventId} item={null} onClose={() => setAdding(false)} />
       )}
