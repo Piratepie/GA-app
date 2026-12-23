@@ -44,7 +44,7 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       request: { query: z.object({ eventId: z.string().min(1).optional() }) },
       responses,
     }),
-    async (c) => c.json(await service.get(c.req.valid('query').eventId, currentUser(c)), 200),
+    async (c) => c.json(await service.read(c.req.valid('query').eventId, currentUser(c)), 200),
   );
 
   router.openapi(

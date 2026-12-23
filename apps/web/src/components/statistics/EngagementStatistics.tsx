@@ -2,7 +2,6 @@ import type { StatisticEntityType, StatisticGranularity, StatisticsDto } from '@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Alert } from '@/components/ui/alert';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
@@ -10,7 +9,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { apiGet } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { labelled, PeopleChart } from './PeopleChart';
 import { peoplePerInterval, ranking } from './statistics';
+import { useGroupName } from './useGroupName';
 
 const HOUR_MS = 60 * 60_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -24,22 +25,7 @@ const PERIODS = {
 type Period = keyof typeof PERIODS;
 const PERIOD_KEYS: readonly Period[] = ['day', 'week', 'month', 'year'];
 
-const ENTITY_TYPES: readonly StatisticEntityType[] = [
-  'COMMUNICATIONS',
-  'DEADLINES',
-  'USEFUL_LINKS',
-  'TOPICS',
-  'OPPORTUNITIES',
-];
-
-/** Hours are shown in local time. Days and months are counted in UTC, so they are named in UTC. */
-const FORMATS: Record<StatisticGranularity, Intl.DateTimeFormatOptions> = {
-  HOURLY: { hour: '2-digit', minute: '2-digit' },
-  DAILY: { day: 'numeric', month: 'short', timeZone: 'UTC' },
-  MONTHLY: { month: 'short', year: 'numeric', timeZone: 'UTC' },
-};
-
-function useStatistics(entityType: StatisticEntityType, entityId: string | null, period: Period) {
+function useStatistics(entityType: StatisticEntityType, entityId: string, period: Period) {
   return useQuery({
     queryKey: ['statistics', entityType, entityId, period],
     queryFn: () => {
@@ -47,7 +33,7 @@ function useStatistics(entityType: StatisticEntityType, entityId: string | null,
       const now = Date.now();
       const params = new URLSearchParams({
         entityType,
-        ...(entityId ? { entityId } : {}),
+        entityId,
         since: new Date(now - length).toISOString(),
         to: new Date(now).toISOString(),
         granularity,
@@ -58,21 +44,16 @@ function useStatistics(entityType: StatisticEntityType, entityId: string | null,
   });
 }
 
-/** How many different people read something: everything of one kind, or one item. */
+/** How many different people read one item. The statistics page has the whole app. */
 export function EngagementStatistics({
   item,
 }: {
-  item?: { entityType: StatisticEntityType; entityId: string };
+  item: { entityType: StatisticEntityType; entityId: string };
 }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
-  const [chosenType, setChosenType] = useState<StatisticEntityType>('COMMUNICATIONS');
   const [period, setPeriod] = useState<Period>('week');
-  const { data, error, isPlaceholderData } = useStatistics(
-    item?.entityType ?? chosenType,
-    item?.entityId ?? null,
-    period,
-  );
+  const { data, error, isPlaceholderData } = useStatistics(item.entityType, item.entityId, period);
 
   return (
     <div className="space-y-5">
@@ -94,27 +75,6 @@ export function EngagementStatistics({
             </Select>
           </Field>
         </div>
-        {!item && (
-          <div className="w-full sm:w-48">
-            <Field id="statistics-type" label={t('statistics.content')}>
-              <Select
-                id="statistics-type"
-                value={chosenType}
-                onChange={(event) =>
-                  setChosenType(
-                    ENTITY_TYPES.find((type) => type === event.target.value) ?? 'COMMUNICATIONS',
-                  )
-                }
-              >
-                {ENTITY_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(`statistics.types.${type}`)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-        )}
       </div>
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {data ? (
@@ -136,12 +96,8 @@ function Results({
   granularity: StatisticGranularity;
 }) {
   const { t } = useTranslation();
-  const format = new Intl.DateTimeFormat(undefined, FORMATS[granularity]);
-  const points = peoplePerInterval(data).map(({ start, people }) => ({
-    label: format.format(new Date(start)),
-    start,
-    people,
-  }));
+  const points = peoplePerInterval(data).map(labelled(granularity));
+  const nameOf = useGroupName(data.smallestGroup);
 
   return (
     <>
@@ -153,72 +109,23 @@ function Results({
           </div>
         ))}
       </dl>
-      <figure className="space-y-2">
-        <figcaption className="text-sm font-medium">
-          {t(`statistics.chartTitle.${granularity}`)}
-        </figcaption>
-        {/* The table below holds the same numbers for people who cannot see the chart */}
-        <div className="h-56 w-full text-xs" aria-hidden="true">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={points}
-              margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
-              accessibilityLayer={false}
-            >
-              <CartesianGrid vertical={false} stroke="var(--border)" />
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                axisLine={{ stroke: 'var(--border)' }}
-                tick={{ fill: 'var(--muted-foreground)' }}
-                minTickGap={16}
-              />
-              <YAxis
-                allowDecimals={false}
-                width={36}
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: 'var(--muted-foreground)' }}
-              />
-              <Tooltip
-                cursor={{ fill: 'var(--surface)' }}
-                content={({ active, payload }) => {
-                  const point: unknown = payload?.[0]?.payload;
-                  return active && isPoint(point) ? (
-                    <div className="rounded-lg border border-border bg-background px-3 py-2 shadow-lg">
-                      <p className="text-sm font-semibold">
-                        {t('statistics.people', { count: point.people })}
-                      </p>
-                      <p className="text-muted-foreground">{point.label}</p>
-                    </div>
-                  ) : null;
-                }}
-              />
-              <Bar
-                dataKey="people"
-                fill="var(--primary)"
-                maxBarSize={24}
-                radius={[4, 4, 0, 0]}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </figure>
+      <PeopleChart points={points} granularity={granularity} />
       <div className="grid gap-3 md:grid-cols-3">
         <NumbersTable
           title={t('statistics.perInterval')}
           rows={points.map(({ start, label, people }) => ({ key: start, label, people }))}
         />
-        <NumbersTable title={t('statistics.perCountry')} rows={ranking(data.usersByCountry)} />
-        <NumbersTable title={t('statistics.perSection')} rows={ranking(data.usersBySection)} />
+        <NumbersTable
+          title={t('statistics.perCountry')}
+          rows={ranking(data.usersByCountry, nameOf)}
+        />
+        <NumbersTable
+          title={t('statistics.perSection')}
+          rows={ranking(data.usersBySection, nameOf)}
+        />
       </div>
     </>
   );
-}
-
-function isPoint(value: unknown): value is { label: string; people: number } {
-  return typeof value === 'object' && value !== null && 'people' in value && 'label' in value;
 }
 
 function NumbersTable({
@@ -245,7 +152,7 @@ function NumbersTable({
           {rows.map((row) => (
             <tr key={row.key} className="border-t border-border">
               <th scope="row" className="px-3 py-1.5 text-left font-normal break-words">
-                {row.label || t('statistics.unknown')}
+                {row.label}
               </th>
               <td className="px-3 py-1.5 text-right tabular-nums">{row.people}</td>
             </tr>

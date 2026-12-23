@@ -13,8 +13,8 @@ export function peoplePerInterval({
 }
 
 /** Most people first, then by name. */
-export function ranking(people: Record<string, number>) {
+export function ranking(people: Record<string, number>, nameOf: (group: string) => string) {
   return Object.entries(people)
-    .map(([name, count]) => ({ key: name, label: name, people: count }))
+    .map(([name, count]) => ({ key: name, label: nameOf(name), people: count }))
     .sort((a, b) => b.people - a.people || a.label.localeCompare(b.label));
 }

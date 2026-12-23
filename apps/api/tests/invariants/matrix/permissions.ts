@@ -259,6 +259,6 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /users/:id/badges/:badgeId',
     'DELETE /users/:id/badges/:badgeId',
   ],
-  'statistics.view': ['GET /statistics'],
+  'statistics.view': ['GET /statistics', 'GET /statistics/overview'],
   'activity.view': ['GET /activity', 'GET /activity/check', 'GET /activity/export'],
 };
