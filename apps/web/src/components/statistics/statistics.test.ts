@@ -18,10 +18,8 @@ describe('statistics', () => {
   });
 
   it('ranks by people, then by name', () => {
-    expect(ranking({ Spain: 1, Italy: 1, Malta: 4 }).map(({ label }) => label)).toEqual([
-      'Malta',
-      'Italy',
-      'Spain',
-    ]);
+    expect(
+      ranking({ Spain: 1, Italy: 1, Malta: 4 }, (name) => name).map(({ label }) => label),
+    ).toEqual(['Malta', 'Italy', 'Spain']);
   });
 });

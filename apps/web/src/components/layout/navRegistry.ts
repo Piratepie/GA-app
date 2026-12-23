@@ -1,5 +1,6 @@
 import type { AuthUser, ModuleKey, Permission, PublicConfiguration } from '@ga-app/shared';
 import {
+  BarChart3,
   Briefcase,
   CalendarDays,
   ExternalLink,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react';
 
 export interface NavItem {
-  key: ModuleKey | 'now' | 'news' | 'calendar' | 'links' | 'legal' | 'decisions';
+  key: ModuleKey | 'now' | 'news' | 'calendar' | 'links' | 'legal' | 'decisions' | 'statistics';
   path: string;
   labelKey: string;
   /** For the bar on a phone, where six long names do not fit. */
@@ -138,6 +139,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: Scale,
     priority: 11,
     isVisible: () => true,
+  },
+  {
+    key: 'statistics',
+    path: '/statistics',
+    labelKey: 'nav.statistics',
+    icon: BarChart3,
+    priority: 11,
+    isVisible: (_config, user) => user.permissions.includes('statistics.view'),
   },
   {
     key: 'configurations',

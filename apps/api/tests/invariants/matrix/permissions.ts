@@ -77,6 +77,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /agenda/:eventId/speakers/finish',
     'POST /agenda/:eventId/speakers/:id/call',
     'DELETE /agenda/:eventId/speakers/:id',
+    'GET /minutes/:eventId',
     'PUT /agenda/:eventId/motions/:id',
     ...PROPOSE_MOTIONS,
     'POST /starting-organisation/:eventId',
@@ -259,6 +260,6 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /users/:id/badges/:badgeId',
     'DELETE /users/:id/badges/:badgeId',
   ],
-  'statistics.view': ['GET /statistics'],
+  'statistics.view': ['GET /statistics', 'GET /statistics/overview'],
   'activity.view': ['GET /activity', 'GET /activity/check', 'GET /activity/export'],
 };
