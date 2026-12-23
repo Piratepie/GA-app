@@ -73,7 +73,7 @@ function createServices(deps: AppDeps) {
   return {
     sessions,
     votes: new VoteService(repo, sessions),
-    results: new VotingResultsService(repo, sessions),
+    results: new VotingResultsService(repo, sessions, deps.badges),
   };
 }
 

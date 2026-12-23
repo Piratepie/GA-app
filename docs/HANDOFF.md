@@ -196,6 +196,13 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
   - Deadlines and majorities are settings under **Configurations > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).
   - Not built: transitional procedures (70.6). The team can enter one itself after the deadline.
+- [x] **Automatic badges**
+  - The app gives 14 of the 24 built-in badges by itself. Members see on their profile how to earn each one, and **Configurations > Badges** has the goals. See [architecture.md](./architecture.md#badges).
+  - Choices worth knowing:
+    - Nothing is given for taking part in a vote, for anonymous messages or for applying, because the team can see who has a badge.
+    - Seats ticked off by hand in a roll call count once the list is published. Checking in with the QR code counts at once.
+    - Questions on the live wall do not count for Question Master, so that nobody fills the wall for a badge.
+    - Who enters a proposal for somebody else gets Lawmaker for it, because the app only knows who submitted it.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

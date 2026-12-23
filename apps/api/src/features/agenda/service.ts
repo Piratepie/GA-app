@@ -24,7 +24,7 @@ const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 
 export class AgendaService {
   constructor(
     private readonly repo: AgendaRepository,
-    private readonly deps: Pick<AppDeps, 'realtime'>,
+    private readonly deps: Pick<AppDeps, 'badges' | 'realtime'>,
   ) {}
 
   async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
@@ -158,13 +158,19 @@ export class AgendaService {
     });
   }
 
-  giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
-    return this.change(eventId, actor, async (tx, agenda) => {
-      const { itemId } = await this.requireWaiting(tx, agenda, requestId, true);
+  async giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
+    let speakerId: string | null = null;
+    const agenda = await this.change(eventId, actor, async (tx, locked) => {
+      const { itemId, userId } = await this.requireWaiting(tx, locked, requestId, true);
       const now = new Date();
       await this.repo.finishSpeaking(tx, itemId, now);
       await this.repo.giveFloor(tx, requestId, now);
+      speakerId = userId;
     });
+    if (speakerId) {
+      await this.deps.badges.awardIfEligible(speakerId, 'FIRST_SPEECH', 'MIC_CATCHER');
+    }
+    return agenda;
   }
 
   endSpeech(eventId: string, actor: CurrentUser): Promise<AgendaDto> {

@@ -186,6 +186,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /media/images',
     'POST /badges',
     'PUT /badges/:id',
+    'PUT /badges/:id/rule',
     'DELETE /badges/:id',
     'GET /users',
     'GET /users/:id/badges',

@@ -1,3 +1,4 @@
+import { BUILT_IN_BADGES } from '@ga-app/shared';
 import { resetDatabase } from '@ga-app/test-utils';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -149,7 +150,7 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
     ]);
 
     expect(Number(cfg.rows[0]?.count)).toBe(1);
-    expect(Number(badges.rows[0]?.count)).toBe(19);
+    expect(Number(badges.rows[0]?.count)).toBe(BUILT_IN_BADGES.length);
     expect(Number(templates.rows[0]?.count)).toBe(9);
     expect(Number(users.rows[0]?.count)).toBe(8);
   });

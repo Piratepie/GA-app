@@ -171,20 +171,48 @@ export const EMAIL_TEMPLATE_METADATA: Record<EmailTemplateKey, EmailTemplateMeta
   },
 };
 
-export type BadgeAutoTrigger =
-  | 'RISING_STAR'
-  | 'FIRST_QUESTION'
-  | 'QUESTIONS_MASTER'
-  | 'FIRST_DANCE'
-  | 'NEWCOMER'
-  | 'LOVE_GIVER'
-  | 'CHEERGIVER';
+/**
+ * The badges the app gives by itself. `goal` is how often somebody has to do it; administrators can
+ * change it when the default is more than one. How it is counted is in `core/badges/counters.ts` of
+ * the API, and what members read about it under `badges.rules` in the translation file.
+ *
+ * Never add a badge here that gives away what is private: who voted in a secret vote, who wrote an
+ * anonymous message or who applied for something.
+ */
+export const AUTOMATIC_BADGES = {
+  PRESENT: { module: 'voting', goal: 1 },
+  NEWCOMER: { module: 'topics', goal: 1 },
+  LOVE_GIVER: { module: 'topics', goal: 15 },
+  CHEERGIVER: { module: 'topics', goal: 15 },
+  FIRST_QUESTION: { module: 'topics', goal: 1 },
+  FIRST_DANCE: { module: 'topics', goal: 1 },
+  QUESTIONS_MASTER: { module: 'topics', goal: 10 },
+  CROWD_FAVOURITE: { module: 'topics', goal: 10 },
+  RISING_STAR: { module: 'topics', goal: 1 },
+  KNOW_IT_ALL: { module: 'topics', goal: 10 },
+  STANDING_OVATION: { module: 'topics', goal: 10 },
+  FIRST_SPEECH: { module: 'agenda', goal: 1 },
+  MIC_CATCHER: { module: 'agenda', goal: 5 },
+  LAWMAKER: { module: 'proposals', goal: 1 },
+} as const satisfies Record<string, { module: ModuleKey; goal: number }>;
+
+export type AutomaticBadgeId = keyof typeof AUTOMATIC_BADGES;
+
+export const AUTOMATIC_BADGE_IDS = Object.keys(AUTOMATIC_BADGES) as AutomaticBadgeId[];
+
+export function isAutomaticBadgeId(id: string): id is AutomaticBadgeId {
+  return Object.hasOwn(AUTOMATIC_BADGES, id);
+}
+
+/** "First question" would make no sense with a goal of five. */
+export function hasAdjustableGoal(id: AutomaticBadgeId): boolean {
+  return AUTOMATIC_BADGES[id].goal > 1;
+}
 
 export interface BuiltInBadgeDefinition {
   id: string;
   name: string;
   description: string;
-  autoTrigger: BadgeAutoTrigger | null;
 }
 
 export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
@@ -192,120 +220,126 @@ export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
     id: 'RISING_STAR',
     name: 'Rising Star',
     description: "You're the bright future of our Network. Congrats, candidate!",
-    autoTrigger: 'RISING_STAR',
   },
   {
     id: 'FIRST_QUESTION',
     name: 'First question',
     description: 'Congrats for starting your way into the app!',
-    autoTrigger: 'FIRST_QUESTION',
   },
   {
     id: 'QUESTIONS_MASTER',
     name: 'Question Master',
     description:
       'This is the way! Asking lots of healthy questions help the Network grow stronger.',
-    autoTrigger: 'QUESTIONS_MASTER',
   },
   {
     id: 'FIRST_DANCE',
     name: 'First dance',
     description:
       'You are paving the way for others and have no shame in being the first to intervene. We like you!',
-    autoTrigger: 'FIRST_DANCE',
   },
   {
     id: 'NEWCOMER',
     name: 'Newcomer',
     description: "You're finally acclimating to the tool. We are happy about it!",
-    autoTrigger: 'NEWCOMER',
   },
   {
     id: 'LOVE_GIVER',
     name: 'The Love Giver',
     description: "You're a true supporter! Continue smashing that upvote button!",
-    autoTrigger: 'LOVE_GIVER',
   },
   {
     id: 'CHEERGIVER',
     name: 'Cheergiver',
     description: 'The appreciation round is your arena! As loud as you can be.',
-    autoTrigger: 'CHEERGIVER',
+  },
+  {
+    id: 'PRESENT',
+    name: 'Present!',
+    description: 'You were there when it counted. An assembly is nothing without its people.',
+  },
+  {
+    id: 'CROWD_FAVOURITE',
+    name: 'Crowd favourite',
+    description: 'You asked what everybody was wondering about. The room is behind you!',
+  },
+  {
+    id: 'STANDING_OVATION',
+    name: 'Standing ovation',
+    description: 'What an answer! We can still hear the applause.',
+  },
+  {
+    id: 'FIRST_SPEECH',
+    name: 'You have the floor',
+    description: 'Speaking up in front of a full plenary takes courage. Well done!',
+  },
+  {
+    id: 'LAWMAKER',
+    name: 'Lawmaker',
+    description: 'You put it in writing. Your idea is now up to the assembly.',
   },
   {
     id: 'CHAIRING_WIZARD',
     name: 'Chairing Wizard',
     description:
       'You know how it feels to be on the other side of the desk. Be sure to stand up from time to time!',
-    autoTrigger: null,
   },
   {
     id: 'ENERGY_DRIVER',
     name: 'Energy Driver',
     description: 'You are like a magnet: people float around your endless energy: on fire!',
-    autoTrigger: null,
   },
   {
     id: 'FABULOUS_SCRIBE',
     name: 'Fabulous Scribe',
     description: 'Your pen work is helping the Network be better. You should be proud!',
-    autoTrigger: null,
   },
   {
     id: 'JOKER',
     name: 'Joker',
     description: 'The sovereign of the spam chats. The memes master. The jokes authority.',
-    autoTrigger: null,
   },
   {
     id: 'KNOW_IT_ALL',
     name: 'Know-It-All Streak',
     description: 'Soooo many questions, but you saw it through. Amazing job!',
-    autoTrigger: null,
   },
   {
     id: 'MIC_CATCHER',
     name: 'Mic catcher',
     description:
       "The boogeyperson of the Speakers List and the GA Administrator's worst nightmare.",
-    autoTrigger: null,
   },
   {
     id: 'ONLOOKER',
     name: 'Onlooker',
     description: 'Nothing escapes your sight! Thanks for sharing your superpower with us.',
-    autoTrigger: null,
   },
   {
     id: 'PLENARIES_RUNNER',
     name: 'Plenaries Runner',
     description: 'Such legwork: how many calories did you burn? Thank you!',
-    autoTrigger: null,
   },
   {
     id: 'POKEMON_HUNTER',
     name: 'Pokemon Hunter',
     description: "You did catch'em all! Every candidates knows you now.",
-    autoTrigger: null,
   },
   {
     id: 'RAPID_ROCKET_SPEAKER',
     name: 'Rapid rocket speaker',
     description: 'Faster than the speed of sound. Eminem is that you?',
-    autoTrigger: null,
   },
   {
     id: 'SHOW_MAKER',
     name: 'Show maker',
     description: "If there's some fuss, you're around. Drama is your bread and butter.",
-    autoTrigger: null,
   },
   {
     id: 'SPECTATOR',
     name: 'Spectator',
     description:
       "Maybe you're not in the centre of the action, but damn, such a spectator. Enjoy, my friend!",
-    autoTrigger: null,
   },
 ] as const;
 

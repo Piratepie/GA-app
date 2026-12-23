@@ -121,14 +121,17 @@ export class LiveMessagesService {
     upvoted: boolean,
     actor: Actor,
   ): Promise<LiveMessageDto> {
-    const { topic } = await this.requireMessage(topicId, id, actor);
+    const { topic, message } = await this.requireMessage(topicId, id, actor);
     if (!canReact(topic, actor, await this.topics.getRoleMap(), new Date())) {
       throw forbidden('TOPIC_CLOSED', 'This topic is archived, or not open to your role');
     }
     await this.repo.setMessageUpvote(id, actor.id, upvoted);
     if (upvoted) {
-      await this.deps.badges.awardIfEligible(actor.id, 'NEWCOMER');
-      await this.deps.badges.awardIfEligible(actor.id, 'LOVE_GIVER');
+      await this.deps.badges.awardIfEligible(actor.id, 'NEWCOMER', 'LOVE_GIVER');
+      // Not for an anonymous message: a new badge could give away who wrote it.
+      if (!message.isAnonymous) {
+        await this.deps.badges.awardIfEligible(message.authorUserId, 'CROWD_FAVOURITE');
+      }
     }
     return this.changed(topicId, id, actor);
   }
