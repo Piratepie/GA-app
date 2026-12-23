@@ -80,6 +80,11 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Browsers make a fieldset at least as wide as its content, which does not fit on a phone. */
+  fieldset {
+    min-width: 0;
+  }
+
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -118,6 +123,12 @@ details[open] > summary::after {
   .rich-text {
     overflow-wrap: anywhere;
     line-height: 1.65;
+  }
+  /* The iPhone zooms in on a text field with letters smaller than 16 px. */
+  @media (pointer: coarse) {
+    .rich-text[contenteditable="true"] {
+      font-size: 1rem;
+    }
   }
   .rich-text > * + * {
     margin-top: 0.75rem;

@@ -119,6 +119,7 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
       <div className="flex flex-wrap gap-2">
         {next && (
           <Button
+            className="whitespace-normal"
             disabled={change.isPending}
             onClick={() => change.mutate({ action: 'current', itemId: next.id })}
           >
