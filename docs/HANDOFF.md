@@ -166,7 +166,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Choices worth knowing:
     - The app creates its settings, badges and e-mail templates itself at each start and never overwrites changes. `pnpm db:seed` only adds test users on top.
     - Run one app container: live updates and rate limits are in memory.
-    - CI publishes `ghcr.io/piratepie/ga-app` after a push to `main` (`latest`) or a tag such as `v2.1.0`. The first time, set the package to public in GitHub so that others can install it.
+    - CI publishes `ghcr.io/piratepie/ga-app` as `edge` after a push to `main`, and as `2.1.0` and `latest` after a release with the tag `v2.1.0`. Installations use `latest`, so nothing can be installed from GitHub before the first release. The first time, set the package to public in GitHub so that others can install it.
   - Load test on 2026-12-22, everything on one machine with 4 cores: 1,000 open live connections and 1,000 voters in 30 seconds. All votes counted once, 95% of the requests within 25 ms.
 - [x] **Final hardening**
   - All 413 browser tests and everything in `pnpm check` passed on 2026-12-22.
