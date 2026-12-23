@@ -54,7 +54,9 @@
     "dashboardShort": "Home",
     "links": "Useful links",
     "linksShort": "Links",
-    "more": "More"
+    "more": "More",
+    "legal": "Privacy and legal",
+    "legalShort": "Legal"
   },
   "auth": {
     "signInWithCas": "Sign in with ESN Accounts (CAS)",
@@ -135,7 +137,8 @@
       "darkLogo": "Dark theme logo",
       "uploadLogo": "Upload logo",
       "resetLogo": "Reset to default",
-      "logoUploaded": "Logo uploaded. Save changes to apply."
+      "logoUploaded": "Logo uploaded. Save changes to apply.",
+      "privacyPolicyUrlHint": "Only if the policy is on another website. You can also write it in the app, under Privacy and legal."
     },
     "modules": {
       "cardTitle": "Module Visibility",
@@ -393,7 +396,9 @@
     "PROPOSAL_DECIDED": "The assembly has already decided on this proposal.",
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
-    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first."
+    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
+    "LEGAL_DOCUMENT_EMPTY": "Add a text or a web address before you publish this document.",
+    "LEGAL_DOCUMENT_NOT_FOUND": "This document does not exist or is not published."
   },
   "voting": {
     "title": "Voting",
@@ -1321,5 +1326,24 @@
       "for": "In favour",
       "against": "Against"
     }
+  },
+  "legal": {
+    "title": "Privacy and legal",
+    "intro": "How your data is used, and the other legal texts for this app.",
+    "empty": "Nothing has been published here yet.",
+    "questions": "Questions? Write to",
+    "back": "Back to privacy and legal",
+    "new": "New document",
+    "edit": "Edit document",
+    "draft": "Draft",
+    "draftNotice": "This is a draft. Only administrators can see it.",
+    "updated": "Last changed on {{date}}",
+    "place": "Where is the text?",
+    "here": "Written here, in the app",
+    "elsewhere": "On another website",
+    "urlHint": "A page or file that opens without signing in. A text written here before is removed when you save.",
+    "content": "Text",
+    "published": "Published",
+    "publishedHint": "Everybody can read a published document, also without signing in. Let the person responsible for data protection approve the text first."
   }
 }

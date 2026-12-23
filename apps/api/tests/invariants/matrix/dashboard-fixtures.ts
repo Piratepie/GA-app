@@ -7,6 +7,8 @@ export interface DashboardFixtures {
   deadlineId: string;
   linkId: string;
   otherLinkId: string;
+  legalId: string;
+  otherLegalId: string;
   /** A custom badge that `delegate_nl` has. */
   badgeId: string;
 }
@@ -19,6 +21,7 @@ export const COMMUNICATION = {
 };
 export const DEADLINE = { name: 'Motions', at: '2026-05-01T10:00:00Z' };
 export const LINK = { name: 'Handbook', url: 'https://example.org' };
+export const LEGAL = { title: 'Privacy', content: '<p>Text</p>', isPublished: true };
 export const BADGE = { name: 'Hero', description: 'Helped a lot' };
 
 export async function createDashboardFixtures(bundle: TestAppBundle): Promise<DashboardFixtures> {
@@ -38,6 +41,8 @@ export async function createDashboardFixtures(bundle: TestAppBundle): Promise<Da
     deadlineId: await create('/deadlines', DEADLINE),
     linkId: await create('/useful-links', LINK),
     otherLinkId: await create('/useful-links', LINK),
+    legalId: await create('/legal-documents', LEGAL),
+    otherLegalId: await create('/legal-documents', LEGAL),
     badgeId,
   };
 }

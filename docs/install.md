@@ -22,6 +22,8 @@ The setup asks for the domain, the first administrator and the SMTP account, and
 
 Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. Under **Privacy** you choose after how many months applications and other personal data are deleted; until you do, everything is kept.
 
+In the menu, open **Privacy and legal** and add your own privacy policy and data protection information, or link to them. People can read these before they sign in. The app comes with empty drafts only.
+
 If the image is not public yet, log in first with `docker login ghcr.io`, or build it on the server with `docker build -t ghcr.io/piratepie/ga-app:latest GA-app`.
 
 ## Update

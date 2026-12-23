@@ -7,12 +7,13 @@ import {
   ListOrdered,
   type LucideIcon,
   MessageSquareText,
+  Scale,
   Settings,
   Vote,
 } from 'lucide-react';
 
 export interface NavItem {
-  key: ModuleKey | 'links';
+  key: ModuleKey | 'links' | 'legal';
   path: string;
   labelKey: string;
   /** For the bar on a phone, where six long names do not fit. */
@@ -89,6 +90,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
     shortLabelKey: 'nav.linksShort',
     icon: ExternalLink,
     priority: 9,
+    isVisible: () => true,
+  },
+  {
+    key: 'legal',
+    path: '/legal',
+    labelKey: 'nav.legal',
+    shortLabelKey: 'nav.legalShort',
+    icon: Scale,
+    priority: 11,
     isVisible: () => true,
   },
   {

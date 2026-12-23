@@ -26,6 +26,7 @@ import {
   createUsefulLinksRoutes,
 } from './features/dashboard/routes.js';
 import { createEventsRoutes } from './features/events/routes.js';
+import { createLegalRoutes } from './features/legal/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
 import { createOpportunitiesRoutes } from './features/opportunities/routes.js';
 import { createProposalsRoutes } from './features/proposals/routes.js';
@@ -151,6 +152,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/communications', createCommunicationsRoutes(deps))
     .route('/api/v1/deadlines', createDeadlinesRoutes(deps))
     .route('/api/v1/useful-links', createUsefulLinksRoutes(deps))
+    .route('/api/v1/legal-documents', createLegalRoutes(deps))
     .route('/api/v1/users', createUsersRoutes(deps))
     .route('/api/v1/users', createUserBadgesRoutes(deps))
     .route('/api/v1/badges', createBadgesRoutes(deps))

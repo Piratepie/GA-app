@@ -8,6 +8,7 @@ export * from './configurations.js';
 export * from './dashboard.js';
 export * from './events.js';
 export * from './ga-rules.js';
+export * from './legal.js';
 export * from './media.js';
 export * from './opportunities.js';
 export * from './proposals.js';

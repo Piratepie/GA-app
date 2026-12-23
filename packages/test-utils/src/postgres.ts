@@ -21,6 +21,7 @@ const APPLICATION_TABLES = [
   'user_badges',
   'badges',
   'useful_links',
+  'legal_documents',
   'deadlines',
   'communications',
   'voting_public_choices',

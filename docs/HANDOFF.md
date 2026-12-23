@@ -202,7 +202,11 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Useful links and the menu**
   - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
   - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).
+- [x] **Privacy and legal**
+  - `/legal` shows the privacy policy, data protection information and other legal texts, also without signing in. Administrators write them there or link to another website.
+  - Nothing is written for you: a new installation has two empty drafts, which only administrators see. Each organisation is responsible for its own texts.
 - [ ] **Left for people**
+  - Fill in and publish the texts under **Privacy and legal**, approved by the person responsible for data protection.
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.
   - A trial assembly on a real server, with the projector of the venue, an Android phone and an iPhone.
