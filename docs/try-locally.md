@@ -2,6 +2,8 @@
 
 This starts the whole app with example accounts, so you can click through everything without a server, ESN Accounts or real e-mail. You need no programming tools, only Docker. Nobody outside your computer can open it.
 
+Only want a quick look? The [online demo](./online-demo.md) needs no installation.
+
 ## Start
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it. On Windows it may ask to install WSL and restart. Wait until it says that the engine is running.

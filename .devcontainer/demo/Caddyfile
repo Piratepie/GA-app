@@ -1,0 +1,32 @@
+# Puts the app, the fake ESN Accounts and the mailbox on one address, because in a Codespace every
+# port has its own address with its own GitHub sign-in.
+{
+	auto_https off
+	admin off
+}
+
+:3000 {
+	# Only changes: start.sh shows a dot for each, which keeps the Codespace awake while it is used
+	log
+	@reads method GET HEAD
+	log_skip @reads
+
+	# GitHub passes requests on as if the page were on localhost. The app would refuse every change,
+	# because it only accepts those from its own address.
+	request_header Origin "^https?://localhost(:3000)?$" "{$APP_ORIGIN}"
+
+	handle /login {
+		reverse_proxy fake-accounts:8080
+	}
+	handle /mail* {
+		reverse_proxy mailpit:8025
+	}
+	handle {
+		reverse_proxy app:3000 {
+			# Live updates must not wait in a buffer
+			flush_interval -1
+			# The app sends people to the fake ESN Accounts by a name that only exists in here
+			header_down Location "^http://fake-accounts:8080" ""
+		}
+	}
+}

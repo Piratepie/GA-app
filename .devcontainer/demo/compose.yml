@@ -1,0 +1,76 @@
+# The online demo in GitHub Codespaces. start.sh runs this; see docs/online-demo.md.
+# Never use this on a server: anybody can sign in as administrator.
+name: ga-app-demo
+
+services:
+  # The only way in. The port opens last, because a Codespace shows the app as soon as it does.
+  proxy:
+    image: caddy:2
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?start.sh sets this}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      fake-accounts:
+        condition: service_started
+      mailpit:
+        condition: service_started
+
+  app:
+    image: &image ${DEMO_IMAGE:-ghcr.io/piratepie/ga-app:edge}
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN}
+      DATABASE_URL: postgresql://assembly:assembly@postgres:5432/assembly
+      # Not secret, and they do not have to be: only the visitor can open this copy of the app
+      SESSION_SECRET: demo-session-secret-that-everybody-can-read
+      STATS_HMAC_SECRET: demo-statistics-secret-that-everybody-can-read
+      BOOTSTRAP_ADMIN: admin
+      CAS_URL: http://fake-accounts:8080
+      SMTP_HOST: mailpit
+      MAIL_FROM: Demo <demo@example.org>
+      LOG_LEVEL: warn
+    volumes:
+      - files:/data/files
+      - ./sample-data.mjs:/demo/sample-data.mjs:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      interval: 2s
+
+  # Runs in the image of the app, so that there is less to download
+  fake-accounts:
+    image: *image
+    command: ["node", "/fake-cas/server.mjs"]
+    environment:
+      PORT: "8080"
+    volumes:
+      - ../../fake-cas:/fake-cas:ro
+
+  mailpit:
+    image: axllent/mailpit:latest
+    environment:
+      MP_WEBROOT: mail
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: assembly
+      POSTGRES_USER: assembly
+      POSTGRES_PASSWORD: assembly
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the first start briefly runs a private server on the socket only
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "assembly", "-d", "assembly"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  pgdata: {}
+  files: {}

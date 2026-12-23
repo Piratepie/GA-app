@@ -6,6 +6,16 @@ Designed for **single-instance-per-National-Organisation (NO)** self-hosting: on
 
 ---
 
+## Try It Online
+
+[![Try it in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Piratepie/GA-app?quickstart=1&devcontainer_path=.devcontainer%2Fdemo%2Fdevcontainer.json)
+
+This button starts your own copy of the app in the browser, with test accounts and a made-up assembly. There is nothing to install, but you need a free GitHub account. It takes a few minutes to start and uses the free Codespaces hours of your own account. Nothing in it is real, so click on anything you like. [`docs/online-demo.md`](./docs/online-demo.md) explains how to sign in and what to try.
+
+This is a community project, not an official ESN website.
+
+---
+
 ## Features & Milestone Roadmap
 
 | Milestone                                    | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Status            |
