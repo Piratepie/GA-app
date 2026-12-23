@@ -22,6 +22,7 @@ import { TopicBadges } from '../components/TopicBadges';
 import { goToElement } from '../links';
 import { MessageCard } from './MessageCard';
 import { MessageForm } from './MessageForm';
+import { ReportsPanel } from './ReportsPanel';
 import { type MessageOrder, sortMessages } from './sortMessages';
 
 export function LiveTopicPage() {
@@ -85,6 +86,10 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
       </Card>
 
       {linkedId && isGone && <Alert variant="warning">{t('topics.link.messageGone')}</Alert>}
+
+      {can('topics.moderate') && messages.data && (
+        <ReportsPanel topicId={topic.id} messages={messages.data.messages} />
+      )}
 
       {topic.canPost ? (
         <Card className="p-5">

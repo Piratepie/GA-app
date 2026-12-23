@@ -33,10 +33,20 @@ const questionInclude = (viewerId: string) =>
     _count: { select: { upvotes: true } },
   }) satisfies Prisma.QuestionInclude;
 
+const LINKED_QUESTION = {
+  select: {
+    id: true,
+    summary: true,
+    topic: { select: { id: true, name: true, publishedSince: true } },
+  },
+} satisfies Prisma.QuestionDefaultArgs;
+
 const messageInclude = (viewerId: string) =>
   ({
     author: authorSelect,
+    answeredByQuestion: LINKED_QUESTION,
     upvotes: { where: { userId: viewerId }, select: { userId: true } },
+    reports: { where: { reporterUserId: viewerId }, select: { id: true } },
     _count: { select: { upvotes: true } },
   }) satisfies Prisma.LiveMessageInclude;
 
@@ -73,6 +83,13 @@ export type QuestionRow = Prisma.QuestionGetPayload<{
 export type MessageRow = Prisma.LiveMessageGetPayload<{
   include: ReturnType<typeof messageInclude>;
 }>;
+
+const REPORT_INCLUDE = {
+  reporter: authorSelect,
+  question: LINKED_QUESTION,
+} satisfies Prisma.LiveMessageReportInclude;
+export type ReportRow = Prisma.LiveMessageReportGetPayload<{ include: typeof REPORT_INCLUDE }>;
+export type LinkedQuestionRow = NonNullable<ReportRow['question']>;
 
 const TOPIC_ORDER: Record<TopicSort, Prisma.TopicOrderByWithRelationInput[]> = {
   newest: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -438,7 +455,55 @@ export class TopicsRepository {
   }
 
   async setMessageCompleted(id: string, completedAt: Date | null): Promise<void> {
-    await this.prisma.liveMessage.updateMany({ where: { id }, data: { completedAt } });
+    await this.prisma.liveMessage.updateMany({
+      where: { id },
+      data: { completedAt, answeredByQuestionId: null },
+    });
+  }
+
+  async setAnsweredElsewhere(id: string, questionId: string | null, now: Date): Promise<void> {
+    await this.prisma.liveMessage.updateMany({
+      where: { id },
+      data: { completedAt: now, answeredByQuestionId: questionId },
+    });
+  }
+
+  isPublishedQuestion(id: string, now: Date): Promise<boolean> {
+    return this.prisma.question
+      .count({ where: { id, topic: { publishedSince: { lte: now } } } })
+      .then((n) => n > 0);
+  }
+
+  /** False when this person reported this message before. */
+  async createReport(data: Prisma.LiveMessageReportCreateManyInput): Promise<boolean> {
+    const { count } = await this.prisma.liveMessageReport.createMany({
+      data: [data],
+      skipDuplicates: true,
+    });
+    return count > 0;
+  }
+
+  /** What moderators still have to look at. */
+  listOpenReports(topicId: string): Promise<ReportRow[]> {
+    return this.prisma.liveMessageReport.findMany({
+      where: { dismissedAt: null, message: { topicId, completedAt: null } },
+      include: REPORT_INCLUDE,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  findReport(topicId: string, id: string): Promise<ReportRow | null> {
+    return this.prisma.liveMessageReport.findFirst({
+      where: { id, message: { topicId } },
+      include: REPORT_INCLUDE,
+    });
+  }
+
+  async dismissReports(topicId: string, ids: readonly string[], now: Date): Promise<void> {
+    await this.prisma.liveMessageReport.updateMany({
+      where: { id: { in: [...ids] }, dismissedAt: null, message: { topicId } },
+      data: { dismissedAt: now },
+    });
   }
 
   async deleteMessage(id: string): Promise<void> {

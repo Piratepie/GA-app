@@ -209,6 +209,10 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Similar questions**
   - While somebody writes a question, in a topic or on the live wall, the app shows up to five written questions like it, answered ones first.
   - It compares the stems of English words (`findSimilarQuestionIds`), so it does not find synonyms or spelling mistakes. It looks at questions, also of archived topics, but not at drafts, messages on the live wall or the text of answers.
+- [x] **Reports that a live question was already answered**
+  - Anybody who may react on the live wall can report a question, and point at a written question or describe where it was answered. Only people with `topics.moderate` see the reports, above the live wall. A report changes nothing by itself.
+  - A moderator confirms (the question is completed, and everybody gets a link to the written question) or dismisses. "Undo completed" brings the reports back.
+  - Reports are never in the event stream, because everybody can listen to it. The moderators' screen asks for them every 10 seconds.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

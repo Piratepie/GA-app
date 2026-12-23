@@ -7,6 +7,7 @@ import {
   isEntityDraft,
   type LiveMessageDto,
   type LiveMessageEventDto,
+  type LiveMessageReportDto,
   type QuestionDto,
   type TopicSubjectDto,
   type TopicSummaryDto,
@@ -15,7 +16,14 @@ import { iso } from '../../core/dates.js';
 import { fullName, toUserSummary } from '../../core/db/users.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
 import type { Topic, UserDraft } from '../../generated/prisma/client.js';
-import type { MessageRow, QuestionRow, SubjectRow, TopicRow } from './repository.js';
+import type {
+  LinkedQuestionRow,
+  MessageRow,
+  QuestionRow,
+  ReportRow,
+  SubjectRow,
+  TopicRow,
+} from './repository.js';
 
 export type Actor = Pick<
   CurrentUser,
@@ -104,6 +112,27 @@ export function toQuestionDto(
   };
 }
 
+/** Leaves out a question whose topic went back to being a draft. */
+function toLinkedQuestion(
+  question: LinkedQuestionRow | null,
+  now: Date,
+): LiveMessageEventDto['answeredIn'] {
+  if (!question || isEntityDraft(question.topic, now)) return null;
+  const { id, summary, topic } = question;
+  return { id, summary, topic: { id: topic.id, name: topic.name } };
+}
+
+export function toReportDto(report: ReportRow, now: Date): LiveMessageReportDto {
+  return {
+    id: report.id,
+    messageId: report.messageId,
+    reporter: toUserSummary(report.reporter),
+    question: toLinkedQuestion(report.question, now),
+    note: report.note,
+    createdAt: iso(report.createdAt),
+  };
+}
+
 /** The only shape in which a live message leaves the server; it never names an anonymous author. */
 export function toMessageEvent(message: MessageRow): LiveMessageEventDto {
   return {
@@ -117,6 +146,7 @@ export function toMessageEvent(message: MessageRow): LiveMessageEventDto {
     completedAt: iso(message.completedAt),
     createdAt: iso(message.createdAt),
     numOfUpvotes: message._count.upvotes,
+    answeredIn: toLinkedQuestion(message.answeredByQuestion, new Date()),
   };
 }
 
@@ -125,6 +155,7 @@ export function toMessageDto(message: MessageRow, viewer: Actor): LiveMessageDto
     ...toMessageEvent(message),
     isOwn: message.authorUserId === viewer.id,
     hasUpvoted: message.upvotes.length > 0,
+    hasReported: message.reports.length > 0,
   };
 }
 

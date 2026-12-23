@@ -38,8 +38,8 @@ export class UsersRepository {
 
   /**
    * Deletes a member and everything that identifies them. Questions, answers and messages stay
-   * readable for the others under the name "Former member"; votes stay counted. Upvotes, drafts,
-   * badges, sessions and roles are deleted by the database together with the account.
+   * readable for the others under the name "Former member"; votes stay counted. Upvotes, reports,
+   * drafts, badges, sessions and roles are deleted by the database together with the account.
    */
   async removeMember(id: string): Promise<'removed' | 'not-found' | 'is-admin'> {
     return this.prisma.$transaction(async (tx) => {

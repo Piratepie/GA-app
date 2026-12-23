@@ -1,6 +1,7 @@
 import type {
   AnswerDto,
   LiveMessageDto,
+  LiveMessageReportDto,
   QaOverviewDto,
   QuestionDto,
   QuestionsListDto,
@@ -429,6 +430,124 @@ describe('Topics, questions and the live wall (PostgreSQL 18)', () => {
       expect(results.filter((result) => result.status === 201)).toHaveLength(15);
       expect(results.filter((result) => result.status === 429)).toHaveLength(5);
       expect((await post(it_, live.id, { type: 'QUESTION', summary: 'Hello' })).status).toBe(201);
+    });
+  });
+
+  describe('reports that a live question was already answered', () => {
+    const report = (client: ApiClient, message: LiveMessageDto, body: object) =>
+      client<LiveMessageDto & ErrorBody>(
+        'POST',
+        `/topics/${message.topicId}/messages/${message.id}/reports`,
+        body,
+      );
+    const openReports = async (topicId: string) =>
+      (
+        await expectOk(
+          admin<{ reports: LiveMessageReportDto[] }>('GET', `/topics/${topicId}/reports`),
+        )
+      ).reports;
+    const messageIn = async (client: ApiClient, topicId: string) => {
+      const { messages } = await expectOk(
+        client<{ messages: LiveMessageDto[] }>('GET', `/topics/${topicId}/messages`),
+      );
+      return messages[0];
+    };
+    const setup = async () => {
+      const [topic, live] = await Promise.all([
+        createStandardTopic(admin, context, { name: 'Budget' }),
+        createLiveTopic(admin, context),
+      ]);
+      const written = await expectOk(ask(nl, topic.id, 'Why a higher fee?'));
+      const question = { type: 'QUESTION', summary: 'Why pay more?', anonymous: true };
+      return { topic, live, written, message: await expectOk(post(nl, live.id, question)) };
+    };
+
+    it('tells only the moderators, and leaves the question open until they confirm', async () => {
+      const { topic, live, written, message } = await setup();
+      const events: unknown[] = [];
+      const unsubscribe = bundle.deps.realtime.subscribe(realtimeChannels.topic(live.id), {
+        send: async (event, payload) => {
+          events.push([event, payload]);
+        },
+        close: () => undefined,
+      });
+
+      const own = await expectOk(report(it_, message, { questionId: written.id }));
+      expect(own).toMatchObject({ hasReported: true, completedAt: null });
+      expect(events).toEqual([]);
+      expect(await messageIn(nl, live.id)).toMatchObject({ hasReported: false, completedAt: null });
+
+      const [open, ...others] = await openReports(live.id);
+      expect(others).toEqual([]);
+      expect(open).toMatchObject({
+        messageId: message.id,
+        reporter: { id: 'delegate_it' },
+        question: { id: written.id, topic: { id: topic.id, name: 'Budget' } },
+      });
+
+      await expectOk(admin('POST', `/topics/${live.id}/reports/${open?.id}/confirm`));
+      unsubscribe();
+      expect(events).toMatchObject([
+        ['message.updated', { message: { answeredIn: { id: written.id } } }],
+      ]);
+      expect(JSON.stringify(events)).not.toMatch(/delegate_|hasReported/);
+      expect(await messageIn(nl, live.id)).toMatchObject({
+        completedAt: expect.any(String),
+        answeredIn: { id: written.id, summary: 'Why a higher fee?' },
+      });
+      expect(await openReports(live.id)).toEqual([]);
+    });
+
+    it('brings the report back when the moderators undo it', async () => {
+      const { live, written, message } = await setup();
+      await expectOk(report(it_, message, { questionId: written.id }));
+      const [open] = await openReports(live.id);
+      await expectOk(admin('POST', `/topics/${live.id}/reports/${open?.id}/confirm`));
+      const undone = await expectOk(
+        admin<LiveMessageDto>('POST', `/topics/${live.id}/messages/${message.id}/undo-complete`),
+      );
+      expect(undone).toMatchObject({ completedAt: null, answeredIn: null });
+      expect(await openReports(live.id)).toHaveLength(1);
+    });
+
+    it('dismisses only the reports the moderator saw', async () => {
+      const { live, message } = await setup();
+      await expectOk(report(it_, message, { note: 'In the budget session' }));
+      const [seen] = await openReports(live.id);
+      await expectOk(report(admin, message, { note: 'On Friday' }));
+      const dismiss = await admin('POST', `/topics/${live.id}/reports/dismiss`, {
+        reportIds: [seen?.id],
+      });
+      expect(dismiss.status).toBe(204);
+      expect((await openReports(live.id)).map((item) => item.note)).toEqual(['On Friday']);
+      expect(await messageIn(nl, live.id)).toMatchObject({ completedAt: null });
+    });
+
+    it('refuses empty, repeated and late reports, and appreciations', async () => {
+      const { live, message } = await setup();
+      const code = async (body: object, on = message) =>
+        (await report(it_, on, body)).body.error?.code;
+      const note = { note: 'Before' };
+      expect(await code({ note: '  ' })).toBe('VALIDATION_ERROR');
+      expect(await code({ questionId: 'nothing' })).toBe('QUESTION_NOT_FOUND');
+      expect(await code(note)).toBeUndefined();
+      expect(await code(note)).toBe('ALREADY_REPORTED');
+      await admin('POST', `/topics/${live.id}/messages/${message.id}/mark-complete`);
+      expect(await code(note)).toBe('MESSAGE_COMPLETED');
+      const thanks = await expectOk(post(nl, live.id, { type: 'APPRECIATION', text: 'Thanks' }));
+      expect(await code(note, thanks)).toBe('NOT_A_QUESTION');
+    });
+
+    it('never shows a question from a draft', async () => {
+      const { topic, live, written, message } = await setup();
+      await expectOk(report(it_, message, { questionId: written.id }));
+      const [open] = await openReports(live.id);
+      await expectOk(admin('POST', `/topics/${live.id}/reports/${open?.id}/confirm`));
+      await unpublish(topic.id);
+      expect(await messageIn(it_, live.id)).toMatchObject({ answeredIn: null });
+      const other = await expectOk(post(nl, live.id, { type: 'QUESTION', summary: 'Again?' }));
+      const refused = await report(it_, other, { questionId: written.id });
+      expect(refused.body.error.code).toBe('QUESTION_NOT_FOUND');
     });
   });
 });
