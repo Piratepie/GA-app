@@ -212,3 +212,37 @@ Before requesting review, confirm every item:
 - [ ] UI changes verified on mobile & desktop with zero `@axe-core/playwright` critical/serious violations, zero third-party network requests, and `i18next` translation keys added.
 - [ ] `docs/HANDOFF.md` (and `README.md` if commands/env/features changed) updated where applicable.
 - [ ] No `.env`, secrets, `.agents/`, or legacy `esn-assembly` code/assets included (`git diff --check` is clean).
+
+---
+
+## 8. Ethical AI Usage and Contributions
+
+You may use AI tools to contribute here. This project does so itself, and most of it was made that way.
+
+### How this project uses AI
+
+- **Making the app:** AI agents (Claude Code) wrote most of the code, tests and documentation, on the instructions of a maintainer. Commits made with AI name the tool in a `Co-Authored-By` line. A maintainer decides what is built and what is merged.
+- **The app itself uses no AI.** It has no AI features and sends no data to an AI service. Do you want to propose such a feature? Start a [discussion](https://github.com/Piratepie/GA-app/discussions) before you build anything.
+
+### If you use AI
+
+1. **You are responsible.** Read, understand and test what you submit, as if you wrote it yourself. If you direct an agent, read its work before you ask somebody else to. "The AI wrote it" is not an answer to a review question.
+2. **Say so.** Name the tool and what you used it for in the pull request. You can also add a line such as `Assisted-by: <tool>` to the commit. You do not have to mention spelling, translation or autocomplete of a few words. Nobody is treated differently for using AI, or for not using it.
+3. **Keep private things out of AI tools.** Never give them personal data, voter lists, votes or results that are not public, applications, backups or passwords. Agree with a maintainer before you give them a security problem that is not public yet. Use the made-up data of `pnpm db:seed`.
+4. **Respect the work of others.** You need the right to submit the result under EUPL-1.2. Do not ask a tool to copy or rewrite code, text or images with another licence, and never give it the old `esn-assembly` code as an example. If the result looks like somebody else's work, leave it out.
+5. **Respect people's time.** Keep a pull request small enough for one person to review. Check that a bug is real before you report it. Do not let a bot post here by itself without agreeing that with a maintainer.
+6. **Talk to people as yourself.** AI may help you with English, but the questions, opinions and answers are yours.
+7. **Look for bias.** AI often assumes a gender, a nationality or a way of using a screen. Check texts, examples and images for that.
+8. **Use it when it helps.** It costs energy and somebody's time to check. Small tasks are often a good way to learn the code yourself.
+
+### Voting, login, permissions and the database
+
+A mistake here can reveal a secret vote or change a result. So for AI-written changes to these parts:
+
+- a **person** reviews them before they are merged. A review by an AI can help, but does not count as this one;
+- explain in the pull request why a secret vote stays secret and every vote still counts once, if the change comes near that;
+- never let a tool change or remove a test only to make it pass.
+
+Maintainers may close a contribution that does not follow these rules, and will say why. An AI does not decide whether a contribution is accepted, or how a report about somebody's behaviour is handled.
+
+AI agents also follow [AGENTS.md](./AGENTS.md). We took ideas for this section from the policies of [LLVM](https://llvm.org/docs/AIToolPolicy.html), [Fedora](https://docs.fedoraproject.org/en-US/council/policy/ai-contribution-policy/) and the [Linux kernel](https://docs.kernel.org/process/coding-assistants.html).
