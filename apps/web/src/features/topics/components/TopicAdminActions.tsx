@@ -6,12 +6,14 @@ import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/lib/AuthContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { type TopicAction, useDeleteTopic, useTopicAction } from '../api';
 import { RelatedTopicsDialog } from './RelatedTopicsDialog';
 
 export function TopicAdminActions({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
+  const { can } = useAuth();
   const navigate = useNavigate();
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
@@ -77,9 +79,11 @@ export function TopicAdminActions({ topic }: { topic: TopicDto }) {
           navigate('/topics');
         }}
       />
-      <Button size="sm" variant="outline" onClick={() => setShowStatistics(true)}>
-        {t('statistics.title')}
-      </Button>
+      {can('statistics.view') && (
+        <Button size="sm" variant="outline" onClick={() => setShowStatistics(true)}>
+          {t('statistics.title')}
+        </Button>
+      )}
       {showStatistics && (
         <StatisticsDialog
           entityType="TOPICS"

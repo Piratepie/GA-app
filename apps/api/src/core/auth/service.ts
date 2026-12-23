@@ -14,6 +14,7 @@ import {
   ensureAppConfiguration,
 } from '../db/app-configuration.js';
 import { forbidden } from '../errors.js';
+import { type CurrentUser, withPermissions } from '../permissions/effective.js';
 import type { AuthenticatedProfile } from './provider.js';
 import { createSession } from './session-service.js';
 
@@ -25,7 +26,7 @@ export function parseRoleMapping(raw: unknown): RoleMapping {
 }
 
 export function toAuthUserDto(
-  user: User,
+  user: CurrentUser,
   config: Pick<AppConfiguration, 'usersOriginDisplay' | 'roleMapping'>,
 ): AuthUser {
   const roleMap = parseRoleMapping(config.roleMapping);
@@ -46,6 +47,7 @@ export function toAuthUserDto(
     isDashboardManager: user.isDashboardManager,
     isOpportunitiesManager: user.isOpportunitiesManager,
     isBanned: user.isBanned,
+    permissions: [...user.permissions],
     emailNotificationsEnabled: user.emailNotificationsEnabled,
     preferredLocale: user.preferredLocale,
   };
@@ -141,7 +143,7 @@ export async function completeLogin(
 
   return {
     user,
-    authUser: toAuthUserDto(user, config),
+    authUser: toAuthUserDto(await withPermissions(prisma, user), config),
     rawToken,
   };
 }

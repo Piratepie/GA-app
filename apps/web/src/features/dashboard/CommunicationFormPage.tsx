@@ -36,7 +36,7 @@ function CommunicationForm({ communication }: { communication?: CommunicationDto
   const { markChanged } = useUnsavedGuard();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
-  const { isDashboardManager } = useAuth();
+  const { can } = useAuth();
   const save = useSaveCommunication(communication?.id);
   const [form, setForm] = useState(() => ({
     name: communication?.name ?? '',
@@ -49,7 +49,7 @@ function CommunicationForm({ communication }: { communication?: CommunicationDto
   }));
   const change = (patch: Partial<typeof form>) => setForm((old) => ({ ...old, ...patch }));
 
-  if (!isDashboardManager) return <Alert variant="error">{t('errors.FORBIDDEN')}</Alert>;
+  if (!can('dashboard.manage')) return <Alert variant="error">{t('errors.FORBIDDEN')}</Alert>;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

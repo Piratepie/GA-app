@@ -102,12 +102,12 @@ export function canUserInteract(
 export function canEditQuestion(
   question: { authorUserId: string; answerCount: number },
   topic: ClosableEntity,
-  user: { id: string; isAdmin: boolean },
+  user: { id: string; mayActForAll: boolean },
   now: Date = new Date(),
 ): boolean {
   if (isEntityClosed(topic, now)) return false;
   if (question.answerCount > 0) return false;
-  return user.isAdmin || question.authorUserId.toLowerCase() === user.id.toLowerCase();
+  return user.mayActForAll || question.authorUserId.toLowerCase() === user.id.toLowerCase();
 }
 
 export function canAnswerQuestion(
@@ -117,7 +117,7 @@ export function canAnswerQuestion(
     acceptAnswersUntil?: Date | string | null;
   },
   subjectUserIds: readonly string[],
-  user: { id: string; isAdmin: boolean },
+  user: { id: string; mayActForAll: boolean },
   now: Date = new Date(),
 ): boolean {
   if (topic.type !== 'STANDARD') return false;
@@ -126,7 +126,7 @@ export function canAnswerQuestion(
     const acceptUntil = toDate(topic.acceptAnswersUntil);
     if (acceptUntil === null || acceptUntil.getTime() < now.getTime()) return false;
   }
-  if (user.isAdmin) return true;
+  if (user.mayActForAll) return true;
   const uid = user.id.toLowerCase();
   return subjectUserIds.some((sid) => sid.toLowerCase() === uid);
 }

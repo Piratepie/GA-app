@@ -1,5 +1,6 @@
 import type { BallotInput, VoterInput } from '@ga-app/shared';
 import { ensureUserStubs } from '../../core/db/users.js';
+import { SESSION_ACCESS_INCLUDE } from '../../core/permissions/index.js';
 import {
   Prisma,
   type PrismaClient,
@@ -21,14 +22,17 @@ const BALLOT_INCLUDE = {
   options: { orderBy: { sortOrder: 'asc' } },
 } satisfies Prisma.VotingBallotInclude;
 
-export const SESSION_INCLUDE = {
-  scrutineers: { orderBy: { userId: 'asc' } },
-} satisfies Prisma.VotingSessionInclude;
+export const SESSION_INCLUDE = SESSION_ACCESS_INCLUDE;
 
 export type SessionRow = Prisma.VotingSessionGetPayload<{ include: typeof SESSION_INCLUDE }>;
 export type BallotRow = Prisma.VotingBallotGetPayload<{ include: typeof BALLOT_INCLUDE }>;
 export type TicketRow = Prisma.VotingTicketGetPayload<{ include: typeof TICKET_INCLUDE }>;
 export type Tx = Prisma.TransactionClient;
+
+export interface HelperInput {
+  userId: string;
+  roleId: string;
+}
 
 export interface OptionTotal {
   ballotId: string;
@@ -93,10 +97,12 @@ export class VotingRepository {
   async createSession(
     data: Prisma.VotingSessionUncheckedCreateInput,
     scrutineers: readonly string[],
+    helpers: readonly HelperInput[],
   ): Promise<string> {
     return this.transaction(async (tx) => {
       const created = await tx.votingSession.create({ data, select: { id: true } });
       await this.replaceScrutineers(tx, created.id, scrutineers);
+      await this.replaceHelpers(tx, created.id, helpers);
       return created.id;
     });
   }
@@ -113,6 +119,22 @@ export class VotingRepository {
       data: userIds.map((userId) => ({ sessionId, userId })),
       skipDuplicates: true,
     });
+  }
+
+  async replaceHelpers(tx: Tx, sessionId: string, helpers: readonly HelperInput[]): Promise<void> {
+    await ensureUserStubs(
+      tx,
+      helpers.map((helper) => helper.userId),
+    );
+    await tx.votingHelper.deleteMany({ where: { sessionId } });
+    await tx.votingHelper.createMany({
+      data: helpers.map(({ userId, roleId }) => ({ sessionId, userId, roleId })),
+      skipDuplicates: true,
+    });
+  }
+
+  countRoles(ids: readonly string[]): Promise<number> {
+    return this.prisma.permissionRole.count({ where: { id: { in: [...ids] } } });
   }
 
   async updateSession(

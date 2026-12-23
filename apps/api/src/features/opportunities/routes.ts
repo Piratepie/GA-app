@@ -17,8 +17,8 @@ import {
   defineRoute,
   requireAuth,
   requireNotBanned,
-  requireOpportunitiesManager,
   requireOpportunityEditor,
+  requirePermission,
 } from '../../core/permissions/index.js';
 import { buildXlsx } from '../../core/spreadsheet.js';
 import type { AppDeps, AppEnv } from '../../types.js';
@@ -76,7 +76,7 @@ export function createOpportunitiesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/',
       tags,
-      policy: requireOpportunitiesManager,
+      policy: requirePermission('opportunities.manage'),
       module,
       request: { body: body(CreateOpportunitySchema) },
       responses: { 201: json('Created', OpportunitySchema), ...errors },
@@ -119,7 +119,7 @@ export function createOpportunitiesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'delete',
       path: '/{id}',
       tags,
-      policy: requireOpportunitiesManager,
+      policy: requirePermission('opportunities.manage'),
       module,
       request: { params: IdParam },
       responses: noContent,
@@ -151,7 +151,7 @@ export function createOpportunitiesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/duplicate',
       tags,
-      policy: requireOpportunitiesManager,
+      policy: requirePermission('opportunities.manage'),
       module,
       request: { params: IdParam },
       responses: { 201: json('The new draft', OpportunitySchema), ...errors },

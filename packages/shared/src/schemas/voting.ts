@@ -6,6 +6,7 @@ import {
   MIN_BALLOT_OPTIONS,
   MIN_TICKET_WEIGHT,
 } from '../constants/index.js';
+import { SESSION_PERMISSIONS } from '../permissions/catalog.js';
 
 export const MajorityTypeSchema = z.enum(['RELATIVE', 'SIMPLE', 'TWO_THIRDS']);
 export type MajorityType = z.infer<typeof MajorityTypeSchema>;
@@ -90,9 +91,12 @@ export const VotingSessionSummarySchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   status: VotingSessionStatusSchema,
-  /** True when the current user is an administrator or an assigned scrutineer. */
+  /** True when the current user has any of the permissions below in this session. */
   canManage: z.boolean(),
+  myPermissions: z.array(z.enum(SESSION_PERMISSIONS)),
   scrutineers: z.array(z.string()),
+  /** People with one role in this session only. Empty for those who cannot manage it. */
+  helpers: z.array(z.object({ userId: z.string(), roleId: z.string(), roleName: z.string() })),
   majorityRulesOverride: MajorityRulesSchema.nullable(),
 });
 export type VotingSessionSummaryDto = z.infer<typeof VotingSessionSummarySchema>;
@@ -125,6 +129,7 @@ const sessionFields = {
   eventId: z.string().min(1).nullable(),
   publishedSince: isoDate.nullable(),
   scrutineers: z.array(userId).max(100),
+  helpers: z.array(z.object({ userId, roleId: z.string().min(1) })).max(200),
   majorityRulesOverride: MajorityRulesSchema.nullable(),
 };
 
@@ -136,6 +141,7 @@ export const CreateVotingSessionSchema = z.object({
   eventId: sessionFields.eventId.default(null),
   publishedSince: sessionFields.publishedSince.default(null),
   scrutineers: sessionFields.scrutineers.default([]),
+  helpers: sessionFields.helpers.default([]),
   majorityRulesOverride: sessionFields.majorityRulesOverride.default(null),
 });
 export type CreateVotingSessionInput = z.infer<typeof CreateVotingSessionSchema>;

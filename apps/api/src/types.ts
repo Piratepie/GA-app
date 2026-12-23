@@ -4,11 +4,12 @@ import type { DevProvider } from './core/auth/dev-provider.js';
 import type { BadgeAwarder } from './core/badges/awarder.js';
 import type { JobQueue } from './core/jobs/queue.js';
 import type { MailService } from './core/mail/service.js';
+import type { CurrentUser } from './core/permissions/effective.js';
 import type { RealtimeHub } from './core/realtime/hub.js';
 import type { StatisticsRecorder } from './core/statistics/recorder.js';
 import type { StorageAdapter } from './core/storage/adapter.js';
 import type { Env } from './env.js';
-import type { PrismaClient, Session, User } from './generated/prisma/client.js';
+import type { PrismaClient, Session } from './generated/prisma/client.js';
 
 export interface AppDeps {
   env: Env;
@@ -26,7 +27,7 @@ export interface AppDeps {
 
 export interface AppVariables {
   reqId: string;
-  user: User | null;
+  user: CurrentUser | null;
   session: Session | null;
   guestTicketId: string | null;
   deps: AppDeps;

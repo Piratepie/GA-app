@@ -13,7 +13,8 @@ import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { useSaveImmediateResults, useVotingResults } from '../api';
-import { ResultsView } from '../components/ResultsView';
+import { sessionRights } from '../permissions';
+import { ResultsStep } from './ResultsStep';
 import { ABSTAIN, type SeatChoiceMap, SeatChoices } from './SeatChoices';
 
 type Counts = Record<string, Record<string, string>>;
@@ -45,12 +46,16 @@ function seatChoicesFrom(results: VotingResultsDto): Record<string, SeatChoiceMa
 
 /** Entering the counts of a show of hands, or who raised a hand for what. */
 export function ImmediateTab({ session }: { session: VotingSessionDto }) {
+  const isCounting = sessionRights(session).canRun && !session.resultsPublished;
+  return isCounting ? <Counting session={session} /> : <ResultsStep session={session} />;
+}
+
+function Counting({ session }: { session: VotingSessionDto }) {
   const errorMessage = useErrorMessage();
   const results = useVotingResults(session.id, true);
 
   if (results.isLoading) return <Skeleton className="h-48 w-full" />;
   if (!results.data) return <Alert variant="error">{errorMessage(results.error)}</Alert>;
-  if (session.resultsPublished) return <ResultsView results={results.data} />;
   return (
     <CountForm
       // Start over when the ballots themselves were edited, not on every background refresh.
@@ -253,9 +258,11 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
         <Button variant="outline" disabled={saveResults.isPending} onClick={() => void saveDraft()}>
           {t('voting.immediate.saveDraft')}
         </Button>
-        <Button disabled={saveResults.isPending} onClick={() => setPublishing(true)}>
-          {t('voting.immediate.savePublish')}
-        </Button>
+        {sessionRights(session).canPublish && (
+          <Button disabled={saveResults.isPending} onClick={() => setPublishing(true)}>
+            {t('voting.immediate.savePublish')}
+          </Button>
+        )}
       </div>
       <ConfirmDialog
         open={publishing}

@@ -23,7 +23,7 @@ import { SessionFormDialog } from './manage/SessionFormDialog';
 
 export function VotingListPage() {
   const { t } = useTranslation();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
   const [filter, setFilter] = useUrlFilter({ search: '', eventId: '', archived: '' });
@@ -51,7 +51,7 @@ export function VotingListPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('voting.title')}</h1>
-        {isAdmin && (
+        {can('voting.create') && (
           <Button onClick={() => setCreating(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('voting.newSession')}

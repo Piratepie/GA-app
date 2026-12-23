@@ -1,13 +1,14 @@
 import type { MediaFileDto, MediaKind } from '@ga-app/shared';
 import { createId } from '@paralleldrive/cuid2';
 import { forbidden, notFound } from '../../core/errors.js';
+import type { CurrentUser } from '../../core/permissions/index.js';
 import {
   createImageThumbnail,
   type StorageAdapter,
   validateAttachmentFile,
   validateRasterImage,
 } from '../../core/storage/index.js';
-import type { MediaFile, User } from '../../generated/prisma/client.js';
+import type { MediaFile } from '../../generated/prisma/client.js';
 import type { MediaRepository } from './repository.js';
 
 function toMediaDto(media: MediaFile): MediaFileDto {
@@ -25,6 +26,8 @@ function toMediaDto(media: MediaFile): MediaFileDto {
     createdAt: media.createdAt.toISOString(),
   };
 }
+
+const PUBLIC_UPLOADERS = ['dashboard.manage', 'topics.manage', 'opportunities.manage'] as const;
 
 export class MediaService {
   constructor(
@@ -86,13 +89,11 @@ export class MediaService {
     buffer: Buffer,
     originalName: string,
     kind: 'PUBLIC_ATTACHMENT' | 'PRIVATE_ATTACHMENT',
-    user: User,
+    user: CurrentUser,
   ): Promise<MediaFileDto> {
     if (
       kind === 'PUBLIC_ATTACHMENT' &&
-      !user.isAdmin &&
-      !user.isOpportunitiesManager &&
-      !user.isDashboardManager &&
+      !PUBLIC_UPLOADERS.some((permission) => user.permissions.has(permission)) &&
       !(await this.repo.managesAnOpportunity(user.id))
     ) {
       throw forbidden('FORBIDDEN', 'Manager privileges required to upload public attachments');
@@ -128,7 +129,7 @@ export class MediaService {
 
   async getAttachmentFile(
     id: string,
-    user: User,
+    user: CurrentUser,
   ): Promise<{ buffer: Buffer; mimeType: string; originalName: string }> {
     const media = await this.repo.findAttachmentById(id);
     if (!media) {
@@ -137,8 +138,7 @@ export class MediaService {
 
     if (media.kind === 'PRIVATE_ATTACHMENT') {
       const isAuthorized =
-        user.isAdmin ||
-        user.isOpportunitiesManager ||
+        user.permissions.has('opportunities.manage') ||
         media.ownerUserId === user.id ||
         (await this.repo.isUserOpportunityManagerForMedia(media.id, user.id));
 

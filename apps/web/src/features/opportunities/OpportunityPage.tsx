@@ -124,7 +124,7 @@ function ManagerActions({ opportunity }: { opportunity: OpportunityDto }) {
   const navigate = useNavigate();
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
   const action = useOpportunityAction(opportunity.id);
   const remove = useDeleteOpportunity(opportunity.id);
   const [deleting, setDeleting] = useState(false);
@@ -177,7 +177,7 @@ function ManagerActions({ opportunity }: { opportunity: OpportunityDto }) {
           navigate('/opportunities');
         }}
       />
-      {isAdmin && (
+      {can('statistics.view') && (
         <Button size="sm" variant="outline" onClick={() => setShowStatistics(true)}>
           {t('statistics.title')}
         </Button>

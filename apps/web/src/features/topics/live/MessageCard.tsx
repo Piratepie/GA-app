@@ -18,7 +18,8 @@ import { ReactionButton } from '../components/ReactionButton';
 
 export function MessageCard({ topic, message }: { topic: TopicDto; message: LiveMessageDto }) {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, can } = useAuth();
+  const isModerator = can('topics.moderate');
   const { config } = usePublicConfig();
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
@@ -29,7 +30,7 @@ export function MessageCard({ topic, message }: { topic: TopicDto; message: Live
 
   const onError = (err: Error) => notify(errorMessage(err), 'error');
   const isCompleted = message.completedAt !== null;
-  const canManage = isAdmin || (message.isOwn && !user?.isBanned);
+  const canManage = isModerator || (message.isOwn && !user?.isBanned);
 
   return (
     <Card className={cn('space-y-3 p-4', isCompleted && 'bg-surface')}>
@@ -62,7 +63,7 @@ export function MessageCard({ topic, message }: { topic: TopicDto; message: Live
           topicId={topic.id}
           reactorsPath={`messages/${message.id}/upvotes`}
         />
-        {message.type === 'QUESTION' && canManage && (!isCompleted || isAdmin) && (
+        {message.type === 'QUESTION' && canManage && (!isCompleted || isModerator) && (
           <Button
             variant="outline"
             disabled={complete.isPending}
@@ -71,12 +72,12 @@ export function MessageCard({ topic, message }: { topic: TopicDto; message: Live
             {t(isCompleted ? 'topics.live.undoComplete' : 'topics.live.markComplete')}
           </Button>
         )}
-        {canManage && (isAdmin || !topic.archivedAt) && (
+        {canManage && (isModerator || !topic.archivedAt) && (
           <Button variant="ghost" onClick={() => setConfirming('delete')}>
             {t('common.delete')}
           </Button>
         )}
-        {isAdmin && !message.isOwn && (
+        {isModerator && !message.isOwn && (
           <Button variant="ghost" onClick={() => setConfirming('ban')}>
             {t('topics.live.ban')}
           </Button>

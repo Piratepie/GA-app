@@ -21,7 +21,7 @@ import { ApplicationStatusBadge, OpportunityStatusBadge } from './components';
 
 export function OpportunitiesListPage() {
   const { t } = useTranslation();
-  const { isAdmin, isOpportunitiesManager } = useAuth();
+  const { can } = useAuth();
   const errorMessage = useErrorMessage();
   const [filter, setFilter] = useUrlFilter({ search: '', archivedFromYear: '', page: '1' });
   const search = useDebounced(filter.search.trim());
@@ -31,7 +31,7 @@ export function OpportunitiesListPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">{t('opportunities.title')}</h1>
-        {(isAdmin || isOpportunitiesManager) && (
+        {can('opportunities.manage') && (
           <Link to="/opportunities/new" className={buttonVariants()}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('opportunities.new')}

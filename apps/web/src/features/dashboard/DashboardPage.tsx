@@ -14,10 +14,10 @@ import { UsefulLinksSection } from './UsefulLinksSection';
 
 export function DashboardPage() {
   const { t } = useTranslation();
-  const { isAdmin, isDashboardManager } = useAuth();
+  const { can } = useAuth();
   const { config } = usePublicConfig();
   const [editMode, setEditMode] = useState(false);
-  const editing = editMode && isDashboardManager;
+  const editing = editMode && can('dashboard.manage');
 
   return (
     <div className="space-y-6">
@@ -28,7 +28,7 @@ export function DashboardPage() {
             <p className="mt-1 text-sm text-muted-foreground">{config.appSubtitle}</p>
           )}
         </div>
-        {isDashboardManager && (
+        {can('dashboard.manage') && (
           <div className="flex min-h-11 items-center gap-2">
             <Switch
               id="dashboard-edit"
@@ -53,7 +53,7 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {isAdmin && (
+      {can('statistics.view') && (
         <section aria-labelledby="statistics" className="space-y-3">
           <h2 id="statistics" className="text-xl font-bold">
             {t('statistics.title')}

@@ -18,6 +18,7 @@ import {
   useVotingResults,
 } from '../api';
 import { ResultsView } from '../components/ResultsView';
+import { sessionRights } from '../permissions';
 
 export function AttendanceTab({ session }: { session: VotingSessionDto }) {
   return session.resultsPublished ? (
@@ -43,6 +44,7 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
   const publishRollCall = usePublishRollCall(session.id);
   const updateSession = useUpdateSession(session.id);
   const [publishing, setPublishing] = useState(false);
+  const { canSetUp, canCheckIn, canPublish } = sessionRights(session);
   const present = session.tickets.filter((ticket) => ticket.presentAt).length;
   const onError = (err: unknown) => notify(errorMessage(err), 'error');
 
@@ -50,21 +52,23 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
     return (
       <Card className="space-y-4 p-5">
         <p className="text-sm text-foreground">{t('voting.rollCall.publishFirst')}</p>
-        <Button
-          disabled={updateSession.isPending}
-          onClick={() =>
-            updateSession.mutate({ publishedSince: new Date().toISOString() }, { onError })
-          }
-        >
-          {t('voting.control.publish')}
-        </Button>
+        {canSetUp && (
+          <Button
+            disabled={updateSession.isPending}
+            onClick={() =>
+              updateSession.mutate({ publishedSince: new Date().toISOString() }, { onError })
+            }
+          >
+            {t('voting.control.publish')}
+          </Button>
+        )}
       </Card>
     );
   }
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <QrCard sessionId={session.id} name={session.name} />
+      {canCheckIn && <QrCard sessionId={session.id} name={session.name} />}
       <Card className="space-y-3 p-5">
         <p className="text-2xl font-bold text-foreground tabular-nums" aria-live="polite">
           {t('voting.rollCall.presentCount', { present, total: session.tickets.length })}
@@ -77,6 +81,7 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
                   type="checkbox"
                   className="h-5 w-5 accent-primary"
                   checked={ticket.presentAt !== null}
+                  disabled={!canCheckIn}
                   onChange={(event) =>
                     setPresence.mutate(
                       { ticketId: ticket.id, present: event.target.checked },
@@ -89,7 +94,9 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
             </li>
           ))}
         </ul>
-        <Button onClick={() => setPublishing(true)}>{t('voting.rollCall.publish')}</Button>
+        {canPublish && (
+          <Button onClick={() => setPublishing(true)}>{t('voting.rollCall.publish')}</Button>
+        )}
       </Card>
       <ConfirmDialog
         open={publishing}

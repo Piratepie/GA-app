@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { USER_ROLES } from '../constants/index.js';
+import { PERMISSIONS } from '../permissions/catalog.js';
 
 export const UserRoleSchema = z.enum(USER_ROLES);
 
@@ -19,6 +20,8 @@ export const AuthUserSchema = z.object({
   isDashboardManager: z.boolean(),
   isOpportunitiesManager: z.boolean(),
   isBanned: z.boolean(),
+  /** Everything this account may do across the whole app, from all of its roles together. */
+  permissions: z.array(z.enum(PERMISSIONS)),
   emailNotificationsEnabled: z.boolean(),
   preferredLocale: z.string().nullable(),
 });

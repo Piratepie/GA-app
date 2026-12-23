@@ -158,6 +158,8 @@ model User {
   applications           Application[]        @relation("ApplicationApplicant")
   reviewedApplications   Application[]        @relation("ApplicationReviewer")
   scrutineerSessions     VotingScrutineer[]
+  helperSessions         VotingHelper[]
+  permissionRoles        PermissionRoleMember[]
   heldTickets            VotingTicket[]       @relation("TicketHolder")
   previousHolderChanges  TicketHolderChange[] @relation("TicketPreviousHolder")
   newHolderChanges       TicketHolderChange[] @relation("TicketNewHolder")
@@ -604,6 +606,7 @@ model VotingSession {
 
   event         GaEvent?             @relation(fields: [eventId], references: [id], onDelete: Restrict)
   scrutineers   VotingScrutineer[]
+  helpers       VotingHelper[]
   ballots       VotingBallot[]
   tickets       VotingTicket[]
   results       VotingResult[]
@@ -624,6 +627,50 @@ model VotingScrutineer {
   @@id([sessionId, userId])
   @@index([userId])
   @@map("voting_scrutineers")
+}
+
+/// Somebody who has a role in this one session only.
+model VotingHelper {
+  sessionId String @map("session_id")
+  userId    String @map("user_id")
+  roleId    String @map("role_id")
+
+  session VotingSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role    PermissionRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("voting_helpers")
+}
+
+/// A set of permissions, put together by an administrator. The names are in packages/shared.
+model PermissionRole {
+  id          String   @id @default(cuid()) @map("id")
+  name        String   @unique @map("name")
+  description String   @default("") @map("description")
+  permissions String[] @default([]) @map("permissions")
+  esnRoles    String[] @default([]) @map("esn_roles")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  members PermissionRoleMember[]
+  helpers VotingHelper[]
+
+  @@map("permission_roles")
+}
+
+model PermissionRoleMember {
+  roleId String @map("role_id")
+  userId String @map("user_id")
+
+  role PermissionRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, userId])
+  @@index([userId])
+  @@map("permission_role_members")
 }
 
 model VotingBallot {

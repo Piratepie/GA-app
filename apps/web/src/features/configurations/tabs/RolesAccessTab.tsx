@@ -3,15 +3,13 @@ import {
   ESN_DEFAULT_ROLE_MAP,
   type RoleMapping,
   USER_ROLES,
-  type UserListItem,
   type UserRole,
   type VotingRules,
 } from '@ga-app/shared';
-import { Plus, RotateCcw, X } from 'lucide-react';
-import { type FormEvent, useEffect, useId, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -27,104 +25,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { toUpdateConfigurationPayload, useConfigUsers, useUpdateConfig } from '../api';
-
-function ChipListEditor({
-  label,
-  placeholder,
-  items,
-  onChange,
-  minItems = 0,
-  minItemsHint,
-  suggestions = [],
-  normalizeLowercase = false,
-}: {
-  label: string;
-  placeholder: string;
-  items: string[];
-  onChange: (next: string[]) => void;
-  minItems?: number;
-  minItemsHint?: string;
-  suggestions?: UserListItem[];
-  normalizeLowercase?: boolean;
-}) {
-  const [draft, setDraft] = useState('');
-  const inputId = useId();
-  const listId = useId();
-
-  const addValue = () => {
-    const cleaned = normalizeLowercase ? draft.trim().toLowerCase() : draft.trim();
-    if (!cleaned) return;
-    if (items.some((existing) => existing.toLowerCase() === cleaned.toLowerCase())) {
-      setDraft('');
-      return;
-    }
-    onChange([...items, cleaned]);
-    setDraft('');
-  };
-
-  const removeValue = (val: string) => {
-    if (items.length <= minItems) return;
-    onChange(items.filter((item) => item !== val));
-  };
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={inputId}>{label}</Label>
-      <div className="flex gap-2">
-        <Input
-          id={inputId}
-          list={suggestions.length > 0 ? listId : undefined}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              addValue();
-            }
-          }}
-          placeholder={placeholder}
-        />
-        {suggestions.length > 0 && (
-          <datalist id={listId}>
-            {suggestions.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.firstName} {u.lastName} ({u.country || u.email})
-              </option>
-            ))}
-          </datalist>
-        )}
-        <Button variant="outline" onClick={addValue} aria-label={`Add to ${label}`}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add
-        </Button>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {items.map((item) => {
-          const canRemove = items.length > minItems;
-          return (
-            <Badge key={item} variant="secondary" className="gap-1.5 py-1 pr-1.5 pl-3 text-xs">
-              <span>{item}</span>
-              <button
-                type="button"
-                disabled={!canRemove}
-                aria-disabled={!canRemove}
-                aria-label={`Remove ${item} from ${label}`}
-                onClick={() => removeValue(item)}
-                className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </Badge>
-          );
-        })}
-        {items.length === 0 && <span className="text-xs text-muted-foreground">None</span>}
-      </div>
-      {minItems > 0 && items.length <= minItems && minItemsHint && (
-        <p className="text-xs text-muted-foreground">{minItemsHint}</p>
-      )}
-    </div>
-  );
-}
+import { ChipListEditor } from '../ChipListEditor';
 
 function toRoleMappingDraft(mapping: RoleMapping): Record<UserRole, string> {
   const draft = {} as Record<UserRole, string>;

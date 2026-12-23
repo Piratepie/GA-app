@@ -1,0 +1,51 @@
+/**
+ * Everything a permission role can allow. Administrators can always do all of it; managing roles,
+ * bans, members' data and the settings of the app stays with them.
+ */
+export const PERMISSIONS = [
+  'topics.manage',
+  'topics.answer',
+  'topics.moderate',
+  'voting.view',
+  'voting.create',
+  'voting.setup',
+  'voting.run',
+  'voting.checkin',
+  'voting.seats',
+  'voting.publish',
+  'voting.delete',
+  'opportunities.manage',
+  'dashboard.manage',
+  'categories.manage',
+  'emails.manage',
+  'badges.manage',
+  'statistics.view',
+] as const;
+
+export type Permission = (typeof PERMISSIONS)[number];
+
+/** The part that can also be given for one single vote. Scrutineers of a vote have all of these. */
+export const SESSION_PERMISSIONS = [
+  'voting.view',
+  'voting.setup',
+  'voting.run',
+  'voting.checkin',
+  'voting.seats',
+  'voting.publish',
+] as const satisfies readonly Permission[];
+
+export type SessionPermission = (typeof SESSION_PERMISSIONS)[number];
+
+const isPermission = (value: string): value is Permission =>
+  (PERMISSIONS as readonly string[]).includes(value);
+
+/** Skips names this version does not know, and adds what a permission is useless without. */
+export function toPermissionSet(names: Iterable<string>): Set<Permission> {
+  const result = new Set([...names].filter(isPermission));
+  if (result.has('voting.delete')) result.add('voting.view');
+  return result;
+}
+
+export function sessionPart(permissions: ReadonlySet<Permission>): SessionPermission[] {
+  return SESSION_PERMISSIONS.filter((permission) => permissions.has(permission));
+}

@@ -59,6 +59,9 @@ const APPLICATION_TABLES = [
 export async function resetDatabase(pool: pg.Pool): Promise<void> {
   const quoted = APPLICATION_TABLES.map((t) => `"${t}"`).join(', ');
   await pool.query(`TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE;`);
+  // The roles that come with the app are part of a migration, so they stay.
+  await pool.query(`DELETE FROM permission_roles WHERE id NOT LIKE 'role-%'`);
+  await pool.query(`UPDATE permission_roles SET esn_roles = '{}'`);
 }
 
 export async function startTestPostgres(): Promise<TestPostgresContext> {

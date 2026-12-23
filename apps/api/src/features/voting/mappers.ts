@@ -1,6 +1,7 @@
 import {
   DEFAULT_VOTING_RULES,
   MajorityRulesSchema,
+  type SessionPermission,
   type VotingBallotDto,
   type VotingRules,
   type VotingSessionStatus,
@@ -41,7 +42,7 @@ export function sessionStatus(session: VotingSession, now: Date): VotingSessionS
 
 export function toSummaryDto(
   session: SessionRow,
-  canManage: boolean,
+  permissions: ReadonlySet<SessionPermission>,
   now: Date,
 ): VotingSessionSummaryDto {
   return {
@@ -61,8 +62,17 @@ export function toSummaryDto(
     createdAt: session.createdAt.toISOString(),
     updatedAt: session.updatedAt.toISOString(),
     status: sessionStatus(session, now),
-    canManage,
+    canManage: permissions.size > 0,
+    myPermissions: [...permissions],
     scrutineers: session.scrutineers.map((entry) => entry.userId),
+    helpers:
+      permissions.size > 0
+        ? session.helpers.map(({ userId, roleId, role }) => ({
+            userId,
+            roleId,
+            roleName: role.name,
+          }))
+        : [],
     majorityRulesOverride: parseRules(session.majorityRulesOverride),
   };
 }

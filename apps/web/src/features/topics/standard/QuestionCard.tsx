@@ -102,7 +102,9 @@ export function QuestionCard({
 
 function Answer({ topic, answer }: { topic: TopicDto; answer: AnswerDto }) {
   const { t } = useTranslation();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
+  const canEdit =
+    (topic.canAnswer && answer.isOwn) || (can('topics.moderate') && !topic.archivedAt);
   const [editing, setEditing] = useState(false);
   const claps = `questions/${answer.questionId}/answers/${answer.id}/claps`;
   const clap = useToggleReaction(topic.id, claps);
@@ -134,7 +136,7 @@ function Answer({ topic, answer }: { topic: TopicDto; answer: AnswerDto }) {
           topicId={topic.id}
           reactorsPath={claps}
         />
-        {topic.canAnswer && (answer.isOwn || isAdmin) && !editing && (
+        {canEdit && !editing && (
           <EditActions
             onEdit={() => setEditing(true)}
             deleteTitle={t('topics.answers.deleteTitle')}

@@ -13,10 +13,14 @@ import {
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
 import { fullName, toUserSummary } from '../../core/db/users.js';
-import type { Topic, User, UserDraft } from '../../generated/prisma/client.js';
+import type { CurrentUser } from '../../core/permissions/index.js';
+import type { Topic, UserDraft } from '../../generated/prisma/client.js';
 import type { MessageRow, QuestionRow, SubjectRow, TopicRow } from './repository.js';
 
-export type Actor = Pick<User, 'id' | 'isAdmin' | 'isBanned' | 'roles' | 'section' | 'country'>;
+export type Actor = Pick<
+  CurrentUser,
+  'id' | 'permissions' | 'isBanned' | 'roles' | 'section' | 'country'
+>;
 
 /** Prefers the current profile over the copy that was made when the topic was saved. */
 function toSubjectDto(subject: SubjectRow, viewer: Actor): TopicSubjectDto {
@@ -28,7 +32,7 @@ function toSubjectDto(subject: SubjectRow, viewer: Actor): TopicSubjectDto {
     section: user?.section || subject.section,
     country: user?.country || subject.country,
     avatarUrl: user?.avatarUrl ?? subject.avatarUrl,
-    email: viewer.isAdmin ? subject.email : null,
+    email: viewer.permissions.has('topics.manage') ? subject.email : null,
   };
 }
 
@@ -94,7 +98,7 @@ export function toQuestionDto(
       canEditQuestion(
         { authorUserId: question.authorUserId, answerCount: answers.length },
         topic,
-        viewer,
+        { id: viewer.id, mayActForAll: viewer.permissions.has('topics.moderate') },
         now,
       ),
   };

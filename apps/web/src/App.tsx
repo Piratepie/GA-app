@@ -4,7 +4,12 @@ import { createBrowserRouter, Navigate, Outlet, Route, Routes } from 'react-rout
 import { RouterProvider } from 'react-router/dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
-import { RequireAdmin, RequireAuth, RequireModuleEnabled } from '@/components/layout/RouteGuards';
+import { SETTINGS_PERMISSIONS } from '@/components/layout/navRegistry';
+import {
+  RequireAuth,
+  RequireModuleEnabled,
+  RequirePermission,
+} from '@/components/layout/RouteGuards';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToastProvider } from '@/components/ui/toast';
 import { AuthErrorPage } from '@/features/auth/AuthErrorPage';
@@ -140,9 +145,9 @@ function AppRoutes() {
               <Route
                 path="new"
                 element={
-                  <RequireAdmin>
+                  <RequirePermission anyOf={['topics.manage']}>
                     <NewTopicPage />
-                  </RequireAdmin>
+                  </RequirePermission>
                 }
               />
               <Route path=":id" element={<TopicRedirectPage />} />
@@ -151,9 +156,9 @@ function AppRoutes() {
               <Route
                 path=":id/edit"
                 element={
-                  <RequireAdmin>
+                  <RequirePermission anyOf={['topics.manage']}>
                     <EditTopicPage />
-                  </RequireAdmin>
+                  </RequirePermission>
                 }
               />
             </Route>
@@ -187,17 +192,17 @@ function AppRoutes() {
             <Route
               path="/configurations"
               element={
-                <RequireAdmin>
+                <RequirePermission anyOf={SETTINGS_PERMISSIONS}>
                   <ConfigurationsPage />
-                </RequireAdmin>
+                </RequirePermission>
               }
             />
             <Route
               path="/configurations/:section"
               element={
-                <RequireAdmin>
+                <RequirePermission anyOf={SETTINGS_PERMISSIONS}>
                   <ConfigurationsPage />
-                </RequireAdmin>
+                </RequirePermission>
               }
             />
           </Route>

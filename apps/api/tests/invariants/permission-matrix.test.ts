@@ -1,3 +1,4 @@
+import { PERMISSIONS } from '@ga-app/shared';
 import {
   createCategoryRow,
   createGaEventRow,
@@ -11,6 +12,7 @@ import { inspectAppRoutePolicies } from '../../src/core/permissions/policies.js'
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { DASHBOARD_MATRIX } from './matrix/dashboard.js';
 import { createDashboardFixtures, type DashboardFixtures } from './matrix/dashboard-fixtures.js';
+import { PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
 import { TOPICS_MATRIX } from './matrix/topics.js';
 import { createTopicsFixtures, type TopicsFixtures } from './matrix/topics-fixtures.js';
 import type { ActorKey, FixtureIds, MatrixEntry } from './matrix/types.js';
@@ -711,6 +713,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
         admin: [200],
       },
     },
+    ...ROLES_MATRIX,
     ...VOTING_MATRIX,
     ...TOPICS_MATRIX,
     ...DASHBOARD_MATRIX,
@@ -767,5 +770,45 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
         ).toContain(res.status);
       }
     }
+  });
+
+  it.each(PERMISSIONS)('"%s" opens exactly the routes it is meant for', async (permission) => {
+    const USER = 'scrutineer';
+    const { pool } = bundle.prismaHandle;
+    const seed = async () => {
+      const fixtures = await seedActorsAndFixtures();
+      const headers = { Cookie: (await createSessionCookie(pool, USER)).cookieHeader };
+      await bundle.deps.prisma.permissionRole.create({
+        data: {
+          name: 'Role under test',
+          permissions: [permission],
+          members: { create: { userId: USER } },
+        },
+      });
+      return { fixtures, headers };
+    };
+    let { fixtures, headers } = await seed();
+
+    const opened: string[] = [];
+    for (const entry of MATRIX) {
+      // Only what administrators can do and an ordinary member who did not write it cannot
+      if (!entry.expected.banned.includes(403) || entry.expected.admin.includes(403)) continue;
+      if (![entry.expected.dashMgr, entry.expected.oppMgr].some((s) => s.includes(403))) continue;
+      const req = await entry.buildRequest(fixtures);
+      const res = await bundle.app.request(req.path, {
+        method: req.method,
+        headers: { ...req.headers, ...headers },
+        body: req.body,
+      });
+      if (res.status === 403) continue;
+      expect(entry.expected.admin, `${entry.routeKey} returned ${res.status}`).toContain(
+        res.status,
+      );
+      opened.push(entry.routeKey);
+      if (req.method !== 'GET') ({ fixtures, headers } = await seed());
+    }
+    expect(opened.sort()).toEqual(
+      PERMISSION_ROUTES[permission].map((key) => key.replace(' ', ' /api/v1')).sort(),
+    );
   });
 });

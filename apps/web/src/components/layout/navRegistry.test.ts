@@ -40,6 +40,7 @@ const baseUser: AuthUser = {
   isDashboardManager: false,
   isOpportunitiesManager: false,
   isBanned: false,
+  permissions: [],
   emailNotificationsEnabled: true,
   preferredLocale: null,
 };
@@ -51,7 +52,10 @@ describe('getVisibleNavItems', () => {
   });
 
   it('includes configurations only for admins', () => {
-    const keys = getVisibleNavItems(baseConfig, { ...baseUser, isAdmin: true }).map((i) => i.key);
+    const keys = getVisibleNavItems(baseConfig, {
+      ...baseUser,
+      permissions: ['emails.manage'],
+    }).map((i) => i.key);
     expect(keys).toContain('configurations');
   });
 

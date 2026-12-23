@@ -1,7 +1,7 @@
 import type { TopicDto, TopicFromApplicationInput } from '@ga-app/shared';
 import { createId } from '@paralleldrive/cuid2';
 import { fullName } from '../../core/db/users.js';
-import { badRequest, conflict, notFound } from '../../core/errors.js';
+import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { textToHtml } from '../../core/html.js';
 import type { AppDeps } from '../../types.js';
 import type { Actor } from './mappers.js';
@@ -19,6 +19,9 @@ export class PromotionService {
   async promote(input: TopicFromApplicationInput, actor: Actor): Promise<TopicDto> {
     const application = await this.repo.findApplication(input.applicationId);
     if (!application) throw notFound('APPLICATION_NOT_FOUND', 'Application not found');
+    if (!(await this.mayReadApplication(application.opportunityId, actor))) {
+      throw forbidden('FORBIDDEN', 'You do not manage the opportunity of this application');
+    }
     if (application.status !== 'APPROVED') {
       throw badRequest('APPLICATION_NOT_APPROVED', 'Only approved applications can become a topic');
     }
@@ -55,6 +58,13 @@ export class PromotionService {
       await this.deleteFiles(files);
       throw err;
     }
+  }
+
+  /** Managing topics alone is not enough: this makes the files of an applicant public. */
+  private async mayReadApplication(opportunityId: string, actor: Actor): Promise<boolean> {
+    if (actor.permissions.has('opportunities.manage')) return true;
+    const managers = this.deps.prisma.opportunityManager;
+    return (await managers.count({ where: { opportunityId, userId: actor.id } })) > 0;
   }
 
   /** The original stays private; the topic gets its own public copy. */

@@ -82,7 +82,10 @@ export class LiveMessagesService {
     actor: Actor,
   ): Promise<LiveMessageDto> {
     const { message } = await this.requireMessage(topicId, id, actor);
-    if (!actor.isAdmin && (message.authorUserId !== actor.id || !completed)) {
+    if (
+      !actor.permissions.has('topics.moderate') &&
+      (message.authorUserId !== actor.id || !completed)
+    ) {
       throw forbidden('FORBIDDEN', 'You cannot change this message');
     }
     await this.repo.setMessageCompleted(id, completed ? new Date() : null);
@@ -91,17 +94,17 @@ export class LiveMessagesService {
 
   async delete(topicId: string, id: string, actor: Actor): Promise<void> {
     const { topic, message } = await this.requireMessage(topicId, id, actor);
-    if (!actor.isAdmin && message.authorUserId !== actor.id) {
+    if (!actor.permissions.has('topics.moderate') && message.authorUserId !== actor.id) {
       throw forbidden('FORBIDDEN', 'You can only delete your own messages');
     }
-    if (!actor.isAdmin && topic.archivedAt) {
+    if (!actor.permissions.has('topics.moderate') && topic.archivedAt) {
       throw forbidden('TOPIC_ARCHIVED', 'This topic is archived');
     }
     await this.repo.deleteMessage(id);
     this.topics.publish(topicId, 'message.deleted', { messageId: id });
   }
 
-  /** Works for anonymous messages too, without revealing to the administrator who wrote it. */
+  /** Works for anonymous messages too, without revealing to the moderator who wrote it. */
   async deleteAndBan(topicId: string, id: string, actor: Actor): Promise<void> {
     const { message } = await this.requireMessage(topicId, id, actor);
     if (await this.repo.isAdmin(message.authorUserId)) {

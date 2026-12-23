@@ -28,9 +28,9 @@ import { xlsxResponse } from '../../core/http.js';
 import { body, currentUser, errors, json, xlsx } from '../../core/openapi.js';
 import {
   defineRoute,
-  requireAdmin,
   requireAuth,
   requireNotBanned,
+  requirePermission,
 } from '../../core/permissions/index.js';
 import { buildXlsx } from '../../core/spreadsheet.js';
 import type { AppDeps, AppEnv } from '../../types.js';
@@ -108,7 +108,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/',
       tags: TAGS,
-      policy: requireAdmin,
+      policy: requirePermission('topics.manage'),
       module: 'topics',
       request: { body: body(CreateTopicSchema) },
       responses: { 201: json('Created', TopicSchema), ...errors },
@@ -121,7 +121,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/from-application',
       tags: TAGS,
-      policy: requireAdmin,
+      policy: requirePermission('topics.manage'),
       module: 'topics',
       request: { body: body(TopicFromApplicationSchema) },
       responses: { 201: json('The new draft topic', TopicSchema), ...errors },
@@ -147,7 +147,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'put',
       path: '/{id}',
       tags: TAGS,
-      policy: requireAdmin,
+      policy: requirePermission('topics.manage'),
       module: 'topics',
       request: { params: IdParam, body: body(UpdateTopicSchema) },
       responses: { 200: json('Updated', TopicSchema), ...errors },
@@ -164,7 +164,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'delete',
       path: '/{id}',
       tags: TAGS,
-      policy: requireAdmin,
+      policy: requirePermission('topics.manage'),
       module: 'topics',
       request: { params: IdParam },
       responses: noContent,
@@ -181,7 +181,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         method: 'post',
         path: `/{id}/${action}`,
         tags: TAGS,
-        policy: requireAdmin,
+        policy: requirePermission('topics.manage'),
         module: 'topics',
         request: { params: IdParam },
         responses: { 200: json('Updated', TopicSchema), ...errors },
@@ -195,7 +195,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/duplicate',
       tags: TAGS,
-      policy: requireAdmin,
+      policy: requirePermission('topics.manage'),
       module: 'topics',
       request: { params: IdParam },
       responses: { 201: json('The new draft', TopicSchema), ...errors },
@@ -208,7 +208,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/{id}/export',
       tags: TAGS,
-      policy: requireAdmin,
+      policy: requirePermission('topics.manage'),
       module: 'topics',
       request: { params: IdParam },
       responses: xlsx,
@@ -244,7 +244,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/related/{otherId}',
       tags: TAGS,
-      policy: requireAdmin,
+      policy: requirePermission('topics.manage'),
       module: 'topics',
       request: { params: RelatedParams },
       responses: { 201: json('Linked', RelatedTopicsResponseSchema), ...errors },
@@ -261,7 +261,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'delete',
       path: '/{id}/related/{otherId}',
       tags: TAGS,
-      policy: requireAdmin,
+      policy: requirePermission('topics.manage'),
       module: 'topics',
       request: { params: RelatedParams },
       responses: noContent,
@@ -573,7 +573,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
   for (const [path, policy, completed] of [
     ['mark-complete', requireNotBanned, true],
-    ['undo-complete', requireAdmin, false],
+    ['undo-complete', requirePermission('topics.moderate'), false],
   ] as const) {
     router.openapi(
       defineRoute({
@@ -597,7 +597,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/messages/{messageId}/delete-and-ban',
       tags: LIVE_TAGS,
-      policy: requireAdmin,
+      policy: requirePermission('topics.moderate'),
       module: 'live',
       request: { params: MessageParams },
       responses: {

@@ -26,7 +26,7 @@ import { TopicBadges } from './components/TopicBadges';
 
 export function TopicsListPage() {
   const { t } = useTranslation();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
   const errorMessage = useErrorMessage();
   const events = useEventOptions();
   const categories = useCategoryOptions();
@@ -47,7 +47,7 @@ export function TopicsListPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('topics.title')}</h1>
-        {isAdmin && (
+        {can('topics.manage') && (
           <Link to="/topics/new" className={buttonVariants()}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('topics.new')}

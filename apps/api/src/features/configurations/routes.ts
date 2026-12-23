@@ -13,7 +13,12 @@ import {
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { badRequest, unauthorized } from '../../core/errors.js';
-import { defineRoute, publicRoute, requireAdmin } from '../../core/permissions/index.js';
+import {
+  defineRoute,
+  publicRoute,
+  requireAdmin,
+  requirePermission,
+} from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { ConfigurationsRepository } from './repository.js';
 import { ConfigurationsService } from './service.js';
@@ -131,7 +136,7 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'get',
     path: '/email-templates',
     tags: ['Email Templates'],
-    policy: requireAdmin,
+    policy: requirePermission('emails.manage'),
     responses: {
       200: {
         description: 'All 8 email templates for a locale',
@@ -150,7 +155,7 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'get',
     path: '/email-templates/{key}/{locale}',
     tags: ['Email Templates'],
-    policy: requireAdmin,
+    policy: requirePermission('emails.manage'),
     request: { params: TemplatePathParamsSchema },
     responses: {
       200: {
@@ -170,7 +175,7 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'put',
     path: '/email-templates/{key}/{locale}',
     tags: ['Email Templates'],
-    policy: requireAdmin,
+    policy: requirePermission('emails.manage'),
     request: {
       params: TemplatePathParamsSchema,
       body: {
@@ -203,7 +208,7 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'post',
     path: '/email-templates/{key}/{locale}/reset',
     tags: ['Email Templates'],
-    policy: requireAdmin,
+    policy: requirePermission('emails.manage'),
     request: { params: TemplatePathParamsSchema },
     responses: {
       200: {
@@ -225,7 +230,7 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'get',
     path: '/email-templates/{key}/{locale}/preview',
     tags: ['Email Templates'],
-    policy: requireAdmin,
+    policy: requirePermission('emails.manage'),
     request: { params: TemplatePathParamsSchema },
     responses: {
       200: {
@@ -262,7 +267,7 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'post',
     path: '/email-templates/{key}/{locale}/test',
     tags: ['Email Templates'],
-    policy: requireAdmin,
+    policy: requirePermission('emails.manage'),
     request: { params: TemplatePathParamsSchema },
     responses: {
       200: {

@@ -1,9 +1,9 @@
 import { ApiErrorSchema } from '@ga-app/shared';
 import type { z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
-import type { User } from '../generated/prisma/client.js';
 import type { AppEnv } from '../types.js';
 import { unauthorized } from './errors.js';
+import type { CurrentUser } from './permissions/effective.js';
 
 /** Small helpers that keep route definitions down to what is specific to the route. */
 
@@ -27,7 +27,7 @@ export const errors = {
 export const xlsx = { 200: { description: 'Excel workbook (.xlsx)' }, ...errors };
 
 /** The signed-in user. Every policy except `publicRoute` and `requireGuestCode` guarantees one. */
-export function currentUser(c: Context<AppEnv>): User {
+export function currentUser(c: Context<AppEnv>): CurrentUser {
   const user = c.get('user');
   if (!user) throw unauthorized();
   return user;

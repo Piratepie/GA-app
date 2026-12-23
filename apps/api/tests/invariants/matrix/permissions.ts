@@ -1,0 +1,179 @@
+import type { Permission } from '@ga-app/shared';
+import { adminOnly, jsonRequest, type MatrixEntry, signedIn } from './types.js';
+
+const ROLES = '/api/v1/permission-roles';
+const ROLE = { name: 'New role', permissions: ['topics.manage'] };
+
+export const ROLES_MATRIX: MatrixEntry[] = [
+  {
+    routeKey: `GET ${ROLES}`,
+    expected: adminOnly(200),
+    buildRequest: async () => ({ method: 'GET', path: ROLES }),
+  },
+  {
+    routeKey: `GET ${ROLES}/voting`,
+    expected: signedIn(200),
+    buildRequest: async () => ({ method: 'GET', path: `${ROLES}/voting` }),
+  },
+  {
+    routeKey: `POST ${ROLES}`,
+    expected: adminOnly(201),
+    buildRequest: async () => jsonRequest('POST', ROLES, ROLE),
+  },
+  {
+    routeKey: `PUT ${ROLES}/:id`,
+    expected: adminOnly(200),
+    buildRequest: async () =>
+      jsonRequest('PUT', `${ROLES}/role-check-in`, {
+        name: 'Check-in helper',
+        permissions: ['voting.checkin'],
+      }),
+  },
+  {
+    routeKey: `DELETE ${ROLES}/:id`,
+    expected: adminOnly(404),
+    buildRequest: async () => ({ method: 'DELETE', path: `${ROLES}/no-such-role` }),
+  },
+];
+
+const SESSION = '/voting-sessions/:id';
+const QUESTION = '/topics/:id/questions/:questionId';
+const MESSAGE = '/topics/:id/messages/:messageId';
+
+/** Reading the voter list and the history of a seat comes with every permission in a vote. */
+const ANY_IN_SESSION = [
+  `GET ${SESSION}/voters`,
+  // Not the download: that has IP addresses too
+  `GET ${SESSION}/tickets/:ticketId/history`,
+];
+const VOTER_EXPORT = `GET ${SESSION}/voters/export`;
+
+/**
+ * What each permission opens for somebody who has nothing else. A route that is missing here can
+ * be used by administrators only. The test fails when a permission opens more, or less.
+ */
+export const PERMISSION_ROUTES: Record<Permission, string[]> = {
+  'topics.manage': [
+    'POST /media/images',
+    'POST /topics',
+    'PUT /topics/:id',
+    'DELETE /topics/:id',
+    'POST /topics/:id/open',
+    'POST /topics/:id/close',
+    'POST /topics/:id/archive',
+    'POST /topics/:id/unarchive',
+    'POST /topics/:id/duplicate',
+    'GET /topics/:id/export',
+    'POST /topics/:id/related/:otherId',
+    'DELETE /topics/:id/related/:otherId',
+  ],
+  'topics.answer': [`POST ${QUESTION}/answers`],
+  'topics.moderate': [
+    `PUT ${QUESTION}`,
+    `DELETE ${QUESTION}`,
+    `PUT ${QUESTION}/answers/:answerId`,
+    `DELETE ${QUESTION}/answers/:answerId`,
+    `DELETE ${MESSAGE}`,
+    `POST ${MESSAGE}/mark-complete`,
+    `POST ${MESSAGE}/undo-complete`,
+    `POST ${MESSAGE}/delete-and-ban`,
+  ],
+  'voting.view': [...ANY_IN_SESSION, VOTER_EXPORT],
+  'voting.create': ['POST /voting-sessions'],
+  'voting.setup': [
+    ...ANY_IN_SESSION,
+    VOTER_EXPORT,
+    `PUT ${SESSION}`,
+    `POST ${SESSION}/archive`,
+    `POST ${SESSION}/unarchive`,
+    `POST ${SESSION}/duplicate`,
+    `PUT ${SESSION}/ballots`,
+    `POST ${SESSION}/voters`,
+    `GET ${SESSION}/voters/template`,
+    `POST ${SESSION}/voters/import`,
+    `POST ${SESSION}/voters/import-from-session`,
+    `DELETE ${SESSION}/voters/:ticketId`,
+    `GET ${SESSION}/holder-candidates`,
+  ],
+  'voting.run': [
+    ...ANY_IN_SESSION,
+    `POST ${SESSION}/start`,
+    `POST ${SESSION}/extend`,
+    `POST ${SESSION}/stop`,
+    `POST ${SESSION}/check-early-end`,
+    `POST ${SESSION}/immediate-results`,
+  ],
+  'voting.checkin': [
+    ...ANY_IN_SESSION,
+    `GET ${SESSION}/roll-call/qr-token`,
+    `PUT ${SESSION}/tickets/:ticketId/presence`,
+  ],
+  'voting.seats': [
+    ...ANY_IN_SESSION,
+    `GET ${SESSION}/holder-candidates`,
+    `POST ${SESSION}/tickets/:ticketId/reassign`,
+    `POST ${SESSION}/tickets/:ticketId/guest-code`,
+  ],
+  'voting.publish': [
+    ...ANY_IN_SESSION,
+    `POST ${SESSION}/publish-results`,
+    `POST ${SESSION}/roll-call/results`,
+  ],
+  'voting.delete': [...ANY_IN_SESSION, VOTER_EXPORT, `DELETE ${SESSION}`],
+  'opportunities.manage': [
+    'GET /media/attachments/:id',
+    'POST /opportunities',
+    'PUT /opportunities/:id',
+    'DELETE /opportunities/:id',
+    'POST /opportunities/:id/open',
+    'POST /opportunities/:id/close',
+    'POST /opportunities/:id/archive',
+    'POST /opportunities/:id/unarchive',
+    'POST /opportunities/:id/duplicate',
+    'GET /opportunities/:id/applications/export',
+    'POST /opportunities/:id/applications/:applicationId/approve',
+    'POST /opportunities/:id/applications/:applicationId/reject',
+  ],
+  'dashboard.manage': [
+    'POST /media/images',
+    'POST /communications',
+    'PUT /communications/:id',
+    'POST /communications/:id/archive',
+    'POST /communications/:id/unarchive',
+    'DELETE /communications/:id',
+    'POST /deadlines',
+    'PUT /deadlines/:id',
+    'DELETE /deadlines/:id',
+    'POST /useful-links',
+    'PUT /useful-links/:id',
+    'POST /useful-links/:id/swap-sort',
+    'DELETE /useful-links/:id',
+  ],
+  'categories.manage': ['/categories', '/events'].flatMap((path) => [
+    `POST ${path}`,
+    `PUT ${path}/:id`,
+    `DELETE ${path}/:id`,
+    `POST ${path}/:id/archive`,
+    `POST ${path}/:id/unarchive`,
+  ]),
+  'emails.manage': [
+    'GET /configurations/email-templates',
+    'GET /configurations/email-templates/:key/:locale',
+    'PUT /configurations/email-templates/:key/:locale',
+    'POST /configurations/email-templates/:key/:locale/reset',
+    'GET /configurations/email-templates/:key/:locale/preview',
+    'POST /configurations/email-templates/:key/:locale/test',
+  ],
+  'badges.manage': [
+    'POST /media/images',
+    'POST /badges',
+    'PUT /badges/:id',
+    'DELETE /badges/:id',
+    'GET /users',
+    'GET /users/:id/badges',
+    'GET /users/:id/badges/:badgeId',
+    'POST /users/:id/badges/:badgeId',
+    'DELETE /users/:id/badges/:badgeId',
+  ],
+  'statistics.view': ['GET /statistics'],
+};

@@ -24,8 +24,9 @@ import { ensureUserStubs, fullName } from '../../core/db/users.js';
 import { badRequest, conflict, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
 import { paginationMeta } from '../../core/pagination.js';
+import type { CurrentUser } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
-import type { Prisma, Topic, User } from '../../generated/prisma/client.js';
+import type { Prisma, Topic } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import { type Actor, toSummaryDto } from './mappers.js';
 import type { TopicRow, TopicsRepository } from './repository.js';
@@ -47,7 +48,7 @@ export class TopicsService {
   // --- Reading ---------------------------------------------------------------------------------
 
   private visibleTo(actor: Actor): Prisma.TopicWhereInput {
-    return actor.isAdmin ? {} : { publishedSince: { lte: new Date() } };
+    return actor.permissions.has('topics.manage') ? {} : { publishedSince: { lte: new Date() } };
   }
 
   async list(
@@ -79,7 +80,7 @@ export class TopicsService {
   /** Loads a topic the actor may see; drafts look like they do not exist to everyone else. */
   async requireVisible(id: string, actor: Actor): Promise<TopicRow> {
     const topic = await this.repo.findTopic(id);
-    if (!topic || (!actor.isAdmin && isEntityDraft(topic))) {
+    if (!topic || (!actor.permissions.has('topics.manage') && isEntityDraft(topic))) {
       throw notFound('TOPIC_NOT_FOUND', 'Topic not found');
     }
     return topic;
@@ -106,7 +107,7 @@ export class TopicsService {
     };
   }
 
-  async view(id: string, user: User): Promise<TopicDto> {
+  async view(id: string, user: CurrentUser): Promise<TopicDto> {
     const topic = await this.get(id, user);
     await this.deps.statistics.recordRead('TOPICS', id, user);
     return topic;
@@ -352,5 +353,6 @@ export function canReact(topic: Topic, actor: Actor, roleMap: RoleMapping, now: 
 
 export function canAnswer(topic: TopicRow, actor: Actor, now: Date): boolean {
   const subjectIds = topic.subjects.flatMap((subject) => subject.userId ?? []);
-  return !actor.isBanned && canAnswerQuestion(topic, subjectIds, actor, now);
+  const user = { id: actor.id, mayActForAll: actor.permissions.has('topics.answer') };
+  return !actor.isBanned && canAnswerQuestion(topic, subjectIds, user, now);
 }

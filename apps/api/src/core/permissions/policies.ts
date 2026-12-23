@@ -10,10 +10,9 @@ export type RoutePolicyName =
   | 'public'
   | 'auth'
   | 'admin'
-  | 'dashboardManager'
-  | 'opportunitiesManager'
+  | 'permission'
   | 'opportunityEditor'
-  | 'sessionManager'
+  | 'sessionPermission'
   | 'notBanned'
   | 'guestCode';
 

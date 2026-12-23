@@ -1,6 +1,7 @@
 import {
   type CreateVotingSessionPayload,
   DEFAULT_VOTING_RULES,
+  SESSION_PERMISSIONS,
   type VotingRules,
   type VotingSessionDto,
   type VotingSessionType,
@@ -20,6 +21,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { parseUserIds } from '@/lib/parseUserIds';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
+import { useVotingRoles } from '../api';
+import { type Helper, HelpersField } from './HelpersField';
 
 const RULE_KEYS = ['excludeAbstentions', 'simpleStrict', 'twoThirdsInclusive'] as const;
 
@@ -42,6 +45,12 @@ export function SessionFormDialog({
   const [isWeighted, setIsWeighted] = useState(session?.isWeighted ?? false);
   const [eventId, setEventId] = useState(session?.eventId ?? '');
   const [scrutineers, setScrutineers] = useState(session?.scrutineers.join(', ') ?? '');
+  const [helpers, setHelpers] = useState<Helper[]>(
+    () => session?.helpers.map((helper, key) => ({ ...helper, key })) ?? [],
+  );
+  const roles = useVotingRoles();
+  // The server only lets people with every permission in the vote change who works on it.
+  const canChangeTeam = !session || session.myPermissions.length === SESSION_PERMISSIONS.length;
   const [rules, setRules] = useState<VotingRules | null>(session?.majorityRulesOverride ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +66,14 @@ export function SessionFormDialog({
         type,
         isWeighted,
         eventId: eventId || null,
-        scrutineers: parseUserIds(scrutineers),
+        ...(canChangeTeam
+          ? {
+              scrutineers: parseUserIds(scrutineers),
+              helpers: helpers
+                .filter((helper) => helper.userId.trim() !== '')
+                .map(({ userId, roleId }) => ({ userId, roleId })),
+            }
+          : {}),
         majorityRulesOverride: rules,
         ...(session ? { publishedSince: session.publishedSince } : {}),
       });
@@ -139,10 +155,14 @@ export function SessionFormDialog({
               id="session-scrutineers"
               value={scrutineers}
               onChange={(event) => setScrutineers(event.target.value)}
+              disabled={!canChangeTeam}
               autoCapitalize="none"
               spellCheck={false}
             />
           </Field>
+          {canChangeTeam && roles.length > 0 && (
+            <HelpersField roles={roles} helpers={helpers} onChange={setHelpers} />
+          )}
 
           <fieldset className="space-y-3 rounded-lg border border-border p-4">
             <legend className="px-1 text-sm font-medium">{t('voting.form.rules')}</legend>

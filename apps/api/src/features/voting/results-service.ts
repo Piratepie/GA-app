@@ -8,6 +8,7 @@ import {
   type VotingTicketDto,
 } from '@ga-app/shared';
 import { badRequest, conflict, forbidden } from '../../core/errors.js';
+import { sessionPermissionsOf } from '../../core/permissions/index.js';
 import { buildXlsx, type SheetSpec } from '../../core/spreadsheet.js';
 import type { VotingSession } from '../../generated/prisma/client.js';
 import { holderName, resolveRules, sessionStatus, toTicketDto } from './mappers.js';
@@ -22,13 +23,24 @@ import type {
 } from './repository.js';
 import { computeResults } from './results.js';
 import { issueQrToken, verifyQrToken } from './roll-call-qr.js';
-import { type Actor, isManagerOf, type VotingSessionsService } from './service.js';
+import type { Actor, VotingSessionsService } from './service.js';
 
 const MAJORITY_LABELS = {
   RELATIVE: 'Relative majority',
   SIMPLE: 'Simple majority',
   TWO_THIRDS: 'Two-thirds majority',
 } as const;
+
+/** A roll call has no secrets for its helpers: its result is the list they tick off. */
+function mayPreview(session: SessionRow, actor: Actor): boolean {
+  const permissions = sessionPermissionsOf(session, actor);
+  return (
+    permissions.has('voting.view') ||
+    permissions.has('voting.run') ||
+    permissions.has('voting.publish') ||
+    (session.type === 'ROLL_CALL' && permissions.size > 0)
+  );
+}
 
 export class VotingResultsService {
   constructor(
@@ -46,7 +58,7 @@ export class VotingResultsService {
 
   private assertMayReadResults(session: SessionRow, actor: Actor): void {
     if (session.resultsPublished) return;
-    if (!isManagerOf(session, actor)) {
+    if (!mayPreview(session, actor)) {
       throw forbidden('RESULTS_NOT_PUBLISHED', 'The results have not been published yet');
     }
     // Not even an administrator may see how an open vote is going.
@@ -99,6 +111,14 @@ export class VotingResultsService {
     return this.sessions.getDetail(id, actor);
   }
 
+  /** Entering counts and publishing them are two permissions, although one request can do both. */
+  private async assertMayPublish(id: string, actor: Actor): Promise<void> {
+    const session = await this.sessions.requireVisible(id, actor);
+    if (!sessionPermissionsOf(session, actor).has('voting.publish')) {
+      throw forbidden('FORBIDDEN', 'Your roles do not allow publishing the results');
+    }
+  }
+
   private async markPublished(tx: Tx, session: VotingSession): Promise<void> {
     const now = new Date();
     const defaults = await this.repo.getDefaults(tx);
@@ -122,6 +142,7 @@ export class VotingResultsService {
     input: ImmediateResultsInput,
     actor: Actor,
   ): Promise<VotingResultsDto> {
+    if (input.publish) await this.assertMayPublish(id, actor);
     await this.repo.withLockedSession(id, async (tx, session) => {
       if (!session) throw this.sessions.sessionNotFound();
       if (session.type !== 'IMMEDIATE') {
@@ -207,6 +228,8 @@ export class VotingResultsService {
     input: { presentSeatIds?: string[]; publish: boolean },
     actor: Actor,
   ): Promise<VotingResultsDto> {
+    if (input.publish) await this.assertMayPublish(id, actor);
+    if (input.presentSeatIds) await this.assertMayCheckIn(id, actor);
     await this.changePresence(id, async (tx, session) => {
       if (input.presentSeatIds) {
         assertKnownSeats(await this.repo.listTickets(id, {}, tx), input.presentSeatIds);
@@ -216,6 +239,13 @@ export class VotingResultsService {
     });
     await this.sessions.notifySessionChanged(id);
     return this.getResults(id, actor);
+  }
+
+  private async assertMayCheckIn(id: string, actor: Actor): Promise<void> {
+    const session = await this.sessions.requireVisible(id, actor);
+    if (!sessionPermissionsOf(session, actor).has('voting.checkin')) {
+      throw forbidden('FORBIDDEN', 'Your roles do not allow changing who is present');
+    }
   }
 
   private changePresence(

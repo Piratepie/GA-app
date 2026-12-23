@@ -1,4 +1,4 @@
-import type { AuthUser } from '@ga-app/shared';
+import type { AuthUser, Permission } from '@ga-app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useCallback, useContext } from 'react';
 import { apiGet, apiPost } from './api';
@@ -8,8 +8,8 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
-  isDashboardManager: boolean;
-  isOpportunitiesManager: boolean;
+  /** Whether any role of the user allows this. Administrators can do everything. */
+  can: (permission: Permission) => boolean;
   logout: () => Promise<void>;
   refetchUser: () => Promise<unknown>;
 }
@@ -45,8 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading: query.isLoading,
         isAuthenticated: user !== null,
         isAdmin: Boolean(user?.isAdmin),
-        isDashboardManager: Boolean(user?.isAdmin || user?.isDashboardManager),
-        isOpportunitiesManager: Boolean(user?.isAdmin || user?.isOpportunitiesManager),
+        can: (permission) => user?.permissions.includes(permission) ?? false,
         logout,
         refetchUser: () => query.refetch(),
       }}

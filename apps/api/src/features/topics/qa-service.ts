@@ -1,4 +1,5 @@
 import {
+  isEntityArchived,
   isEntityClosed,
   type PaginationQuery,
   type QuestionDto,
@@ -117,7 +118,7 @@ export class QuestionsService {
 
   private async assertCanEdit(topicId: string, id: string, actor: Actor): Promise<void> {
     const { topic, question } = await this.requireQuestion(topicId, id, actor);
-    if (question.authorUserId !== actor.id && !actor.isAdmin) {
+    if (question.authorUserId !== actor.id && !actor.permissions.has('topics.moderate')) {
       throw forbidden('FORBIDDEN', 'You can only change your own questions');
     }
     if (question.answers.length > 0) throw questionAnswered();
@@ -282,8 +283,11 @@ export class QuestionsService {
   ): Promise<void> {
     const { topic } = await this.requireQuestion(topicId, questionId, actor);
     const answer = await this.requireAnswer(questionId, answerId);
+    // Moderating goes on after the last day for answers, until the topic is archived.
+    const isModerator = actor.permissions.has('topics.moderate') && !isEntityArchived(topic);
+    if (isModerator) return;
     this.assertCanAnswer(topic, actor);
-    if (answer.authorUserId !== actor.id && !actor.isAdmin) {
+    if (answer.authorUserId !== actor.id) {
       throw forbidden('FORBIDDEN', 'You can only change your own answers');
     }
   }

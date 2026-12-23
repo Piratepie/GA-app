@@ -19,7 +19,7 @@ import { useArchiveCommunication, useCommunication, useDeleteCommunication } fro
 export function CommunicationPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
-  const { isDashboardManager } = useAuth();
+  const { can } = useAuth();
   const { config } = usePublicConfig();
   const errorMessage = useErrorMessage();
   const { data, error } = useCommunication(id);
@@ -39,7 +39,7 @@ export function CommunicationPage() {
             {data.eventName && `, ${data.eventName}`}
           </p>
         </div>
-        {isDashboardManager && <ManagerActions communication={data} />}
+        {can('dashboard.manage') && <ManagerActions communication={data} />}
         {data.imageUrl && (
           <img src={data.imageUrl} alt="" className="max-h-96 w-full rounded-lg object-cover" />
         )}
@@ -52,7 +52,7 @@ export function CommunicationPage() {
 function ManagerActions({ communication }: { communication: CommunicationDto }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
   const archive = useArchiveCommunication(communication.id);
@@ -78,7 +78,7 @@ function ManagerActions({ communication }: { communication: CommunicationDto }) 
       >
         {t(isArchived ? 'common.unarchive' : 'common.archive')}
       </Button>
-      {isAdmin && (
+      {can('statistics.view') && (
         <Button size="sm" variant="outline" onClick={() => setOpen('statistics')}>
           {t('statistics.title')}
         </Button>

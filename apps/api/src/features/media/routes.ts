@@ -7,7 +7,7 @@ import {
   defineRoute,
   publicRoute,
   requireAuth,
-  requireDashboardManager,
+  requirePermission,
 } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { MediaRepository } from './repository.js';
@@ -38,7 +38,7 @@ export function createMediaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'post',
     path: '/images',
     tags: ['Media'],
-    policy: requireDashboardManager,
+    policy: requirePermission('dashboard.manage', 'topics.manage', 'badges.manage'),
     middleware: [uploadBodyLimit],
     responses: {
       201: {

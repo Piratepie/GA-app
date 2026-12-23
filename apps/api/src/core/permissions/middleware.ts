@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import type { Permission, SessionPermission } from '@ga-app/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { Env } from '../../env.js';
@@ -7,6 +8,7 @@ import type { AppEnv } from '../../types.js';
 import { getClientIp } from '../client-ip.js';
 import { forbidden, tooManyRequests, unauthorized } from '../errors.js';
 import { FixedWindowLimiter } from '../rate-limit.js';
+import { SESSION_ACCESS_INCLUDE, sessionPermissionsOf, withPermissions } from './effective.js';
 import { tagPolicyMiddleware } from './policies.js';
 
 export const SESSION_COOKIE_NAME = 'ga_session';
@@ -60,7 +62,7 @@ export function sessionLoaderMiddleware(prisma: PrismaClient, env: Env): Middlew
       return;
     }
 
-    c.set('user', session.user);
+    c.set('user', await withPermissions(prisma, session.user));
     c.set('session', session);
 
     if (now.getTime() - session.lastSeenAt.getTime() > SLIDING_REFRESH_THROTTLE_MS) {
@@ -107,50 +109,39 @@ export const requireAdmin = tagPolicyMiddleware('admin', async (c, next) => {
   await next();
 });
 
-export const requireDashboardManager = tagPolicyMiddleware('dashboardManager', async (c, next) => {
-  const user = c.get('user');
-  if (!user) {
-    throw unauthorized();
-  }
-  if (!user.isAdmin && !user.isDashboardManager) {
-    throw forbidden('FORBIDDEN', 'Dashboard manager privileges required');
-  }
-  await next();
-});
-
-export const requireOpportunitiesManager = tagPolicyMiddleware(
-  'opportunitiesManager',
-  async (c, next) => {
+/** Lets somebody through who has at least one of these permissions, from whichever role. */
+export function requirePermission(...anyOf: Permission[]): MiddlewareHandler<AppEnv> {
+  return tagPolicyMiddleware('permission', async (c, next) => {
     const user = c.get('user');
     if (!user) {
       throw unauthorized();
     }
-    if (!user.isAdmin && !user.isOpportunitiesManager) {
-      throw forbidden('FORBIDDEN', 'Opportunities manager privileges required');
+    if (!anyOf.some((permission) => user.permissions.has(permission))) {
+      throw forbidden('FORBIDDEN', 'Your roles do not allow this action');
     }
     await next();
-  },
-);
+  });
+}
 
-export function requireSessionManager(paramName = 'id'): MiddlewareHandler<AppEnv> {
-  return tagPolicyMiddleware('sessionManager', async (c, next) => {
+/**
+ * The same for the voting session in the `id` parameter, where scrutineers and helpers of that
+ * session count too. Without arguments, any permission in the session is enough.
+ */
+export function requireSessionPermission(...anyOf: SessionPermission[]): MiddlewareHandler<AppEnv> {
+  return tagPolicyMiddleware('sessionPermission', async (c, next) => {
     const user = c.get('user');
     if (!user) {
       throw unauthorized();
     }
-    if (user.isAdmin) {
-      await next();
-      return;
-    }
-    const sessionId = c.req.param(paramName);
-    if (!sessionId) {
-      throw forbidden('FORBIDDEN', 'Voting session manager privileges required');
-    }
-    const scrutineer = await c.get('deps').prisma.votingScrutineer.findUnique({
-      where: { sessionId_userId: { sessionId, userId: user.id } },
+    const access = await c.get('deps').prisma.votingSession.findUnique({
+      where: { id: c.req.param('id') ?? '' },
+      select: SESSION_ACCESS_INCLUDE,
     });
-    if (!scrutineer) {
-      throw forbidden('FORBIDDEN', 'Voting session manager privileges required');
+    const mine = sessionPermissionsOf(access ?? { scrutineers: [], helpers: [] }, user);
+    const isAllowed =
+      anyOf.length === 0 ? mine.size > 0 : anyOf.some((permission) => mine.has(permission));
+    if (!isAllowed) {
+      throw forbidden('FORBIDDEN', 'Your roles do not allow this action in this voting session');
     }
     await next();
   });
@@ -163,7 +154,7 @@ export function requireOpportunityEditor(paramName = 'id'): MiddlewareHandler<Ap
     if (!user) {
       throw unauthorized();
     }
-    if (!user.isAdmin && !user.isOpportunitiesManager) {
+    if (!user.permissions.has('opportunities.manage')) {
       const opportunityId = c.req.param(paramName) ?? '';
       const manager = await c.get('deps').prisma.opportunityManager.findUnique({
         where: { opportunityId_userId: { opportunityId, userId: user.id } },

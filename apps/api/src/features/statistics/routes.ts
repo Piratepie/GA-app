@@ -1,7 +1,7 @@
 import { CleanupResultSchema, StatisticsQuerySchema, StatisticsSchema } from '@ga-app/shared';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { errors, json } from '../../core/openapi.js';
-import { defineRoute, requireAdmin } from '../../core/permissions/index.js';
+import { defineRoute, requireAdmin, requirePermission } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { StatisticsRepository } from './repository.js';
 import { StatisticsService } from './service.js';
@@ -17,7 +17,7 @@ export function createStatisticsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/',
       tags,
-      policy: requireAdmin,
+      policy: requirePermission('statistics.view'),
       request: { query: StatisticsQuerySchema },
       responses: { 200: json('How many people read something', StatisticsSchema), ...errors },
     }),

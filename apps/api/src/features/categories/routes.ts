@@ -6,7 +6,7 @@ import {
   UpdateCategorySchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
-import { defineRoute, requireAdmin, requireAuth } from '../../core/permissions/index.js';
+import { defineRoute, requireAuth, requirePermission } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { CategoriesRepository } from './repository.js';
 import { CategoriesService } from './service.js';
@@ -64,7 +64,7 @@ export function createCategoriesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'post',
     path: '/',
     tags: ['Categories'],
-    policy: requireAdmin,
+    policy: requirePermission('categories.manage'),
     request: {
       body: {
         required: true,
@@ -88,7 +88,7 @@ export function createCategoriesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'put',
     path: '/{id}',
     tags: ['Categories'],
-    policy: requireAdmin,
+    policy: requirePermission('categories.manage'),
     request: {
       params: IdParamSchema,
       body: {
@@ -118,7 +118,7 @@ export function createCategoriesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'post',
     path: '/{id}/archive',
     tags: ['Categories'],
-    policy: requireAdmin,
+    policy: requirePermission('categories.manage'),
     request: { params: IdParamSchema },
     responses: {
       200: {
@@ -138,7 +138,7 @@ export function createCategoriesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'post',
     path: '/{id}/unarchive',
     tags: ['Categories'],
-    policy: requireAdmin,
+    policy: requirePermission('categories.manage'),
     request: { params: IdParamSchema },
     responses: {
       200: {
@@ -158,7 +158,7 @@ export function createCategoriesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'delete',
     path: '/{id}',
     tags: ['Categories'],
-    policy: requireAdmin,
+    policy: requirePermission('categories.manage'),
     request: { params: IdParamSchema },
     responses: {
       204: { description: 'Deleted category' },
