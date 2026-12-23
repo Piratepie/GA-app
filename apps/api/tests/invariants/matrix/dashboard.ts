@@ -80,6 +80,7 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
 
   entry('GET /users', adminOnly(200), undefined, undefined, '?search=delegate'),
   entry('DELETE /users/:id', adminOnly(204), () => ['restricted_user']),
+  entry('GET /users/me/data', signedIn(200)),
   entry('PUT /users/me/preferences', signedIn(200), undefined, () => ({
     emailNotificationsEnabled: true,
   })),

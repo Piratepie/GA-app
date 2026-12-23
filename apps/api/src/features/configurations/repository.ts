@@ -173,6 +173,7 @@ export class ConfigurationsRepository {
           personalDataRetentionMonths: input.personalDataRetentionMonths,
           voterAddressMonths: input.voterAddressMonths,
           statisticsSmallestGroup: input.statisticsSmallestGroup,
+          unusedAccountMonths: input.unusedAccountMonths,
           activityLogMonths: input.activityLogMonths,
         },
       });

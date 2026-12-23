@@ -98,6 +98,8 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   /** Nothing is deleted before this moment; null while there is nothing to delete. */
   personalDataDeletionFrom: z.string().nullable(),
   statisticsSmallestGroup: z.number().int(),
+  /** Null keeps accounts that nobody uses. */
+  unusedAccountMonths: z.number().int().nullable(),
   activityLogMonths: z.number().int(),
   updatedAt: z.string(),
 });
@@ -165,6 +167,8 @@ export const UpdateConfigurationSchema = z
     voterAddressMonths: z.number().int().min(3).max(36).optional(),
     /** Countries and sections with fewer readers are not named. Left out: it stays as it is. */
     statisticsSmallestGroup: z.number().int().min(1).max(50).optional(),
+    /** Months without a login until an account is removed; null keeps it. Left out: it stays as it is. */
+    unusedAccountMonths: z.number().int().min(12).max(120).nullable().optional(),
     /**
      * Months after which names and details are taken out of the activity log. Two years at least,
      * so that nobody can use this to hide what they did. Left out: it stays as it is.

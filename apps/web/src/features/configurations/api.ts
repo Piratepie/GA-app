@@ -53,6 +53,7 @@ export function toUpdateConfigurationPayload(
     personalDataRetentionMonths: config.personalDataRetentionMonths,
     voterAddressMonths: config.voterAddressMonths,
     statisticsSmallestGroup: config.statisticsSmallestGroup,
+    unusedAccountMonths: config.unusedAccountMonths,
     activityLogMonths: config.activityLogMonths,
     ...patch,
   };

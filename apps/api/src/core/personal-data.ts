@@ -173,7 +173,8 @@ export class PersonalDataKeeper {
   }
 }
 
-async function isNearEvent(prisma: PrismaClient, now: Date): Promise<boolean> {
+/** Around an assembly the app deletes nothing that people could still work with. */
+export async function isNearEvent(prisma: PrismaClient, now: Date): Promise<boolean> {
   const event = await prisma.gaEvent.findFirst({
     where: {
       startsOn: {

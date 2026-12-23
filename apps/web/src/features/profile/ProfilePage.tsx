@@ -1,10 +1,10 @@
 import { type AuthUser, formatUserOrigin } from '@ga-app/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, LogOut, Mail, Scale } from 'lucide-react';
+import { Download, ExternalLink, LogOut, Mail, Scale } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -123,6 +123,23 @@ export function ProfilePage() {
                   )}
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('profile.myData')}</CardTitle>
+              <CardDescription>{t('profile.myDataText')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <a
+                href="/api/v1/users/me/data"
+                download
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {t('profile.downloadMyData')}
+              </a>
             </CardContent>
           </Card>
 

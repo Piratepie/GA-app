@@ -144,6 +144,7 @@ export class ConfigurationsService {
       voterAddressMonths: config.voterAddressMonths,
       personalDataDeletionFrom: iso(config.personalDataDeletionFrom),
       statisticsSmallestGroup: config.statisticsSmallestGroup,
+      unusedAccountMonths: config.unusedAccountMonths,
       activityLogMonths: config.activityLogMonths,
       updatedAt: config.updatedAt.toISOString(),
     };
@@ -213,6 +214,7 @@ export class ConfigurationsService {
       voterAddressMonths: updated.voterAddressMonths,
       personalDataDeletionFrom: iso(updated.personalDataDeletionFrom),
       statisticsSmallestGroup: updated.statisticsSmallestGroup,
+      unusedAccountMonths: updated.unusedAccountMonths,
       activityLogMonths: updated.activityLogMonths,
       updatedAt: updated.updatedAt.toISOString(),
     };

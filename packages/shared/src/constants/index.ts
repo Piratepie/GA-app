@@ -79,6 +79,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   'notify-proposal-reviewed',
   'notify-delegation-reviewed',
   'notify-data-deletion',
+  'notify-account-removal',
 ] as const;
 
 export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_KEYS)[number];
@@ -95,6 +96,7 @@ export const EMAIL_TEMPLATE_KEY_TO_PRISMA = {
   'notify-proposal-reviewed': 'NOTIFY_PROPOSAL_REVIEWED',
   'notify-delegation-reviewed': 'NOTIFY_DELEGATION_REVIEWED',
   'notify-data-deletion': 'NOTIFY_DATA_DELETION',
+  'notify-account-removal': 'NOTIFY_ACCOUNT_REMOVAL',
 } as const satisfies Record<EmailTemplateKey, string>;
 
 export type PrismaEmailTemplateKey = (typeof EMAIL_TEMPLATE_KEY_TO_PRISMA)[EmailTemplateKey];
@@ -111,6 +113,7 @@ export const PRISMA_TO_EMAIL_TEMPLATE_KEY = {
   NOTIFY_PROPOSAL_REVIEWED: 'notify-proposal-reviewed',
   NOTIFY_DELEGATION_REVIEWED: 'notify-delegation-reviewed',
   NOTIFY_DATA_DELETION: 'notify-data-deletion',
+  NOTIFY_ACCOUNT_REMOVAL: 'notify-account-removal',
 } as const satisfies Record<PrismaEmailTemplateKey, EmailTemplateKey>;
 
 export interface EmailTemplateMeta {
@@ -173,6 +176,13 @@ export const EMAIL_TEMPLATE_METADATA: Record<EmailTemplateKey, EmailTemplateMeta
     key: 'notify-proposal-reviewed',
     title: 'Proposal Reviewed',
     description: 'Sent to the submitter when a proposal is published or has to be changed.',
+    variables: ['user', 'title', 'detail', 'url'],
+  },
+  'notify-account-removal': {
+    key: 'notify-account-removal',
+    title: 'Unused Account Will Be Removed',
+    description:
+      'Sent to a member who has not signed in for a long time, 30 days before their account is removed.',
     variables: ['user', 'title', 'detail', 'url'],
   },
   'notify-data-deletion': {
