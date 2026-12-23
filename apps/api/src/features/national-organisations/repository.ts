@@ -46,6 +46,6 @@ export class NationalOrganisationsRepository {
   }
 }
 
-export function isErrorCode(err: unknown, code: 'P2002' | 'P2025'): boolean {
+export function isErrorCode(err: unknown, code: 'P2002' | 'P2003' | 'P2025'): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === code;
 }

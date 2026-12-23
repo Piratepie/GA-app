@@ -140,7 +140,9 @@ export class MediaService {
       const isAuthorized =
         user.permissions.has('opportunities.manage') ||
         media.ownerUserId === user.id ||
-        (await this.repo.isUserOpportunityManagerForMedia(media.id, user.id));
+        (await this.repo.isUserOpportunityManagerForMedia(media.id, user.id)) ||
+        (user.permissions.has('delegations.manage') &&
+          (await this.repo.belongsToDelegation(media.id)));
 
       if (!isAuthorized) {
         throw forbidden('FORBIDDEN', 'You are not authorized to access this private attachment');

@@ -38,6 +38,14 @@ const VotingSessionPage = lazyPage(
   'VotingSessionPage',
 );
 
+const DelegatesPage = lazyPage(
+  () => import('@/features/delegations/DelegatesPage'),
+  'DelegatesPage',
+);
+const DelegationFormPage = lazyPage(
+  () => import('@/features/delegations/DelegationFormPage'),
+  'DelegationFormPage',
+);
 const AgendaPage = lazyPage(() => import('@/features/agenda/AgendaPage'), 'AgendaPage');
 const AgendaProjectorPage = lazyPage(
   () => import('@/features/agenda/AgendaProjectorPage'),
@@ -237,6 +245,15 @@ function AppRoutes() {
               }
             >
               <Route index element={<VotingListPage />} />
+              <Route path="delegates" element={<DelegatesPage />} />
+              <Route
+                path="delegates/edit"
+                element={
+                  <RequirePermission anyOf={['delegations.submit']}>
+                    <DelegationFormPage />
+                  </RequirePermission>
+                }
+              />
               <Route path=":id" element={<VotingSessionPage />} />
               <Route path=":id/manage" element={<ManageSessionPage />} />
               <Route path=":id/check-in" element={<CheckInPage />} />

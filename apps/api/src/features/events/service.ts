@@ -74,10 +74,10 @@ export class EventsService {
       throw notFound('EVENT_NOT_FOUND', 'Event not found');
     }
     const refs = await this.repo.countReferences(id);
-    if (refs.topics > 0 || refs.votingSessions > 0 || refs.agendaItems > 0 || refs.proposals > 0) {
+    if (Object.values(refs).some((count) => count > 0)) {
       throw conflict(
         'EVENT_IN_USE',
-        'Cannot delete event because it is referenced by existing topics, voting sessions, proposals or an agenda. Archive it instead.',
+        'Cannot delete event because it is referenced by existing topics, voting sessions, proposals, registrations or an agenda. Archive it instead.',
       );
     }
     await this.repo.delete(id);

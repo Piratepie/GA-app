@@ -67,6 +67,15 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
 - The app prepares the vote, but does not take over its result. A person records the decision.
 
+## Delegates and proxies
+
+- The vote belongs to a National Organisation. For each event it registers its delegates and who casts its vote: its own Voting Delegate, another organisation, or one person (`features/delegations`, Statutes 34.1 and 38.4).
+- Status: `SUBMITTED`, then `CONFIRMED` or `RETURNED`. Only what is confirmed counts. A change by the organisation has to be checked again; what the team enters is confirmed at once.
+- `packages/shared/src/delegations/voters.ts` works out who casts each vote, and counts proxies per person, also when they come by way of an organisation. Every change locks the row of the event, so two organisations cannot take the last free proxy together.
+- A proxy cannot be passed on. Then nobody can cast that vote, and the app says so.
+- Voter lists do not change by themselves. On the Voters tab of a vote or roll call, somebody with `voting.seats` gives the seats to who is confirmed. Seats are matched by the code of the organisation, and each change is in the history of the seat.
+- The numbers (3 delegates, 2 proxies, the last day, whether a signed letter is needed) are in `ga_rules`.
+
 ## Live updates
 
 The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.

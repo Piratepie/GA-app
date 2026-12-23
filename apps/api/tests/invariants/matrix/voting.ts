@@ -94,6 +94,8 @@ export const VOTING_MATRIX: MatrixEntry[] = [
   onSession('POST /tickets/:ticketId/reassign', 'open', adminOnly(200), () => ({
     newHolderUserId: 'delegate_it',
   })),
+  onSession('GET /registered-voters', 'open', adminOnly(200)),
+  onSession('POST /registered-voters', 'open', adminOnly(200)),
   onSession('GET /tickets/:ticketId/history', 'open', adminOnly(200)),
   onSession('POST /tickets/:ticketId/guest-code', 'open', adminOnly(201), () => ({})),
   onSession('GET /quorum', 'open', adminOnly(200)),

@@ -139,6 +139,8 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     `GET ${SESSION}/holder-candidates`,
     `POST ${SESSION}/tickets/:ticketId/reassign`,
     `POST ${SESSION}/tickets/:ticketId/guest-code`,
+    `GET ${SESSION}/registered-voters`,
+    `POST ${SESSION}/registered-voters`,
   ],
   'voting.publish': [
     ...ANY_IN_SESSION,
@@ -146,6 +148,13 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     `POST ${SESSION}/roll-call/results`,
   ],
   'voting.delete': [...ANY_IN_SESSION, `DELETE ${SESSION}`],
+  'delegations.submit': ['GET /delegations/people', 'PUT /delegations/:eventId/:organisationId'],
+  'delegations.manage': [
+    'GET /delegations/people',
+    'PUT /delegations/:eventId/:organisationId',
+    'POST /delegations/:id/review',
+    'DELETE /delegations/:id',
+  ],
   'opportunities.manage': [
     'GET /media/attachments/:id',
     'POST /opportunities',
