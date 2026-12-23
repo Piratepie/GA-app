@@ -4,6 +4,9 @@
   "private": true,
   "license": "EUPL-1.2",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

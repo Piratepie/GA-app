@@ -10,11 +10,27 @@ import { handleAppError } from './core/errors.js';
 import { requestLoggerMiddleware } from './core/logger.js';
 import { defineRoute, publicRoute, sessionLoaderMiddleware } from './core/permissions/index.js';
 import { createRealtimeRoutes } from './core/realtime/routes.js';
+import {
+  CONTENT_SECURITY_POLICY,
+  rejectForeignOrigin,
+  webCacheHeaders,
+} from './core/web-security.js';
 import { assertSafeProductionConfig } from './env.js';
+import { createBadgesRoutes, createUserBadgesRoutes } from './features/badges/routes.js';
 import { createCategoriesRoutes } from './features/categories/routes.js';
 import { createConfigurationsRoutes } from './features/configurations/routes.js';
+import {
+  createCommunicationsRoutes,
+  createDeadlinesRoutes,
+  createUsefulLinksRoutes,
+} from './features/dashboard/routes.js';
 import { createEventsRoutes } from './features/events/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
+import { createOpportunitiesRoutes } from './features/opportunities/routes.js';
+import { createStatisticsRoutes } from './features/statistics/routes.js';
+import { createDraftsRoutes, createTopicsRoutes } from './features/topics/routes.js';
+import { createUsersRoutes } from './features/users/routes.js';
+import { createGuestVoteRoutes, createVotingRoutes } from './features/voting/routes.js';
 import type { AppDeps, AppEnv } from './types.js';
 
 export function createApp(deps: AppDeps) {
@@ -50,6 +66,7 @@ export function createApp(deps: AppDeps) {
   // Security headers
   app.use('*', async (c, next) => {
     await next();
+    c.header('Content-Security-Policy', CONTENT_SECURITY_POLICY);
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('X-Frame-Options', 'DENY');
     c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -65,6 +82,9 @@ export function createApp(deps: AppDeps) {
       allowHeaders: ['Content-Type', 'X-Guest-Code', 'X-Idempotency-Key'],
     }),
   );
+
+  // The session cookie also travels along from other sites under the same domain (*.esn.org)
+  app.use('/api/*', rejectForeignOrigin(deps.env.APP_ORIGIN));
 
   // Live DB session loader on all routes
   app.use('*', sessionLoaderMiddleware(deps.prisma, deps.env));
@@ -117,7 +137,19 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/configurations', createConfigurationsRoutes(deps))
     .route('/api/v1/categories', createCategoriesRoutes(deps))
     .route('/api/v1/events', createEventsRoutes(deps))
-    .route('/api/v1/media', createMediaRoutes(deps));
+    .route('/api/v1/media', createMediaRoutes(deps))
+    .route('/api/v1/topics', createTopicsRoutes(deps))
+    .route('/api/v1/drafts', createDraftsRoutes(deps))
+    .route('/api/v1/opportunities', createOpportunitiesRoutes(deps))
+    .route('/api/v1/voting-sessions', createVotingRoutes(deps))
+    .route('/api/v1/vote', createGuestVoteRoutes(deps))
+    .route('/api/v1/communications', createCommunicationsRoutes(deps))
+    .route('/api/v1/deadlines', createDeadlinesRoutes(deps))
+    .route('/api/v1/useful-links', createUsefulLinksRoutes(deps))
+    .route('/api/v1/users', createUsersRoutes(deps))
+    .route('/api/v1/users', createUserBadgesRoutes(deps))
+    .route('/api/v1/badges', createBadgesRoutes(deps))
+    .route('/api/v1/statistics', createStatisticsRoutes(deps));
 
   // OpenAPI 3.1 document endpoint (explicitly publicRoute)
   const openApiRoute = defineRoute({
@@ -160,7 +192,7 @@ export function createApp(deps: AppDeps) {
   if (deps.env.STATIC_WEB_DIR) {
     const staticRoot = path.resolve(deps.env.STATIC_WEB_DIR);
     if (fs.existsSync(staticRoot)) {
-      mounted.use('/*', serveStatic({ root: staticRoot }));
+      mounted.use('/*', webCacheHeaders, serveStatic({ root: staticRoot }));
       mounted.get('*', (c) => {
         if (c.req.path === '/api' || c.req.path.startsWith('/api/')) {
           return c.json({ error: { code: 'NOT_FOUND', message: 'API route not found' } }, 404);

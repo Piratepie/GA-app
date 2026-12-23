@@ -1,0 +1,436 @@
+import type {
+  GuestCodeDto,
+  VoteReceiptDto,
+  VoterRollDto,
+  VotingResultsDto,
+  VotingSessionDto,
+  VotingTicketDto,
+} from '@ga-app/shared';
+import { createUserRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { type ApiClient, apiAs } from '../setup/api-client.js';
+import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
+
+interface ErrorBody {
+  error: { code: string };
+}
+
+describe('Voting (PostgreSQL 18)', () => {
+  let bundle: TestAppBundle;
+  let admin: ApiClient;
+  let nl: ApiClient;
+  let it_: ApiClient;
+
+  beforeAll(async () => {
+    const dbUrl = process.env.TEST_DATABASE_URL;
+    if (!dbUrl) throw new Error('TEST_DATABASE_URL not set');
+    bundle = await createTestAppBundle(dbUrl);
+  });
+
+  afterAll(async () => {
+    await bundle.cleanup();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(bundle.prismaHandle.pool);
+    await seedBaseFixtures(bundle.prismaHandle.pool);
+    [admin, nl, it_] = await Promise.all([
+      apiAs(bundle, 'admin'),
+      apiAs(bundle, 'delegate_nl'),
+      apiAs(bundle, 'delegate_it'),
+    ]);
+  });
+
+  const SEATS = [
+    { voterIdentifier: 'NL', label: 'ESN Netherlands', holderUserId: 'delegate_nl', weight: 3 },
+    { voterIdentifier: 'IT', label: 'ESN Italy', holderUserId: 'delegate_it', weight: 2 },
+  ];
+
+  const vote = (
+    client: ApiClient,
+    session: VotingSessionDto,
+    seat: string,
+    option: number,
+    idempotencyKey = `${seat}-key`,
+  ) =>
+    client<VoteReceiptDto & ErrorBody>('POST', `/voting-sessions/${session.id}/vote`, {
+      ticketId: seatOf(session, seat),
+      idempotencyKey,
+      choices: choicesFor(session, option),
+    });
+
+  const closeAndCount = async (session: VotingSessionDto) => {
+    await admin('POST', `/voting-sessions/${session.id}/stop`);
+    const { status, body } = await admin<VotingResultsDto>(
+      'GET',
+      `/voting-sessions/${session.id}/results`,
+    );
+    expect(status).toBe(200);
+    return body;
+  };
+
+  it('keeps the majority rules of a vote when the defaults change afterwards', async () => {
+    const session = await createVote(admin, { seats: SEATS, isWeighted: true });
+    await vote(nl, session, 'NL', 0);
+    const before = await closeAndCount(session);
+
+    await bundle.prismaHandle.prisma.appConfiguration.update({
+      where: { id: 1 },
+      data: {
+        votingRules: { excludeAbstentions: false, simpleStrict: false, twoThirdsInclusive: true },
+      },
+    });
+    const { body: after } = await admin<VotingResultsDto>(
+      'GET',
+      `/voting-sessions/${session.id}/results`,
+    );
+    expect(after.rules).toEqual({
+      excludeAbstentions: true,
+      simpleStrict: true,
+      twoThirdsInclusive: false,
+    });
+    expect(after).toEqual(before);
+  });
+
+  describe('INVARIANT: one seat, one vote', () => {
+    it('counts 50 simultaneous votes for one seat exactly once', async () => {
+      const session = await createVote(admin, { seats: SEATS, isWeighted: true });
+
+      const responses = await Promise.all(
+        Array.from({ length: 50 }, (_, i) => vote(nl, session, 'NL', i % 2, `attempt-${i}`)),
+      );
+
+      expect(responses.filter((res) => res.status === 200)).toHaveLength(1);
+      expect(
+        responses.filter((res) => res.status === 409 && res.body.error.code === 'ALREADY_VOTED'),
+      ).toHaveLength(49);
+      const results = await closeAndCount(session);
+      expect(results.castWeight).toBe(3);
+      expect(results.ballots[0]?.castWeight).toBe(3);
+    });
+
+    it('returns the same receipt when a phone retries with the same key', async () => {
+      const session = await createVote(admin, { seats: SEATS });
+      const responses = await Promise.all(
+        Array.from({ length: 5 }, () => vote(nl, session, 'NL', 0, 'same-key')),
+      );
+      expect(responses.map((res) => res.status)).toEqual([200, 200, 200, 200, 200]);
+      expect(new Set(responses.map((res) => res.body.votedAt)).size).toBe(1);
+      expect((await closeAndCount(session)).ballots[0]?.castWeight).toBe(1);
+    });
+
+    it('counts every seat when 50 delegates vote at the same time', async () => {
+      const delegates = Array.from({ length: 50 }, (_, i) => `voter_${i}`);
+      await Promise.all(delegates.map((id) => createUserRow(bundle.prismaHandle.pool, { id })));
+      const session = await createVote(admin, {
+        seats: delegates.map((id) => ({ voterIdentifier: id, label: id, holderUserId: id })),
+      });
+      const responses = await Promise.all(
+        delegates.map(async (id, i) =>
+          vote(await apiAs(bundle, id), session, id, i % 5 === 0 ? -1 : i % 2),
+        ),
+      );
+      expect(responses.every((res) => res.status === 200)).toBe(true);
+
+      const ballot = (await closeAndCount(session)).ballots[0];
+      expect(ballot).toMatchObject({ castWeight: 50, abstainWeight: 10, absentWeight: 0 });
+      expect(ballot?.options.map((option) => option.weight)).toEqual([20, 20]);
+    });
+
+    it('refuses votes before the start, after the end and for a seat of somebody else', async () => {
+      const notStarted = await createVote(admin, { seats: SEATS, start: false });
+      expect((await vote(nl, notStarted, 'NL', 0)).body.error.code).toBe('VOTING_NOT_STARTED');
+
+      const open = await createVote(admin, { seats: SEATS });
+      const stolen = await vote(nl, open, 'IT', 0);
+      expect([stolen.status, stolen.body.error.code]).toEqual([403, 'NOT_SEAT_HOLDER']);
+
+      // Past the end time, even though nobody pressed stop.
+      await bundle.deps.prisma.votingSession.update({
+        where: { id: open.id },
+        data: { endsAt: new Date(Date.now() - 1) },
+      });
+      expect((await vote(nl, open, 'NL', 0)).body.error.code).toBe('VOTING_CLOSED');
+    });
+
+    it('records nothing when one of the choices is invalid', async () => {
+      const session = await createVote(admin, { seats: SEATS });
+      const res = await nl<ErrorBody>('POST', `/voting-sessions/${session.id}/vote`, {
+        ticketId: seatOf(session, 'NL'),
+        idempotencyKey: 'k',
+        choices: [{ ballotId: session.ballots[0]?.id, optionId: 'not-an-option' }],
+      });
+      expect(res.status).toBe(400);
+      expect((await vote(nl, session, 'NL', 0)).status).toBe(200);
+    });
+  });
+
+  describe('INVARIANT: a secret vote stays secret', () => {
+    it('stores and returns no link between a seat and its choice', async () => {
+      const session = await createVote(admin, { type: 'FORM_SECRET', seats: SEATS });
+      const chosen = session.ballots[0]?.options[0]?.id ?? '';
+      const receipt = await vote(nl, session, 'NL', 0);
+      expect(JSON.stringify(receipt.body)).not.toContain(chosen);
+
+      const { prisma } = bundle.deps;
+      expect(await prisma.votingPublicChoice.count()).toBe(0);
+      const ticket = await prisma.votingTicket.findUniqueOrThrow({
+        where: { id: seatOf(session, 'NL') },
+      });
+      expect(JSON.stringify(ticket)).not.toContain(chosen);
+
+      const results = await closeAndCount(session);
+      expect(results.ballots[0]?.options[0]).not.toHaveProperty('voters');
+      expect(results.ballots[0]).not.toHaveProperty('abstainVoters');
+    });
+
+    it('does not reveal interim results to anybody, administrators included', async () => {
+      const session = await createVote(admin, { seats: SEATS });
+      await vote(nl, session, 'NL', 0);
+      const interim = await admin('GET', `/voting-sessions/${session.id}/results`);
+      expect(interim.status).toBe(409);
+    });
+
+    it('shows members the results only after publication, and seats by name in a public vote', async () => {
+      const session = await createVote(admin, { type: 'FORM_PUBLIC', seats: SEATS });
+      await vote(nl, session, 'NL', 0);
+      await vote(it_, session, 'IT', -1);
+      await admin('POST', `/voting-sessions/${session.id}/stop`);
+
+      const path = `/voting-sessions/${session.id}/results`;
+      expect((await nl('GET', path)).status).toBe(403);
+      await admin('POST', `/voting-sessions/${session.id}/publish-results`);
+      const { status, body } = await nl<VotingResultsDto>('GET', path);
+      expect(status).toBe(200);
+      expect(body.ballots[0]?.options[0]?.voters).toEqual(['ESN Netherlands']);
+      expect(body.ballots[0]?.abstainVoters).toEqual(['ESN Italy']);
+    });
+
+    it('shows a delegate only their own seats', async () => {
+      const session = await createVote(admin, { seats: SEATS });
+      const { body } = await nl<VotingSessionDto>('GET', `/voting-sessions/${session.id}`);
+      expect(body.tickets.map((seat) => seat.voterIdentifier)).toEqual(['NL']);
+    });
+  });
+
+  describe('scrutineers and seat holders', () => {
+    it('lets an assigned scrutineer run the session, but not create or delete one', async () => {
+      const session = await createVote(admin, {
+        seats: SEATS,
+        scrutineers: ['scrutineer'],
+        start: false,
+      });
+      const scrutineer = await apiAs(bundle, 'scrutineer');
+      const path = `/voting-sessions/${session.id}`;
+      expect((await scrutineer('POST', `${path}/start`, { endsAt: inMinutes(30) })).status).toBe(
+        200,
+      );
+      expect((await scrutineer('POST', `${path}/stop`)).status).toBe(200);
+      expect((await scrutineer('DELETE', path)).status).toBe(403);
+
+      const other = await createVote(admin, { seats: SEATS });
+      expect((await scrutineer('POST', `/voting-sessions/${other.id}/stop`)).status).toBe(403);
+    });
+
+    it('moves the vote to the new holder and records who changed it', async () => {
+      const session = await createVote(admin, { seats: SEATS });
+      const seat = seatOf(session, 'NL');
+      const path = `/voting-sessions/${session.id}/tickets/${seat}`;
+      const res = await admin<VotingTicketDto>('POST', `${path}/reassign`, {
+        newHolderUserId: 'delegate_it',
+        reason: 'Delegate left',
+      });
+      expect(res.body.holderUserId).toBe('delegate_it');
+
+      expect((await vote(nl, session, 'NL', 0)).status).toBe(403);
+      expect((await vote(it_, session, 'NL', 0)).status).toBe(200);
+      const history = await admin('GET', `${path}/history`);
+      expect(history.body).toMatchObject({
+        changes: [
+          {
+            previousHolderUserId: 'delegate_nl',
+            newHolderUserId: 'delegate_it',
+            changedByUserId: 'admin',
+            reason: 'Delegate left',
+          },
+        ],
+      });
+
+      const afterVote = await admin('POST', `${path}/reassign`, { newHolderUserId: 'admin' });
+      expect(afterVote.status).toBe(409);
+    });
+
+    it('locks ballots and voters once voting has started', async () => {
+      const session = await createVote(admin, { seats: SEATS });
+      const path = `/voting-sessions/${session.id}`;
+      const attempts = await Promise.all([
+        admin('PUT', `${path}/ballots`, { ballots: [] }),
+        admin('POST', `${path}/voters`, { voters: [{ voterIdentifier: 'X', label: 'X' }] }),
+        admin('DELETE', `${path}/voters/${seatOf(session, 'NL')}`),
+      ]);
+      expect(attempts.map((res) => res.status)).toEqual([409, 409, 409]);
+    });
+
+    it('hides drafts from members', async () => {
+      const { body } = await admin<VotingSessionDto>('POST', '/voting-sessions', {
+        name: 'Draft',
+        type: 'FORM_SECRET',
+      });
+      expect((await nl('GET', `/voting-sessions/${body.id}`)).status).toBe(404);
+      const list = await nl<{ sessions: unknown[] }>('GET', '/voting-sessions');
+      expect(list.body.sessions).toEqual([]);
+    });
+  });
+
+  describe('guests', () => {
+    const setup = async () => {
+      const session = await createVote(admin, {
+        seats: [...SEATS, { voterIdentifier: 'G', label: 'Guest seat', isGuest: true }],
+      });
+      const codePath = `/voting-sessions/${session.id}/tickets/${seatOf(session, 'G')}/guest-code`;
+      const newCode = async () => (await admin<GuestCodeDto>('POST', codePath, {})).body.code;
+      return { session, newCode, path: `/vote/guest/${session.id}` };
+    };
+
+    it('accepts one vote per code, and a new code replaces the old one', async () => {
+      const { session, newCode, path } = await setup();
+      const guest = await apiAs(bundle, null);
+      const oldCode = await newCode();
+      const code = await newCode();
+
+      expect((await guest('GET', path, undefined, { 'X-Guest-Code': oldCode })).status).toBe(401);
+      const submit = (idempotencyKey: string) =>
+        guest<VoteReceiptDto & ErrorBody>('POST', path, {
+          code,
+          idempotencyKey,
+          choices: choicesFor(session, 0),
+        });
+      expect((await submit('first')).status).toBe(200);
+      expect((await submit('second')).body.error.code).toBe('ALREADY_VOTED');
+
+      const stored = await bundle.deps.prisma.votingTicket.findMany();
+      expect(JSON.stringify(stored)).not.toContain(code);
+    });
+
+    it('slows down guessing, without locking out a real guest on the same network', async () => {
+      const { newCode, path } = await setup();
+      const guest = await apiAs(bundle, null);
+      const code = await newCode();
+      const statuses: number[] = [];
+      for (let i = 0; i < 21; i += 1) {
+        const res = await guest('GET', path, undefined, { 'X-Guest-Code': `wrong-${i}` });
+        statuses.push(res.status);
+      }
+      expect(statuses.slice(0, 20).every((status) => status === 401)).toBe(true);
+      expect(statuses[20]).toBe(429);
+      expect((await guest('GET', path, undefined, { 'X-Guest-Code': code })).status).toBe(200);
+    });
+  });
+
+  describe('voter roll', () => {
+    const importCsv = (session: VotingSessionDto, csv: string) => {
+      const form = new FormData();
+      form.append('file', new File([csv], 'roll.csv', { type: 'text/csv' }));
+      return admin<VoterRollDto & ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/voters/import`,
+        form,
+      );
+    };
+
+    it('imports a file, and creates placeholders for holders who never signed in', async () => {
+      const session = await createVote(admin, { isWeighted: true, start: false });
+      const { status, body } = await importCsv(
+        session,
+        'voterIdentifier;label;weight;holderUserId\nES;ESN Spain;4;New.Person\nPT;ESN Portugal;;\n',
+      );
+      expect(status).toBe(201);
+      expect(body).toMatchObject({ count: 2, totalWeight: 5, missingHolderCount: 2 });
+      expect(body.tickets.map((seat) => seat.holderUserId)).toContain('new.person');
+    });
+
+    it('imports nothing at all when one row is invalid or duplicate', async () => {
+      const session = await createVote(admin, { start: false });
+      const invalid = await importCsv(session, 'voterIdentifier,label,weight\nA,A,1\nB,B,-2\n');
+      expect([invalid.status, invalid.body.error.code]).toEqual([400, 'INVALID_FILE']);
+      const duplicate = await importCsv(session, 'voterIdentifier,label\nA,Same\nB,same\n');
+      expect([duplicate.status, duplicate.body.error.code]).toEqual([409, 'DUPLICATE_VOTER']);
+
+      const roll = await admin<VoterRollDto>('GET', `/voting-sessions/${session.id}/voters`);
+      expect(roll.body.count).toBe(0);
+    });
+  });
+
+  it('adds up a show of hands from the choice of each seat, and names them in the results', async () => {
+    const session = await createVote(admin, {
+      type: 'IMMEDIATE',
+      seats: SEATS,
+      isWeighted: true,
+      start: false,
+    });
+    const ballot = session.ballots[0];
+    const save = (seatChoices: Record<string, string | null>, publish = false) =>
+      admin<VotingResultsDto & ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/immediate-results`,
+        { publish, ballotCounts: [{ ballotId: ballot?.id, seatChoices }] },
+      );
+    const approve = ballot?.options[0]?.id ?? '';
+    const [seatNl, seatIt] = [seatOf(session, 'NL'), seatOf(session, 'IT')];
+
+    expect((await save({ unknown: approve })).body.error.code).toBe('UNKNOWN_SEAT');
+    expect((await save({ [seatNl]: 'unknown' })).body.error.code).toBe('INVALID_COUNTS');
+
+    // The draft comes back as it was written down, and a later save replaces it.
+    expect((await save({ [seatIt]: approve })).body.ballots[0]?.castWeight).toBe(2);
+    const draft = await save({ [seatNl]: approve, [seatIt]: null }, true);
+    expect(draft.body.ballots[0]?.seatChoices).toEqual({ [seatNl]: approve, [seatIt]: null });
+
+    const { body } = await nl<VotingResultsDto>('GET', `/voting-sessions/${session.id}/results`);
+    expect(body.absentWeight).toBe(0);
+    expect(body.ballots[0]).toMatchObject({
+      winnerOptionId: approve,
+      options: [{ voters: ['ESN Netherlands'] }, { voters: [], weight: 0 }],
+      abstainVoters: ['ESN Italy'],
+    });
+  });
+
+  it('checks delegates in with the rotating code and publishes the attendance', async () => {
+    const session = await createVote(admin, { type: 'ROLL_CALL', seats: SEATS, start: false });
+    const path = `/voting-sessions/${session.id}`;
+    const { body: qr } = await admin<{ token: string }>('GET', `${path}/roll-call/qr-token`);
+
+    expect((await nl('POST', `${path}/roll-call/check-in`, { token: '1.forged' })).status).toBe(
+      400,
+    );
+    expect((await nl('POST', `${path}/roll-call/check-in`, { token: qr.token })).status).toBe(200);
+    await admin('POST', `${path}/roll-call/results`, { publish: true });
+
+    const { body } = await nl<VotingResultsDto>('GET', `${path}/results`);
+    expect(body.attendance).toEqual({ present: ['ESN Netherlands'], absent: ['ESN Italy'] });
+    // Being present or absent never changes who may vote elsewhere, and check-in is closed now.
+    expect((await it_('POST', `${path}/roll-call/check-in`, { token: qr.token })).status).toBe(409);
+  });
+
+  it('streams turnout to managers only, and 404s for unknown sessions', async () => {
+    const session = await createVote(admin, { seats: SEATS });
+    expect((await nl('GET', `/sse/voting-sessions/${session.id}`)).status).toBe(403);
+    expect((await admin('GET', '/sse/voting-sessions/missing')).status).toBe(404);
+
+    const res = await bundle.app.request(`/api/v1/sse/voting-sessions/${session.id}`, {
+      headers: { Cookie: admin.cookie ?? '' },
+    });
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error('No stream');
+    const decoder = new TextDecoder();
+    expect(decoder.decode((await reader.read()).value)).toContain('event: connected');
+    await vote(nl, session, 'NL', 0);
+    const event = decoder.decode((await reader.read()).value);
+    expect(event).toContain('event: ');
+    // Turnout events must not leak what was chosen.
+    expect(event).not.toContain(session.ballots[0]?.options[0]?.id);
+    bundle.deps.realtime.closeAll();
+    await reader.cancel();
+  });
+});

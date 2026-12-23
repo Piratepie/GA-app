@@ -42,9 +42,9 @@ function renderLogin(initialEntry: string, config: PublicConfiguration) {
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    if (url.includes('/auth/me')) {
-      return new Response(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'No' } }), {
-        status: 401,
+    if (url.includes('/auth/session')) {
+      return new Response(JSON.stringify({ user: null }), {
+        status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
     }

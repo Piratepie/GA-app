@@ -44,6 +44,7 @@ export function toUpdateConfigurationPayload(
     allowedSections: config.allowedSections,
     roleMapping: config.roleMapping,
     votingRules: config.votingRules,
+    personalDataRetentionMonths: config.personalDataRetentionMonths,
     ...patch,
   };
 }

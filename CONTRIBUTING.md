@@ -98,7 +98,9 @@ pnpm smoke             # Playwright M1 smoke suite (WCAG 2.1 AA + zero 3P reques
 
 ### Running the Opaque-Box E2E Suite
 
-On branches containing the `e2e/` workspace package (and on `main` once `test/e2e-phase-b` merges), keep Playwright concurrency low on resource-constrained machines (`E2E_WORKERS=1` is the default):
+`pnpm e2e` builds the app, starts it with the local Docker services and runs the tests for every milestone. Pass Playwright arguments through the script, for example `scripts/e2e.sh --grep @m2`; add `SKIP_BUILD=1` to reuse the last build.
+
+Keep Playwright concurrency low on resource-constrained machines (`E2E_WORKERS=1` is the default):
 
 ```bash
 E2E_WORKERS=1 pnpm --filter e2e typecheck

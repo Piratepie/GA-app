@@ -1,0 +1,109 @@
+import ExcelJS from 'exceljs';
+
+export type CellValue = string | number | boolean | Date | null;
+
+export interface SheetSpec {
+  name: string;
+  header: readonly string[];
+  rows: ReadonlyArray<readonly CellValue[]>;
+}
+
+const MAX_COLUMN_WIDTH = 60;
+
+/** Sheet names may not contain []:*?/\ and are limited to 31 characters. */
+function safeSheetName(name: string): string {
+  return name.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31) || 'Sheet';
+}
+
+export async function buildXlsx(sheets: readonly SheetSpec[]): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  for (const spec of sheets) {
+    const sheet = workbook.addWorksheet(safeSheetName(spec.name), {
+      views: [{ state: 'frozen', ySplit: 1 }],
+    });
+    sheet.addRow([...spec.header]).font = { bold: true };
+    for (const row of spec.rows) {
+      sheet.addRow([...row]);
+    }
+    spec.header.forEach((title, index) => {
+      const longest = spec.rows.reduce(
+        (max, row) => Math.max(max, String(row[index] ?? '').length),
+        title.length,
+      );
+      const column = sheet.getColumn(index + 1);
+      column.width = Math.min(longest + 2, MAX_COLUMN_WIDTH);
+      if (spec.rows.some((row) => row[index] instanceof Date)) {
+        column.numFmt = 'yyyy-mm-dd hh:mm:ss';
+      }
+    });
+  }
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+}
+
+function detectDelimiter(headerLine: string): string {
+  const candidates = [',', ';', '\t'];
+  return candidates.reduce((best, candidate) =>
+    headerLine.split(candidate).length > headerLine.split(best).length ? candidate : best,
+  );
+}
+
+/** RFC 4180 parser that also accepts the `;` and tab separators written by localised Excel. */
+export function parseCsv(input: string): string[][] {
+  const text = input.replace(/^\uFEFF/, '');
+  const delimiter = detectDelimiter(text.split(/\r?\n/, 1)[0] ?? '');
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+
+  const endRow = () => {
+    row.push(cell);
+    rows.push(row);
+    row = [];
+    cell = '';
+  };
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch !== '"') {
+        cell += ch;
+      } else if (text[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+      } else {
+        quoted = false;
+      }
+    } else if (ch === '"' && cell === '') {
+      quoted = true;
+    } else if (ch === delimiter) {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\n') {
+      endRow();
+    } else if (ch !== '\r') {
+      cell += ch;
+    }
+  }
+  if (cell !== '' || row.length > 0) endRow();
+  return rows.filter((cells) => cells.some((value) => value.trim() !== ''));
+}
+
+/** Reads the first worksheet as text. Throws when the buffer is not a valid .xlsx file. */
+export async function parseXlsx(buffer: Buffer): Promise<string[][]> {
+  const workbook = new ExcelJS.Workbook();
+  const copy = new ArrayBuffer(buffer.byteLength);
+  new Uint8Array(copy).set(buffer);
+  await workbook.xlsx.load(copy);
+  const sheet = workbook.worksheets[0];
+  if (!sheet) return [];
+  const rows: string[][] = [];
+  sheet.eachRow({ includeEmpty: false }, (row) => {
+    const cells: string[] = [];
+    for (let col = 1; col <= sheet.columnCount; col += 1) {
+      cells.push(row.getCell(col).text ?? '');
+    }
+    if (cells.some((value) => value.trim() !== '')) rows.push(cells);
+  });
+  return rows;
+}

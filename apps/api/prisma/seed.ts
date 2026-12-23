@@ -1,13 +1,5 @@
-import {
-  BUILT_IN_BADGES,
-  DEFAULT_VOTING_RULES,
-  EMAIL_TEMPLATE_KEY_TO_PRISMA,
-  EMAIL_TEMPLATE_KEYS,
-  ESN_DEFAULT_ROLE_MAP,
-} from '@ga-app/shared';
+import { ensureDefaults } from '../src/core/db/defaults.js';
 import { createPrismaHandle } from '../src/core/db/prisma.js';
-import { DEFAULT_EMAIL_TEMPLATES } from '../src/core/mail/default-templates.js';
-import type { EmailTemplateKey as PrismaEmailTemplateKeyEnum } from '../src/generated/prisma/client.js';
 
 const DEV_SEED_USERS = [
   {
@@ -129,70 +121,9 @@ export async function runSeed(databaseUrl: string): Promise<void> {
   const { prisma } = handle;
 
   try {
-    // 1. Default AppConfiguration (id = 1)
-    await prisma.appConfiguration.upsert({
-      where: { id: 1 },
-      update: {},
-      create: {
-        id: 1,
-        appTitle: 'Assembly app',
-        appSubtitle: 'ESN General Assembly Platform',
-        supportEmail: 'support@esn.org',
-        timezone: 'Europe/Brussels',
-        usersOriginDisplay: 'section',
-        hideQATopics: false,
-        hideOpportunities: false,
-        hideVoting: false,
-        hideBadges: false,
-        enabledLanguages: ['en'],
-        defaultLanguage: 'en',
-        votingEntityLabel: 'Section',
-        allowedCountries: [],
-        allowedSections: [],
-        roleMapping: ESN_DEFAULT_ROLE_MAP,
-        votingRules: DEFAULT_VOTING_RULES,
-        privacyPolicyUrl: '',
-        legalEntityName: 'Erasmus Student Network',
-      },
-    });
+    await ensureDefaults(prisma);
 
-    // 2. All 19 built-in badges
-    for (const badge of BUILT_IN_BADGES) {
-      await prisma.badge.upsert({
-        where: { id: badge.id },
-        update: {
-          isBuiltIn: true,
-          name: badge.name,
-          description: badge.description,
-          imageUrl: `/badges/${badge.id}.svg`,
-        },
-        create: {
-          id: badge.id,
-          isBuiltIn: true,
-          name: badge.name,
-          description: badge.description,
-          imageUrl: `/badges/${badge.id}.svg`,
-        },
-      });
-    }
-
-    // 3. All 8 default English MJML email templates
-    for (const key of EMAIL_TEMPLATE_KEYS) {
-      const tpl = DEFAULT_EMAIL_TEMPLATES[key];
-      const prismaKey = EMAIL_TEMPLATE_KEY_TO_PRISMA[key] as PrismaEmailTemplateKeyEnum;
-      await prisma.emailTemplate.upsert({
-        where: { key_locale: { key: prismaKey, locale: 'en' } },
-        update: {},
-        create: {
-          key: prismaKey,
-          locale: 'en',
-          subject: tpl.subject,
-          bodyMjml: tpl.bodyMjml,
-        },
-      });
-    }
-
-    // 4. Dev seed users + sample event & categories (non-production or SEED_DEV_USERS=true)
+    // Dev seed users + sample event & categories (non-production or SEED_DEV_USERS=true)
     const shouldSeedDev =
       process.env.NODE_ENV !== 'production' || process.env.SEED_DEV_USERS === 'true';
 

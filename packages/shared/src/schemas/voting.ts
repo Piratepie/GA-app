@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import {
+  MAX_BALLOT_OPTIONS,
+  MAX_TICKET_WEIGHT,
+  MAX_VOTERS_PER_SESSION,
+  MIN_BALLOT_OPTIONS,
+  MIN_TICKET_WEIGHT,
+} from '../constants/index.js';
 
 export const MajorityTypeSchema = z.enum(['RELATIVE', 'SIMPLE', 'TWO_THIRDS']);
 export type MajorityType = z.infer<typeof MajorityTypeSchema>;
@@ -10,3 +17,368 @@ export const VotingSessionTypeSchema = z.enum([
   'ROLL_CALL',
 ]);
 export type VotingSessionType = z.infer<typeof VotingSessionTypeSchema>;
+
+/** Computed by the server from its own clock, so clients never compare timestamps themselves. */
+export const VotingSessionStatusSchema = z.enum([
+  'DRAFT',
+  'SCHEDULED',
+  'READY',
+  'OPEN',
+  'ENDED',
+  'PUBLISHED',
+]);
+export type VotingSessionStatus = z.infer<typeof VotingSessionStatusSchema>;
+
+export const VotingTicketStatusSchema = z.enum(['NOT_SIGNED_IN', 'SIGNED_IN', 'VOTED']);
+export type VotingTicketStatus = z.infer<typeof VotingTicketStatusSchema>;
+
+export const MajorityRulesSchema = z.object({
+  excludeAbstentions: z.boolean(),
+  simpleStrict: z.boolean(),
+  twoThirdsInclusive: z.boolean(),
+});
+
+export const VotingOptionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  sortOrder: z.number().int(),
+});
+export type VotingOptionDto = z.infer<typeof VotingOptionSchema>;
+
+export const VotingBallotSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  majorityType: MajorityTypeSchema,
+  sortOrder: z.number().int(),
+  options: z.array(VotingOptionSchema),
+});
+export type VotingBallotDto = z.infer<typeof VotingBallotSchema>;
+
+export const VotingTicketSchema = z.object({
+  id: z.string(),
+  voterIdentifier: z.string(),
+  label: z.string(),
+  weight: z.number().int(),
+  /** True when the current user holds this seat and can vote with it. */
+  isOwn: z.boolean(),
+  holderUserId: z.string().nullable(),
+  holderName: z.string().nullable(),
+  holderEmail: z.string().nullable(),
+  isGuest: z.boolean(),
+  hasGuestCode: z.boolean(),
+  status: VotingTicketStatusSchema,
+  signedInAt: z.string().nullable(),
+  votedAt: z.string().nullable(),
+  presentAt: z.string().nullable(),
+});
+export type VotingTicketDto = z.infer<typeof VotingTicketSchema>;
+
+export const VotingSessionSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  type: VotingSessionTypeSchema,
+  isWeighted: z.boolean(),
+  eventId: z.string().nullable(),
+  publishedSince: z.string().nullable(),
+  startsAt: z.string().nullable(),
+  endsAt: z.string().nullable(),
+  timezone: z.string().nullable(),
+  resultsPublished: z.boolean(),
+  publishedAt: z.string().nullable(),
+  archivedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  status: VotingSessionStatusSchema,
+  /** True when the current user is an administrator or an assigned scrutineer. */
+  canManage: z.boolean(),
+  scrutineers: z.array(z.string()),
+  majorityRulesOverride: MajorityRulesSchema.nullable(),
+});
+export type VotingSessionSummaryDto = z.infer<typeof VotingSessionSummarySchema>;
+
+export const VotingSessionSchema = VotingSessionSummarySchema.extend({
+  ballots: z.array(VotingBallotSchema),
+  /** Every seat for managers; only the seats they hold for everyone else. */
+  tickets: z.array(VotingTicketSchema),
+});
+export type VotingSessionDto = z.infer<typeof VotingSessionSchema>;
+
+export const EarlyEndResponseSchema = VotingSessionSchema.extend({ ended: z.boolean() });
+export type EarlyEndDto = z.infer<typeof EarlyEndResponseSchema>;
+
+export const VotingSessionsListResponseSchema = z.object({
+  sessions: z.array(VotingSessionSummarySchema),
+});
+
+const isoDate = z.iso.datetime({ offset: true });
+const userId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(140)
+  .transform((value) => value.toLowerCase());
+
+const sessionFields = {
+  name: z.string().trim().min(1, 'Session name is required').max(200),
+  description: z.string().trim().max(10_000),
+  eventId: z.string().min(1).nullable(),
+  publishedSince: isoDate.nullable(),
+  scrutineers: z.array(userId).max(100),
+  majorityRulesOverride: MajorityRulesSchema.nullable(),
+};
+
+export const CreateVotingSessionSchema = z.object({
+  name: sessionFields.name,
+  description: sessionFields.description.default(''),
+  type: VotingSessionTypeSchema,
+  isWeighted: z.boolean().default(false),
+  eventId: sessionFields.eventId.default(null),
+  publishedSince: sessionFields.publishedSince.default(null),
+  scrutineers: sessionFields.scrutineers.default([]),
+  majorityRulesOverride: sessionFields.majorityRulesOverride.default(null),
+});
+export type CreateVotingSessionInput = z.infer<typeof CreateVotingSessionSchema>;
+export type CreateVotingSessionPayload = z.input<typeof CreateVotingSessionSchema>;
+
+/** `type` and `isWeighted` are immutable after creation and therefore not part of this schema. */
+export const UpdateVotingSessionSchema = z.object(sessionFields).partial();
+export type UpdateVotingSessionInput = z.infer<typeof UpdateVotingSessionSchema>;
+
+export const BallotInputSchema = z.object({
+  text: z.string().trim().min(1, 'Ballot question is required').max(2_000),
+  majorityType: MajorityTypeSchema,
+  options: z
+    .array(z.string().trim().min(1, 'Option label is required').max(300))
+    .min(MIN_BALLOT_OPTIONS, 'A ballot needs at least two options')
+    .max(MAX_BALLOT_OPTIONS),
+});
+export type BallotInput = z.infer<typeof BallotInputSchema>;
+
+export const ReplaceBallotsSchema = z.object({
+  ballots: z.array(BallotInputSchema).max(200),
+});
+export type ReplaceBallotsInput = z.infer<typeof ReplaceBallotsSchema>;
+
+export const VoterInputSchema = z.object({
+  voterIdentifier: z.string().trim().min(1, 'Voter identifier is required').max(140),
+  label: z.string().trim().min(1, 'Voter label is required').max(200),
+  weight: z.number().int().min(MIN_TICKET_WEIGHT).max(MAX_TICKET_WEIGHT).default(1),
+  holderUserId: userId.nullish().transform((value) => value ?? null),
+  holderEmail: z
+    .email()
+    .nullish()
+    .transform((value) => value?.trim().toLowerCase() ?? null),
+  isGuest: z.boolean().default(false),
+});
+export type VoterInput = z.infer<typeof VoterInputSchema>;
+
+export const AddVotersSchema = z.object({
+  voters: z.array(VoterInputSchema).min(1).max(MAX_VOTERS_PER_SESSION),
+});
+export type AddVotersPayload = z.input<typeof AddVotersSchema>;
+
+export const VoterRollResponseSchema = z.object({
+  tickets: z.array(VotingTicketSchema),
+  count: z.number().int(),
+  totalWeight: z.number().int(),
+  /** Seats nobody can vote with yet: no holder, or a holder who never signed in. */
+  missingHolderCount: z.number().int(),
+  warnings: z.array(z.string()),
+});
+export type VoterRollDto = z.infer<typeof VoterRollResponseSchema>;
+
+export const ImportVotersFromSessionSchema = z.object({ sourceSessionId: z.string().min(1) });
+
+export const StartVotingSessionSchema = z.object({
+  endsAt: isoDate,
+  timezone: z.string().trim().min(1).max(100).optional(),
+  sendOpenEmail: z.boolean().default(false),
+});
+export type StartVotingSessionInput = z.infer<typeof StartVotingSessionSchema>;
+
+export const ExtendVotingSessionSchema = z.object({ endsAt: isoDate });
+
+export const BallotChoiceSchema = z.object({
+  ballotId: z.string().min(1),
+  /** `null` is an explicit abstention. */
+  optionId: z.string().min(1).nullable(),
+});
+export type BallotChoice = z.infer<typeof BallotChoiceSchema>;
+
+const voteFields = {
+  idempotencyKey: z.string().trim().min(1).max(200),
+  choices: z.array(BallotChoiceSchema).min(1).max(200),
+};
+
+export const SubmitVoteSchema = z.object({ ticketId: z.string().min(1), ...voteFields });
+export type SubmitVoteInput = z.infer<typeof SubmitVoteSchema>;
+
+export const SubmitGuestVoteSchema = z.object({
+  code: z.string().min(1).max(200).optional(),
+  ...voteFields,
+});
+
+export const VoteReceiptSchema = z.object({ recorded: z.literal(true), votedAt: z.string() });
+export type VoteReceiptDto = z.infer<typeof VoteReceiptSchema>;
+
+export const PendingVotesResponseSchema = z.object({
+  sessions: z.array(
+    z.object({
+      sessionId: z.string(),
+      name: z.string(),
+      endsAt: z.string(),
+      tickets: z.array(
+        z.object({
+          id: z.string(),
+          label: z.string(),
+          weight: z.number().int(),
+          votedAt: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+});
+export type PendingVotesDto = z.infer<typeof PendingVotesResponseSchema>;
+
+export const ReassignTicketSchema = z.object({
+  newHolderUserId: userId,
+  reason: z.string().trim().max(500).default(''),
+});
+
+export const TicketHistoryResponseSchema = z.object({
+  changes: z.array(
+    z.object({
+      previousHolderUserId: z.string().nullable(),
+      newHolderUserId: z.string().nullable(),
+      changedByUserId: z.string(),
+      reason: z.string().nullable(),
+      changedAt: z.string(),
+    }),
+  ),
+});
+export type TicketHistoryDto = z.infer<typeof TicketHistoryResponseSchema>;
+
+export const CreateGuestCodeSchema = z.object({
+  sendEmail: z.boolean().default(false),
+  email: z.email().optional(),
+});
+
+export const GuestCodeResponseSchema = z.object({
+  code: z.string(),
+  voteUrl: z.string(),
+  emailSent: z.boolean(),
+});
+export type GuestCodeDto = z.infer<typeof GuestCodeResponseSchema>;
+
+export const GuestVotingSessionSchema = z.object({
+  sessionId: z.string(),
+  name: z.string(),
+  description: z.string(),
+  type: VotingSessionTypeSchema,
+  status: VotingSessionStatusSchema,
+  endsAt: z.string().nullable(),
+  timezone: z.string().nullable(),
+  ticketId: z.string(),
+  seatLabel: z.string(),
+  weight: z.number().int(),
+  isWeighted: z.boolean(),
+  votedAt: z.string().nullable(),
+  ballots: z.array(VotingBallotSchema),
+});
+export type GuestVotingSessionDto = z.infer<typeof GuestVotingSessionSchema>;
+
+export const BallotResultOptionSchema = z.object({
+  optionId: z.string(),
+  label: z.string(),
+  weight: z.number(),
+  rawPercent: z.number(),
+  validPercent: z.number(),
+  /** Only present for FORM_PUBLIC sessions. */
+  voters: z.array(z.string()).optional(),
+});
+
+export const BallotResultSchema = z.object({
+  ballotId: z.string(),
+  text: z.string(),
+  majorityType: MajorityTypeSchema,
+  castWeight: z.number(),
+  validWeight: z.number(),
+  abstainWeight: z.number(),
+  absentWeight: z.number(),
+  winnerOptionId: z.string().nullable(),
+  metThreshold: z.boolean(),
+  isTie: z.boolean(),
+  options: z.array(BallotResultOptionSchema),
+  /** Only present when votes are public: FORM_PUBLIC, or a show of hands recorded per seat. */
+  abstainVoters: z.array(z.string()).optional(),
+  /** Only present for a show of hands recorded per seat: seat id to option id, null = abstain. */
+  seatChoices: z.record(z.string(), z.string().nullable()).optional(),
+});
+export type BallotResultDto = z.infer<typeof BallotResultSchema>;
+
+export const VotingResultsSchema = z.object({
+  sessionId: z.string(),
+  type: VotingSessionTypeSchema,
+  isWeighted: z.boolean(),
+  resultsPublished: z.boolean(),
+  totalSessionWeight: z.number(),
+  castWeight: z.number(),
+  absentWeight: z.number(),
+  rules: MajorityRulesSchema,
+  ballots: z.array(BallotResultSchema),
+  /** Only present for ROLL_CALL sessions. */
+  attendance: z.object({ present: z.array(z.string()), absent: z.array(z.string()) }).optional(),
+});
+export type VotingResultsDto = z.infer<typeof VotingResultsSchema>;
+
+const weightCount = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+
+export const ImmediateResultsSchema = z.object({
+  publish: z.boolean().default(false),
+  participantSeatIds: z.array(z.string()).max(MAX_VOTERS_PER_SESSION).default([]),
+  ballotCounts: z
+    .array(
+      z.object({
+        ballotId: z.string().min(1),
+        optionWeights: z.record(z.string(), weightCount).default({}),
+        abstainWeight: weightCount.default(0),
+        /**
+         * Seat id to option id (null = abstain), for writing down who raised a hand for what.
+         * The server then adds up the seats itself and ignores the counts above.
+         */
+        seatChoices: z.record(z.string(), z.string().nullable()).optional(),
+      }),
+    )
+    .max(200),
+});
+export type ImmediateResultsPayload = z.input<typeof ImmediateResultsSchema>;
+export type ImmediateResultsInput = z.infer<typeof ImmediateResultsSchema>;
+
+export const RollCallQrTokenSchema = z.object({
+  token: z.string(),
+  checkInUrl: z.string(),
+  expiresAt: z.string(),
+  windowSeconds: z.number().int(),
+});
+export type RollCallQrTokenDto = z.infer<typeof RollCallQrTokenSchema>;
+
+export const RollCallCheckInSchema = z.object({ token: z.string().min(1).max(200) });
+export const RollCallCheckInResponseSchema = z.object({
+  presentAt: z.string(),
+  seats: z.array(z.string()),
+});
+export type RollCallCheckInDto = z.infer<typeof RollCallCheckInResponseSchema>;
+
+export const SetPresenceSchema = z.object({ present: z.boolean() });
+
+export const RollCallResultsSchema = z.object({
+  /** The complete list of present seats; leave out to keep the live attendance as it is. */
+  presentSeatIds: z.array(z.string()).max(MAX_VOTERS_PER_SESSION).optional(),
+  publish: z.boolean().default(false),
+});
+
+export const HolderCandidatesResponseSchema = z.object({
+  users: z.array(z.object({ id: z.string(), name: z.string(), section: z.string() })),
+});
+export type HolderCandidateDto = z.infer<typeof HolderCandidatesResponseSchema>['users'][number];

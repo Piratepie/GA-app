@@ -1,0 +1,324 @@
+import type { ApiClient } from './api-client.js';
+import { uniqueRunId } from './isolation.js';
+
+export interface CategoryDto {
+  id: string;
+  name: string;
+  color: string;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GaEventDto {
+  id: string;
+  name: string;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VotingOptionDto {
+  id: string;
+  label: string;
+  sortOrder?: number;
+}
+
+export interface VotingBallotDto {
+  id: string;
+  text: string;
+  majorityType: 'RELATIVE' | 'SIMPLE' | 'TWO_THIRDS';
+  sortOrder?: number;
+  options: VotingOptionDto[];
+}
+
+export interface VotingTicketDto {
+  id: string;
+  voterIdentifier: string;
+  label: string;
+  weight: number;
+  holderUserId: string | null;
+  holderEmail: string | null;
+  isGuest: boolean;
+  signedInAt: string | null;
+  votedAt: string | null;
+  presentAt?: string | null;
+}
+
+export interface VotingSessionDto {
+  id: string;
+  name: string;
+  description?: string;
+  type: 'FORM_PUBLIC' | 'FORM_SECRET' | 'IMMEDIATE' | 'ROLL_CALL';
+  isWeighted: boolean;
+  eventId: string | null;
+  publishedSince: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  timezone?: string;
+  resultsPublished: boolean;
+  publishedAt: string | null;
+  archivedAt: string | null;
+  scrutineers?: string[];
+  ballots?: VotingBallotDto[];
+  tickets?: VotingTicketDto[];
+}
+
+export interface TopicDto {
+  id: string;
+  type: 'STANDARD' | 'LIVE';
+  name: string;
+  content: string;
+  categoryId: string;
+  eventId: string;
+  publishedSince: string | null;
+  willCloseAt: string | null;
+  closedAt: string | null;
+  archivedAt: string | null;
+  rolesAbleToInteract?: string[];
+  acceptAnswersUntil?: string | null;
+  mustBeSigned?: boolean;
+  appreciations?: boolean;
+  shouldBeLiveAt?: string | null;
+  numOfQuestions?: number;
+}
+
+export interface OpportunityDto {
+  id: string;
+  name: string;
+  content: string;
+  contactEmail?: string;
+  publishedSince: string | null;
+  willCloseAt: string | null;
+  closedAt: string | null;
+  archivedAt: string | null;
+  yearOfCreation?: number;
+  numOfApplications?: number;
+}
+
+export async function createCategory(
+  adminClient: ApiClient,
+  name = `Cat ${uniqueRunId('cat')}`,
+  color = 'ESNcyan',
+): Promise<CategoryDto> {
+  const res = await adminClient.post<CategoryDto>('/api/v1/categories', { name, color });
+  if (res.status !== 201) {
+    throw new Error(`POST /api/v1/categories failed (${res.status}): ${res.rawText}`);
+  }
+  return res.body;
+}
+
+export async function createEvent(
+  adminClient: ApiClient,
+  name = `Event ${uniqueRunId('evt')}`,
+): Promise<GaEventDto> {
+  const res = await adminClient.post<GaEventDto>('/api/v1/events', { name });
+  if (res.status !== 201) {
+    throw new Error(`POST /api/v1/events failed (${res.status}): ${res.rawText}`);
+  }
+  return res.body;
+}
+
+export async function createVotingSession(
+  adminClient: ApiClient,
+  payload: Record<string, unknown>,
+): Promise<VotingSessionDto> {
+  const res = await adminClient.post<VotingSessionDto>('/api/v1/voting-sessions', payload);
+  if (res.status !== 201) {
+    throw new Error(`POST /api/v1/voting-sessions failed (${res.status}): ${res.rawText}`);
+  }
+  return res.body;
+}
+
+export async function createTopic(
+  adminClient: ApiClient,
+  payload: Record<string, unknown>,
+): Promise<TopicDto> {
+  const res = await adminClient.post<TopicDto>('/api/v1/topics', payload);
+  if (res.status !== 201) {
+    throw new Error(`POST /api/v1/topics failed (${res.status}): ${res.rawText}`);
+  }
+  return res.body;
+}
+
+export async function createOpportunity(
+  client: ApiClient,
+  payload: Record<string, unknown>,
+): Promise<OpportunityDto> {
+  const res = await client.post<OpportunityDto>('/api/v1/opportunities', payload);
+  if (res.status !== 201) {
+    throw new Error(`POST /api/v1/opportunities failed (${res.status}): ${res.rawText}`);
+  }
+  return res.body;
+}
+
+export function futureIso(minutesFromNow: number): string {
+  return new Date(Date.now() + minutesFromNow * 60_000).toISOString();
+}
+
+export function pastIso(secondsAgo: number): string {
+  return new Date(Date.now() - secondsAgo * 1_000).toISOString();
+}
+
+export const BUILT_IN_BADGE_SPECS: ReadonlyArray<{
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly autoTrigger: string | null;
+}> = [
+  {
+    id: 'RISING_STAR',
+    name: 'Rising Star',
+    description: "You're the bright future of our Network. Congrats, candidate!",
+    autoTrigger: 'RISING_STAR',
+  },
+  {
+    id: 'FIRST_QUESTION',
+    name: 'First question',
+    description: 'Congrats for starting your way into the app!',
+    autoTrigger: 'FIRST_QUESTION',
+  },
+  {
+    id: 'QUESTIONS_MASTER',
+    name: 'Question Master',
+    description:
+      'This is the way! Asking lots of healthy questions help the Network grow stronger.',
+    autoTrigger: 'QUESTIONS_MASTER',
+  },
+  {
+    id: 'FIRST_DANCE',
+    name: 'First dance',
+    description:
+      'You are paving the way for others and have no shame in being the first to intervene. We like you!',
+    autoTrigger: 'FIRST_DANCE',
+  },
+  {
+    id: 'NEWCOMER',
+    name: 'Newcomer',
+    description: "You're finally acclimating to the tool. We are happy about it!",
+    autoTrigger: 'NEWCOMER',
+  },
+  {
+    id: 'LOVE_GIVER',
+    name: 'The Love Giver',
+    description: "You're a true supporter! Continue smashing that upvote button!",
+    autoTrigger: 'LOVE_GIVER',
+  },
+  {
+    id: 'CHEERGIVER',
+    name: 'Cheergiver',
+    description: 'The appreciation round is your arena! As loud as you can be.',
+    autoTrigger: 'CHEERGIVER',
+  },
+  {
+    id: 'CHAIRING_WIZARD',
+    name: 'Chairing Wizard',
+    description:
+      'You know how it feels to be on the other side of the desk. Be sure to stand up from time to time!',
+    autoTrigger: null,
+  },
+  {
+    id: 'ENERGY_DRIVER',
+    name: 'Energy Driver',
+    description: 'You are like a magnet: people float around your endless energy: on fire!',
+    autoTrigger: null,
+  },
+  {
+    id: 'FABULOUS_SCRIBE',
+    name: 'Fabulous Scribe',
+    description: 'Your pen work is helping the Network be better. You should be proud!',
+    autoTrigger: null,
+  },
+  {
+    id: 'JOKER',
+    name: 'Joker',
+    description: 'The sovereign of the spam chats. The memes master. The jokes authority.',
+    autoTrigger: null,
+  },
+  {
+    id: 'KNOW_IT_ALL',
+    name: 'Know-It-All Streak',
+    description: 'Soooo many questions, but you saw it through. Amazing job!',
+    autoTrigger: null,
+  },
+  {
+    id: 'MIC_CATCHER',
+    name: 'Mic catcher',
+    description:
+      "The boogeyperson of the Speakers List and the GA Administrator's worst nightmare.",
+    autoTrigger: null,
+  },
+  {
+    id: 'ONLOOKER',
+    name: 'Onlooker',
+    description: 'Nothing escapes your sight! Thanks for sharing your superpower with us.',
+    autoTrigger: null,
+  },
+  {
+    id: 'PLENARIES_RUNNER',
+    name: 'Plenaries Runner',
+    description: 'Such legwork: how many calories did you burn? Thank you!',
+    autoTrigger: null,
+  },
+  {
+    id: 'POKEMON_HUNTER',
+    name: 'Pokemon Hunter',
+    description: "You did catch'em all! Every candidates knows you now.",
+    autoTrigger: null,
+  },
+  {
+    id: 'RAPID_ROCKET_SPEAKER',
+    name: 'Rapid rocket speaker',
+    description: 'Faster than the speed of sound. Eminem is that you?',
+    autoTrigger: null,
+  },
+  {
+    id: 'SHOW_MAKER',
+    name: 'Show maker',
+    description: "If there's some fuss, you're around. Drama is your bread and butter.",
+    autoTrigger: null,
+  },
+  {
+    id: 'SPECTATOR',
+    name: 'Spectator',
+    description:
+      "Maybe you're not in the centre of the action, but damn, such a spectator. Enjoy, my friend!",
+    autoTrigger: null,
+  },
+];
+
+export const ALL_EMAIL_TEMPLATE_KEYS = [
+  'notify-new-question',
+  'notify-new-answer',
+  'notify-application-approved',
+  'notify-application-rejected',
+  'notify-voting-open',
+  'notify-new-communication',
+  'notify-upcoming-deadline',
+  'notify-guest-voting-code',
+] as const;
+
+export const ALL_CATEGORY_COLORS = [
+  'ESNcyan',
+  'ESNdarkBlue',
+  'ESNorange',
+  'ESNpink',
+  'ESNgreen',
+  'medium',
+  'light',
+  'dark',
+  'white',
+] as const;
+
+export const ALL_USER_ROLES = [
+  'INTERNATIONAL_BOARD',
+  'INTERNATIONAL_SECRETARIAT',
+  'INTERNATIONAL_GA_CT',
+  'INTERNATIONAL_AB',
+  'INTERNATIONAL_AC',
+  'INTERNATIONAL_LEVEL',
+  'NATIONAL_BOARD',
+  'NATIONAL_LEVEL',
+  'LOCAL_BOARD',
+  'LOCAL_LEVEL',
+] as const;

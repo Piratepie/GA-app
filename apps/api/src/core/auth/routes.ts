@@ -5,10 +5,11 @@ import {
   DevLoginRequestSchema,
   UsersListResponseSchema,
 } from '@ga-app/shared';
-import { OpenAPIHono } from '@hono/zod-openapi';
+import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { isDevAuthEnabled } from '../../env.js';
 import type { AppDeps, AppEnv } from '../../types.js';
+import { getClientIp } from '../client-ip.js';
 import { AppError, unauthorized } from '../errors.js';
 import { defineRoute, isSecureCookieEnv, publicRoute, requireAuth } from '../permissions/index.js';
 import { completeLogin, ensureAppConfiguration, toAuthUserDto } from './service.js';
@@ -116,7 +117,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     try {
       const profile = await deps.casProvider.validateCallback(url.searchParams, serviceUrl);
       const { rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
-        ipAddress: c.req.header('x-forwarded-for') ?? null,
+        ipAddress: getClientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       });
 
@@ -166,6 +167,29 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     }
     const config = await ensureAppConfiguration(deps.prisma);
     return c.json(toAuthUserDto(user, config), 200);
+  });
+
+  const currentRoute = defineRoute({
+    method: 'get',
+    path: '/session',
+    tags: ['Auth'],
+    policy: publicRoute,
+    responses: {
+      200: {
+        description: 'The signed-in user, or null for a visitor',
+        content: {
+          'application/json': { schema: z.object({ user: AuthUserSchema.nullable() }) },
+        },
+      },
+    },
+  });
+
+  // The web app starts with this. Being a visitor is no error, so unlike /me it never answers 401.
+  router.openapi(currentRoute, async (c) => {
+    const user = c.get('user');
+    if (!user) return c.json({ user: null }, 200);
+    const config = await ensureAppConfiguration(deps.prisma);
+    return c.json({ user: toAuthUserDto(user, config) }, 200);
   });
 
   const logoutRoute = defineRoute({
@@ -239,7 +263,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       const { userId } = c.req.valid('json');
       const profile = await devProvider.resolveUserProfile(deps.prisma, userId);
       const { authUser, rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
-        ipAddress: c.req.header('x-forwarded-for') ?? null,
+        ipAddress: getClientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       });
       setSessionCookie(c, rawToken, deps.env);

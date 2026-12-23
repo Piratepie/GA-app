@@ -12,6 +12,7 @@ export type RoutePolicyName =
   | 'admin'
   | 'dashboardManager'
   | 'opportunitiesManager'
+  | 'opportunityEditor'
   | 'sessionManager'
   | 'notBanned'
   | 'guestCode';

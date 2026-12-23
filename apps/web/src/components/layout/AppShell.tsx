@@ -1,10 +1,11 @@
-import { formatUserOrigin } from '@ga-app/shared';
 import { LogOut } from 'lucide-react';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { EsnBrandMark } from '@/components/ui/EsnBrandMark';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -23,10 +24,6 @@ export function AppShell() {
 
   const visibleNav = getVisibleNavItems(config, user);
   const logoUrl = getLogoUrl(false, true);
-  const origin = formatUserOrigin(
-    { country: user.country, section: user.section },
-    config.usersOriginDisplay,
-  );
 
   const handleLogout = async () => {
     await logout();
@@ -91,7 +88,6 @@ export function AppShell() {
               <p className="text-xs font-semibold text-foreground leading-tight">
                 {user.firstName} {user.lastName}
               </p>
-              {origin && <p className="text-xs text-muted-foreground leading-tight">{origin}</p>}
             </div>
             <Button
               variant="outline"
@@ -117,7 +113,9 @@ export function AppShell() {
         tabIndex={-1}
         className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 md:pb-10"
       >
-        <Outlet />
+        <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <nav
@@ -132,13 +130,13 @@ export function AppShell() {
               to={item.path}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium transition-colors',
+                  'flex min-h-11 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-medium transition-colors',
                   isActive ? 'bg-primary text-primary-foreground font-semibold' : 'text-foreground',
                 )
               }
             >
               <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="truncate max-w-full">{t(item.labelKey)}</span>
+              <span className="truncate max-w-full">{t(item.shortLabelKey ?? item.labelKey)}</span>
             </NavLink>
           );
         })}

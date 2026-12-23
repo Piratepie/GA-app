@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { CasProvider } from './core/auth/cas-provider.js';
 import { DevProvider } from './core/auth/dev-provider.js';
 import { BadgeAwarder } from './core/badges/awarder.js';
+import { ensureDefaults } from './core/db/defaults.js';
 import { createPrismaHandle } from './core/db/prisma.js';
 import { InMemoryJobQueue, PgBossJobQueue } from './core/jobs/queue.js';
 import { createLogger } from './core/logger.js';
@@ -12,6 +13,11 @@ import { RealtimeHub } from './core/realtime/hub.js';
 import { StatisticsRecorder } from './core/statistics/recorder.js';
 import { LocalStorageAdapter } from './core/storage/local-adapter.js';
 import { assertSafeProductionConfig, isDevAuthEnabled, parseEnv } from './env.js';
+import { registerDashboardJobs } from './features/dashboard/notifications.js';
+import { registerOpportunityJobs } from './features/opportunities/jobs.js';
+import { registerRetentionJob } from './features/statistics/jobs.js';
+import { registerTopicJobs } from './features/topics/jobs.js';
+import type { AppDeps } from './types.js';
 
 async function main(): Promise<void> {
   const env = parseEnv();
@@ -19,6 +25,7 @@ async function main(): Promise<void> {
 
   const logger = createLogger(env.LOG_LEVEL);
   const prismaHandle = createPrismaHandle(env.DATABASE_URL);
+  await ensureDefaults(prismaHandle.prisma);
   const storage = new LocalStorageAdapter(env.STORAGE_LOCAL_DIR);
   const mailTransport = new SmtpMailTransport(env);
   const mail = new MailService(prismaHandle.prisma, mailTransport, env, logger);
@@ -37,7 +44,7 @@ async function main(): Promise<void> {
 
   await jobs.start();
 
-  const { app } = createApp({
+  const deps: AppDeps = {
     env,
     logger,
     prisma: prismaHandle.prisma,
@@ -49,7 +56,13 @@ async function main(): Promise<void> {
     devProvider,
     badges,
     statistics,
-  });
+  };
+  await registerTopicJobs(deps);
+  await registerOpportunityJobs(deps);
+  await registerDashboardJobs(deps);
+  await registerRetentionJob(deps);
+
+  const { app } = createApp(deps);
 
   const server = serve(
     {

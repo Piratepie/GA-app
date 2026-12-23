@@ -92,7 +92,8 @@ export class MediaService {
       kind === 'PUBLIC_ATTACHMENT' &&
       !user.isAdmin &&
       !user.isOpportunitiesManager &&
-      !user.isDashboardManager
+      !user.isDashboardManager &&
+      !(await this.repo.managesAnOpportunity(user.id))
     ) {
       throw forbidden('FORBIDDEN', 'Manager privileges required to upload public attachments');
     }

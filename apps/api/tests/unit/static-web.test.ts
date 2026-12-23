@@ -82,4 +82,33 @@ describe('STATIC_WEB_DIR SPA fallback routing', () => {
     expect(spaRouteRes.headers.get('content-type') ?? '').toContain('text/html');
     expect(await spaRouteRes.text()).toBe(spaHtml);
   });
+
+  it('lets browsers keep hashed files but always asks for the newest page', async () => {
+    const staticDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ga-static-web-'));
+    tempDirs.push(staticDir);
+    await fsp.mkdir(path.join(staticDir, 'assets'));
+    await fsp.writeFile(path.join(staticDir, 'index.html'), '<!doctype html>', 'utf8');
+    await fsp.writeFile(path.join(staticDir, 'assets', 'index-abc123.js'), '', 'utf8');
+    const { app } = createApp(makeStaticTestDeps(staticDir));
+
+    const asset = await app.request('/assets/index-abc123.js');
+    expect(asset.headers.get('cache-control')).toContain('immutable');
+    for (const route of ['/', '/dashboard']) {
+      const page = await app.request(route);
+      expect(page.headers.get('cache-control')).toBe('no-cache');
+      expect(page.headers.get('content-security-policy')).toContain("default-src 'self'");
+    }
+  });
+
+  it('refuses a change that comes from another website', async () => {
+    const staticDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ga-static-web-'));
+    tempDirs.push(staticDir);
+    const deps = makeStaticTestDeps(staticDir);
+    const { app } = createApp(deps);
+    const post = (origin: string) =>
+      app.request('/api/v1/does-not-exist', { method: 'POST', headers: { origin } });
+
+    expect((await post('https://other.esn.org')).status).toBe(403);
+    expect((await post(deps.env.APP_ORIGIN)).status).toBe(404);
+  });
 });

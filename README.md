@@ -8,15 +8,15 @@ Designed for **single-instance-per-National-Organisation (NO)** self-hosting: on
 
 ## Features & Milestone Roadmap
 
-| Milestone                                    | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Status                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **M1 — Foundation, Auth & Configurations**   | Monorepo, 37-table PostgreSQL 18 / Prisma 7 schema, CAS 2/3 (`CasProvider`) + local `DevProvider` (prod-blocked) + `fake-cas`, revocable PG sessions, live DB permissions, ESN role mapping, public/admin config, 8 editable MJML email templates, module registry (`MODULE_TOGGLE_MAP` / `requireModuleEnabled`) feature toggles, local file storage + inline `sharp` thumbnails, Categories & Events CRUD, SSE `RealtimeHub`, `pg-boss` worker bootstrap, mobile-first React 19 SPA | **Done** (`main`)                            |
-| **E2E Suite — Independent Opaque-Box Tests** | 98 Playwright/API specs (Tiers 1–4, 404 tests) covering all 32 features, all 8 CI invariants, WCAG 2.1 AA, and zero third-party requests                                                                                                                                                                                                                                                                                                                                              | **In Progress** (`test/e2e-phase-b`)         |
-| **M2 — In-App Voting**                       | `FORM_SECRET`, `FORM_PUBLIC`, `IMMEDIATE` (show-of-hands), and 30s rotating-QR `ROLL_CALL`; integer weights, proxies, ExcelJS voter rolls & result exports, live scrutineer SSE cockpit, ticket reassignment audit trail, 128-bit guest voting codes/QR, atomic secret/public ballot transactions, exact BigInt majority math (`SIMPLE`, `TWO_THIRDS`, `RELATIVE`)                                                                                                                    | **Planned** (`feat/m2-voting`)               |
-| **M3 — Live Wall & Projector Mode**          | `LIVE` topics with `< 1s` SSE updates, 2-column Questions & Appreciations wall, signed & anonymous-to-attendees messages (internal moderation + atomic delete-and-ban), full-screen Projector Mode + QR                                                                                                                                                                                                                                                                               | **Planned** (`feat/m3-live-wall`)            |
-| **M4 — Standard Q&A & Opportunities**        | `STANDARD` Q&A topics with Tiptap rich text, PostgreSQL `tsvector` FTS, related topics, drafts (365d TTL), auto-close (`pg-boss`), `.xlsx` export, Opportunities & Applications with private attachments, review emails, and promote-to-topic                                                                                                                                                                                                                                         | **Planned** (`feat/m4-topics-opportunities`) |
-| **M5 — Dashboard, Profile, Badges & Stats**  | Communications, Deadlines, Useful Links, Pending Votes banner, scheduled notifications, ESN Profile, 19 built-in clean-room SVG badges + custom badges + 7 auto-triggers, HMAC-SHA256 engagement statistics + daily retention cleanup                                                                                                                                                                                                                                                 | **Planned** (`feat/m5-dashboard-profile`)    |
-| **M6 — Packaging, CI/CD & Load Testing**     | Multi-arch non-root Dockerfile (`ghcr.io/piratepie/ga-app`), `deploy/` Compose + Caddy + `setup.sh`, `.devcontainer/`, GitHub Actions CI + CODEOWNERS, `k6` load test (1,000 voters + 1,000 SSE)                                                                                                                                                                                                                                                                                      | **Planned** (`feat/m6-packaging-ci`)         |
+| Milestone                                    | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Status            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| **M1 — Foundation, Auth & Configurations**   | Monorepo, 37-table PostgreSQL 18 / Prisma 7 schema, CAS 2/3 (`CasProvider`) + local `DevProvider` (prod-blocked) + `fake-cas`, revocable PG sessions, live DB permissions, ESN role mapping, public/admin config, 8 editable MJML email templates, module registry (`MODULE_TOGGLE_MAP` / `requireModuleEnabled`) feature toggles, local file storage + inline `sharp` thumbnails, Categories & Events CRUD, SSE `RealtimeHub`, `pg-boss` worker bootstrap, mobile-first React 19 SPA | **Done** (`main`) |
+| **E2E Suite — Independent Opaque-Box Tests** | 102 Playwright/API specs (Tiers 1–4, 405 tests) covering all 32 features, all 8 CI invariants, WCAG 2.1 AA, and zero third-party requests                                                                                                                                                                                                                                                                                                                                             | **Done**          |
+| **M2 — In-App Voting**                       | `FORM_SECRET`, `FORM_PUBLIC`, `IMMEDIATE` (show-of-hands), and 30s rotating-QR `ROLL_CALL`; integer weights, proxies, ExcelJS voter rolls & result exports, live scrutineer SSE cockpit, ticket reassignment audit trail, 128-bit guest voting codes/QR, atomic secret/public ballot transactions, exact BigInt majority math (`SIMPLE`, `TWO_THIRDS`, `RELATIVE`)                                                                                                                    | **Done**          |
+| **M3 — Live Wall & Projector Mode**          | `LIVE` topics with `< 1s` SSE updates, 2-column Questions & Appreciations wall, signed & anonymous-to-attendees messages (internal moderation + atomic delete-and-ban), full-screen Projector Mode + QR                                                                                                                                                                                                                                                                               | **Done**          |
+| **M4 — Standard Q&A & Opportunities**        | `STANDARD` Q&A topics with Tiptap rich text, PostgreSQL `tsvector` FTS, related topics, drafts (365d TTL), auto-close (`pg-boss`), `.xlsx` export, Opportunities & Applications with private attachments, review emails, and promote-to-topic                                                                                                                                                                                                                                         | **Done**          |
+| **M5 — Dashboard, Profile, Badges & Stats**  | Communications, Deadlines, Useful Links, Pending Votes banner, scheduled notifications, ESN Profile, 19 built-in clean-room SVG badges + custom badges + 7 auto-triggers, HMAC-SHA256 engagement statistics + daily retention cleanup                                                                                                                                                                                                                                                 | **Done**          |
+| **M6 — Packaging, CI/CD & Load Testing**     | Multi-arch non-root Dockerfile (`ghcr.io/piratepie/ga-app`), `deploy/` Compose + Caddy + `setup.sh`, `.devcontainer/`, GitHub Actions CI + CODEOWNERS, `k6` load test (1,000 voters + 1,000 SSE)                                                                                                                                                                                                                                                                                      | **Done**          |
 
 For the complete feature inventory (`#1`–`#32`), locked architectural decisions, and live handoff status, see [`docs/HANDOFF.md`](./docs/HANDOFF.md).
 
@@ -42,14 +42,16 @@ GA-app/
 │   ├── shared/              # Shared Zod schemas, permission helpers, BigInt voting math, constants
 │   └── test-utils/          # DB factories, Testcontainers PG 18 helper, Fake CAS test helper
 ├── fake-cas/                # Lightweight CAS 2/3 identity provider container for dev & E2E
-├── docs/                    # Persistent project handoff & architecture docs (docs/HANDOFF.md)
+├── e2e/                     # Opaque-box Playwright/API suite
+├── deploy/                  # Everything a server needs: Compose, Caddy, setup and backup scripts
+├── load-tests/              # k6 test with 1,000 voters
+├── docs/                    # Architecture, installation, handover and decisions
+├── Dockerfile               # The image that serves API and web app
 ├── compose.dev.yml          # Local PostgreSQL 18, Mailpit, and Fake CAS stack
 ├── biome.json               # Formatter & linter configuration
 ├── .dependency-cruiser.cjs  # Strict module boundary rules
 └── LICENSE                  # European Union Public Licence v1.2 (EUPL-1.2)
 ```
-
-> **Upcoming directories**: `e2e/` (opaque-box Playwright/API suite, currently on `test/e2e-phase-b`), plus `deploy/`, `load-tests/`, `.devcontainer/`, and `.github/` (planned in M6).
 
 ---
 
@@ -143,34 +145,35 @@ pnpm dev:infra:down
 
 Validated strictly at startup by Zod in `apps/api/src/env.ts`:
 
-| Variable            | Required | Default                             | Description                                                                         |
-| ------------------- | -------- | ----------------------------------- | ----------------------------------------------------------------------------------- |
-| `NODE_ENV`          | No       | `development`                       | `development`, `test`, or `production`                                              |
-| `PORT`              | No       | `3000`                              | HTTP listen port (`1`–`65535`)                                                      |
-| `HOST`              | No       | `0.0.0.0`                           | HTTP bind address                                                                   |
-| `DATABASE_URL`      | **Yes**  | —                                   | PostgreSQL 18 connection URI                                                        |
-| `APP_ORIGIN`        | No       | `http://localhost:5173`             | Public browser origin (used for strict CORS and redirects)                          |
-| `API_ORIGIN`        | No       | _(uses `APP_ORIGIN`)_               | Optional external API origin for CAS callback URL construction                      |
-| `AUTH_PROVIDER`     | No       | `cas`                               | `cas` or `dev` (`dev` forbidden when `NODE_ENV=production`)                         |
-| `DEV_AUTH_ENABLED`  | No       | _(unset)_                           | `true` or `false` — enables Dev Login alongside CAS in non-prod (forbidden in prod) |
-| `CAS_URL`           | No       | `https://accounts.esn.org/cas`      | CAS 2/3 server base URL (`http://localhost:8080` with `fake-cas`)                   |
-| `CAS_VALIDATE_PATH` | No       | `/p3/serviceValidate`               | `/serviceValidate` or `/p3/serviceValidate`                                         |
-| `BOOTSTRAP_ADMIN`   | No       | _(unset)_                           | Lowercased username auto-promoted to admin on login                                 |
-| `SESSION_SECRET`    | **Yes**  | —                                   | Min 32 chars; `dev-*` prefix forbidden in production                                |
-| `SESSION_TTL_DAYS`  | No       | `7`                                 | Sliding session lifetime in days (`1`–`30`)                                         |
-| `STATS_HMAC_SECRET` | **Yes**  | —                                   | Min 32 chars for pseudonymised stats hashing; `dev-*` forbidden in prod             |
-| `STORAGE_DRIVER`    | No       | `local`                             | File storage backend (`local`)                                                      |
-| `STORAGE_LOCAL_DIR` | No       | `./data/files`                      | Root directory for uploaded media and private attachments                           |
-| `SMTP_URL`          | No       | _(unset)_                           | Full SMTP connection URL (overrides host/port/user/pass when set)                   |
-| `SMTP_HOST`         | No       | `localhost`                         | SMTP server host                                                                    |
-| `SMTP_PORT`         | No       | `1025`                              | SMTP server port (`1025` for Mailpit)                                               |
-| `SMTP_SECURE`       | No       | `false`                             | `true` for implicit TLS (`465`), `false` otherwise                                  |
-| `SMTP_USER`         | No       | _(unset)_                           | Optional SMTP username                                                              |
-| `SMTP_PASS`         | No       | _(unset)_                           | Optional SMTP password                                                              |
-| `MAIL_FROM`         | No       | `ESN Assembly <no-reply@localhost>` | Default `From` header for transactional emails                                      |
-| `LOG_LEVEL`         | No       | `info`                              | Pino level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`)           |
-| `STATIC_WEB_DIR`    | No       | _(unset)_                           | Path to built `apps/web/dist` for single-origin production serving                  |
-| `JOBS_ENABLED`      | No       | `true`                              | `true` (uses `pg-boss`) or `false` (in-memory queue for tests)                      |
+| Variable            | Required | Default                             | Description                                                                                    |
+| ------------------- | -------- | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `NODE_ENV`          | No       | `development`                       | `development`, `test`, or `production`                                                         |
+| `PORT`              | No       | `3000`                              | HTTP listen port (`1`–`65535`)                                                                 |
+| `HOST`              | No       | `0.0.0.0`                           | HTTP bind address                                                                              |
+| `DATABASE_URL`      | **Yes**  | —                                   | PostgreSQL 18 connection URI                                                                   |
+| `APP_ORIGIN`        | No       | `http://localhost:5173`             | Public browser origin (used for strict CORS and redirects)                                     |
+| `API_ORIGIN`        | No       | _(uses `APP_ORIGIN`)_               | Optional external API origin for CAS callback URL construction                                 |
+| `AUTH_PROVIDER`     | No       | `cas`                               | `cas` or `dev` (`dev` forbidden when `NODE_ENV=production`)                                    |
+| `DEV_AUTH_ENABLED`  | No       | _(unset)_                           | `true` or `false` — enables Dev Login alongside CAS in non-prod (forbidden in prod)            |
+| `CAS_URL`           | No       | `https://accounts.esn.org/cas`      | CAS 2/3 server base URL (`http://localhost:8080` with `fake-cas`)                              |
+| `CAS_VALIDATE_PATH` | No       | `/p3/serviceValidate`               | `/serviceValidate` or `/p3/serviceValidate`                                                    |
+| `BOOTSTRAP_ADMIN`   | No       | _(unset)_                           | Lowercased username auto-promoted to admin on login                                            |
+| `SESSION_SECRET`    | **Yes**  | —                                   | Min 32 chars; `dev-*` prefix forbidden in production                                           |
+| `SESSION_TTL_DAYS`  | No       | `7`                                 | Sliding session lifetime in days (`1`–`30`)                                                    |
+| `STATS_HMAC_SECRET` | **Yes**  | —                                   | Min 32 chars for pseudonymised stats hashing; `dev-*` forbidden in prod                        |
+| `STORAGE_DRIVER`    | No       | `local`                             | File storage backend (`local`)                                                                 |
+| `STORAGE_LOCAL_DIR` | No       | `./data/files`                      | Root directory for uploaded media and private attachments                                      |
+| `SMTP_URL`          | No       | _(unset)_                           | Full SMTP connection URL (overrides host/port/user/pass when set)                              |
+| `SMTP_HOST`         | No       | `localhost`                         | SMTP server host                                                                               |
+| `SMTP_PORT`         | No       | `1025`                              | SMTP server port (`1025` for Mailpit)                                                          |
+| `SMTP_SECURE`       | No       | `false`                             | `true` for implicit TLS (`465`), `false` otherwise                                             |
+| `SMTP_USER`         | No       | _(unset)_                           | Optional SMTP username                                                                         |
+| `SMTP_PASS`         | No       | _(unset)_                           | Optional SMTP password                                                                         |
+| `MAIL_FROM`         | No       | `ESN Assembly <no-reply@localhost>` | Default `From` header for transactional emails                                                 |
+| `LOG_LEVEL`         | No       | `info`                              | Pino level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent`)                      |
+| `TRUST_PROXY`       | No       | `false`                             | Set to `true` behind a reverse proxy such as Caddy, so rate limits see the real client address |
+| `STATIC_WEB_DIR`    | No       | _(unset)_                           | Path to built `apps/web/dist` for single-origin production serving                             |
+| `JOBS_ENABLED`      | No       | `true`                              | `true` (uses `pg-boss`) or `false` (in-memory queue for tests)                                 |
 
 Additional helper variables:
 
@@ -206,22 +209,21 @@ pnpm test:integration     # Run API integration + Permission Matrix tests (requi
 pnpm smoke                # Run Playwright M1 smoke suite against running API + built SPA
 ```
 
-When the opaque-box `e2e/` workspace package is present (currently on `test/e2e-phase-b`, merging to `main` after verification):
+The browser tests build and start the app themselves:
 
 ```bash
-E2E_WORKERS=1 pnpm --filter e2e typecheck
-E2E_WORKERS=1 pnpm --filter e2e lint
-E2E_WORKERS=1 pnpm --filter e2e test:m1
-E2E_WORKERS=1 pnpm --filter e2e test:all
+pnpm e2e                    # everything
+scripts/e2e.sh --grep @m2   # one milestone
+scripts/image-smoke.sh <image>   # the container image with the files in deploy/
 ```
 
 ---
 
 ## Production Deployment Overview
 
-> **Note**: Turnkey production packaging artifacts (`deploy/Dockerfile`, `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/.env.example`, `deploy/setup.sh`, and CI image publishing) are scheduled for **Milestone M6** (`feat/m6-packaging-ci`).
+To install the app for your organisation, follow [`docs/install.md`](./docs/install.md).
 
-The target production architecture is deliberately simple and self-hostable by any ESN National Organisation on a single modest VPS:
+The production setup is deliberately simple and self-hostable by any ESN National Organisation on a single modest VPS:
 
 - **Single application container** (`node:24-slim`, non-root, parameterized GHCR image defaulting to `ghcr.io/piratepie/ga-app`) running Hono to serve `/api/v1/*`, `/api/v1/sse/*`, `/health`, and the pre-built static React SPA (`STATIC_WEB_DIR`), plus in-process `pg-boss` workers.
 - **PostgreSQL 18** for relational data, revocable sessions, full-text search, and `pg-boss` job queues.
@@ -233,7 +235,10 @@ The target production architecture is deliberately simple and self-hostable by a
 ## Contributing & Documentation
 
 - **Contributor Guide**: Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) for branching conventions, coding standards, architecture rules, accessibility/i18n expectations, and our clean-room EUPL-1.2 policy.
-- **Persistent Goals & Agent Handoff**: Read [`docs/HANDOFF.md`](./docs/HANDOFF.md) for locked-in decisions, the full M1–M6 roadmap, and resume instructions.
+- **Architecture**: [`docs/architecture.md`](./docs/architecture.md)
+- **Installing and updating a server**: [`docs/install.md`](./docs/install.md)
+- **Handing over to new maintainers**: [`docs/handover.md`](./docs/handover.md)
+- **Decisions and status**: [`docs/HANDOFF.md`](./docs/HANDOFF.md)
 
 ---
 

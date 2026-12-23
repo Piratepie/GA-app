@@ -1,16 +1,216 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { Suspense } from 'react';
+import { createBrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { AppShell } from '@/components/layout/AppShell';
-import { ModulePlaceholderPage } from '@/components/layout/ModulePlaceholderPage';
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { RequireAdmin, RequireAuth, RequireModuleEnabled } from '@/components/layout/RouteGuards';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ToastProvider } from '@/components/ui/toast';
 import { AuthErrorPage } from '@/features/auth/AuthErrorPage';
 import { LoginPage } from '@/features/auth/LoginPage';
-import { ConfigurationsPage } from '@/features/configurations/ConfigurationsPage';
-import { ProfilePlaceholderPage } from '@/features/profile/ProfilePlaceholderPage';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { ProfilePage } from '@/features/profile/ProfilePage';
 import { AuthProvider } from '@/lib/AuthContext';
+import { lazyPage } from '@/lib/lazyPage';
 import { PublicConfigProvider } from '@/lib/PublicConfigContext';
 import { queryClient } from '@/lib/queryClient';
+
+// Loaded on demand, so a delegate on a phone does not download the administration screens.
+const ConfigurationsPage = lazyPage(
+  () => import('@/features/configurations/ConfigurationsPage'),
+  'ConfigurationsPage',
+);
+const CheckInPage = lazyPage(() => import('@/features/voting/CheckInPage'), 'CheckInPage');
+const GuestVotePage = lazyPage(() => import('@/features/voting/GuestVotePage'), 'GuestVotePage');
+const ManageSessionPage = lazyPage(
+  () => import('@/features/voting/manage/ManageSessionPage'),
+  'ManageSessionPage',
+);
+const VotingListPage = lazyPage(() => import('@/features/voting/VotingListPage'), 'VotingListPage');
+const VotingSessionPage = lazyPage(
+  () => import('@/features/voting/VotingSessionPage'),
+  'VotingSessionPage',
+);
+
+const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
+const TopicRedirectPage = lazyPage(
+  () => import('@/features/topics/TopicRedirectPage'),
+  'TopicRedirectPage',
+);
+const StandardTopicPage = lazyPage(
+  () => import('@/features/topics/standard/StandardTopicPage'),
+  'StandardTopicPage',
+);
+const LiveTopicPage = lazyPage(
+  () => import('@/features/topics/live/LiveTopicPage'),
+  'LiveTopicPage',
+);
+const ProjectorPage = lazyPage(
+  () => import('@/features/topics/live/ProjectorPage'),
+  'ProjectorPage',
+);
+const NewTopicPage = lazyPage(() => import('@/features/topics/edit/TopicFormPage'), 'NewTopicPage');
+const EditTopicPage = lazyPage(
+  () => import('@/features/topics/edit/TopicFormPage'),
+  'EditTopicPage',
+);
+const OpportunitiesListPage = lazyPage(
+  () => import('@/features/opportunities/OpportunitiesListPage'),
+  'OpportunitiesListPage',
+);
+const OpportunityPage = lazyPage(
+  () => import('@/features/opportunities/OpportunityPage'),
+  'OpportunityPage',
+);
+const NewOpportunityPage = lazyPage(
+  () => import('@/features/opportunities/OpportunityFormPage'),
+  'NewOpportunityPage',
+);
+const EditOpportunityPage = lazyPage(
+  () => import('@/features/opportunities/OpportunityFormPage'),
+  'EditOpportunityPage',
+);
+
+const CommunicationPage = lazyPage(
+  () => import('@/features/dashboard/CommunicationPage'),
+  'CommunicationPage',
+);
+const NewCommunicationPage = lazyPage(
+  () => import('@/features/dashboard/CommunicationFormPage'),
+  'NewCommunicationPage',
+);
+const EditCommunicationPage = lazyPage(
+  () => import('@/features/dashboard/CommunicationFormPage'),
+  'EditCommunicationPage',
+);
+
+function AppRoutes() {
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={<Skeleton className="h-screen w-full" />}>
+        <Routes>
+          <Route path="/auth" element={<LoginPage />} />
+          <Route path="/login" element={<Navigate to="/auth" replace />} />
+          <Route
+            path="/auth/restricted"
+            element={<AuthErrorPage defaultCode="LOGIN_RESTRICTED" />}
+          />
+          <Route
+            path="/vote/:sessionId"
+            element={
+              <RequireModuleEnabled moduleKey="voting">
+                <GuestVotePage />
+              </RequireModuleEnabled>
+            }
+          />
+          <Route path="/auth/error" element={<AuthErrorPage />} />
+
+          <Route
+            path="/topics/:id/live/projector"
+            element={
+              <RequireAuth>
+                <RequireModuleEnabled moduleKey="live">
+                  <ProjectorPage />
+                </RequireModuleEnabled>
+              </RequireAuth>
+            }
+          />
+          <Route
+            element={
+              <RequireAuth>
+                <AppShell />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/communications/new" element={<NewCommunicationPage />} />
+            <Route path="/communications/:id" element={<CommunicationPage />} />
+            <Route path="/communications/:id/edit" element={<EditCommunicationPage />} />
+            <Route
+              path="/topics"
+              element={
+                <RequireModuleEnabled moduleKey="topics">
+                  <Outlet />
+                </RequireModuleEnabled>
+              }
+            >
+              <Route index element={<TopicsListPage />} />
+              <Route
+                path="new"
+                element={
+                  <RequireAdmin>
+                    <NewTopicPage />
+                  </RequireAdmin>
+                }
+              />
+              <Route path=":id" element={<TopicRedirectPage />} />
+              <Route path=":id/standard" element={<StandardTopicPage />} />
+              <Route path=":id/live" element={<LiveTopicPage />} />
+              <Route
+                path=":id/edit"
+                element={
+                  <RequireAdmin>
+                    <EditTopicPage />
+                  </RequireAdmin>
+                }
+              />
+            </Route>
+            <Route
+              path="/opportunities"
+              element={
+                <RequireModuleEnabled moduleKey="opportunities">
+                  <Outlet />
+                </RequireModuleEnabled>
+              }
+            >
+              <Route index element={<OpportunitiesListPage />} />
+              <Route path="new" element={<NewOpportunityPage />} />
+              <Route path=":id" element={<OpportunityPage />} />
+              <Route path=":id/edit" element={<EditOpportunityPage />} />
+            </Route>
+            <Route
+              path="/voting"
+              element={
+                <RequireModuleEnabled moduleKey="voting">
+                  <Outlet />
+                </RequireModuleEnabled>
+              }
+            >
+              <Route index element={<VotingListPage />} />
+              <Route path=":id" element={<VotingSessionPage />} />
+              <Route path=":id/manage" element={<ManageSessionPage />} />
+              <Route path=":id/check-in" element={<CheckInPage />} />
+            </Route>
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route
+              path="/configurations"
+              element={
+                <RequireAdmin>
+                  <ConfigurationsPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/configurations/:section"
+              element={
+                <RequireAdmin>
+                  <ConfigurationsPage />
+                </RequireAdmin>
+              }
+            />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
+
+/** One catch-all route: the pages are listed above. A data router is what lets a page hold up the back button. */
+const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }]);
 
 export function App() {
   return (
@@ -18,74 +218,7 @@ export function App() {
       <ToastProvider>
         <PublicConfigProvider>
           <AuthProvider>
-            <BrowserRouter>
-              <Routes>
-                <Route path="/auth" element={<LoginPage />} />
-                <Route path="/login" element={<Navigate to="/auth" replace />} />
-                <Route
-                  path="/auth/restricted"
-                  element={<AuthErrorPage defaultCode="LOGIN_RESTRICTED" />}
-                />
-                <Route path="/auth/error" element={<AuthErrorPage />} />
-
-                <Route
-                  element={
-                    <RequireAuth>
-                      <AppShell />
-                    </RequireAuth>
-                  }
-                >
-                  <Route index element={<Navigate to="/dashboard" replace />} />
-                  <Route
-                    path="/dashboard"
-                    element={<ModulePlaceholderPage moduleKey="dashboard" />}
-                  />
-                  <Route
-                    path="/topics"
-                    element={
-                      <RequireModuleEnabled moduleKey="topics">
-                        <ModulePlaceholderPage moduleKey="topics" />
-                      </RequireModuleEnabled>
-                    }
-                  />
-                  <Route
-                    path="/opportunities"
-                    element={
-                      <RequireModuleEnabled moduleKey="opportunities">
-                        <ModulePlaceholderPage moduleKey="opportunities" />
-                      </RequireModuleEnabled>
-                    }
-                  />
-                  <Route
-                    path="/voting"
-                    element={
-                      <RequireModuleEnabled moduleKey="voting">
-                        <ModulePlaceholderPage moduleKey="voting" />
-                      </RequireModuleEnabled>
-                    }
-                  />
-                  <Route path="/profile" element={<ProfilePlaceholderPage />} />
-                  <Route
-                    path="/configurations"
-                    element={
-                      <RequireAdmin>
-                        <ConfigurationsPage />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path="/configurations/:section"
-                    element={
-                      <RequireAdmin>
-                        <ConfigurationsPage />
-                      </RequireAdmin>
-                    }
-                  />
-                </Route>
-
-                <Route path="*" element={<Navigate to="/dashboard" replace />} />
-              </Routes>
-            </BrowserRouter>
+            <RouterProvider router={router} />
           </AuthProvider>
         </PublicConfigProvider>
       </ToastProvider>

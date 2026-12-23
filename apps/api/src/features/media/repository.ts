@@ -34,24 +34,17 @@ export class MediaRepository {
     });
   }
 
+  async managesAnOpportunity(userId: string): Promise<boolean> {
+    return (await this.prisma.opportunityManager.count({ where: { userId } })) > 0;
+  }
+
   async isUserOpportunityManagerForMedia(mediaFileId: string, userId: string): Promise<boolean> {
-    const attachment = await this.prisma.applicationAttachment.findFirst({
-      where: { mediaFileId },
-      select: {
-        application: {
-          select: {
-            opportunity: {
-              select: {
-                managers: {
-                  where: { userId },
-                  select: { userId: true },
-                },
-              },
-            },
-          },
-        },
+    const count = await this.prisma.applicationAttachment.count({
+      where: {
+        mediaFileId,
+        application: { opportunity: { managers: { some: { userId } } } },
       },
     });
-    return (attachment?.application.opportunity.managers.length ?? 0) > 0;
+    return count > 0;
   }
 }

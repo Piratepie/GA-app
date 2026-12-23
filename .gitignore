@@ -13,3 +13,4 @@ tmp/
 *.tsbuildinfo
 *.log
 .DS_Store
+deploy/backups/

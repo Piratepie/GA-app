@@ -1,0 +1,30 @@
+{
+  "name": "GA-app",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [5173, 3000, 8025, 8080],
+  "portsAttributes": {
+    "5173": { "label": "Web app", "onAutoForward": "openBrowser" },
+    "3000": { "label": "API" },
+    "8025": { "label": "Mailpit (e-mails)" },
+    "8080": { "label": "Fake ESN Accounts" }
+  },
+  "containerEnv": {
+    "DATABASE_URL": "postgresql://assembly:assembly@localhost:5432/assembly",
+    "SESSION_SECRET": "dev-session-secret-change-me-at-least-32-chars",
+    "STATS_HMAC_SECRET": "dev-stats-hmac-secret-change-me-at-least-32-chars",
+    "CAS_URL": "http://localhost:8080",
+    "AUTH_PROVIDER": "dev",
+    "BOOTSTRAP_ADMIN": "admin"
+  },
+  "postCreateCommand": "npm install --global pnpm@10 && pnpm install --frozen-lockfile && pnpm db:generate",
+  "postStartCommand": "pnpm dev:infra && sleep 5 && pnpm db:migrate && pnpm db:seed",
+  "customizations": {
+    "vscode": {
+      "extensions": ["biomejs.biome", "Prisma.prisma", "bradlc.vscode-tailwindcss"],
+      "settings": { "editor.defaultFormatter": "biomejs.biome", "editor.formatOnSave": true }
+    }
+  }
+}

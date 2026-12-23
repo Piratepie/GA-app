@@ -298,6 +298,15 @@ export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
   },
 ] as const;
 
+export const VOTER_ROLL_COLUMNS = [
+  'voterIdentifier',
+  'label',
+  'weight',
+  'holderUserId',
+  'holderEmail',
+  'isGuest',
+] as const;
+
 export const BUILT_IN_BADGE_IDS = BUILT_IN_BADGES.map((b) => b.id);
 
 export const DEFAULT_TIMEZONE = 'Europe/Brussels';
@@ -311,11 +320,15 @@ export interface VotingRules {
 export const DEFAULT_VOTING_RULES: VotingRules = {
   excludeAbstentions: true,
   simpleStrict: true,
-  twoThirdsInclusive: true,
+  // ESN Statutes 33.2(c): "more than two-thirds (2/3) of the votes cast", so exactly 2/3 fails.
+  twoThirdsInclusive: false,
 };
 
 export const MIN_TICKET_WEIGHT = 1;
 export const MAX_TICKET_WEIGHT = 999_999;
+export const MAX_VOTERS_PER_SESSION = 10_000;
+export const MIN_BALLOT_OPTIONS = 2;
+export const MAX_BALLOT_OPTIONS = 100;
 export const MIN_SESSION_DURATION_MINUTES = 10;
 export const ROLL_CALL_QR_WINDOW_SECONDS = 30;
 
@@ -357,3 +370,5 @@ export const ALLOWED_ATTACHMENT_EXTENSIONS = [
   'xlsx',
   'csv',
 ] as const;
+
+export const DRAFT_TTL_DAYS = 365;

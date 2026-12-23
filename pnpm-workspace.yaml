@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "e2e"
 
 minimumReleaseAgeExclude:
   - "@hookform/resolvers@7.0.13"

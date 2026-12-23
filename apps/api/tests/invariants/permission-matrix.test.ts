@@ -9,24 +9,13 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { inspectAppRoutePolicies } from '../../src/core/permissions/policies.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
-
-type ActorKey = 'anon' | 'member' | 'banned' | 'dashMgr' | 'oppMgr' | 'admin';
-
-interface MatrixEntry {
-  routeKey: string;
-  buildRequest: (
-    ctx: FixtureIds,
-  ) => Promise<{ method: string; path: string; body?: BodyInit; headers?: Record<string, string> }>;
-  expected: Record<ActorKey, number[]>;
-}
-
-interface FixtureIds {
-  categoryId: string;
-  eventId: string;
-  imageId: string;
-  privateAttachmentId: string;
-  pngBuffer: Buffer;
-}
+import { DASHBOARD_MATRIX } from './matrix/dashboard.js';
+import { createDashboardFixtures, type DashboardFixtures } from './matrix/dashboard-fixtures.js';
+import { TOPICS_MATRIX } from './matrix/topics.js';
+import { createTopicsFixtures, type TopicsFixtures } from './matrix/topics-fixtures.js';
+import type { ActorKey, FixtureIds, MatrixEntry } from './matrix/types.js';
+import { VOTING_MATRIX } from './matrix/voting.js';
+import { createVotingFixtures, type VotingFixtures } from './matrix/voting-fixtures.js';
 
 describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18)', () => {
   let bundle: TestAppBundle;
@@ -107,12 +96,27 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     expect(attRes.status).toBe(201);
     const attJson = (await attRes.json()) as { id: string };
 
+    let voting: Promise<VotingFixtures> | undefined;
+    let topics: Promise<TopicsFixtures> | undefined;
+    let dashboard: Promise<DashboardFixtures> | undefined;
     return {
       categoryId: cat.id,
       eventId: ev.id,
       imageId: imgJson.id,
       privateAttachmentId: attJson.id,
       pngBuffer,
+      voting: () => {
+        voting ??= createVotingFixtures(bundle);
+        return voting;
+      },
+      topics: () => {
+        topics ??= createTopicsFixtures(bundle);
+        return topics;
+      },
+      dashboard: () => {
+        dashboard ??= createDashboardFixtures(bundle);
+        return dashboard;
+      },
     };
   }
 
@@ -186,6 +190,18 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     {
       routeKey: 'GET /api/v1/auth/providers',
       buildRequest: async () => ({ method: 'GET', path: '/api/v1/auth/providers' }),
+      expected: {
+        anon: [200],
+        member: [200],
+        banned: [200],
+        dashMgr: [200],
+        oppMgr: [200],
+        admin: [200],
+      },
+    },
+    {
+      routeKey: 'GET /api/v1/auth/session',
+      buildRequest: async () => ({ method: 'GET', path: '/api/v1/auth/session' }),
       expected: {
         anon: [200],
         member: [200],
@@ -695,6 +711,9 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
         admin: [200],
       },
     },
+    ...VOTING_MATRIX,
+    ...TOPICS_MATRIX,
+    ...DASHBOARD_MATRIX,
   ];
 
   it('covers 100% of registered routes in app.routes (zero omitted routes)', () => {
@@ -703,8 +722,8 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     const missing: string[] = [];
 
     for (const key of inspected.policyByRoute.keys()) {
-      // SSE stream route is verified in dedicated SSE test & below
-      if (key === 'GET /api/v1/sse/user') continue;
+      // SSE streams stay open, so their dedicated integration test covers them
+      if (key.startsWith('GET /api/v1/sse/')) continue;
       if (!matrixKeys.has(key)) {
         missing.push(key);
       }

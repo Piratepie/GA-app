@@ -45,6 +45,18 @@ describe('mail renderer & all 8 default MJML templates', () => {
     expect(rendered.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   });
 
+  it('keeps links usable in the plain-text version', async () => {
+    const url = 'https://ga.example.org/vote/abc?code=x_1&lang=en';
+    const { text } = await renderEmailTemplate(
+      'Vote',
+      '<mjml><mj-body><mj-section><mj-column><mj-text>Hi {{user}}</mj-text><mj-button href="{{url}}">Vote</mj-button></mj-column></mj-section></mj-body></mjml>',
+      { user: "O'Neill & co", url },
+      { strict: true },
+    );
+    expect(text).toContain("Hi O'Neill & co");
+    expect(text).toContain(url);
+  });
+
   it('rejects invalid MJML and invalid Handlebars syntax with 400 INVALID_EMAIL_TEMPLATE', async () => {
     await expect(
       renderEmailTemplate(

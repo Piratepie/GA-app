@@ -1,0 +1,55 @@
+# Architecture
+
+One Node process serves the API, the web app and the background jobs. PostgreSQL holds all data, and uploaded files are on a volume. Caddy sits in front for HTTPS. There is one installation per organisation, so no data is shared between organisations.
+
+```text
+browser ── HTTPS ── Caddy ── app (Hono) ──┬── PostgreSQL 18  (data, login sessions, job queue)
+                                          ├── /data/files    (uploads)
+                                          ├── SMTP server
+                                          └── ESN Accounts   (CAS login)
+```
+
+**Run one app container.** Live updates go through memory (`core/realtime/hub.ts`) and so do rate limits, so a second container would miss events. One process handles a large assembly: see [load-tests](../load-tests/README.md).
+
+## A request
+
+`app.ts` puts the middleware and the feature routers together. For each request:
+
+1. The session cookie is looked up in the database, and the user's permissions are read fresh. A ban or a new role works at once.
+2. The route's **policy** (`core/permissions/policies.ts`) decides whether this user may go on, and its **module** whether the feature is switched on.
+3. Zod checks the input with a schema from `packages/shared`.
+4. `routes.ts` calls `service.ts` (the rules), which calls `repository.ts` (the database).
+5. Errors all have the same shape: `{ error: { code, message, details? } }`.
+
+The web app uses the same schemas and types from `packages/shared`.
+
+## Voting
+
+- A **session** has ballots (questions) and **tickets** (seats). A ticket belongs to a user or a guest and has a weight.
+- Casting a vote is one database transaction. It marks the ticket as used only if it was not used yet, then adds the weight to the totals. Fifty identical requests at once still count once, and a retry gets the same receipt.
+- For a secret session only the totals are stored. There is no record of who chose what, so nobody can look it up later, including us.
+- A session is open or ended by the server clock on each request. No job has to close it.
+- Majorities are calculated with exact fractions in `packages/shared/src/voting`.
+- Guests sign in with a one-time code. Only a hash of it is stored.
+
+## Live updates
+
+The browser keeps one `EventSource` connection per channel: the user, a topic or a voting session. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
+
+## Background jobs
+
+`pg-boss` runs jobs from PostgreSQL inside the app process: closing topics and opportunities, notification e-mails, and a nightly clean-up of old login sessions, drafts, statistics and unused files. A deadline is also checked on each request, so a late job never lets something through.
+
+## Statistics
+
+Visits are stored with a keyed hash instead of a user id. Without `STATS_HMAC_SECRET` nobody can link them to a person. They are removed after three years and a month.
+
+## Tests
+
+| Kind        | Where                                   | What for                                                   |
+| ----------- | --------------------------------------- | ---------------------------------------------------------- |
+| Unit        | next to the code, `apps/api/tests/unit` | rules and calculations                                     |
+| Integration | `apps/api/tests/integration`            | API with a real PostgreSQL                                 |
+| Invariants  | `apps/api/tests/invariants`             | every route has a policy; every role gets the right answer |
+| Browser     | `e2e`                                   | complete flows, accessibility, no third-party requests     |
+| Load        | `load-tests`                            | 1,000 voters at once                                       |

@@ -1,0 +1,90 @@
+import type { UpdatePreferencesInput, UserSummaryDto } from '@ga-app/shared';
+import { FORMER_MEMBER_ID, toUserSummary, USER_SUMMARY_SELECT } from '../../core/db/users.js';
+import type { PrismaClient, User } from '../../generated/prisma/client.js';
+
+const MAX_RESULTS = 20;
+
+export class UsersRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  updatePreferences(id: string, input: UpdatePreferencesInput): Promise<User> {
+    return this.prisma.user.update({ where: { id }, data: input });
+  }
+
+  /** Every word has to match the username, name, section or country. */
+  async search(words: readonly string[]): Promise<UserSummaryDto[]> {
+    const users = await this.prisma.user.findMany({
+      where: {
+        id: { not: FORMER_MEMBER_ID },
+        AND: words.map((word) => {
+          const contains = { contains: word, mode: 'insensitive' as const };
+          return {
+            OR: [
+              { id: contains },
+              { firstName: contains },
+              { lastName: contains },
+              { section: contains },
+              { country: contains },
+            ],
+          };
+        }),
+      },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
+      take: MAX_RESULTS,
+      select: USER_SUMMARY_SELECT,
+    });
+    return users.map(toUserSummary);
+  }
+
+  /**
+   * Deletes a member and everything that identifies them. Questions, answers and messages stay
+   * readable for the others under the name "Former member"; votes stay counted. Upvotes, drafts,
+   * badges, sessions and roles are deleted by the database together with the account.
+   */
+  async removeMember(id: string): Promise<'removed' | 'not-found' | 'is-admin'> {
+    return this.prisma.$transaction(async (tx) => {
+      // Locked, so that nothing new can be posted under this name halfway.
+      const [member] = await tx.$queryRaw<Array<{ is_admin: boolean }>>`
+        SELECT is_admin FROM users WHERE id = ${id} FOR UPDATE`;
+      if (!member) return 'not-found';
+      if (member.is_admin) return 'is-admin';
+
+      await tx.user.createMany({
+        data: [{ id: FORMER_MEMBER_ID, email: '', firstName: 'Former', lastName: 'member' }],
+        skipDuplicates: true,
+      });
+      const byMember = { where: { authorUserId: id }, data: { authorUserId: FORMER_MEMBER_ID } };
+      await tx.question.updateMany(byMember);
+      await tx.answer.updateMany(byMember);
+      await tx.liveMessage.updateMany(byMember);
+      await tx.application.deleteMany({ where: { userId: id } });
+      await tx.topicSubject.updateMany({
+        where: { userId: id },
+        data: { userId: null, externalId: FORMER_MEMBER_ID, email: null, avatarUrl: null },
+      });
+      await tx.votingTicket.updateMany({
+        where: { holderUserId: id },
+        data: { holderUserId: null, holderEmail: null, ipAddress: null, userAgent: null },
+      });
+      // The reason somebody else took over the seat can be personal too.
+      await tx.ticketHolderChange.updateMany({
+        where: { OR: [{ previousHolderUserId: id }, { newHolderUserId: id }] },
+        data: { reason: null },
+      });
+      await tx.ticketHolderChange.updateMany({
+        where: { previousHolderUserId: id },
+        data: { previousHolderUserId: FORMER_MEMBER_ID },
+      });
+      await tx.ticketHolderChange.updateMany({
+        where: { newHolderUserId: id },
+        data: { newHolderUserId: FORMER_MEMBER_ID },
+      });
+      await tx.ticketHolderChange.updateMany({
+        where: { changedByUserId: id },
+        data: { changedByUserId: FORMER_MEMBER_ID },
+      });
+      await tx.user.delete({ where: { id } });
+      return 'removed';
+    });
+  }
+}

@@ -56,6 +56,12 @@ describe('evaluateBallot — exact-fraction BigInt statutory math (Invariant #5)
     expect(exactStrict.metThreshold).toBe(false);
   });
 
+  it('rejects exactly 2/3 under the default rules (ESN Statutes 33.2(c))', () => {
+    const ballot = { id: 'b3d', majorityType: 'TWO_THIRDS' as const, optionIds: ['yes', 'no'] };
+    expect(evaluateBallot(ballot, { yes: 2n, no: 1n }, 0n, 3n).winnerOptionId).toBeNull();
+    expect(evaluateBallot(ballot, { yes: 201n, no: 100n }, 0n, 301n).winnerOptionId).toBe('yes');
+  });
+
   it('handles all-abstain (validWeight = 0) with zero NaN', () => {
     const ballot = { id: 'b4', majorityType: 'SIMPLE' as const, optionIds: ['yes', 'no'] };
     const result = evaluateBallot(ballot, { yes: 0n, no: 0n }, 50n, 100n);

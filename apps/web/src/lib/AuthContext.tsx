@@ -1,7 +1,7 @@
 import type { AuthUser } from '@ga-app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useCallback, useContext } from 'react';
-import { ApiError, apiGet, apiPost } from './api';
+import { apiGet, apiPost } from './api';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -21,16 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const query = useQuery<AuthUser | null, Error>({
     queryKey: ['auth', 'me'],
-    queryFn: async () => {
-      try {
-        return await apiGet<AuthUser>('/auth/me');
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 401) {
-          return null;
-        }
-        throw err;
-      }
-    },
+    queryFn: async () => (await apiGet<{ user: AuthUser | null }>('/auth/session')).user,
     retry: false,
   });
 

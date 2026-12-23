@@ -8,6 +8,7 @@ import {
   buildDefaultAppConfigurationRow,
   ensureAppConfiguration,
 } from '../../core/db/app-configuration.js';
+import { ensureUserStubs, FORMER_MEMBER_ID } from '../../core/db/users.js';
 import type {
   AppConfiguration,
   EmailTemplate,
@@ -96,21 +97,7 @@ export class ConfigurationsRepository {
       await tx.$queryRaw`SELECT id FROM app_configurations WHERE id = 1 FOR UPDATE`;
 
       // 1. Pre-create stub user rows atomically for any assigned ESN username who has not logged in yet
-      if (allAssignedUserIds.length > 0) {
-        await tx.user.createMany({
-          data: allAssignedUserIds.map((userId) => ({
-            id: userId,
-            email: '',
-            firstName: userId,
-            lastName: '',
-            roles: [],
-            sectionCode: '',
-            section: '',
-            country: '',
-          })),
-          skipDuplicates: true,
-        });
-      }
+      await ensureUserStubs(tx, allAssignedUserIds);
 
       // 2. Sync all 4 global boolean flags atomically
       await tx.user.updateMany({
@@ -179,6 +166,7 @@ export class ConfigurationsRepository {
           votingRules: input.votingRules,
           privacyPolicyUrl: input.privacyPolicyUrl,
           legalEntityName: input.legalEntityName,
+          personalDataRetentionMonths: input.personalDataRetentionMonths,
         },
       });
     });
@@ -187,18 +175,19 @@ export class ConfigurationsRepository {
   async searchUsers(query: string, limit: number): Promise<UserListItem[]> {
     const trimmed = query.trim();
     return this.prisma.user.findMany({
-      where: trimmed
-        ? {
-            OR: [
-              { id: { contains: trimmed, mode: 'insensitive' } },
-              { email: { contains: trimmed, mode: 'insensitive' } },
-              { firstName: { contains: trimmed, mode: 'insensitive' } },
-              { lastName: { contains: trimmed, mode: 'insensitive' } },
-              { section: { contains: trimmed, mode: 'insensitive' } },
-              { country: { contains: trimmed, mode: 'insensitive' } },
-            ],
-          }
-        : undefined,
+      where: {
+        id: { not: FORMER_MEMBER_ID },
+        ...(trimmed && {
+          OR: [
+            { id: { contains: trimmed, mode: 'insensitive' } },
+            { email: { contains: trimmed, mode: 'insensitive' } },
+            { firstName: { contains: trimmed, mode: 'insensitive' } },
+            { lastName: { contains: trimmed, mode: 'insensitive' } },
+            { section: { contains: trimmed, mode: 'insensitive' } },
+            { country: { contains: trimmed, mode: 'insensitive' } },
+          ],
+        }),
+      },
       orderBy: [{ isAdmin: 'desc' }, { id: 'asc' }],
       take: limit,
       select: {

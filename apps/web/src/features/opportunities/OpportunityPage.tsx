@@ -1,0 +1,194 @@
+import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate, useParams } from 'react-router';
+import { AttachmentList } from '@/components/attachments/AttachmentList';
+import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
+import { Alert } from '@/components/ui/alert';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { RichText } from '@/components/ui/rich-text';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/lib/AuthContext';
+import { formatDateTime } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { useErrorMessage } from '@/lib/useErrorMessage';
+import { ApplicationForm } from './ApplicationForm';
+import {
+  type OpportunityAction,
+  useApplications,
+  useDeleteOpportunity,
+  useOpportunity,
+  useOpportunityAction,
+} from './api';
+import { OpportunityStatusBadge } from './components';
+import { MyApplication } from './MyApplication';
+import { ReviewList } from './ReviewList';
+
+export function OpportunityPage() {
+  const { id = '' } = useParams();
+  const errorMessage = useErrorMessage();
+  const opportunity = useOpportunity(id);
+  const applications = useApplications(id);
+  const error = opportunity.error ?? applications.error;
+
+  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
+  if (!opportunity.data || !applications.data) return <Skeleton className="h-64 w-full" />;
+  return (
+    <div className="space-y-6">
+      <Overview opportunity={opportunity.data} />
+      <Applications opportunity={opportunity.data} applications={applications.data.applications} />
+    </div>
+  );
+}
+
+function Overview({ opportunity }: { opportunity: OpportunityDto }) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
+  return (
+    <Card className="space-y-5 p-5">
+      <div className="space-y-3">
+        <OpportunityStatusBadge opportunity={opportunity} />
+        <h1 className="text-2xl font-bold tracking-tight break-words">{opportunity.name}</h1>
+        {!opportunity.isClosed && opportunity.willCloseAt && (
+          <p className="text-sm text-muted-foreground">
+            {t('opportunities.applyUntil', {
+              time: formatDateTime(opportunity.willCloseAt, config.timezone),
+            })}
+          </p>
+        )}
+      </div>
+      {opportunity.canManage && <ManagerActions opportunity={opportunity} />}
+      <RichText html={opportunity.content} />
+      {opportunity.attachments.length > 0 && (
+        <section aria-labelledby="opportunity-attachments" className="space-y-2">
+          <h2 id="opportunity-attachments" className="font-semibold">
+            {t('attachments.title')}
+          </h2>
+          <AttachmentList attachments={opportunity.attachments} />
+        </section>
+      )}
+      {opportunity.contactEmail && (
+        <p className="text-sm">
+          {t('opportunities.questions')}{' '}
+          <a
+            href={`mailto:${opportunity.contactEmail}`}
+            className="font-medium break-all text-esn-cyan-text underline underline-offset-4"
+          >
+            {opportunity.contactEmail}
+          </a>
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function Applications({
+  opportunity,
+  applications,
+}: {
+  opportunity: OpportunityDto;
+  applications: ApplicationDto[];
+}) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [applying, setApplying] = useState(false);
+  const own = applications.find((application) => application.isOwn);
+  const canApply = !opportunity.isClosed && !opportunity.isDraft && !own && !user?.isBanned;
+
+  return (
+    <>
+      {own && <MyApplication opportunity={opportunity} application={own} />}
+      {canApply &&
+        (applying ? (
+          <Card className="space-y-4 p-5">
+            <h2 className="text-xl font-bold">{t('opportunities.apply')}</h2>
+            <ApplicationForm opportunity={opportunity} onDone={() => setApplying(false)} />
+          </Card>
+        ) : (
+          <Button size="lg" className="w-full sm:w-auto" onClick={() => setApplying(true)}>
+            {t('opportunities.apply')}
+          </Button>
+        ))}
+      {opportunity.canManage && (
+        <ReviewList opportunity={opportunity} applications={applications} />
+      )}
+    </>
+  );
+}
+
+function ManagerActions({ opportunity }: { opportunity: OpportunityDto }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { notify } = useToast();
+  const errorMessage = useErrorMessage();
+  const { isAdmin } = useAuth();
+  const action = useOpportunityAction(opportunity.id);
+  const remove = useDeleteOpportunity(opportunity.id);
+  const [deleting, setDeleting] = useState(false);
+  const [showStatistics, setShowStatistics] = useState(false);
+
+  const run = async (name: OpportunityAction) => {
+    try {
+      const result = await action.mutateAsync(name);
+      if (name === 'duplicate') navigate(`/opportunities/${result.id}/edit`);
+    } catch (err) {
+      notify(errorMessage(err), 'error');
+    }
+  };
+  const actionButton = (name: OpportunityAction, label: string) => (
+    <Button size="sm" variant="outline" disabled={action.isPending} onClick={() => void run(name)}>
+      {label}
+    </Button>
+  );
+
+  return (
+    <fieldset className="flex flex-wrap gap-2" aria-label={t('opportunities.manage')}>
+      {!opportunity.archivedAt &&
+        (opportunity.isClosed
+          ? actionButton('open', t('opportunities.open'))
+          : actionButton('close', t('opportunities.close')))}
+      <Link
+        to={`/opportunities/${opportunity.id}/edit`}
+        className={buttonVariants({ size: 'sm', variant: 'outline' })}
+      >
+        {t('common.edit')}
+      </Link>
+      {opportunity.archivedAt
+        ? actionButton('unarchive', t('common.unarchive'))
+        : actionButton('archive', t('common.archive'))}
+      {opportunity.canAdminister && actionButton('duplicate', t('topics.admin.duplicate'))}
+      {opportunity.canAdminister && (
+        <Button size="sm" variant="outline" onClick={() => setDeleting(true)}>
+          {t('common.delete')}
+        </Button>
+      )}
+      <ConfirmDialog
+        open={deleting}
+        title={t('opportunities.deleteTitle')}
+        description={t('opportunities.deleteText')}
+        confirmLabel={t('common.delete')}
+        destructive
+        onClose={() => setDeleting(false)}
+        onConfirm={async () => {
+          await remove.mutateAsync();
+          navigate('/opportunities');
+        }}
+      />
+      {isAdmin && (
+        <Button size="sm" variant="outline" onClick={() => setShowStatistics(true)}>
+          {t('statistics.title')}
+        </Button>
+      )}
+      {showStatistics && (
+        <StatisticsDialog
+          entityType="OPPORTUNITIES"
+          entityId={opportunity.id}
+          onClose={() => setShowStatistics(false)}
+        />
+      )}
+    </fieldset>
+  );
+}
