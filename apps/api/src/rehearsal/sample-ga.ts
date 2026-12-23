@@ -3,7 +3,9 @@ import type {
   BallotInput,
   CreateTopicPayload,
   CreateVotingSessionPayload,
+  DelegationListDto,
   ProposalDto,
+  SaveDelegationPayload,
   SubmitProposalPayload,
 } from '@ga-app/shared';
 import { ensureDefaults } from '../core/db/defaults.js';
@@ -90,6 +92,24 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
   });
 }
 
+/** The organisation without people of its own gives a proxy; the one with a guest does not register. */
+async function registerDelegates(call: PracticeCall, eventId: string): Promise<void> {
+  const { organisations } = await call<DelegationListDto>('GET', `/delegations?eventId=${eventId}`);
+  for (const { id, name } of organisations) {
+    const people = PRACTICE_PEOPLE.filter(
+      ({ kind, country }) => country === name && (kind === 'DELEGATE' || kind === 'REPRESENTATIVE'),
+    );
+    const voter = people.find(({ kind }) => kind === 'DELEGATE');
+    const proxy = PRACTICE_SEATS.find((seat) => seat.label === `${name} (proxy)`);
+    if (!voter && !proxy) continue;
+    await call('PUT', `/delegations/${eventId}/${id}`, {
+      delegateIds: people.map((person) => person.id),
+      votingDelegateId: voter?.id ?? null,
+      proxyUserId: proxy?.holderUserId ?? null,
+    } satisfies SaveDelegationPayload);
+  }
+}
+
 const APPROVE_OR_REJECT = ['Approve', 'Reject'];
 
 async function prepareGa(call: PracticeCall): Promise<void> {
@@ -98,6 +118,7 @@ async function prepareGa(call: PracticeCall): Promise<void> {
     name: 'Practice GA',
     startsOn: published.slice(0, 10),
   });
+  await registerDelegates(call, event.id);
   const category = await call<{ id: string }>('POST', '/categories', {
     name: 'Practice',
     color: 'ESNorange',

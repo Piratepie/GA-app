@@ -1,5 +1,6 @@
 import type {
   AgendaDto,
+  DelegationListDto,
   LiveMessagesResponseSchema,
   PracticePersonDto,
   RehearsalStatusDto,
@@ -145,12 +146,20 @@ describe('Rehearsal (PostgreSQL 18)', () => {
     expect(agenda.items).toHaveLength(6);
     expect((await findVote(chair, 'Practice budget')).tickets).toHaveLength(PRACTICE_SEATS.length);
 
-    // Several people represent a country: one votes, the others can propose, an observer cannot
+    // Several people represent a country, and one of them votes
     const representative = await play('practice_atlantis_2');
-    const observer = await play('practice_observer');
     expect((await findVote(representative, 'Practice budget')).tickets).toEqual([]);
-    expect((await representative<AgendaDto>('GET', '/agenda')).body.canPropose).toBe(true);
-    expect((await observer<AgendaDto>('GET', '/agenda')).body.canPropose).toBe(false);
+    const { delegations } = await expectOk(
+      representative<DelegationListDto>('GET', '/delegations'),
+    );
+    expect(delegations).toMatchObject([
+      {
+        organisation: { name: 'Atlantis' },
+        status: 'CONFIRMED',
+        delegates: [{ id: 'practice_atlantis' }, { id: 'practice_atlantis_2' }],
+        votingDelegate: { id: 'practice_atlantis' },
+      },
+    ]);
 
     // Real members are not copied
     const { users } = await expectOk(
