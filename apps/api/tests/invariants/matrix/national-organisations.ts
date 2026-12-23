@@ -2,8 +2,10 @@ import type { OrganisationsFixtures } from './national-organisations-fixtures.js
 import { adminOnly, entriesFor, type MatrixEntry, signedIn } from './types.js';
 
 const BASE = '/national-organisations';
+const WEIGHTS = '/voting-weights/:eventId';
 const VALUES = { sectionCount: 4, hasVotingRight: true };
 const entry = entriesFor((ctx) => ctx.organisations());
+const event = (f: OrganisationsFixtures) => [f.eventId];
 const one = (f: OrganisationsFixtures) => [f.id];
 
 export const ORGANISATIONS_MATRIX: MatrixEntry[] = [
@@ -23,6 +25,13 @@ export const ORGANISATIONS_MATRIX: MatrixEntry[] = [
   ),
   entry(`PUT ${BASE}/:id`, adminOnly(200), one, () => ({ code: 'BE', name: 'België', ...VALUES })),
   entry(`DELETE ${BASE}/:id`, adminOnly(204), one),
+  entry(`GET ${WEIGHTS}`, signedIn(200), event),
+  entry(`GET ${WEIGHTS}/export`, signedIn(200), event),
+  entry(`PUT ${WEIGHTS}`, adminOnly(200), event, () => ({
+    hasOnlineVoting: false,
+    basis: [{ code: 'BE', sectionCount: 3, hasVotingRight: true }],
+  })),
+  entry(`DELETE ${WEIGHTS}`, adminOnly(204), event),
   {
     routeKey: `POST /api/v1${BASE}/import`,
     expected: adminOnly(200),

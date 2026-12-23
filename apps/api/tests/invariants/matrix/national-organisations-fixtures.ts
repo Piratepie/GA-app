@@ -1,11 +1,27 @@
+import { apiAs } from '../../setup/api-client.js';
+import { expectOk } from '../../setup/expect-ok.js';
+import { dayFromNow } from '../../setup/proposals.js';
 import type { TestAppBundle } from '../../setup/test-app.js';
 
 export interface OrganisationsFixtures {
   id: string;
+  /** An assembly with published voting weights. */
+  eventId: string;
 }
 
-export function createOrganisationsFixtures(bundle: TestAppBundle): Promise<OrganisationsFixtures> {
-  return bundle.deps.prisma.nationalOrganisation.create({
-    data: { code: 'BE', name: 'Belgium', sectionCount: 3 },
-  });
+export async function createOrganisationsFixtures(
+  bundle: TestAppBundle,
+): Promise<OrganisationsFixtures> {
+  const admin = await apiAs(bundle, 'admin');
+  const values = { code: 'BE', sectionCount: 3, hasVotingRight: true };
+  const { id } = await expectOk(
+    admin<{ id: string }>('POST', '/national-organisations', { ...values, name: 'Belgium' }),
+  );
+  const event = await expectOk(
+    admin<{ id: string }>('POST', '/events', { name: 'Weights GA', startsOn: dayFromNow(40) }),
+  );
+  await expectOk(
+    admin('PUT', `/voting-weights/${event.id}`, { hasOnlineVoting: false, basis: [values] }),
+  );
+  return { id, eventId: event.id };
 }

@@ -28,7 +28,7 @@ enum EmailTemplateKey {
   NOTIFY_NEW_COMMUNICATION    @map("notify-new-communication")
   NOTIFY_UPCOMING_DEADLINE    @map("notify-upcoming-deadline")
   NOTIFY_GUEST_VOTING_CODE    @map("notify-guest-voting-code")
-  NOTIFY_PROPOSAL_REVIEWED @map("notify-proposal-reviewed")
+  NOTIFY_PROPOSAL_REVIEWED    @map("notify-proposal-reviewed")
 
   @@map("email_template_key")
 }
@@ -162,8 +162,8 @@ model User {
   updatedAt                 DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   sessions               Session[]
-  updatedEmailTemplates  EmailTemplate[]      @relation("EmailTemplateUpdatedBy")
-  ownedMediaFiles        MediaFile[]          @relation("MediaOwner")
+  updatedEmailTemplates  EmailTemplate[]          @relation("EmailTemplateUpdatedBy")
+  ownedMediaFiles        MediaFile[]              @relation("MediaOwner")
   topicSubjects          TopicSubject[]
   questions              Question[]
   questionUpvotes        QuestionUpvote[]
@@ -173,18 +173,19 @@ model User {
   liveMessageUpvotes     LiveMessageUpvote[]
   userDrafts             UserDraft[]
   managedOpportunities   OpportunityManager[]
-  applications           Application[]        @relation("ApplicationApplicant")
-  reviewedApplications   Application[]        @relation("ApplicationReviewer")
+  applications           Application[]            @relation("ApplicationApplicant")
+  reviewedApplications   Application[]            @relation("ApplicationReviewer")
   scrutineerSessions     VotingScrutineer[]
   helperSessions         VotingHelper[]
   permissionRoles        PermissionRoleMember[]
-  heldTickets            VotingTicket[]       @relation("TicketHolder")
-  previousHolderChanges  TicketHolderChange[] @relation("TicketPreviousHolder")
-  newHolderChanges       TicketHolderChange[] @relation("TicketNewHolder")
-  initiatedTicketChanges TicketHolderChange[] @relation("TicketChangedBy")
+  heldTickets            VotingTicket[]           @relation("TicketHolder")
+  previousHolderChanges  TicketHolderChange[]     @relation("TicketPreviousHolder")
+  newHolderChanges       TicketHolderChange[]     @relation("TicketNewHolder")
+  initiatedTicketChanges TicketHolderChange[]     @relation("TicketChangedBy")
   userBadges             UserBadge[]
   speakerRequests        SpeakerRequest[]
   proposals              Proposal[]
+  publishedVotingWeights PublishedVotingWeights[]
 
   @@map("users")
 }
@@ -206,36 +207,36 @@ model Session {
 }
 
 model AppConfiguration {
-  id                 Int                @id @default(1) @map("id")
-  appTitle           String             @default("Assembly app") @map("app_title")
-  appSubtitle        String             @default("") @map("app_subtitle")
-  supportEmail       String             @default("") @map("support_email")
-  appLogoMediaId     String?            @map("app_logo_media_id")
-  appLogoDarkMediaId String?            @map("app_logo_dark_media_id")
-  timezone           String             @default("Europe/Brussels") @map("timezone")
-  usersOriginDisplay UsersOriginDisplay @default(section) @map("users_origin_display")
-  hideQATopics       Boolean            @default(false) @map("hide_qa_topics")
-  hideOpportunities  Boolean            @default(false) @map("hide_opportunities")
-  hideVoting         Boolean            @default(false) @map("hide_voting")
-  hideAgenda         Boolean            @default(false) @map("hide_agenda")
-  hideProposals      Boolean            @default(false) @map("hide_proposals")
-  hideBadges         Boolean            @default(false) @map("hide_badges")
-  enabledLanguages   String[]           @default(["en"]) @map("enabled_languages")
-  defaultLanguage    String             @default("en") @map("default_language")
-  votingEntityLabel  String             @default("Section") @map("voting_entity_label")
-  allowedCountries   String[]           @default([]) @map("allowed_countries")
-  allowedSections    String[]           @default([]) @map("allowed_sections")
-  roleMapping        Json               @map("role_mapping")
-  votingRules        Json               @map("voting_rules")
+  id                          Int                @id @default(1) @map("id")
+  appTitle                    String             @default("Assembly app") @map("app_title")
+  appSubtitle                 String             @default("") @map("app_subtitle")
+  supportEmail                String             @default("") @map("support_email")
+  appLogoMediaId              String?            @map("app_logo_media_id")
+  appLogoDarkMediaId          String?            @map("app_logo_dark_media_id")
+  timezone                    String             @default("Europe/Brussels") @map("timezone")
+  usersOriginDisplay          UsersOriginDisplay @default(section) @map("users_origin_display")
+  hideQATopics                Boolean            @default(false) @map("hide_qa_topics")
+  hideOpportunities           Boolean            @default(false) @map("hide_opportunities")
+  hideVoting                  Boolean            @default(false) @map("hide_voting")
+  hideAgenda                  Boolean            @default(false) @map("hide_agenda")
+  hideProposals               Boolean            @default(false) @map("hide_proposals")
+  hideBadges                  Boolean            @default(false) @map("hide_badges")
+  enabledLanguages            String[]           @default(["en"]) @map("enabled_languages")
+  defaultLanguage             String             @default("en") @map("default_language")
+  votingEntityLabel           String             @default("Section") @map("voting_entity_label")
+  allowedCountries            String[]           @default([]) @map("allowed_countries")
+  allowedSections             String[]           @default([]) @map("allowed_sections")
+  roleMapping                 Json               @map("role_mapping")
+  votingRules                 Json               @map("voting_rules")
   /// Deadlines, majorities and other numbers; what is missing has the default of GaRulesSchema
-  gaRules            Json               @default("{}") @map("ga_rules")
-  privacyPolicyUrl   String             @default("") @map("privacy_policy_url")
-  legalEntityName    String             @default("") @map("legal_entity_name")
+  gaRules                     Json               @default("{}") @map("ga_rules")
+  privacyPolicyUrl            String             @default("") @map("privacy_policy_url")
+  legalEntityName             String             @default("") @map("legal_entity_name")
   /// Months after which applications and the addresses of voters are deleted; null keeps them
-  personalDataRetentionMonths Int?      @map("personal_data_retention_months")
+  personalDataRetentionMonths Int?               @map("personal_data_retention_months")
   /// Months after which names and details are taken out of the activity log
-  activityLogMonths  Int                @default(36) @map("activity_log_months")
-  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  activityLogMonths           Int                @default(36) @map("activity_log_months")
+  updatedAt                   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   appLogoMedia     MediaFile? @relation("AppLogoMedia", fields: [appLogoMediaId], references: [id], onDelete: SetNull)
   appLogoDarkMedia MediaFile? @relation("AppLogoDarkMedia", fields: [appLogoDarkMediaId], references: [id], onDelete: SetNull)
@@ -289,6 +290,7 @@ model GaEvent {
   usefulLinks    UsefulLink[]
   agenda         Agenda?
   agendaItems    AgendaItem[]
+  votingWeights  PublishedVotingWeights?
 
   @@index([archivedAt, name])
   @@map("ga_events")
@@ -307,6 +309,22 @@ model NationalOrganisation {
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("national_organisations")
+}
+
+/// The voting weights as published for one assembly (Statutes 38.3)
+model PublishedVotingWeights {
+  eventId       String   @id @map("event_id")
+  referenceDate DateTime @map("reference_date") @db.Date
+  /// VotingWeightRow[]; a copy, so that later changes of the list do not change it
+  rows          Json     @map("rows")
+  publishedById String?  @map("published_by_id")
+  publishedAt   DateTime @map("published_at") @db.Timestamptz(3)
+
+  event       GaEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  publishedBy User?   @relation(fields: [publishedById], references: [id], onDelete: SetNull)
+
+  @@index([publishedById])
+  @@map("published_voting_weights")
 }
 
 model MediaFile {
@@ -368,7 +386,7 @@ model Topic {
   questions            Question[]
   liveMessages         LiveMessage[]
   promotedApplications Application[]
-  agendaItems AgendaItem[]
+  agendaItems          AgendaItem[]
 
   @@index([type, archivedAt])
   @@index([categoryId])

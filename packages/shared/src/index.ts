@@ -7,3 +7,4 @@ export * from './schemas/index.js';
 export * from './types/index.js';
 export * from './voting/index.js';
 export * from './voting/quorum.js';
+export * from './voting/weights.js';

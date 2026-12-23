@@ -332,8 +332,14 @@
         "internalRulesMajority": "Statutes 71.2: simple majority",
         "otherMajority": "Statutes 33.5: relative majority",
         "amendmentMajority": "Statutes 70.4 and 71.3: simple majority",
-        "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly."
-      }
+        "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly.",
+        "weightReferenceDays": "Statutes 38.3: 30 days",
+        "weightReferenceOnlineDays": "Statutes 38.3: 15 days",
+        "weightPublishDays": "Statutes 38.3: 7 days"
+      },
+      "weightReferenceDays": "Voting weights: reference date",
+      "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
+      "weightPublishDays": "Voting weights: publish"
     },
     "organisations": {
       "title": "National Organisations",
@@ -353,13 +359,15 @@
       "imported": "List imported.",
       "discard": "Discard changes",
       "deleteTitle": "Delete this National Organisation?",
-      "deleteText": "{{name}} will no longer be in the list. To take away only its vote, switch off the right to vote instead."
+      "deleteText": "{{name}} will no longer be in the list. To take away only its vote, switch off the right to vote instead.",
+      "weight": "Weight",
+      "publishLink": "See all voting weights and publish them for an assembly"
     }
   },
   "errors": {
     "AT_LEAST_ONE_ADMIN_REQUIRED": "At least one administrator must remain configured.",
     "CATEGORY_IN_USE": "Cannot delete this category because it is currently used by one or more topics. Archive it instead.",
-    "EVENT_IN_USE": "Cannot delete this event because it is referenced by existing topics or voting sessions. Archive it instead.",
+    "EVENT_IN_USE": "Cannot delete this event because it is used by topics, voting sessions, voting weights, proposals or an agenda. Archive it instead.",
     "LOGIN_RESTRICTED": "Your ESN Accounts country or section is not permitted to sign in to this instance.",
     "MODULE_DISABLED": "This module is currently disabled.",
     "FORBIDDEN": "You do not have permission to perform this action.",
@@ -418,7 +426,12 @@
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
     "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
     "ORGANISATION_EXISTS": "There is already a National Organisation with this code or name.",
-    "ORGANISATION_NOT_FOUND": "This National Organisation is not in the list any more."
+    "ORGANISATION_NOT_FOUND": "This National Organisation is not in the list any more.",
+    "WEIGHTS_CHANGED": "Somebody changed the list of National Organisations in the meantime. Check the new weights and try again.",
+    "WEIGHTS_NOT_PUBLISHED": "The voting weights for this event are not published yet.",
+    "ASSEMBLY_DATE_MISSING": "Set the first day of this event first.",
+    "NO_WEIGHTS": "No National Organisation has both Sections and the right to vote.",
+    "SESSION_WITHOUT_EVENT": "Choose the event of this session first."
   },
   "voting": {
     "title": "Voting",
@@ -684,7 +697,17 @@
       "copyLink": "Copy link",
       "linkCopied": "Link copied.",
       "copyFailed": "Could not copy. Select the link and copy it by hand.",
-      "addSection": "Add or import seats"
+      "addSection": "Add or import seats",
+      "fillFromWeights": "Add all NOs with their voting weight",
+      "updateFromWeights": "Update to the published weights",
+      "fillHint": "Adds a seat for every National Organisation with the right to vote, with the weights published for this event.",
+      "fillHintUnweighted": "Adds a seat with one vote for every National Organisation with the right to vote. This session does not use weights.",
+      "weightsUpToDate": "The seats of the National Organisations match the published voting weights.",
+      "seatsNotInWeights_one": "One seat is not in the published voting weights: {{seats}}. Remove it below if it should not vote.",
+      "seatsNotInWeights_other": "{{count}} seats are not in the published voting weights: {{seats}}. Remove them below if they should not vote.",
+      "weightsDiffer": "The seats do not match the voting weights published for this event. Updating keeps the holders, and removes National Organisations without the right to vote.",
+      "weightsNoEvent": "To add all National Organisations with their voting weight, first choose the event of this session with “Edit details”.",
+      "weightsNotPublished": "To add all National Organisations with their voting weight, publish the weights of this event first:"
     },
     "toCast_one": "{{count}} vote to cast",
     "toCast_other": "{{count}} votes to cast",
@@ -712,6 +735,42 @@
         "FOUR_FIFTHS_OF_SEATS": "Four fifths of the seats (dissolving the association)",
         "NONE": "No quorum (second meeting for the same purpose)"
       }
+    },
+    "weights": {
+      "title": "Voting weights",
+      "explanation": "Half of all votes is shared equally among the National Organisations with the right to vote. The other half is shared by their number of Sections (Statutes 38.2).",
+      "organisation": "NO",
+      "sections": "Sections",
+      "votes": "Votes",
+      "share": "Weight",
+      "total_one": "Total ({{count}} NO)",
+      "total_other": "Total ({{count}} NOs)",
+      "withoutVote": "Without the right to vote: {{names}}.",
+      "exact": "The app counts with the exact votes. Only the percentages on this screen are rounded.",
+      "notPublished": "The voting weights for this assembly are not published yet.",
+      "publishBy": "The weights have to be published by {{date}}.",
+      "published": "Voting weights for {{event}}",
+      "publishedInfo": "Reference date: {{reference}}. Published on {{time}}.",
+      "download": "Download Excel",
+      "current": "Weights as the list is now",
+      "currentText": "Only people who manage the list of National Organisations see this part. Members see the weights after you publish them.",
+      "sameAsPublished": "The list of National Organisations has the same values as the published weights.",
+      "noDate": "Set the first day of this event first, under Configurations > Events. The dates count back from it.",
+      "nothing": "Fill in the number of Sections of the National Organisations first.",
+      "onlineVoting": "There is online voting before the assembly",
+      "reference": "The reference date is {{date}}.",
+      "tooEarly": "The reference date is still to come, so the values can still change.",
+      "tooLate": "The last day to publish has passed. You can still publish, for example to correct a mistake.",
+      "publish": "Publish weights",
+      "publishAgain": "Publish again",
+      "changeValues": "Change values",
+      "withdraw": "Withdraw",
+      "publishTitle": "Publish the weights for {{event}}?",
+      "publishText": "Every member can then see and download them. Later changes to the list do not change what you published.",
+      "publishAgainText": "This replaces the published weights. Votes that were already prepared keep their old weights until you update their voter list.",
+      "publishedMessage": "Voting weights published.",
+      "withdrawTitle": "Withdraw the published weights?",
+      "withdrawText": "Members can no longer see them. Voter lists that were already filled stay as they are."
     }
   },
   "roles": {
@@ -1178,7 +1237,7 @@
     "organisations": {
       "manage": {
         "label": "Manage National Organisations",
-        "hint": "Keep the list of National Organisations, their number of Sections and their right to vote."
+        "hint": "Keep the list of National Organisations, their number of Sections and their right to vote, and publish the voting weights."
       }
     },
     "activity": {
@@ -1573,7 +1632,9 @@
         "presenceChanged": "Changed who is present",
         "rollCallPublished": "Published a roll call",
         "resultsPublished": "Published the results of a vote",
-        "resultsExported": "Exported results that were not published yet"
+        "resultsExported": "Exported results that were not published yet",
+        "weightsPublished": "Published the voting weights",
+        "weightsWithdrawn": "Withdrew the published voting weights"
       },
       "organisations": {
         "added": "Added a National Organisation",

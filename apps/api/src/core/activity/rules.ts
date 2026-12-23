@@ -255,6 +255,10 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
     idFrom: '',
   }),
 
+  'PUT /voting-weights/:eventId': on('voting.weightsPublished', load.votingWeights, agenda),
+  'DELETE /voting-weights/:eventId': on('voting.weightsWithdrawn', load.votingWeights, agenda),
+  [`POST ${SESSION}/voters/from-weights`]: on('voting.votersImported', load.voters),
+
   'GET /activity/export': exported('log.exported'),
 };
 

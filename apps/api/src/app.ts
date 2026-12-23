@@ -37,6 +37,7 @@ import { createStatisticsRoutes } from './features/statistics/routes.js';
 import { createDraftsRoutes, createTopicsRoutes } from './features/topics/routes.js';
 import { createUsersRoutes } from './features/users/routes.js';
 import { createGuestVoteRoutes, createVotingRoutes } from './features/voting/routes.js';
+import { createVotingWeightsRoutes } from './features/voting-weights/routes.js';
 import type { AppDeps, AppEnv } from './types.js';
 
 export function createApp(deps: AppDeps) {
@@ -154,6 +155,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/drafts', createDraftsRoutes(deps))
     .route('/api/v1/opportunities', createOpportunitiesRoutes(deps))
     .route('/api/v1/voting-sessions', createVotingRoutes(deps))
+    .route('/api/v1/voting-weights', createVotingWeightsRoutes(deps))
     .route('/api/v1/vote', createGuestVoteRoutes(deps))
     .route('/api/v1/communications', createCommunicationsRoutes(deps))
     .route('/api/v1/deadlines', createDeadlinesRoutes(deps))

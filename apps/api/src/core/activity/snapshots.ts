@@ -1,4 +1,4 @@
-import { parseGaRules } from '@ga-app/shared';
+import { parseGaRules, VotingWeightRowSchema } from '@ga-app/shared';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { Values } from './diff.js';
 
@@ -501,6 +501,22 @@ export const organisations: Loader = async (prisma) => {
         (row) =>
           `${row.name} (${row.code}), ${row.sectionCount} × Section${row.hasVotingRight ? '' : ', no vote'}`,
       ),
+    },
+  };
+};
+
+export const votingWeights: Loader = async (prisma, eventId) => {
+  const row = await prisma.gaEvent.findUnique({
+    where: { id: eventId },
+    select: { name: true, votingWeights: { select: { referenceDate: true, rows: true } } },
+  });
+  if (!row) return null;
+  const rows = VotingWeightRowSchema.array().parse(row.votingWeights?.rows ?? []);
+  return {
+    label: row.name,
+    values: {
+      referenceDate: row.votingWeights?.referenceDate,
+      votingWeights: rows.map(({ name, weight }) => `${name}: ${weight}`),
     },
   };
 };

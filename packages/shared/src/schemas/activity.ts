@@ -122,6 +122,8 @@ export const ACTIVITY_ACTIONS = [
   'voting.rollCallPublished',
   'voting.resultsPublished',
   'voting.resultsExported',
+  'voting.weightsPublished',
+  'voting.weightsWithdrawn',
   'organisations.added',
   'organisations.changed',
   'organisations.deleted',
