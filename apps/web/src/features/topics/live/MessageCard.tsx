@@ -14,9 +14,20 @@ import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useCompleteMessage, useDeleteMessage, useUpvoteMessage } from '../api';
 import { AuthorLine } from '../components/AuthorLine';
+import { CopyLinkButton } from '../components/CopyLinkButton';
 import { ReactionButton } from '../components/ReactionButton';
+import { messageLink } from '../links';
 
-export function MessageCard({ topic, message }: { topic: TopicDto; message: LiveMessageDto }) {
+export function MessageCard({
+  topic,
+  message,
+  isLinked,
+}: {
+  topic: TopicDto;
+  message: LiveMessageDto;
+  /** Whether a link points at this message. */
+  isLinked: boolean;
+}) {
   const { t } = useTranslation();
   const { user, can } = useAuth();
   const isModerator = can('topics.moderate');
@@ -33,7 +44,15 @@ export function MessageCard({ topic, message }: { topic: TopicDto; message: Live
   const canManage = isModerator || (message.isOwn && !user?.isBanned);
 
   return (
-    <Card className={cn('space-y-3 p-4', isCompleted && 'bg-surface')}>
+    <Card
+      id={`message-${message.id}`}
+      tabIndex={-1}
+      className={cn(
+        'scroll-mt-24 space-y-3 p-4',
+        isCompleted && 'bg-surface',
+        isLinked && 'ring-2 ring-primary',
+      )}
+    >
       {isCompleted && (
         <Badge variant="success">
           <Check className="h-3 w-3" aria-hidden="true" />
@@ -62,6 +81,10 @@ export function MessageCard({ topic, message }: { topic: TopicDto; message: Live
           onToggle={(active) => upvote.mutate(active, { onError })}
           topicId={topic.id}
           reactorsPath={`messages/${message.id}/upvotes`}
+        />
+        <CopyLinkButton
+          path={messageLink(topic.id, message.id)}
+          to={message.summary ?? message.text.slice(0, 80)}
         />
         {message.type === 'QUESTION' && canManage && (!isCompleted || isModerator) && (
           <Button

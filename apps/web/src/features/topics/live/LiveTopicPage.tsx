@@ -1,8 +1,8 @@
 import type { LiveMessageDto, TopicDto } from '@ga-app/shared';
 import { MonitorPlay } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
@@ -21,6 +21,7 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useLiveTopicUpdates, useMessages, useTopic } from '../api';
 import { TopicAdminActions } from '../components/TopicAdminActions';
 import { TopicBadges } from '../components/TopicBadges';
+import { goToElement } from '../links';
 import { MessageCard } from './MessageCard';
 import { MessageForm } from './MessageForm';
 import { type MessageOrder, sortMessages } from './sortMessages';
@@ -45,6 +46,14 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
   const errorMessage = useErrorMessage();
   const [order, setOrder] = useState<MessageOrder>('newest');
   const messages = useMessages(topic.id, true);
+  const linkedId = useSearchParams()[0].get('message');
+  const isLoaded = messages.data !== undefined;
+  const isGone = isLoaded && !messages.data.messages.some((message) => message.id === linkedId);
+
+  useEffect(() => {
+    if (isLoaded && linkedId) goToElement(document.getElementById(`message-${linkedId}`));
+  }, [isLoaded, linkedId]);
+
   const sorted = sortMessages(messages.data?.messages ?? [], order);
 
   return (
@@ -77,6 +86,8 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
           </div>
         )}
       </Card>
+
+      {linkedId && isGone && <Alert variant="warning">{t('topics.link.messageGone')}</Alert>}
 
       <LinkedDates type="TOPIC" id={topic.id} name={topic.name} />
 
@@ -115,6 +126,7 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
               title={t('topics.live.questions')}
               empty={t('topics.questions.empty')}
               messages={sorted.filter((message) => message.type === 'QUESTION')}
+              linkedId={linkedId}
             />
             {topic.appreciations && (
               <Column
@@ -123,6 +135,7 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
                 title={t('topics.live.appreciations')}
                 empty={t('topics.live.noAppreciations')}
                 messages={sorted.filter((message) => message.type === 'APPRECIATION')}
+                linkedId={linkedId}
               />
             )}
           </div>
@@ -138,12 +151,14 @@ function Column({
   title,
   empty,
   messages,
+  linkedId,
 }: {
   topic: TopicDto;
   id: string;
   title: string;
   empty: string;
   messages: LiveMessageDto[];
+  linkedId: string | null;
 }) {
   return (
     <section aria-labelledby={id} className="min-w-0 space-y-3">
@@ -154,7 +169,7 @@ function Column({
       <ul className="space-y-3">
         {messages.map((message) => (
           <li key={message.id}>
-            <MessageCard topic={topic} message={message} />
+            <MessageCard topic={topic} message={message} isLinked={message.id === linkedId} />
           </li>
         ))}
       </ul>

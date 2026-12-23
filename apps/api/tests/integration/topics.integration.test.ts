@@ -164,14 +164,19 @@ describe('Topics, questions and the live wall (PostgreSQL 18)', () => {
         templateKey: 'notify-new-question',
         variables: { detail: 'Budget?', title: topic.name },
       });
+      const link = `/topics/${topic.id}/standard?question=${question.body.id}`;
+      expect(emails()[0]?.variables.url).toContain(link);
 
       emails().length = 0;
-      await it_('POST', `/topics/${topic.id}/questions/${question.body.id}/answers`, {
-        text: 'Yes',
-      });
+      const answer = await it_<AnswerDto>(
+        'POST',
+        `/topics/${topic.id}/questions/${question.body.id}/answers`,
+        { text: 'Yes' },
+      );
       expect(emails()).toMatchObject([
         { to: 'delegate.nl@esn.nl', templateKey: 'notify-new-answer' },
       ]);
+      expect(emails()[0]?.variables.url).toContain(`${link}&answer=${answer.body.id}`);
     });
 
     it('locks a question once it is answered, for administrators too', async () => {

@@ -185,6 +185,13 @@ async function createContent(admin: ApiClient) {
     proposedText: LONG_WORD,
   });
   expect(proposal.status).toBe(201);
+  const question = await admin.post<{ id: string }>(`/api/v1/topics/${standard.id}/questions`, {
+    summary: LONG_NAME,
+    text: LONG_WORD,
+  });
+  await admin.post(`/api/v1/topics/${standard.id}/questions/${question.body.id}/answers`, {
+    text: `${LONG_NAME} ${LONG_WORD}`,
+  });
   const article = await admin.post<{ id: string }>('/api/v1/communications', {
     name: `${LONG_NAME} ${LONG_WORD}`,
     brief: LONG_WORD,
@@ -281,6 +288,7 @@ async function createContent(admin: ApiClient) {
       '/topics',
       '/topics/new',
       `/topics/${standard.id}`,
+      `/topics/${standard.id}/standard?question=${question.body.id}`,
       `/topics/${standard.id}/edit`,
       `/topics/${live.id}/live`,
       `/topics/${live.id}/live/projector`,
