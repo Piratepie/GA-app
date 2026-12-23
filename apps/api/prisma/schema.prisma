@@ -204,6 +204,7 @@ model User {
   answerClaps            AnswerClap[]
   liveMessages           LiveMessage[]
   liveMessageUpvotes     LiveMessageUpvote[]
+  liveMessageReports     LiveMessageReport[]
   userDrafts             UserDraft[]
   managedOpportunities   OpportunityManager[]
   applications           Application[]              @relation("ApplicationApplicant")
@@ -522,10 +523,12 @@ model Question {
   createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  topic   Topic            @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  author  User             @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
-  upvotes QuestionUpvote[]
-  answers Answer[]
+  topic            Topic               @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  author           User                @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+  upvotes          QuestionUpvote[]
+  answers          Answer[]
+  answeredMessages LiveMessage[]
+  messageReports   LiveMessageReport[]
 
   @@index([topicId, updatedAt(sort: Desc)])
   @@index([authorUserId])
@@ -576,22 +579,27 @@ model AnswerClap {
 }
 
 model LiveMessage {
-  id           String          @id @default(cuid()) @map("id")
-  topicId      String          @map("topic_id")
-  type         LiveMessageType @map("type")
-  summary      String?         @map("summary") @db.VarChar(100)
-  text         String          @default("") @map("text")
-  isAnonymous  Boolean         @default(false) @map("is_anonymous")
-  authorUserId String          @map("author_user_id")
-  completedAt  DateTime?       @map("completed_at") @db.Timestamptz(3)
-  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  id                   String          @id @default(cuid()) @map("id")
+  topicId              String          @map("topic_id")
+  type                 LiveMessageType @map("type")
+  summary              String?         @map("summary") @db.VarChar(100)
+  text                 String          @default("") @map("text")
+  isAnonymous          Boolean         @default(false) @map("is_anonymous")
+  authorUserId         String          @map("author_user_id")
+  completedAt          DateTime?       @map("completed_at") @db.Timestamptz(3)
+  /// The written question that already had the answer, once a moderator confirmed a report.
+  answeredByQuestionId String?         @map("answered_by_question_id")
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  topic   Topic               @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  author  User                @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
-  upvotes LiveMessageUpvote[]
+  answeredByQuestion Question?           @relation(fields: [answeredByQuestionId], references: [id], onDelete: SetNull)
+  reports            LiveMessageReport[]
+  topic              Topic               @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  author             User                @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+  upvotes            LiveMessageUpvote[]
 
   @@index([topicId, createdAt(sort: Desc)])
   @@index([authorUserId])
+  @@index([answeredByQuestionId])
   @@map("live_messages")
 }
 
@@ -606,6 +614,26 @@ model LiveMessageUpvote {
   @@id([messageId, userId])
   @@index([userId])
   @@map("live_message_upvotes")
+}
+
+/// Somebody says that a live question was already answered elsewhere. Only moderators see these.
+model LiveMessageReport {
+  id             String    @id @default(cuid()) @map("id")
+  messageId      String    @map("message_id")
+  reporterUserId String    @map("reporter_user_id")
+  questionId     String?   @map("question_id")
+  note           String    @default("") @map("note") @db.VarChar(300)
+  dismissedAt    DateTime? @map("dismissed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  message  LiveMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reporter User        @relation(fields: [reporterUserId], references: [id], onDelete: Cascade)
+  question Question?   @relation(fields: [questionId], references: [id], onDelete: SetNull)
+
+  @@unique([messageId, reporterUserId])
+  @@index([reporterUserId])
+  @@index([questionId])
+  @@map("live_message_reports")
 }
 
 model UserDraft {

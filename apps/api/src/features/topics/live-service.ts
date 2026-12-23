@@ -1,11 +1,17 @@
-import type { CreateLiveMessageInput, LiveMessageDto, UserSummaryDto } from '@ga-app/shared';
+import type {
+  CreateLiveMessageInput,
+  LiveMessageDto,
+  LiveMessageReportDto,
+  ReportAnsweredInput,
+  UserSummaryDto,
+} from '@ga-app/shared';
 import { fullName, toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound, tooManyRequests } from '../../core/errors.js';
 import { FixedWindowLimiter } from '../../core/rate-limit.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { SheetSpec } from '../../core/spreadsheet.js';
 import type { AppDeps } from '../../types.js';
-import { type Actor, toMessageDto, toMessageEvent } from './mappers.js';
+import { type Actor, toMessageDto, toMessageEvent, toReportDto } from './mappers.js';
 import type { MessageRow, TopicRow, TopicsRepository } from './repository.js';
 import { canPost, canReact, type TopicsService } from './service.js';
 
@@ -15,6 +21,7 @@ const POST_WINDOW_MS = 60_000;
 /** The live wall of a LIVE topic: short questions and appreciations during a plenary. */
 export class LiveMessagesService {
   private readonly posts = new FixedWindowLimiter(MAX_POSTS, POST_WINDOW_MS);
+  private readonly reports = new FixedWindowLimiter(MAX_POSTS, POST_WINDOW_MS);
 
   constructor(
     private readonly repo: TopicsRepository,
@@ -139,6 +146,55 @@ export class LiveMessagesService {
   async upvoters(topicId: string, id: string, actor: Actor): Promise<UserSummaryDto[]> {
     await this.requireMessage(topicId, id, actor);
     return (await this.repo.listMessageUpvoters(id)).map(toUserSummary);
+  }
+
+  /** Only tells the moderators; the question stays open until they decide. */
+  async report(
+    topicId: string,
+    id: string,
+    { questionId, note = '' }: ReportAnsweredInput,
+    actor: Actor,
+  ): Promise<LiveMessageDto> {
+    const { topic, message } = await this.requireMessage(topicId, id, actor);
+    const now = new Date();
+    if (!canReact(topic, actor, await this.topics.getRoleMap(), now)) {
+      throw forbidden('TOPIC_CLOSED', 'This topic is archived, or not open to your role');
+    }
+    if (message.type !== 'QUESTION') throw badRequest('NOT_A_QUESTION', 'This is not a question');
+    if (message.completedAt) {
+      throw conflict('MESSAGE_COMPLETED', 'This question was already completed');
+    }
+    if (questionId && !(await this.repo.isPublishedQuestion(questionId, now))) {
+      throw notFound('QUESTION_NOT_FOUND', 'Question not found');
+    }
+    if (!this.reports.hit(`${topicId}|${actor.id}`)) {
+      throw tooManyRequests('TOO_MANY_MESSAGES', 'You are posting too fast. Wait a minute.');
+    }
+    const report = { messageId: id, reporterUserId: actor.id, questionId, note };
+    if (!(await this.repo.createReport(report))) {
+      throw conflict('ALREADY_REPORTED', 'You reported this question already');
+    }
+    return { ...toMessageDto(message, actor), hasReported: true };
+  }
+
+  async openReports(topicId: string, actor: Actor): Promise<LiveMessageReportDto[]> {
+    await this.requireTopic(topicId, actor);
+    const now = new Date();
+    return (await this.repo.listOpenReports(topicId)).map((report) => toReportDto(report, now));
+  }
+
+  /** Completes the question, and shows everybody where the answer is. */
+  async confirmReport(topicId: string, reportId: string, actor: Actor): Promise<LiveMessageDto> {
+    await this.requireTopic(topicId, actor);
+    const report = await this.repo.findReport(topicId, reportId);
+    if (!report) throw notFound('REPORT_NOT_FOUND', 'Report not found');
+    await this.repo.setAnsweredElsewhere(report.messageId, report.questionId, new Date());
+    return this.changed(topicId, report.messageId, actor);
+  }
+
+  async dismissReports(topicId: string, ids: readonly string[], actor: Actor): Promise<void> {
+    await this.requireTopic(topicId, actor);
+    await this.repo.dismissReports(topicId, ids, new Date());
   }
 
   async exportSheets(topicId: string, actor: Actor): Promise<SheetSpec[]> {

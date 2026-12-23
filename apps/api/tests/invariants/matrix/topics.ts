@@ -22,6 +22,7 @@ const answered = (f: TopicsFixtures) => [f.topic.id, f.answered.id];
 const answer = (f: TopicsFixtures) => [f.topic.id, f.answered.id, f.answer.id];
 const live = (f: TopicsFixtures) => [f.live.id];
 const message = (f: TopicsFixtures) => [f.live.id, f.message.id];
+const report = (f: TopicsFixtures) => [f.live.id, f.report.id];
 const draft = (f: TopicsFixtures) => [f.draft.id];
 const opportunity = (f: TopicsFixtures) => [f.opportunity.id];
 const rejected = (f: TopicsFixtures) => [f.opportunity.id, f.rejected.id];
@@ -91,6 +92,12 @@ export const TOPICS_MATRIX: MatrixEntry[] = [
   entry(`GET ${MESSAGE}/upvotes`, signedIn(200), message),
   entry(`POST ${MESSAGE}/upvotes`, notBanned(201), message),
   entry(`DELETE ${MESSAGE}/upvotes`, notBanned(204), message),
+  entry(`POST ${MESSAGE}/reports`, notBanned(201), message, () => ({ note: 'In the plenary' })),
+  entry('GET /topics/:id/reports', adminOnly(200), live),
+  entry('POST /topics/:id/reports/dismiss', adminOnly(204), live, (f) => ({
+    reportIds: [f.report.id],
+  })),
+  entry('POST /topics/:id/reports/:reportId/confirm', adminOnly(200), report),
 
   entry('GET /drafts', signedIn(200)),
   entry('POST /drafts', notBanned(201), undefined, (f) => ({

@@ -1,7 +1,8 @@
 import type { LiveMessageDto, TopicDto } from '@ga-app/shared';
-import { Check, ThumbsUp } from 'lucide-react';
+import { Check, Flag, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -16,7 +17,8 @@ import { useCompleteMessage, useDeleteMessage, useUpvoteMessage } from '../api';
 import { AuthorLine } from '../components/AuthorLine';
 import { CopyLinkButton } from '../components/CopyLinkButton';
 import { ReactionButton } from '../components/ReactionButton';
-import { messageLink } from '../links';
+import { messageLink, questionLink } from '../links';
+import { ReportAnsweredDialog } from './ReportAnsweredDialog';
 
 export function MessageCard({
   topic,
@@ -38,6 +40,8 @@ export function MessageCard({
   const complete = useCompleteMessage(topic.id, message.id);
   const remove = useDeleteMessage(topic.id, message.id);
   const [confirming, setConfirming] = useState<'delete' | 'ban' | null>(null);
+
+  const [isReporting, setIsReporting] = useState(false);
 
   const onError = (err: Error) => notify(errorMessage(err), 'error');
   const isCompleted = message.completedAt !== null;
@@ -61,6 +65,17 @@ export function MessageCard({
       )}
       {message.summary && <h3 className="font-semibold break-words">{message.summary}</h3>}
       {message.text && <p className="text-sm break-words whitespace-pre-wrap">{message.text}</p>}
+      {message.answeredIn && (
+        <p className="text-sm break-words">
+          {t('topics.reports.answeredIn')}{' '}
+          <Link
+            to={questionLink(message.answeredIn.topic.id, message.answeredIn.id)}
+            className="inline-flex min-h-11 items-center font-medium text-esn-cyan-text underline underline-offset-4"
+          >
+            <span className="min-w-0 break-words">{message.answeredIn.summary}</span>
+          </Link>
+        </p>
+      )}
       {message.author ? (
         <AuthorLine author={message.author} date={message.createdAt} />
       ) : (
@@ -86,6 +101,16 @@ export function MessageCard({
           path={messageLink(topic.id, message.id)}
           to={message.summary ?? message.text.slice(0, 80)}
         />
+        {message.type === 'QUESTION' && !isCompleted && !message.isOwn && topic.canReact && (
+          <Button
+            variant="ghost"
+            disabled={message.hasReported}
+            onClick={() => setIsReporting(true)}
+          >
+            <Flag className="h-4 w-4" aria-hidden="true" />
+            {t(message.hasReported ? 'topics.reports.reported' : 'topics.reports.report')}
+          </Button>
+        )}
         {message.type === 'QUESTION' && canManage && (!isCompleted || isModerator) && (
           <Button
             variant="outline"
@@ -106,6 +131,13 @@ export function MessageCard({
           </Button>
         )}
       </div>
+      {isReporting && (
+        <ReportAnsweredDialog
+          topicId={topic.id}
+          message={message}
+          onClose={() => setIsReporting(false)}
+        />
+      )}
       <ConfirmDialog
         open={confirming !== null}
         title={t(confirming === 'ban' ? 'topics.live.banTitle' : 'topics.live.deleteTitle')}

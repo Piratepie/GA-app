@@ -122,6 +122,9 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     `POST ${MESSAGE}/mark-complete`,
     `POST ${MESSAGE}/undo-complete`,
     `POST ${MESSAGE}/delete-and-ban`,
+    'GET /topics/:id/reports',
+    'POST /topics/:id/reports/dismiss',
+    'POST /topics/:id/reports/:reportId/confirm',
   ],
   'organisations.manage': [
     'GET /national-organisations/export',

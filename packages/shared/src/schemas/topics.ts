@@ -254,6 +254,12 @@ export const SimilarQuestionsResponseSchema = z.object({
 export const LiveMessageTypeSchema = z.enum(['QUESTION', 'APPRECIATION']);
 export type LiveMessageType = z.infer<typeof LiveMessageTypeSchema>;
 
+const ReportedQuestionSchema = z.object({
+  id: z.string(),
+  summary: z.string(),
+  topic: z.object({ id: z.string(), name: z.string() }),
+});
+
 /** Sent to every listener, so it contains nothing that depends on (or identifies) one user. */
 export const LiveMessageEventSchema = z.object({
   id: z.string(),
@@ -267,12 +273,16 @@ export const LiveMessageEventSchema = z.object({
   completedAt: z.string().nullable(),
   createdAt: z.string(),
   numOfUpvotes: z.number().int(),
+  /** The written question that has the answer, once a moderator confirmed that. */
+  answeredIn: ReportedQuestionSchema.nullable(),
 });
 export type LiveMessageEventDto = z.infer<typeof LiveMessageEventSchema>;
 
 export const LiveMessageSchema = LiveMessageEventSchema.extend({
   isOwn: z.boolean(),
   hasUpvoted: z.boolean(),
+  /** Whether the current user reported that this question was already answered elsewhere. */
+  hasReported: z.boolean(),
 });
 export type LiveMessageDto = z.infer<typeof LiveMessageSchema>;
 
@@ -292,6 +302,39 @@ export const CreateLiveMessageSchema = z.discriminatedUnion('type', [
   }),
 ]);
 export type CreateLiveMessageInput = z.infer<typeof CreateLiveMessageSchema>;
+
+export const MAX_REPORT_NOTE_LENGTH = 300;
+
+/** Says where a live question was already answered: a written question, a description, or both. */
+export const ReportAnsweredSchema = z
+  .object({
+    questionId: z.string().min(1).optional(),
+    note: z.string().trim().max(MAX_REPORT_NOTE_LENGTH).default(''),
+  })
+  .refine((input) => input.questionId || input.note, {
+    message: 'Say where it was answered',
+    path: ['note'],
+  });
+export type ReportAnsweredInput = z.input<typeof ReportAnsweredSchema>;
+
+export const LiveMessageReportSchema = z.object({
+  id: z.string(),
+  messageId: z.string(),
+  reporter: UserSummarySchema,
+  question: ReportedQuestionSchema.nullable(),
+  note: z.string(),
+  createdAt: z.string(),
+});
+export type LiveMessageReportDto = z.infer<typeof LiveMessageReportSchema>;
+
+export const LiveMessageReportsResponseSchema = z.object({
+  reports: z.array(LiveMessageReportSchema),
+});
+
+/** Only the reports that the moderator saw, so that a newer one is not closed unread. */
+export const DismissReportsSchema = z.object({
+  reportIds: z.array(z.string().min(1)).min(1).max(500),
+});
 
 // --- Drafts -------------------------------------------------------------------------------------
 

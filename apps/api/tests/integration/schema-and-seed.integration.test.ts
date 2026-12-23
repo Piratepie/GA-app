@@ -19,13 +19,13 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
     await pool.end();
   });
 
-  it('contains all 59 normalized tables and upholds voting_results strict secrecy schema', async () => {
+  it('contains all 60 normalized tables and upholds voting_results strict secrecy schema', async () => {
     const tablesRes = await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables
        WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name != '_prisma_migrations'
        ORDER BY table_name`,
     );
-    expect(tablesRes.rows).toHaveLength(59);
+    expect(tablesRes.rows).toHaveLength(60);
 
     const votingResultsCols = await pool.query<{ column_name: string }>(
       `SELECT column_name FROM information_schema.columns

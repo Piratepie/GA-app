@@ -428,6 +428,9 @@
     "INVALID_DATES": "Answers must be accepted at least until the topic closes for questions.",
     "MUST_BE_SIGNED": "Questions on this topic must be signed.",
     "TOO_MANY_MESSAGES": "You are posting too fast. Wait a minute and try again.",
+    "MESSAGE_COMPLETED": "This question was already completed.",
+    "ALREADY_REPORTED": "You already reported this question.",
+    "REPORT_NOT_FOUND": "This report does not exist any more. The question may have been deleted.",
     "CANNOT_BAN_ADMIN": "Administrators cannot be banned.",
     "OPPORTUNITY_NOT_FOUND": "This opportunity does not exist, or is not visible to you.",
     "OPPORTUNITY_CLOSED": "This opportunity is closed.",
@@ -1065,6 +1068,30 @@
       "answered": "Answered",
       "unanswered": "Not answered yet",
       "newTab": "(opens in a new tab)"
+    },
+    "reports": {
+      "report": "Already answered?",
+      "reported": "Reported as answered",
+      "dialogTitle": "Report as already answered",
+      "dialogIntro": "The people who moderate this topic see your report and your name. They check it and decide. Until then the question stays open.",
+      "search": "Search the written questions",
+      "matches": "Which question has the answer?",
+      "noMatches": "No similar written question found. Try other words, or describe below where it was answered.",
+      "noneOfThese": "None of these",
+      "note": "Where was it answered?",
+      "noteHint": "For example: during the budget session on Friday. You can leave this empty if you chose a question above.",
+      "send": "Send report",
+      "sent": "Thank you. The moderators will check it.",
+      "title_one": "{{count}} question reported as already answered",
+      "title_other": "{{count}} questions reported as already answered",
+      "intro": "Only moderators see this list. Check the answer first, because a confirmed question is marked as completed for everybody.",
+      "by": "Reported by {{names}}",
+      "noPlace": "The question they pointed at is no longer available.",
+      "confirm": "Confirm it was answered",
+      "confirmLabel": "Confirm it was answered: {{question}}",
+      "dismiss": "Not answered yet",
+      "dismissLabel": "Not answered yet: {{question}}",
+      "answeredIn": "This was already answered:"
     },
     "overview": {
       "title": "All questions and answers",
@@ -2181,7 +2208,9 @@
         "messageDone": "Marked a live message as done",
         "messageReopened": "Marked a live message as not done",
         "messageDeleted": "Deleted a live message",
-        "messageDeletedAndBanned": "Deleted a live message and blocked its author"
+        "messageDeletedAndBanned": "Deleted a live message and blocked its author",
+        "reportConfirmed": "Confirmed that a live question was already answered",
+        "reportsDismissed": "Dismissed reports about live questions"
       },
       "opportunities": {
         "created": "Created an opportunity",

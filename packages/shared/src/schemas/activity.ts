@@ -89,6 +89,8 @@ export const ACTIVITY_ACTIONS = [
   'topics.messageReopened',
   'topics.messageDeleted',
   'topics.messageDeletedAndBanned',
+  'topics.reportConfirmed',
+  'topics.reportsDismissed',
   'opportunities.created',
   'opportunities.changed',
   'opportunities.opened',

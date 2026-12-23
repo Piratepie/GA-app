@@ -43,6 +43,7 @@ const APPLICATION_TABLES = [
   'opportunity_attachments',
   'opportunities',
   'user_drafts',
+  'live_message_reports',
   'live_message_upvotes',
   'live_messages',
   'answer_claps',

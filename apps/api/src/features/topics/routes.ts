@@ -4,8 +4,10 @@ import {
   CreateDraftSchema,
   CreateLiveMessageSchema,
   CreateTopicSchema,
+  DismissReportsSchema,
   DraftSchema,
   DraftsResponseSchema,
+  LiveMessageReportsResponseSchema,
   LiveMessageSchema,
   LiveMessagesResponseSchema,
   PaginationQuerySchema,
@@ -15,6 +17,7 @@ import {
   QuestionSortSchema,
   QuestionsListResponseSchema,
   RelatedTopicsResponseSchema,
+  ReportAnsweredSchema,
   SimilarQuestionsInputSchema,
   SimilarQuestionsResponseSchema,
   TopicFromApplicationSchema,
@@ -53,6 +56,7 @@ const RelatedParams = IdParam.extend({ otherId: z.string().min(1) });
 const QuestionParams = IdParam.extend({ questionId: z.string().min(1) });
 const AnswerParams = QuestionParams.extend({ answerId: z.string().min(1) });
 const MessageParams = IdParam.extend({ messageId: z.string().min(1) });
+const ReportParams = IdParam.extend({ reportId: z.string().min(1) });
 
 const searchQuery = z.string().max(200).optional();
 const TopicsQuerySchema = PaginationQuerySchema.extend({
@@ -701,6 +705,75 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       const { id, messageId } = c.req.valid('param');
       await live.setUpvote(id, messageId, false, currentUser(c));
       return c.body(null, 204);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/messages/{messageId}/reports',
+      tags: LIVE_TAGS,
+      policy: requireNotBanned,
+      module: 'live',
+      request: { params: MessageParams, body: body(ReportAnsweredSchema) },
+      responses: {
+        201: json('Reported to the moderators as already answered', LiveMessageSchema),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { id, messageId } = c.req.valid('param');
+      return c.json(await live.report(id, messageId, c.req.valid('json'), currentUser(c)), 201);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/{id}/reports',
+      tags: LIVE_TAGS,
+      policy: requirePermission('topics.moderate'),
+      module: 'live',
+      request: { params: IdParam },
+      responses: {
+        200: json('Open reports, oldest first', LiveMessageReportsResponseSchema),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json({ reports: await live.openReports(c.req.valid('param').id, currentUser(c)) }, 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/reports/dismiss',
+      tags: LIVE_TAGS,
+      policy: requirePermission('topics.moderate'),
+      module: 'live',
+      request: { params: IdParam, body: body(DismissReportsSchema) },
+      responses: noContent,
+    }),
+    async (c) => {
+      const { reportIds } = c.req.valid('json');
+      await live.dismissReports(c.req.valid('param').id, reportIds, currentUser(c));
+      return c.body(null, 204);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/reports/{reportId}/confirm',
+      tags: LIVE_TAGS,
+      policy: requirePermission('topics.moderate'),
+      module: 'live',
+      request: { params: ReportParams },
+      responses: { 200: json('Question completed', LiveMessageSchema), ...errors },
+    }),
+    async (c) => {
+      const { id, reportId } = c.req.valid('param');
+      return c.json(await live.confirmReport(id, reportId, currentUser(c)), 200);
     },
   );
 

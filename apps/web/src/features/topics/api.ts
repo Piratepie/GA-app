@@ -6,11 +6,13 @@ import type {
   DraftType,
   LiveMessageDto,
   LiveMessageEventDto,
+  LiveMessageReportDto,
   QaOverviewDto,
   QuestionDto,
   QuestionInput,
   QuestionSort,
   QuestionsListDto,
+  ReportAnsweredInput,
   SimilarQuestionDto,
   TopicDto,
   TopicSummaryDto,
@@ -22,6 +24,8 @@ import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
 import { useEventSource } from '@/lib/useEventSource';
 
 const POLL_INTERVAL_MS = 30_000;
+/** Reports are not in the event stream, because everybody can listen to that. */
+const REPORTS_INTERVAL_MS = 10_000;
 
 export const topicKeys = {
   all: ['topics'] as const,
@@ -29,6 +33,7 @@ export const topicKeys = {
   topic: (id: string) => ['topics', 'detail', id] as const,
   questions: (id: string) => ['topics', 'detail', id, 'questions'] as const,
   messages: (id: string) => ['topics', 'detail', id, 'messages'] as const,
+  reports: (id: string) => ['topics', 'detail', id, 'reports'] as const,
 };
 
 const base = (id: string) => `/topics/${id}`;
@@ -286,7 +291,13 @@ export function upsertMessage(
 ): MessagesDto | undefined {
   if (!data) return data;
   const existing = data.messages.find((item) => item.id === message.id);
-  const merged: LiveMessageDto = { isOwn: false, hasUpvoted: false, ...existing, ...message };
+  const merged: LiveMessageDto = {
+    isOwn: false,
+    hasUpvoted: false,
+    hasReported: false,
+    ...existing,
+    ...message,
+  };
   return {
     messages: existing
       ? data.messages.map((item) => (item === existing ? merged : item))
@@ -345,6 +356,39 @@ export function useUpvoteMessage(topicId: string, message: LiveMessageDto) {
       hasUpvoted: false,
       numOfUpvotes: Math.max(0, message.numOfUpvotes - 1),
     };
+  });
+}
+
+export function useReportAnswered(topicId: string, id: string) {
+  return useMessageMutation(topicId, (input: ReportAnsweredInput) =>
+    apiPost<LiveMessageDto>(`${messagePath(topicId, id)}/reports`, input),
+  );
+}
+
+/** What moderators still have to look at. */
+export function useReports(topicId: string) {
+  return useQuery({
+    queryKey: topicKeys.reports(topicId),
+    queryFn: () => apiGet<{ reports: LiveMessageReportDto[] }>(`${base(topicId)}/reports`),
+    refetchInterval: REPORTS_INTERVAL_MS,
+  });
+}
+
+export type ReportDecision = { confirm: string } | { dismiss: string[] };
+
+export function useDecideReports(topicId: string) {
+  const queryClient = useQueryClient();
+  return useMutation<unknown, Error, ReportDecision>({
+    mutationFn: (decision) =>
+      'confirm' in decision
+        ? apiPost(`${base(topicId)}/reports/${decision.confirm}/confirm`)
+        : apiPost(`${base(topicId)}/reports/dismiss`, { reportIds: decision.dismiss }),
+    // Also after a failure: somebody else in the team may have decided already.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: topicKeys.reports(topicId) }),
+        queryClient.invalidateQueries({ queryKey: topicKeys.messages(topicId) }),
+      ]),
   });
 }
 

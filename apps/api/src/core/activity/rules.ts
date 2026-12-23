@@ -291,6 +291,9 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
 
   'PUT /badges/:id/rule': on('badges.ruleChanged', load.badge),
 
+  'POST /topics/:id/reports/dismiss': on('topics.reportsDismissed', load.topic),
+  'POST /topics/:id/reports/:reportId/confirm': on('topics.reportConfirmed', load.topic),
+
   'GET /activity/export': exported('log.exported'),
 };
 
@@ -319,6 +322,7 @@ export const NOT_LOGGED: Record<string, string> = {
   'POST /notifications/push/check': 'Only looks whether this phone is still known',
   'POST /notifications/push/remove': 'A choice about what somebody hears themselves',
   'POST /topics/similar-questions': 'Only looks up questions while somebody types',
+  [`POST ${MESSAGE}/reports`]: 'Only the moderators may see who reports a question',
   'PUT /users/me/preferences': 'Only about their own account',
   'POST /media/images': 'Appears with the thing the file is used in',
   'POST /media/attachments': 'Appears with the thing the file is used in',
