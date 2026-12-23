@@ -73,9 +73,10 @@ test.describe('Tier 1 — F02: Dev Login (DevProvider) & Fake CAS Container', ()
     const page = await context.newPage();
     try {
       await page.goto(`${e2eEnv.baseUrl}/auth`);
-      await expect(page.getByRole('heading', { name: 'Development Login' })).toBeVisible();
-
-      await page.getByRole('button', { name: /Ada Admin \(admin\)/i }).click();
+      const admin = page.getByRole('button', { name: /Ada Admin \(admin\)/i });
+      await expect(admin).toBeHidden();
+      await page.getByText('Development Login', { exact: true }).click();
+      await admin.click();
       await page.waitForURL(/\/dashboard$/);
 
       const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
