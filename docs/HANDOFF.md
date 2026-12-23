@@ -214,7 +214,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - A moderator confirms (the question is completed, and everybody gets a link to the written question) or dismisses. "Undo completed" brings the reports back.
   - Reports are never in the event stream, because everybody can listen to it. The moderators' screen asks for them every 10 seconds.
 - [x] **Links to agenda items, applications and voting tabs**
-  - `/agenda?event=…&item=…`, `/opportunities/{id}?application=…` and `/voting/{id}/manage?tab=main|ballots|voters`. A new list uses `useLinkedElement` and `CopyLinkButton`.
+  - `/agenda?event=…&item=…`, `/opportunities/{id}?application=…` and `/voting/{id}/manage?tab=ballots|voters`. A new list uses `useLinkedElement` and `CopyLinkButton`.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

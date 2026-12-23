@@ -65,7 +65,10 @@ function ManageSession({ session }: { session: VotingSessionDto }) {
         <SessionActions session={session} />
       </header>
 
-      <Tabs value={tab} onValueChange={(next) => setParams({ tab: next }, { replace: true })}>
+      <Tabs
+        value={tab}
+        onValueChange={(next) => setParams(next === 'main' ? {} : { tab: next }, { replace: true })}
+      >
         <TabsList>
           <TabsTrigger value="main">{mainTab.label}</TabsTrigger>
           {session.type !== 'ROLL_CALL' && (
