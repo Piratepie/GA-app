@@ -134,7 +134,7 @@ export function ProfilePage() {
               {config.supportEmail && (
                 <a
                   href={`mailto:${config.supportEmail}`}
-                  className="inline-flex items-center gap-1.5 font-medium text-esn-cyan-text underline-offset-4 hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1.5 font-medium text-esn-cyan-text underline-offset-4 hover:underline"
                 >
                   <Mail className="h-4 w-4" aria-hidden="true" />
                   {t('profile.sendFeedback')}
@@ -145,7 +145,7 @@ export function ProfilePage() {
                   href={config.privacyPolicyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-esn-cyan-text underline-offset-4 hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1.5 font-medium text-esn-cyan-text underline-offset-4 hover:underline"
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   {t('auth.privacyPolicy')}
