@@ -92,6 +92,10 @@ const EditOpportunityPage = lazyPage(
   'EditOpportunityPage',
 );
 
+const UsefulLinksPage = lazyPage(
+  () => import('@/features/dashboard/UsefulLinksPage'),
+  'UsefulLinksPage',
+);
 const CommunicationPage = lazyPage(
   () => import('@/features/dashboard/CommunicationPage'),
   'CommunicationPage',
@@ -183,6 +187,7 @@ function AppRoutes() {
               <Route path=":id" element={<ProposalPage />} />
               <Route path=":id/edit" element={<EditProposalPage />} />
             </Route>
+            <Route path="/links" element={<UsefulLinksPage />} />
             <Route path="/communications/new" element={<NewCommunicationPage />} />
             <Route path="/communications/:id" element={<CommunicationPage />} />
             <Route path="/communications/:id/edit" element={<EditCommunicationPage />} />

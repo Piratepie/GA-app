@@ -11,13 +11,17 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/lib/AuthContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useDeleteLink, useSaveLink, useSwapLinks, useUsefulLinks } from './api';
 import { EventField } from './fields';
-import { AddButton, SectionHeader } from './SectionHeader';
+import { AddButton, EditModeSwitch } from './SectionHeader';
 
-export function UsefulLinksSection({ editing }: { editing: boolean }) {
+export function UsefulLinksPage() {
   const { t } = useTranslation();
+  const { can } = useAuth();
+  const [editMode, setEditMode] = useState(false);
+  const editing = editMode && can('dashboard.manage');
   const errorMessage = useErrorMessage();
   const { data, error, isLoading } = useUsefulLinks();
   const remove = useDeleteLink();
@@ -26,10 +30,21 @@ export function UsefulLinksSection({ editing }: { editing: boolean }) {
   const links = data?.links ?? [];
 
   return (
-    <section aria-labelledby="useful-links" className="space-y-3">
-      <SectionHeader id="useful-links" title={t('dashboard.links.title')}>
-        {editing && <AddButton label={t('dashboard.links.new')} onClick={() => setForm('new')} />}
-      </SectionHeader>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">{t('dashboard.links.title')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('dashboard.links.intro')}</p>
+        </div>
+        {can('dashboard.manage') && (
+          <div className="flex min-h-11 items-center gap-4">
+            <EditModeSwitch checked={editMode} onChange={setEditMode} />
+            {editing && (
+              <AddButton label={t('dashboard.links.new')} onClick={() => setForm('new')} />
+            )}
+          </div>
+        )}
+      </div>
       {isLoading && <Skeleton className="h-24 w-full" />}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {data && links.length === 0 && (
@@ -80,7 +95,7 @@ export function UsefulLinksSection({ editing }: { editing: boolean }) {
         onClose={() => setDeleting(null)}
         onConfirm={() => (deleting ? remove.mutateAsync(deleting.id) : Promise.resolve())}
       />
-    </section>
+    </div>
   );
 }
 

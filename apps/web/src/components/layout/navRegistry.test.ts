@@ -1,6 +1,6 @@
 import type { AuthUser, PublicConfiguration } from '@ga-app/shared';
 import { describe, expect, it } from 'vitest';
-import { getVisibleNavItems } from './navRegistry';
+import { getVisibleNavItems, PHONE_PLACES, splitNavItems } from './navRegistry';
 
 const baseConfig: PublicConfiguration = {
   appTitle: 'Assembly app',
@@ -50,7 +50,15 @@ const baseUser: AuthUser = {
 describe('getVisibleNavItems', () => {
   it('shows all non-admin items when all modules are enabled', () => {
     const keys = getVisibleNavItems(baseConfig, baseUser).map((i) => i.key);
-    expect(keys).toEqual(['dashboard', 'agenda', 'proposals', 'topics', 'opportunities', 'voting']);
+    expect(keys).toEqual([
+      'dashboard',
+      'agenda',
+      'proposals',
+      'topics',
+      'opportunities',
+      'voting',
+      'links',
+    ]);
   });
 
   it('includes configurations only for admins', () => {
@@ -73,6 +81,24 @@ describe('getVisibleNavItems', () => {
       },
       baseUser,
     ).map((i) => i.key);
-    expect(keys).toEqual(['dashboard']);
+    expect(keys).toEqual(['dashboard', 'links']);
+  });
+});
+
+describe('splitNavItems', () => {
+  const items = getVisibleNavItems(baseConfig, { ...baseUser, permissions: ['emails.manage'] });
+
+  it('keeps the most important items in the bar and the rest under "More", in menu order', () => {
+    const { bar, more } = splitNavItems(items, PHONE_PLACES);
+    expect(bar).toHaveLength(PHONE_PLACES - 1);
+    expect(bar[0]?.key).toBe('dashboard');
+    expect(more.map((item) => item.key)).toContain('configurations');
+    expect(items.filter((item) => bar.includes(item) || more.includes(item))).toEqual(items);
+    expect(more).toEqual(items.filter((item) => more.includes(item)));
+  });
+
+  it('has no "More" when everything fits', () => {
+    const few = items.slice(0, PHONE_PLACES);
+    expect(splitNavItems(few, PHONE_PLACES)).toEqual({ bar: few, more: [] });
   });
 });

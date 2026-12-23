@@ -61,6 +61,10 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
 - The app prepares the vote, but does not take over its result. A person records the decision.
 
+## Navigation
+
+The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone has room for six places and a laptop for seven. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.
+
 ## Live updates
 
 The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
