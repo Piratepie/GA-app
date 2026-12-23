@@ -1,6 +1,7 @@
 import type { PickStartingOrganisationInput, StartingOrganisationDto } from '@ga-app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost } from '@/lib/api';
+import { apiUrl } from '@/lib/basePath';
 import { useEventSource } from '@/lib/useEventSource';
 
 const keyOf = (eventId: string | null) => ['starting-organisation', eventId];
@@ -10,7 +11,7 @@ export function useStartingOrganisation(eventId: string | null) {
   const queryClient = useQueryClient();
   const refresh = () => void queryClient.invalidateQueries({ queryKey: keyOf(eventId) });
   useEventSource(
-    eventId ? `/api/v1/sse/starting-organisation/${eventId}` : null,
+    eventId ? apiUrl(`/sse/starting-organisation/${eventId}`) : null,
     { 'startingOrganisation.picked': refresh },
     refresh,
   );

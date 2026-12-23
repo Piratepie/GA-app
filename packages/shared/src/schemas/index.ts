@@ -19,6 +19,7 @@ export * from './national-organisations.js';
 export * from './notifications.js';
 export * from './opportunities.js';
 export * from './proposals.js';
+export * from './rehearsal.js';
 export * from './roles.js';
 export * from './starting-organisation.js';
 export * from './statistics.js';

@@ -21,6 +21,10 @@ export default defineConfig({
         target: apiOrigin,
         changeOrigin: false,
       },
+      '/rehearsal/api': {
+        target: apiOrigin,
+        changeOrigin: false,
+      },
       '/health': {
         target: apiOrigin,
         changeOrigin: false,

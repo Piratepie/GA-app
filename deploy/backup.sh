@@ -1,5 +1,5 @@
 #!/bin/sh
-# Saves the database and the uploaded files to ./backups. Copy them to another machine afterwards.
+# Saves the database and the uploaded files to ./backups, without a rehearsal. Copy them to another machine afterwards.
 # Then deletes backups older than BACKUP_DAYS in .env (30 without it), but never the newest three.
 set -eu
 cd "$(dirname "$0")"
@@ -10,7 +10,7 @@ target="backups/$(date +%Y-%m-%d_%H%M%S)"
 # A backup gets its name when it is complete, so that a failed one never counts as one of the three
 mkdir -p "$target.part"
 docker compose exec -T postgres pg_dump -U assembly -Fc assembly >"$target.part/database.dump"
-docker compose exec -T app tar -C /data -cf - files >"$target.part/files.tar"
+docker compose exec -T app tar -C /data --exclude=files/rehearsal -cf - files >"$target.part/files.tar"
 mv "$target.part" "$target"
 echo "Saved $target"
 

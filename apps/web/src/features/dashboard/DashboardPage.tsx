@@ -4,8 +4,10 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NextDates } from '@/features/calendar';
 import { LatestNews } from '@/features/news';
+import { RehearsalInvitation } from '@/features/rehearsal';
 import { PendingVotesBanner } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
+import { IS_REHEARSAL } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { OldVersionNotice } from './OldVersionNotice';
 
@@ -25,7 +27,8 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {isAdmin && <OldVersionNotice />}
+      {!IS_REHEARSAL && isAdmin && <OldVersionNotice />}
+      {!IS_REHEARSAL && can('rehearsal.join') && <RehearsalInvitation />}
       {!config.hideVoting && <PendingVotesBanner />}
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
