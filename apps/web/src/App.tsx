@@ -1,5 +1,6 @@
+import { REHEARSAL_PATH } from '@ga-app/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { createBrowserRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { AppShell } from '@/components/layout/AppShell';
@@ -17,7 +18,9 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { LegalLayout } from '@/features/legal/LegalLayout';
 import { ProfilePage } from '@/features/profile/ProfilePage';
+import { PracticePeoplePage, RehearsalBar } from '@/features/rehearsal';
 import { AuthProvider } from '@/lib/AuthContext';
+import { BASE_PATH, IS_REHEARSAL } from '@/lib/basePath';
 import { lazyPage } from '@/lib/lazyPage';
 import { PublicConfigProvider } from '@/lib/PublicConfigContext';
 import { queryClient } from '@/lib/queryClient';
@@ -173,12 +176,18 @@ function OldArticleAddress() {
   return <Navigate to={`/news/${id}`} replace />;
 }
 
+/** Signing in can lead to an address of the practice GA, which is another load of this app. */
+function LoadRehearsal() {
+  useEffect(() => window.location.reload(), []);
+  return null;
+}
+
 function AppRoutes() {
   return (
     <ErrorBoundary>
       <Suspense fallback={<Skeleton className="h-screen w-full" />}>
         <Routes>
-          <Route path="/auth" element={<LoginPage />} />
+          <Route path="/auth" element={IS_REHEARSAL ? <PracticePeoplePage /> : <LoginPage />} />
           <Route path="/login" element={<Navigate to="/auth" replace />} />
           <Route
             path="/auth/restricted"
@@ -397,6 +406,7 @@ function AppRoutes() {
             />
           </Route>
 
+          <Route path={`${REHEARSAL_PATH}/*`} element={<LoadRehearsal />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Suspense>
@@ -404,8 +414,20 @@ function AppRoutes() {
   );
 }
 
+/** The bar stays outside the error boundary, so that it is also there when a page fails. */
+function Screen() {
+  return (
+    <>
+      {IS_REHEARSAL && <RehearsalBar />}
+      <AppRoutes />
+    </>
+  );
+}
+
 /** One catch-all route: the pages are listed above. A data router is what lets a page hold up the back button. */
-const router = createBrowserRouter([{ path: '*', element: <AppRoutes /> }]);
+const router = createBrowserRouter([{ path: '*', element: <Screen /> }], {
+  basename: BASE_PATH || '/',
+});
 
 export function App() {
   return (
