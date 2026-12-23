@@ -79,11 +79,7 @@ export function ArticleCard({
           </Link>
         </Heading>
         <Byline article={article} />
-        {brief && (
-          <p className={cn('text-sm break-words', isLead ? 'sm:text-base' : 'line-clamp-3')}>
-            {brief}
-          </p>
-        )}
+        {brief && <p className={cn('text-base break-words', !isLead && 'line-clamp-3')}>{brief}</p>}
       </div>
     </Card>
   );

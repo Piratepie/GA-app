@@ -36,4 +36,5 @@ The app follows the spirit of ESN's Visual Identity Manual (the VIM, version of 
 - For links use `text-esn-cyan-text`. The name is older than this style: it is dark blue on white and cyan on black.
 - For a projector, put the class `dark` on the page and use the same tokens.
 - Give a new part of the app a colour in `sectionColor.ts`. Without one it is dark blue.
+- Text that people read, such as a proposal or a question, is `text-base` (16 pixels). Notes and labels are 14 pixels, and nothing is smaller, except the bar at the bottom of a phone (13). On a projector, everything the room reads is at least 24 pixels; buttons for the operator may be smaller.
 - The colour of a band or label is never the only way to tell something.
