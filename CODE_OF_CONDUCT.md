@@ -4,12 +4,9 @@ People from many countries work on this app in their free time, most of them in 
 
 ## Where it applies
 
-- Everywhere in this GitHub repository: discussions, issues, pull requests, reviews and commit messages.
-- In private messages or on other channels, when they are about this project or follow from something that happened here.
+Everywhere in this GitHub repository: discussions, issues, pull requests, reviews and commit messages. It applies to everybody, maintainers included.
 
-It applies to everybody, maintainers included.
-
-It does not cover General Assemblies, other ESN events, or what people write inside an installed copy of the app. Report those to the organisers of the event or the organisation that runs the app. See also [ESN's own code of conduct](#esns-own-code-of-conduct).
+It does not cover General Assemblies, other ESN events, or what people write inside an installed copy of the app. Report those to the organisers of the event or the organisation that runs the app. See also [This project and ESN](#this-project-and-esn).
 
 ## What we ask of you
 
@@ -34,49 +31,24 @@ Disagreeing is fine, also about ESN's politics and about decisions of the mainta
 
 ## Reporting a problem
 
-If you feel able to, tell the person that you want them to stop. You never have to do this first.
+One volunteer runs this project in their free time. They have no training in handling reports and no time to investigate them, so **please report problems to GitHub**. GitHub has people whose job this is.
 
-Write to **[CONTACT ADDRESS: to be filled in before merging]**. You can report something that happened to you or something you saw. Tell us, as far as you can:
+- **A post or a comment:** open the menu with the three dots next to it and choose **Report content**. If you do not see that option, report the person instead.
+- **A person:** open their GitHub profile and choose **Block or Report**. Blocking somebody also limits their contact with you.
 
-- what happened, with links or screenshots, because posts can be deleted;
-- who was involved;
-- whether you want us to do something, or only want us to know.
+GitHub explains every step in [Reporting abuse or spam](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam). It judges reports by [its own rules](https://docs.github.com/en/site-policy/github-terms/github-community-guidelines), not by this text, and we do not see your report or its outcome.
 
-Do not report it in a discussion or an issue, because everybody can read those.
+If you feel able to, you can also tell the person that you want them to stop. You never have to do this first. Please do not report somebody in a discussion or an issue, because everybody can read those.
 
-You can also [report a post or a person to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam). Do this if the report is about a maintainer and no other maintainer can deal with it. GitHub decides by its own rules, separately from us.
+**Are you or is somebody else in danger?** Call the emergency services. In the European Union the number is 112.
 
-**Are you or is somebody else in danger?** Call the emergency services first. In the European Union the number is 112. We are not an emergency service and do not read messages around the clock.
+## What the maintainer may do
 
-## What happens with a report
+A maintainer who sees something that breaks these rules may hide or delete a post, lock a conversation or block somebody, without a warning if it is serious. We do not read everything, so do not count on us having seen it.
 
-The maintainers deal with reports. At the moment that is one person: the volunteer who started this project, without special training. So this is what we can promise:
+## This project and ESN
 
-1. **We answer.** We try to confirm within a week that we have read your report.
-2. **We keep it private.** Only the maintainers who deal with the report read it. We do not tell the other person who reported them, and we warn you if they could work it out. We only share more if you agree or the law requires it.
-3. **We stay out of our own cases.** A maintainer who is involved does not take part in the decision. As long as there is only one maintainer, [report it to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam) if it is about them.
-4. **We listen to both sides** before we decide, where that is safe. We may hide a post or lock a conversation while we look into it.
-5. **We tell you when we have decided**, and what we can about the outcome.
-
-Nobody may punish or pressure you because you reported something honestly, even if we decide that no rule was broken. Doing so breaks this code of conduct too.
-
-## What we can do
-
-We choose what fits how serious it was, whether it was on purpose, and whether it happened before:
-
-- explain privately what was wrong, and ask for an apology or a change;
-- edit, hide or delete a post, or lock a conversation;
-- give a written warning;
-- block somebody from this repository for a while;
-- block somebody for good.
-
-For something serious we can block somebody straight away. The person hears what we decided and why. If they disagree, they can reply once within two weeks. We then look at it again, with a maintainer who was not involved before if there is one.
-
-## ESN's own code of conduct
-
-This is a community project, started by one person on their own initiative. It is not part of ESN's structures, and no ESN body handles the reports described above.
-
-If you are active in ESN, [ESN's Code of Conduct](https://esn.org/sites/default/files/code_of_conduct.pdf) may also apply to what you do here. It has its own way to report something, described in that document. We do not pass your report on to ESN unless you ask us to.
+This is a community project, started by one person on their own initiative. It is not part of ESN's structures, and no ESN body watches over this repository. If you are active in ESN, [ESN's Code of Conduct](https://esn.org/sites/default/files/code_of_conduct.pdf) may also apply to what you do here. It describes its own way to report something.
 
 ## Where this text comes from
 
