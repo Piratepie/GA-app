@@ -1693,11 +1693,11 @@
       "votersFrom": "Use the voters of",
       "noVoters": "Nobody yet, I will add the voters"
     },
-    "context": "Explanation and links",
+    "explanation": "Explanation and links",
     "writeContext": "Write an explanation",
     "editContext": "Change the explanation",
     "contextFor": "Explanation of {{title}}",
-    "contextHint": "Everybody who sees the agenda can read this. Add links to the documents people need."
+    "editContextHint": "Everybody who sees the agenda can read this. Add links to the documents people need."
   },
   "proposals": {
     "title": "Proposals",

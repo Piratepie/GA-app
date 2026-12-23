@@ -34,7 +34,7 @@ export function ItemContext({
       {item.hasContext && (
         <details onToggle={(event) => setIsOpen(event.currentTarget.open)}>
           <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 font-semibold text-esn-cyan-text">
-            {t('agenda.context')}
+            {t('agenda.explanation')}
           </summary>
           {isOpen && <ContextText itemId={item.id} />}
         </details>
@@ -81,13 +81,13 @@ function ContextDialog({ item, onClose }: { item: AgendaItemDto; onClose: () => 
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogTitle>{t('agenda.contextFor', { title: item.title })}</DialogTitle>
-        <DialogDescription>{t('agenda.contextHint')}</DialogDescription>
+        <DialogDescription>{t('agenda.editContextHint')}</DialogDescription>
         <form className="mt-4 space-y-4" onSubmit={submit}>
           {error && <Alert variant="error">{errorMessage(error)}</Alert>}
           {data && (
             <Suspense fallback={<Skeleton className="h-64 w-full" />}>
               <RichTextEditor
-                label={t('agenda.context')}
+                label={t('agenda.explanation')}
                 value={data.content}
                 onChange={setDraft}
                 allowImages={false}
