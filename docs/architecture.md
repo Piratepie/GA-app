@@ -56,6 +56,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - A session is open or ended by the server clock on each request. No job has to close it.
 - Majorities are calculated with exact fractions in `packages/shared/src/voting`.
 - The **quorum** comes from the roll call of the same event in which somebody was checked in last (`features/voting/quorum.ts`). Seats are matched by their voter identifier. The app warns but never blocks, because the chair decides. What it was when voting started is stored with the results.
+- Several people represent a National Organisation, and one of them votes. The others see who (`countryVoter`), but not whether that person has voted.
 - Guests sign in with a one-time code. Only a hash of it is stored.
 
 ## National Organisations

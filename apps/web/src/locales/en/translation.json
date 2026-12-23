@@ -610,6 +610,11 @@
       "notStarted": "Voting has not started yet. This page updates by itself when it does.",
       "notStartedNoSeat": "Voting has not started yet. You do not hold a seat in this session."
     },
+    "countryVoter": {
+      "votes": "{{name}} casts the vote of {{seat}}.",
+      "checksIn": "{{name}} checks in for {{seat}}.",
+      "free": "Nobody holds the seat of {{seat}} yet. Ask the GA team to give it to your Voting Delegate."
+    },
     "review": {
       "title": "Check your vote",
       "description": "You are voting for {{seat}}. You cannot change your vote after confirming.",
@@ -834,6 +839,7 @@
     },
     "toCast_one": "{{count}} vote to cast",
     "toCast_other": "{{count}} votes to cast",
+    "toCastFor": "You are voting for {{seats}}.",
     "weight_one": "{{count}} vote",
     "weight_other": "{{count}} votes",
     "quorum": {

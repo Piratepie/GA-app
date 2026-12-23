@@ -135,6 +135,11 @@ export const VotingSessionSchema = VotingSessionSummarySchema.extend({
   ballots: z.array(VotingBallotSchema),
   /** Every seat for managers; only the seats they hold for everyone else. */
   tickets: z.array(VotingTicketSchema),
+  /**
+   * For somebody without a seat, until voting closes: who holds the seat of their own National
+   * Organisation. `name` is null when nobody does. It never says whether that person has voted.
+   */
+  countryVoter: z.object({ seat: z.string(), name: z.string().nullable() }).nullable(),
 });
 export type VotingSessionDto = z.infer<typeof VotingSessionSchema>;
 
