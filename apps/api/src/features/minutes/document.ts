@@ -46,7 +46,13 @@ export interface MinutesItem {
   voteId: string | null;
   topic: { name: string; url: string } | null;
   /** Everybody who had the floor, in that order. */
-  speakers: ReadonlyArray<{ name: string; origin: string; type: SpeakerRequestType }>;
+  speakers: ReadonlyArray<{
+    name: string;
+    origin: string;
+    type: SpeakerRequestType;
+    title: string;
+    context: string;
+  }>;
 }
 
 export interface MinutesInput {
@@ -328,13 +334,15 @@ function discussion({ speakers }: MinutesItem): Block[] {
   return [
     heading(3, 'Question round'),
     ...(speakers.length > 0
-      ? speakers.map(({ name, origin, type }) =>
+      ? speakers.flatMap(({ name, origin, type, title, context }) => [
           paragraph(
             bold([name, origin].filter(Boolean).join(' - ') + SPEAKER_NOTE[type]),
-            ': ',
+            title ? `: ${title}. ` : ': ',
             todo('Summary'),
           ),
-        )
+          // What they wrote beforehand helps to write the summary, but is not what they said.
+          ...(context ? [paragraph(todo(`Written beforehand: ${context}`))] : []),
+        ])
       : [
           paragraph(
             todo(

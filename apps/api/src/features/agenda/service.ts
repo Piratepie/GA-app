@@ -149,18 +149,20 @@ export class AgendaService {
     }
     return this.change(eventId, actor, async (tx, agenda) => {
       const itemId = this.requireCurrentItem(agenda, canManage);
+      const { type, title, context } = input;
+      const request = { itemId, type, title, context };
       // A closed list takes no new speakers, but somebody who is named may always respond.
-      if (!agenda.isListOpen && input.type === 'SPEAK' && !canManage) {
+      if (!agenda.isListOpen && type === 'SPEAK' && !canManage) {
         throw conflict('SPEAKERS_LIST_CLOSED', "The speakers' list is closed");
       }
       if (input.name) {
-        await this.repo.addSpeaker(tx, { itemId, type: input.type, guestName: input.name });
+        await this.repo.addSpeaker(tx, { ...request, guestName: input.name });
         return;
       }
       if (await this.repo.isWaiting(tx, itemId, actor.id)) {
         throw conflict('ALREADY_WAITING', "You are already on the speakers' list");
       }
-      await this.repo.addSpeaker(tx, { itemId, type: input.type, userId: actor.id });
+      await this.repo.addSpeaker(tx, { ...request, userId: actor.id });
     });
   }
 
@@ -297,6 +299,8 @@ function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
     type: row.type,
     user,
     name: user?.name ?? row.guestName ?? '',
+    title: row.title,
+    context: row.context,
     isOwn: row.userId === actor.id,
     calledAt: iso(row.calledAt),
   };

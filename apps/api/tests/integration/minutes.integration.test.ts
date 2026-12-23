@@ -128,8 +128,9 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     });
     await expectOk(admin('PUT', `/agenda/${eventId}`, { isPublished: true }));
     await expectOk(admin('PUT', `/agenda/${eventId}/current`, { itemId }));
+    const subject = { title: 'Travel costs', context: 'Is it still enough?' };
     for (const name of ['First speaker', 'Never called']) {
-      await expectOk(admin('POST', `/agenda/${eventId}/speakers`, { name }));
+      await expectOk(admin('POST', `/agenda/${eventId}/speakers`, { name, ...subject }));
     }
     const { waiting } = await expectOk(admin<AgendaDto>('GET', `/agenda?eventId=${eventId}`));
     await expectOk(admin('POST', `/agenda/${eventId}/speakers/${waiting[0]?.id}/call`));
@@ -141,7 +142,8 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     expect(text).toContain('Sunday, 16 May 2027');
     expect(text).toContain('The plans for <2028> & later');
     expect(text).toContain('P1: More days for documents, proposed by');
-    expect(text).toContain('First speaker: [Summary]');
+    expect(text).toContain('First speaker: Travel costs. [Summary]');
+    expect(text).toContain('[Written beforehand: Is it still enough?]');
     expect(text).not.toContain('Never called');
     // Of 10 votes 7 were for and 2 against; the absent one does not count for the majority.
     expect(text).toContain('Approve\n7\n70.00%\n77.78%\n');

@@ -50,8 +50,21 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await page.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(phone.getByText('1 person waiting')).toBeVisible();
       await phone.getByRole('button', { name: 'Ask for the floor' }).click();
+      const subject = phone.getByLabel('What do you want to speak about?');
+      await expect(phone.getByRole('button', { name: 'Join the list' })).toBeDisabled();
+      await subject.fill('Travel costs');
+      await phone.getByLabel('More context (optional)').fill('Is the amount still enough?');
+      await assertWcagAA(phone, 'Joining the list on a phone');
+      await phone.getByRole('button', { name: 'Join the list' }).click();
       await expect(phone.getByText('You are number 2')).toBeVisible();
       await assertWcagAA(phone, 'Agenda on a phone');
+
+      // Everybody sees the title; the context is folded until somebody opens it.
+      const context = page.getByText('Is the amount still enough?');
+      await expect(page.getByText('Travel costs', { exact: true })).toBeVisible();
+      await expect(context).toBeHidden();
+      await page.getByText('More context: Travel costs').click();
+      await expect(context).toBeVisible();
 
       await page.getByLabel('Speaking time').selectOption('60');
       await page.getByRole('button', { name: 'Give the floor to Guest speaker' }).first().click();
@@ -64,7 +77,22 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await expect(projector.getByRole('heading', { name: '2. Budget 2027' })).toBeVisible();
       await expect(projector.getByText('Guest speaker')).toBeVisible();
       await expect(projector.getByText('1 person waiting')).toBeVisible();
+      await expect(projector.getByText('Is the amount still enough?')).toBeHidden();
       await assertWcagAA(projector, 'Agenda on the projector');
+
+      // Whoever has to answer can read along, without anybody opening it.
+      await page
+        .getByRole('button', { name: `Give the floor to ${PERSONAS.delegateNL.firstName}` })
+        .first()
+        .click();
+      for (const screen of [projector, phone, page]) {
+        await expect(screen.getByText('Is the amount still enough?')).toBeVisible();
+      }
+      await assertWcagAA(projector, 'The context on the projector');
+      await phone.getByRole('button', { name: 'Ask for the floor' }).click();
+      await subject.fill('One more thing');
+      await phone.getByRole('button', { name: 'Join the list' }).click();
+      await expect(phone.getByText('You are number 1')).toBeVisible();
 
       // A closed list stops new speakers, but not somebody who was named.
       await phone.getByRole('button', { name: 'Take back my request' }).click();

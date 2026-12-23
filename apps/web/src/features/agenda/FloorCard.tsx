@@ -1,12 +1,16 @@
 import type { AgendaDto } from '@ga-app/shared';
 import { Hand } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/lib/AuthContext';
 import { useChangeAgenda } from './api';
 import { ChairControls } from './ChairControls';
+import { RequestFloorDialog } from './RequestFloorDialog';
+import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
+import { SpeakerRow } from './SpeakerRow';
 import { SpeakingClock } from './SpeakingClock';
 
 /** Who speaks, who waits, and the button to join them. */
@@ -23,6 +27,7 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
         <div className="mt-1 text-xl">
           {speaking ? <SpeakerName speaker={speaking} /> : <p>{t('agenda.nobodySpeaking')}</p>}
         </div>
+        {speaking?.title && <p className="mt-1 text-lg break-words">{speaking.title}</p>}
       </div>
       {agenda.motions.open && (
         <p className="font-semibold text-amber-950">{t('agenda.motions.suspended')}</p>
@@ -37,6 +42,8 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
         />
       )}
 
+      {speaking && <SpeakerContext speaker={speaking} isOpen />}
+
       {canManage && <ChairControls agenda={agenda} change={change} />}
 
       <div>
@@ -46,11 +53,7 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
         </h2>
         <ol className="divide-y divide-border">
           {waiting.map((speaker, index) => (
-            <li key={speaker.id} className="flex items-center gap-3 py-2">
-              <span className="w-6 shrink-0 text-right tabular-nums">{index + 1}.</span>
-              <div className="min-w-0 flex-1">
-                <SpeakerName speaker={speaker} />
-              </div>
+            <SpeakerRow key={speaker.id} speaker={speaker} place={index + 1}>
               {canManage && (
                 <Button
                   variant="outline"
@@ -77,7 +80,7 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
                   {t(speaker.isOwn ? 'agenda.withdraw' : 'agenda.remove')}
                 </Button>
               )}
-            </li>
+            </SpeakerRow>
           ))}
         </ol>
       </div>
@@ -94,6 +97,7 @@ function AskForFloor({
   change: ReturnType<typeof useChangeAgenda>;
 }) {
   const { t } = useTranslation();
+  const [isAsking, setIsAsking] = useState(false);
   const place = agenda.waiting.findIndex((speaker) => speaker.isOwn);
   if (place >= 0) {
     return (
@@ -109,11 +113,12 @@ function AskForFloor({
         size="lg"
         variant={agenda.canManage ? 'outline' : 'default'}
         disabled={change.isPending || (!agenda.isListOpen && !agenda.canManage)}
-        onClick={() => change.mutate({ action: 'requestFloor', input: { type: 'SPEAK' } })}
+        onClick={() => setIsAsking(true)}
       >
         <Hand className="h-5 w-5" aria-hidden="true" />
         {t('agenda.askFloor')}
       </Button>
+      {isAsking && <RequestFloorDialog change={change} onClose={() => setIsAsking(false)} />}
       <div className="space-y-1">
         <Button
           variant="outline"
