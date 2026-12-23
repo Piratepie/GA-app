@@ -4,6 +4,7 @@ import { ActivityLog } from '../../src/core/activity/index.js';
 import { ACTIVITY_RULES, NOT_LOGGED } from '../../src/core/activity/rules.js';
 import { CasProvider } from '../../src/core/auth/cas-provider.js';
 import { DevProvider } from '../../src/core/auth/dev-provider.js';
+import { createOAuthProvider } from '../../src/core/auth/oauth-provider.js';
 import { BadgeAwarder } from '../../src/core/badges/awarder.js';
 import { InMemoryJobQueue } from '../../src/core/jobs/queue.js';
 import { createLogger } from '../../src/core/logger.js';
@@ -38,6 +39,7 @@ function makeMockDeps(overrides: Partial<Record<string, string>> = {}): AppDeps 
     push,
     jobs: new InMemoryJobQueue(),
     casProvider: new CasProvider({ casUrl: env.CAS_URL, validatePath: env.CAS_VALIDATE_PATH }),
+    oauthProvider: createOAuthProvider(env),
     devProvider: env.NODE_ENV === 'production' ? null : new DevProvider(env),
     badges: new BadgeAwarder(prisma, logger),
     statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),

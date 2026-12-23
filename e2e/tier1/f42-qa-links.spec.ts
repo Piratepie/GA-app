@@ -99,7 +99,7 @@ test.describe('Tier 1 — F42: Links to questions, answers and live messages', (
       // Somebody else, who is not signed in yet
       const guest = await guestContext.newPage();
       await guest.goto(answerUrl);
-      await guest.getByRole('link', { name: /sign in with esn accounts/i }).click();
+      await guest.locator('a[href*="/auth/cas/login"]').click();
       await guest.locator(`[data-testid="fake-cas-user-${PERSONAS.delegateIT.id}"]`).click();
       await expect(guest).toHaveURL(answerUrl);
       await expect(guest.getByText('The second answer.')).toBeInViewport();

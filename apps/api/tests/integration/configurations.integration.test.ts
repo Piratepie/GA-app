@@ -28,7 +28,7 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
     const body = (await res.json()) as Record<string, unknown>;
 
     expect(body.appTitle).toBe('Assembly app');
-    expect(body.authProviders).toEqual({ cas: true, dev: true });
+    expect(body.authProviders).toEqual({ cas: true, oauth: false, dev: true });
 
     const forbiddenKeys = [
       'administrators',

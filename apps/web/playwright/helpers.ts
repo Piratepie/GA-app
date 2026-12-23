@@ -5,7 +5,7 @@ export const MAILPIT_API_URL = process.env.MAILPIT_API_URL ?? 'http://127.0.0.1:
 
 export async function loginViaFakeCas(page: Page, username: string): Promise<void> {
   await page.goto('/auth');
-  await page.getByRole('link', { name: /Sign in with ESN Accounts/i }).click();
+  await page.locator('a[href*="/auth/cas/login"]').click();
   await page.waitForSelector(`[data-testid="fake-cas-user-${username}"]`);
   await page.getByTestId(`fake-cas-user-${username}`).click();
 }

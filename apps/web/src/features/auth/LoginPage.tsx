@@ -46,7 +46,8 @@ export function LoginPage() {
     return <Navigate to={returnTo} replace />;
   }
 
-  const casLoginHref = apiUrl(`/auth/cas/login?returnTo=${encodeURIComponent(returnTo)}`);
+  const loginHref = (protocol: 'cas' | 'oauth') =>
+    apiUrl(`/auth/${protocol}/login?returnTo=${encodeURIComponent(returnTo)}`);
 
   return (
     <AuthLayout>
@@ -62,12 +63,17 @@ export function LoginPage() {
       )}
 
       <a
-        href={casLoginHref}
+        href={loginHref(config.authProviders.oauth ? 'oauth' : 'cas')}
         className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'mt-8 w-full')}
       >
         {t('auth.signInWithCas')}
       </a>
       <p className="mt-3 text-base text-muted-foreground">{t('auth.signInHint')}</p>
+      {config.authProviders.oauth && (
+        <a href={loginHref('cas')} className={cn(buttonVariants({ variant: 'link' }), 'mt-2 px-0')}>
+          {t('auth.signInWithOlderCas')}
+        </a>
+      )}
 
       {config.authProviders.dev && (
         <DevLogin

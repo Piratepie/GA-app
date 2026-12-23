@@ -23,6 +23,7 @@ const OWN_DATA = {
   section: true,
   country: true,
   avatarUrl: true,
+  oauthSubject: true,
   isAdmin: true,
   isDashboardManager: true,
   isOpportunitiesManager: true,

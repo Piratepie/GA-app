@@ -31,7 +31,7 @@ function makePublicConfig(overrides: Partial<PublicConfiguration> = {}): PublicC
     votingEntityLabel: 'Section',
     privacyPolicyUrl: '',
     legalEntityName: 'ESN',
-    authProviders: { cas: true, dev: false },
+    authProviders: { cas: true, oauth: false, dev: false },
     ...overrides,
   };
 }
@@ -97,7 +97,10 @@ describe('LoginPage', () => {
   });
 
   it('renders CAS login CTA and hides Dev Login when authProviders.dev is false', async () => {
-    renderLogin('/auth', makePublicConfig({ authProviders: { cas: true, dev: false } }));
+    renderLogin(
+      '/auth',
+      makePublicConfig({ authProviders: { cas: true, oauth: false, dev: false } }),
+    );
 
     expect(
       await screen.findByRole('link', { name: /Sign in with ESN Accounts/i }),
@@ -105,8 +108,38 @@ describe('LoginPage', () => {
     expect(screen.queryByText(/Development Login/i)).not.toBeInTheDocument();
   });
 
+  it('offers the OAuth login first, and the older one below it, when it is switched on', async () => {
+    renderLogin(
+      '/auth?returnTo=/profile',
+      makePublicConfig({ authProviders: { cas: true, oauth: true, dev: false } }),
+    );
+
+    expect(await screen.findByRole('link', { name: 'Use the older sign-in' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/cas/login?returnTo=%2Fprofile',
+    );
+    expect(screen.getByRole('link', { name: 'Sign in with ESN Accounts' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/oauth/login?returnTo=%2Fprofile',
+    );
+  });
+
+  it.each([
+    'OAUTH_FAILED',
+    'OAUTH_UNAVAILABLE',
+    'OAUTH_EMAIL_UNVERIFIED',
+    'OAUTH_ACCOUNT_CONFLICT',
+    'OAUTH_ORIGIN_UNKNOWN',
+  ])('explains %s instead of showing the general message', async (code) => {
+    renderLogin(`/auth?error=${code}`, makePublicConfig());
+    expect(await screen.findByRole('alert')).not.toHaveTextContent(/could not complete your/i);
+  });
+
   it('folds the Dev Login picker away when authProviders.dev is true', async () => {
-    renderLogin('/auth', makePublicConfig({ authProviders: { cas: true, dev: true } }));
+    renderLogin(
+      '/auth',
+      makePublicConfig({ authProviders: { cas: true, oauth: false, dev: true } }),
+    );
 
     const account = await screen.findByText(/Ada Admin/i);
     expect(account).not.toBeVisible();

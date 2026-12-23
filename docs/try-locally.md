@@ -2,6 +2,8 @@
 
 This starts the whole app with example accounts, so you can click through everything without a server, ESN Accounts or real e-mail. You need no programming tools, only Docker. Nobody outside your computer can open it.
 
+Only want a quick look? The [online demo](./online-demo.md) needs no installation.
+
 ## Start
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it. On Windows it may ask to install WSL and restart. Wait until it says that the engine is running.
@@ -17,11 +19,11 @@ This starts the whole app with example accounts, so you can click through everyt
 
 Under **Development Login**, click the person you want to be. Leave the terminal window open while you test.
 
-| Address                 | What it is                                                       |
-| ----------------------- | ---------------------------------------------------------------- |
-| <http://localhost:3000> | The app                                                          |
-| <http://localhost:8025> | Every e-mail the app sends. Nothing goes to real people.         |
-| <http://localhost:8080> | A fake ESN Accounts, used by **Sign in with ESN Accounts (CAS)** |
+| Address                 | What it is                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| <http://localhost:3000> | The app                                                                                                |
+| <http://localhost:8025> | Every e-mail the app sends. Nothing goes to real people.                                               |
+| <http://localhost:8080> | A fake ESN Accounts, used by **Sign in with ESN Accounts** (OAuth) and **Use the older sign-in** (CAS) |
 
 **Stop:** press Ctrl+C in the terminal. **Start again:** the same command; your data is still there. **Start over with an empty app:** `docker compose -f compose.local.yml down -v` deletes all test data.
 
@@ -47,7 +49,7 @@ Ada does everything, unless it says Nora. Use the event **Spring General Assembl
 
 ## What you cannot test this way
 
-- The login with the real ESN Accounts. The fake one uses the same protocol, but only ESN Accounts itself can show that the real one works.
+- The login with the real ESN Accounts. The fake one uses the same protocols, CAS and OAuth, but only ESN Accounts itself can show that the real one works.
 - Scanning QR codes with a phone. The codes point to `localhost`, which on a phone is the phone itself. Open the link in a second browser instead.
 - Many people at the same time. See `load-tests/` for that.
 

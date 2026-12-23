@@ -81,6 +81,9 @@ jobs:
           docker compose -f compose.local.yml up --build --detach
           curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:3000/api/v1/auth/dev/users | grep -q delegate_nl \
             || { docker compose -f compose.local.yml logs; exit 1; }
+          docker compose -f compose.local.yml down --volumes
+      - name: Start the online demo of docs/online-demo.md
+        run: scripts/demo-smoke.sh ${{ env.IMAGE }}:test
 
   publish:
     name: Publish the image

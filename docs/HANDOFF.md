@@ -29,6 +29,7 @@ All 6 architectural and product decisions from the initial `/grill-me` alignment
 ### Decision 2 — Authentication Protocol
 
 - Implement **CAS 2/3 (`CasProvider` using `/serviceValidate` or `/p3/serviceValidate`)** + **`DevProvider`** (strictly hard-blocked when `NODE_ENV=production` by `assertSafeProductionConfig()` in `apps/api/src/env.ts`) + a containerized **`fake-cas`** server (`./fake-cas`, port `8080`) for local development and E2E testing behind `AuthProvider`.
+- Since December 2026 also **OAuth 2.0 with PKCE**, next to CAS and off until an installation has its own client ID and secret. See [oauth-login.md](./oauth-login.md).
 - Server-side revocable PostgreSQL sessions (`sessions` table, SHA-256 hashed token) delivered via the `ga_session` cookie (`HttpOnly; SameSite=Lax; Path=/`; `Secure` in production or when `APP_ORIGIN` is `https://`), with a 7-day sliding TTL (`SESSION_TTL_DAYS`) and **live DB permission loading on every request** (zero stale JWT/cache windows).
 
 ### Decision 3 — Statutory Voting Math & Ballot Rules
@@ -133,7 +134,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 135 spec files / 458 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 136 spec files / 459 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -298,6 +299,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Mention the activity log in the privacy policy.
   - Check the periods in **Configurations > Privacy** after which the app deletes personal data, and name them in the privacy policy.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.
+  - A login test with the real OAuth login of ESN Accounts, with the checks in [oauth-login.md](./oauth-login.md#test-it-before-you-tell-people). It was built from a description by ESN Hungary and only tested against `fake-cas/`.
   - A trial assembly on a real server, with the projector of the venue, an Android phone and an iPhone.
   - A security review by somebody who did not write the code, of voting and login in particular.
 

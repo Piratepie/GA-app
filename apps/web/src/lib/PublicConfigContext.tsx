@@ -28,6 +28,7 @@ const DEFAULT_PUBLIC_CONFIG: PublicConfiguration = {
   legalEntityName: '',
   authProviders: {
     cas: true,
+    oauth: false,
     dev: false,
   },
 };
