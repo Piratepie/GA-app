@@ -1,5 +1,7 @@
 # Installing the app for your organisation
 
+The app holds personal data, and your organisation is responsible for it. Read [Data protection](./data-protection.md) and go through its checklist before you let people in.
+
 You need:
 
 - a Linux server with [Docker](https://docs.docker.com/engine/install/) (2 CPU cores and 4 GB of memory is a good start), in the EU because it holds personal data;

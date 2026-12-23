@@ -52,4 +52,4 @@ Changes to voting, authentication, permissions and the database schema need a re
 - `pnpm check` passes, and so do the browser tests of the part you changed.
 - New behaviour has a test that fails without your change.
 - Text is in the translation file, and names say what they mean.
-- `docs/` still tells the truth.
+- `docs/` still tells the truth. If the app stores, shows or sends new personal data, or deletes it differently, update the tables in [docs/data-protection.md](./docs/data-protection.md).
