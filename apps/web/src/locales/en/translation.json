@@ -538,6 +538,7 @@
     "DELEGATION_CHANGED": "Somebody else changed this registration in the meantime. Open it again to see the change.",
     "DELEGATION_NOT_FOUND": "This registration does not exist any more.",
     "REGISTRATION_CLOSED": "Registration is closed. Contact the GA team.",
+    "NO_RIGHT_TO_PROPOSE": "Only confirmed delegates, the International Board and the GA team can make or object to procedural proposals.",
     "NO_VOTING_RIGHT": "This National Organisation does not have the right to vote.",
     "TOO_MANY_DELEGATES": "There are more delegates than spots.",
     "TOO_MANY_PROXIES": "The holder would have too many proxies. Choose another holder.",
@@ -1496,7 +1497,7 @@
       },
       "propose": {
         "label": "Make procedural proposals",
-        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal."
+        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal. Confirmed delegates can always do this at their own assembly."
       }
     },
     "proposals": {

@@ -196,7 +196,8 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Procedural proposals (points of order)**
   - Delegates make them on their phone, others object, and the chair takes them up one by one. See [architecture.md](./architecture.md#agenda).
   - Choices worth knowing:
-    - Making one and objecting need the permission `agenda.propose` (Statutes 34.4). The ready-made role **Right to propose** gives it to national boards, the International Board and the chairing team. **Other delegates have to be added to that role by name before the assembly.** The chair can also enter a proposal for somebody.
+    - The confirmed delegates of the event can make one and object (Statutes 34.4), without a role. Others of the same national board cannot. The ready-made role **Right to propose** gives it to the International Board and the chairing team. The chair can also enter a proposal for somebody.
+    - Two groups cannot be registered as delegates, so add them to that role by name: everybody when voting is switched off, and the people of a National Organisation without the right to vote.
     - Without objections the chair can adopt it at once. The Statutes say so for closing the list (38.12) and for a secret vote (38.6); the app does the same for holding a vote and changing the agenda.
     - Excluding somebody always takes a secret vote with two thirds (34.5, 38.6). Only National Organisations may propose it; the app does not check that, the chair does.
     - The majorities are settings under **Configurations > Assembly Rules**.
