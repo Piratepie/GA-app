@@ -20,6 +20,7 @@ export function PrivacyTab({ config }: { config: AdminConfiguration }) {
     <div className="space-y-6">
       <RetentionCard config={config} />
       <SmallGroupsCard config={config} />
+      <ActivityLogCard config={config} />
       <RemoveMemberCard />
     </div>
   );
@@ -135,6 +136,53 @@ function SmallGroupsCard({ config }: { config: AdminConfiguration }) {
             {t('configurations.privacy.saveSmallestGroup')}
           </Button>
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+const LOG_PERIODS = [24, 36, 60, 120];
+
+function ActivityLogCard({ config }: { config: AdminConfiguration }) {
+  const { t } = useTranslation();
+  const { notify } = useToast();
+  const updateConfig = useUpdateConfig();
+  const errorMessage = useErrorMessage();
+  const current = config.activityLogMonths;
+  const [months, setMonths] = useState(current);
+  const periods = [...new Set([...LOG_PERIODS, current])].sort((a, b) => a - b);
+
+  const save = () =>
+    updateConfig.mutate(toUpdateConfigurationPayload(config, { activityLogMonths: months }), {
+      onSuccess: () => notify(t('configurations.savedSuccess'), 'success'),
+      onError: (error) => notify(errorMessage(error), 'error'),
+    });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('configurations.privacy.logTitle')}</CardTitle>
+        <CardDescription>{t('configurations.privacy.logDescription')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="max-w-sm">
+          <Field id="log-months" label={t('configurations.privacy.logLabel')}>
+            <Select
+              id="log-months"
+              value={months}
+              onChange={(event) => setMonths(Number(event.target.value))}
+            >
+              {periods.map((count) => (
+                <option key={count} value={count}>
+                  {t('configurations.privacy.months', { count })}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <Button disabled={months === current || updateConfig.isPending} onClick={save}>
+          {t('configurations.privacy.logSave')}
+        </Button>
       </CardContent>
     </Card>
   );

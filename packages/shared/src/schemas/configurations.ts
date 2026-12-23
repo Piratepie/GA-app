@@ -71,6 +71,8 @@ export const PublicConfigurationSchema = z.object({
   hideAgenda: z.boolean(),
   hideProposals: z.boolean(),
   hideBadges: z.boolean(),
+  /** No notifications to phones and browsers while the app is closed. */
+  hidePush: z.boolean(),
   enabledLanguages: z.array(z.string().min(1)),
   defaultLanguage: z.string().min(1),
   votingEntityLabel: z.string().min(1),
@@ -93,6 +95,7 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   gaRules: GaRulesSchema,
   personalDataRetentionMonths: z.number().int().nullable(),
   statisticsSmallestGroup: z.number().int(),
+  activityLogMonths: z.number().int(),
   updatedAt: z.string(),
 });
 
@@ -123,6 +126,7 @@ export const UpdateConfigurationSchema = z
     hideAgenda: z.boolean(),
     hideProposals: z.boolean(),
     hideBadges: z.boolean(),
+    hidePush: z.boolean().default(false),
     enabledLanguages: z
       .array(z.string().regex(LOCALE_CODE_REGEX, 'Must be a valid locale code'))
       .min(1)
@@ -153,6 +157,11 @@ export const UpdateConfigurationSchema = z
     personalDataRetentionMonths: z.number().int().min(1).max(120).nullable().default(null),
     /** Countries and sections with fewer readers are not named. Left out: it stays as it is. */
     statisticsSmallestGroup: z.number().int().min(1).max(50).optional(),
+    /**
+     * Months after which names and details are taken out of the activity log. Two years at least,
+     * so that nobody can use this to hide what they did. Left out: it stays as it is.
+     */
+    activityLogMonths: z.number().int().min(24).max(120).optional(),
   })
   .refine((d) => d.enabledLanguages.includes(d.defaultLanguage), {
     path: ['defaultLanguage'],

@@ -33,13 +33,48 @@ const questionInclude = (viewerId: string) =>
     _count: { select: { upvotes: true } },
   }) satisfies Prisma.QuestionInclude;
 
+const LINKED_QUESTION = {
+  select: {
+    id: true,
+    summary: true,
+    topic: { select: { id: true, name: true, publishedSince: true } },
+  },
+} satisfies Prisma.QuestionDefaultArgs;
+
 const messageInclude = (viewerId: string) =>
   ({
     author: authorSelect,
+    answeredByQuestion: LINKED_QUESTION,
     upvotes: { where: { userId: viewerId }, select: { userId: true } },
+    reports: { where: { reporterUserId: viewerId }, select: { id: true } },
     _count: { select: { upvotes: true } },
   }) satisfies Prisma.LiveMessageInclude;
 
+const OVERVIEW_SELECT = {
+  id: true,
+  name: true,
+  categoryId: true,
+  category: { select: { name: true, color: true } },
+  event: { select: { name: true } },
+  subjects: { select: { name: true }, orderBy: { sortOrder: 'asc' } },
+  questions: {
+    select: {
+      id: true,
+      author: authorSelect,
+      summary: true,
+      text: true,
+      createdAt: true,
+      _count: { select: { upvotes: true } },
+      answers: {
+        select: { id: true, author: authorSelect, text: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+} satisfies Prisma.TopicSelect;
+
+export type OverviewRow = Prisma.TopicGetPayload<{ select: typeof OVERVIEW_SELECT }>;
 export type TopicRow = Prisma.TopicGetPayload<{ include: typeof TOPIC_INCLUDE }>;
 export type SubjectRow = TopicRow['subjects'][number];
 export type QuestionRow = Prisma.QuestionGetPayload<{
@@ -48,6 +83,13 @@ export type QuestionRow = Prisma.QuestionGetPayload<{
 export type MessageRow = Prisma.LiveMessageGetPayload<{
   include: ReturnType<typeof messageInclude>;
 }>;
+
+const REPORT_INCLUDE = {
+  reporter: authorSelect,
+  question: LINKED_QUESTION,
+} satisfies Prisma.LiveMessageReportInclude;
+export type ReportRow = Prisma.LiveMessageReportGetPayload<{ include: typeof REPORT_INCLUDE }>;
+export type LinkedQuestionRow = NonNullable<ReportRow['question']>;
 
 const TOPIC_ORDER: Record<TopicSort, Prisma.TopicOrderByWithRelationInput[]> = {
   newest: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -253,6 +295,64 @@ export class TopicsRepository {
     return { rows, total };
   }
 
+  listOverview(where: Prisma.TopicWhereInput): Promise<OverviewRow[]> {
+    return this.prisma.topic.findMany({
+      where: { ...where, type: 'STANDARD', questions: { some: {} } },
+      select: OVERVIEW_SELECT,
+      orderBy: [{ category: { name: 'asc' } }, { name: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  /**
+   * Questions on published topics that share enough words with `words`, best match first. Words are
+   * compared by stem and common ones ("what", "the") do not count. At least half of the words have
+   * to match, and at least two when there are that many. Answered questions come first; after that
+   * the same topic and the same event weigh a little more.
+   */
+  async findSimilarQuestionIds(
+    words: readonly string[],
+    from: { topicId: string; eventId: string },
+    now: Date,
+    limit: number,
+  ): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      WITH words AS (
+        SELECT DISTINCT plainto_tsquery('english', word) AS query
+        FROM unnest(${[...words]}::text[]) AS word
+        WHERE numnode(plainto_tsquery('english', word)) > 0
+      ),
+      total AS (SELECT count(*) AS words FROM words)
+      SELECT q."id"
+      FROM words
+      JOIN "questions" q ON q."search_vector" @@ words.query
+      JOIN "topics" t ON t."id" = q."topic_id"
+      CROSS JOIN total
+      WHERE t."type" = 'STANDARD' AND t."published_since" <= ${now}
+      GROUP BY q."id", t."id", total.words
+      HAVING count(*) * 2 >= total.words AND count(*) >= least(2, total.words)
+      ORDER BY
+        EXISTS (SELECT 1 FROM "answers" a WHERE a."question_id" = q."id") DESC,
+        count(*)::float / total.words
+          + CASE WHEN t."id" = ${from.topicId} THEN 0.3
+                 WHEN t."event_id" = ${from.eventId} THEN 0.15
+                 ELSE 0 END DESC,
+        q."created_at" DESC
+      LIMIT ${limit}`;
+    return rows.map((row) => row.id);
+  }
+
+  findQuestionPreviews(ids: readonly string[]) {
+    return this.prisma.question.findMany({
+      where: { id: { in: [...ids] } },
+      select: {
+        id: true,
+        summary: true,
+        topic: { select: { id: true, name: true, event: { select: { name: true } } } },
+        answers: { select: { text: true }, orderBy: { createdAt: 'asc' }, take: 1 },
+      },
+    });
+  }
+
   findQuestion(topicId: string, id: string, viewerId: string): Promise<QuestionRow | null> {
     return this.prisma.question.findFirst({
       where: { id, topicId },
@@ -355,7 +455,55 @@ export class TopicsRepository {
   }
 
   async setMessageCompleted(id: string, completedAt: Date | null): Promise<void> {
-    await this.prisma.liveMessage.updateMany({ where: { id }, data: { completedAt } });
+    await this.prisma.liveMessage.updateMany({
+      where: { id },
+      data: { completedAt, answeredByQuestionId: null },
+    });
+  }
+
+  async setAnsweredElsewhere(id: string, questionId: string | null, now: Date): Promise<void> {
+    await this.prisma.liveMessage.updateMany({
+      where: { id },
+      data: { completedAt: now, answeredByQuestionId: questionId },
+    });
+  }
+
+  isPublishedQuestion(id: string, now: Date): Promise<boolean> {
+    return this.prisma.question
+      .count({ where: { id, topic: { publishedSince: { lte: now } } } })
+      .then((n) => n > 0);
+  }
+
+  /** False when this person reported this message before. */
+  async createReport(data: Prisma.LiveMessageReportCreateManyInput): Promise<boolean> {
+    const { count } = await this.prisma.liveMessageReport.createMany({
+      data: [data],
+      skipDuplicates: true,
+    });
+    return count > 0;
+  }
+
+  /** What moderators still have to look at. */
+  listOpenReports(topicId: string): Promise<ReportRow[]> {
+    return this.prisma.liveMessageReport.findMany({
+      where: { dismissedAt: null, message: { topicId, completedAt: null } },
+      include: REPORT_INCLUDE,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  findReport(topicId: string, id: string): Promise<ReportRow | null> {
+    return this.prisma.liveMessageReport.findFirst({
+      where: { id, message: { topicId } },
+      include: REPORT_INCLUDE,
+    });
+  }
+
+  async dismissReports(topicId: string, ids: readonly string[], now: Date): Promise<void> {
+    await this.prisma.liveMessageReport.updateMany({
+      where: { id: { in: [...ids] }, dismissedAt: null, message: { topicId } },
+      data: { dismissedAt: now },
+    });
   }
 
   async deleteMessage(id: string): Promise<void> {

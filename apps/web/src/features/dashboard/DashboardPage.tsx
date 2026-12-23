@@ -1,23 +1,17 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { NextDates } from '@/features/calendar';
+import { LatestNews } from '@/features/news';
 import { PendingVotesBanner } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { CommunicationsSection } from './CommunicationsSection';
-import { DeadlinesSection } from './DeadlinesSection';
-import { UsefulLinksSection } from './UsefulLinksSection';
 
 export function DashboardPage() {
   const { t } = useTranslation();
   const { can } = useAuth();
   const { config } = usePublicConfig();
-  const [editMode, setEditMode] = useState(false);
-  const editing = editMode && can('dashboard.manage');
 
   return (
     <div className="space-y-6">
@@ -28,29 +22,15 @@ export function DashboardPage() {
             <p className="mt-1 text-sm text-muted-foreground">{config.appSubtitle}</p>
           )}
         </div>
-        {can('dashboard.manage') && (
-          <div className="flex min-h-11 items-center gap-2">
-            <Switch
-              id="dashboard-edit"
-              checked={editMode}
-              onCheckedChange={setEditMode}
-              aria-label={t('dashboard.editMode')}
-            />
-            <Label htmlFor="dashboard-edit">{t('dashboard.editMode')}</Label>
-          </div>
-        )}
       </div>
 
       {!config.hideVoting && <PendingVotesBanner />}
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <CommunicationsSection editing={editing} />
+          <LatestNews />
         </div>
-        <div className="space-y-6">
-          <DeadlinesSection editing={editing} />
-          <UsefulLinksSection editing={editing} />
-        </div>
+        <NextDates />
       </div>
 
       {can('statistics.view') && (

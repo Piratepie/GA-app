@@ -36,7 +36,12 @@
     "filters": "Filters",
     "filtersActive_one": "Filters ({{count}})",
     "filtersActive_other": "Filters ({{count}})",
-    "unsavedChanges": "You have changes that are not saved. Leave this page anyway?"
+    "unsavedChanges": "You have changes that are not saved. Leave this page anyway?",
+    "link": {
+      "copy": "Copy link",
+      "copied": "Link copied. Only people who are allowed to see this can open it.",
+      "failed": "Your browser does not allow copying. Here is the link: {{url}}"
+    }
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -51,20 +56,30 @@
     "agenda": "Agenda",
     "opportunitiesShort": "Calls",
     "proposals": "Proposals",
-    "dashboardShort": "Home"
+    "dashboardShort": "Home",
+    "links": "Useful links",
+    "linksShort": "Links",
+    "more": "More",
+    "now": "Now",
+    "legal": "Privacy and legal",
+    "legalShort": "Legal",
+    "news": "News",
+    "calendar": "Calendar",
+    "decisions": "Decisions",
+    "statistics": "Statistics"
   },
   "auth": {
-    "signInWithCas": "Sign in with ESN Accounts (CAS)",
+    "signInWithCas": "Sign in with ESN Accounts",
+    "signInHint": "Use the account you already have for other ESN websites.",
     "devLoginTitle": "Development Login",
-    "devLoginBadge": "Disabled in production",
-    "devLoginHint": "Choose a seeded account to sign in immediately during local development.",
+    "devLoginHint": "These accounts exist only on test installations. Choose one to sign in.",
     "signingIn": "Signing in...",
     "restrictedTitle": "Access Restricted",
     "restrictedDescription": "Your ESN Accounts country or section is not permitted to sign in to this Assembly instance.",
     "errorTitle": "Sign-in Error",
     "errorGeneric": "We could not complete your sign-in request. Please try again.",
-    "errorCasFailed": "Your ESN Accounts CAS ticket could not be validated or has expired. Please try signing in again.",
-    "errorCasUnavailable": "ESN Accounts CAS is temporarily unreachable. Please try again shortly.",
+    "errorCasFailed": "ESN Accounts could not confirm who you are, or it took too long. Please sign in again.",
+    "errorCasUnavailable": "ESN Accounts does not answer at the moment. Please try again in a few minutes.",
     "contactSupport": "Contact support",
     "privacyPolicy": "Privacy Policy",
     "bannedBanner": "Your account is currently restricted from posting questions, live messages, upvotes, and claps. You can still read content and cast any assigned statutory votes."
@@ -109,7 +124,9 @@
       "badges": "Badges",
       "privacy": "Privacy",
       "roles": "Permission Roles",
-      "assembly": "Assembly Rules"
+      "assembly": "Assembly Rules",
+      "organisations": "National Organisations",
+      "activity": "Activity Log"
     },
     "general": {
       "brandingCardTitle": "Branding & Identity",
@@ -132,7 +149,8 @@
       "darkLogo": "Dark theme logo",
       "uploadLogo": "Upload logo",
       "resetLogo": "Reset to default",
-      "logoUploaded": "Logo uploaded. Save changes to apply."
+      "logoUploaded": "Logo uploaded. Save changes to apply.",
+      "privacyPolicyUrlHint": "Only if the policy is on another website. You can also write it in the app, under Privacy and legal."
     },
     "modules": {
       "cardTitle": "Module Visibility",
@@ -149,7 +167,9 @@
       "hideAgenda": "Hide Agenda",
       "hideAgendaDesc": "Disables the live agenda with the speakers' list.",
       "hideProposals": "Hide Proposals",
-      "hideProposalsDesc": "Disables proposals and amendments."
+      "hideProposalsDesc": "Disables proposals and amendments.",
+      "hidePush": "Switch off phone notifications",
+      "hidePushDesc": "Nobody gets notifications while the app is closed, and the app does not contact Google, Apple, Mozilla or Microsoft."
     },
     "access": {
       "rolesCardTitle": "Global Roles & Banned Users",
@@ -240,6 +260,14 @@
       "startsOnHint": "The deadlines for proposals count back from this day. Without it, nobody can submit proposals."
     },
     "badges": {
+      "automaticTitle": "Automatic badges",
+      "automaticDescription": "The app gives these by itself as soon as somebody has done what is written below them. Members see the same list on their profile.",
+      "teamsTitle": "For the teams that run the assembly",
+      "teamsDescription": "People get these when they log in with the right role in ESN Accounts, or as soon as you add them to the role of their team under Permission Roles. The Organising Committee has no role in ESN Accounts, so add its members there. The badges for GA Chair, Administrator and Secretary only come from ESN Accounts. A badge stays after somebody leaves the team.",
+      "off": "Off",
+      "isOn": "Give this badge automatically",
+      "goal": "Number needed",
+      "goalHint": "The default is {{count}}. Who already has the badge keeps it. After you lower the number, others get the badge the next time they do this.",
       "awardTitle": "Award badges",
       "awardDescription": "Give a badge to a member, or take one back.",
       "none": "This member has no badges yet.",
@@ -265,8 +293,8 @@
       "months_other": "{{count}} months",
       "retentionConfirmTitle": "Change automatic deletion?",
       "retentionConfirmKeep": "Applications and their documents are kept until somebody deletes them by hand.",
-      "retentionConfirmDelete_one": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} month ago, the speakers' lists that are older than {{count}} month, and the IP addresses of votes that ended more than {{count}} month ago. This also applies to what is there already, and cannot be undone.",
-      "retentionConfirmDelete_other": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} months ago, the speakers' lists that are older than {{count}} months, and the IP addresses of votes that ended more than {{count}} months ago. This also applies to what is there already, and cannot be undone.",
+      "retentionConfirmDelete_one": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} month ago, the speakers' lists that are older than {{count}} month, the registrations of delegates for events that started more than {{count}} month ago, and the IP addresses of votes that ended more than {{count}} month ago. This also applies to what is there already, and cannot be undone.",
+      "retentionConfirmDelete_other": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} months ago, the speakers' lists that are older than {{count}} months, the registrations of delegates for events that started more than {{count}} months ago, and the IP addresses of votes that ended more than {{count}} months ago. This also applies to what is there already, and cannot be undone.",
       "smallGroupsTitle": "Small groups in the statistics",
       "smallGroupsDescription": "In a very small group, a number can tell what one person read. The statistics leave those numbers out.",
       "smallestGroup": "Smallest group with a number",
@@ -277,7 +305,11 @@
       "remove": "Remove data",
       "removed": "The data of {{name}} is removed.",
       "removeConfirmTitle": "Remove the data of {{name}}?",
-      "removeConfirmText": "Their account, applications, drafts, badges and seats are deleted. Their questions and answers stay, under the name \"Former member\". Votes stay counted. Topics about them keep their name, so delete those yourself if needed. This cannot be undone."
+      "removeConfirmText": "Their account, applications, drafts, badges and seats are deleted. Their questions and answers stay, under the name \"Former member\". Votes stay counted. The activity log keeps their username only at what they did with extra rights. Topics about them keep their name, so delete those yourself if needed. This cannot be undone.",
+      "logTitle": "Activity log",
+      "logDescription": "After this period, names and details are taken out of the activity log. What was done and when stays. It is two years at least, so that nobody can use this to hide what they did.",
+      "logLabel": "Keep names and details for",
+      "logSave": "Save log period"
     },
     "roles": {
       "description": "Put together roles for the people who help with the assembly, now or later. A role is a set of permissions. Somebody can have several roles, which add up. Administrators can always do everything.",
@@ -319,6 +351,8 @@
       "internalRulesMajority": "Changes to the Internal Rules",
       "otherMajority": "Other proposals",
       "amendmentMajority": "Amendments to proposals",
+      "proceduralMajority": "Procedural proposals",
+      "exclusionMajority": "Excluding somebody from the assembly",
       "speakingSeconds": "Speaking time of a new agenda, in seconds",
       "sources": {
         "boardSubmitDays": "Statutes 70.1a and 71.1: 61 days",
@@ -331,14 +365,52 @@
         "internalRulesMajority": "Statutes 71.2: simple majority",
         "otherMajority": "Statutes 33.5: relative majority",
         "amendmentMajority": "Statutes 70.4 and 71.3: simple majority",
-        "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly."
-      }
+        "proceduralMajority": "Statutes 33.5: relative majority",
+        "exclusionMajority": "Statutes 34.5: more than two thirds",
+        "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly.",
+        "delegationSubmitDays": "Statutes 34.1 and 38.4: before the meeting begins, so 1 day",
+        "maxDelegates": "Statutes 34.1: 3 delegates",
+        "maxProxies": "Statutes 38.4: 2 proxies. There is no maximum for decisions that a notary has to certify, so raise it for those.",
+        "delegationDocumentRequired": "Statutes 34.1 asks for a notice signed by the legal representative, and 38.4 for a written proxy.",
+        "weightReferenceDays": "Statutes 38.3: 30 days",
+        "weightReferenceOnlineDays": "Statutes 38.3: 15 days",
+        "weightPublishDays": "Statutes 38.3: 7 days"
+      },
+      "delegationSubmitDays": "National Organisations: register delegates and proxies",
+      "maxDelegates": "Delegates per National Organisation",
+      "maxProxies": "Proxies that one holder can have",
+      "delegationDocumentRequired": "National Organisations have to add a signed letter",
+      "weightReferenceDays": "Voting weights: reference date",
+      "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
+      "weightPublishDays": "Voting weights: publish"
+    },
+    "organisations": {
+      "title": "National Organisations",
+      "description": "The members of the association, with the number of Sections they have and whether they have the right to vote. The voting weights are calculated from these values.",
+      "add": "New NO",
+      "edit": "Edit National Organisation",
+      "export": "Download Excel",
+      "import": "Import Excel or CSV",
+      "name": "Country",
+      "nameHint": "Written as in ESN Accounts, so that the app knows who belongs to it.",
+      "code": "Code",
+      "codeHint": "The letters that its section codes start with, for example BE.",
+      "sections": "Sections",
+      "votingRight": "Right to vote",
+      "empty": "There are no National Organisations yet. Add them one by one, or download the empty Excel file, fill it in and import it.",
+      "saved": "Values saved.",
+      "imported": "List imported.",
+      "discard": "Discard changes",
+      "deleteTitle": "Delete this National Organisation?",
+      "deleteText": "{{name}} will no longer be in the list. To take away only its vote, switch off the right to vote instead.",
+      "weight": "Weight",
+      "publishLink": "See all voting weights and publish them for an assembly"
     }
   },
   "errors": {
     "AT_LEAST_ONE_ADMIN_REQUIRED": "At least one administrator must remain configured.",
     "CATEGORY_IN_USE": "Cannot delete this category because it is currently used by one or more topics. Archive it instead.",
-    "EVENT_IN_USE": "Cannot delete this event because it is referenced by existing topics or voting sessions. Archive it instead.",
+    "EVENT_IN_USE": "Cannot delete this event because it is used by topics, voting sessions, voting weights, proposals or an agenda. Archive it instead.",
     "LOGIN_RESTRICTED": "Your ESN Accounts country or section is not permitted to sign in to this instance.",
     "MODULE_DISABLED": "This module is currently disabled.",
     "FORBIDDEN": "You do not have permission to perform this action.",
@@ -367,18 +439,23 @@
     "INVALID_DATES": "Answers must be accepted at least until the topic closes for questions.",
     "MUST_BE_SIGNED": "Questions on this topic must be signed.",
     "TOO_MANY_MESSAGES": "You are posting too fast. Wait a minute and try again.",
+    "MESSAGE_COMPLETED": "This question was already completed.",
+    "ALREADY_REPORTED": "You already reported this question.",
+    "REPORT_NOT_FOUND": "This report does not exist any more. The question may have been deleted.",
     "CANNOT_BAN_ADMIN": "Administrators cannot be banned.",
     "OPPORTUNITY_NOT_FOUND": "This opportunity does not exist, or is not visible to you.",
     "OPPORTUNITY_CLOSED": "This opportunity is closed.",
     "ALREADY_APPLIED": "You already applied for this opportunity.",
     "APPLICATION_NOT_EDITABLE": "You can only change your application after it was sent back to you.",
     "ALREADY_PROMOTED": "This application was already made into a topic.",
-    "COMMUNICATION_NOT_FOUND": "This announcement does not exist any more.",
+    "COMMUNICATION_NOT_FOUND": "This article does not exist, or is not published yet.",
     "LINK_NOT_FOUND": "This link does not exist any more.",
     "INVALID_IMAGE": "This image does not exist any more. Upload it again.",
     "PERIOD_TOO_LONG": "Choose a shorter period.",
     "USER_NOT_FOUND": "There is no user with this username.",
     "BADGE_NOT_FOUND": "This badge does not exist any more.",
+    "BADGE_NOT_AUTOMATIC": "This badge can only be given by hand.",
+    "BADGE_GOAL_FIXED": "This badge is for the first time, so it has no number to change.",
     "BUILT_IN_BADGE": "Built-in badges cannot be changed or deleted.",
     "ROLE_NAME_TAKEN": "There is already a role with this name.",
     "ROLE_NOT_FOUND": "This role does not exist any more.",
@@ -395,7 +472,42 @@
     "PROPOSAL_DECIDED": "The assembly has already decided on this proposal.",
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
-    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first."
+    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
+    "FOLLOW_TARGET_NOT_FOUND": "This does not exist any more, or is not published.",
+    "PUSH_DISABLED": "Phone notifications are switched off for this app.",
+    "UNKNOWN_PUSH_SERVICE": "This browser cannot receive notifications from this app.",
+    "MOTION_ALREADY_WAITING": "You already have a procedural proposal that waits for the chair.",
+    "MOTION_CHANGED": "This procedural proposal has moved on in the meantime. Look at what it says now.",
+    "MOTION_NEEDS_VOTE": "This procedural proposal has to be put to a vote first.",
+    "MOTION_NOT_FOUND": "This procedural proposal does not exist any more.",
+    "OTHER_MOTION_OPEN": "Finish the other procedural proposal first.",
+    "OWN_MOTION": "Withdraw your proposal instead of objecting to it.",
+    "LEGAL_DOCUMENT_EMPTY": "Add a text or a web address before you publish this document.",
+    "LEGAL_DOCUMENT_NOT_FOUND": "This document does not exist or is not published.",
+    "CALENDAR_ENTRY_NOT_FOUND": "This is not in the calendar any more.",
+    "LINKED_ITEM_NOT_FOUND": "Something you linked does not exist any more. Remove it and try again.",
+    "DECISION_NOT_FOUND": "This decision is not in the register.",
+    "DECISION_EXISTS": "The register already has a decision with this title, date and assembly.",
+    "DECISION_FROM_APP": "This decision comes from a vote or a proposal. Change it there.",
+    "ORGANISATION_EXISTS": "There is already a National Organisation with this code or name.",
+    "ORGANISATION_NOT_FOUND": "This National Organisation is not in the list any more.",
+    "ALREADY_PICKED": "Somebody else picked a starting country just now.",
+    "NO_ORGANISATIONS": "There are no National Organisations with the right to vote to pick from.",
+    "EVENT_ARCHIVED": "This event is archived.",
+    "DELEGATION_CHANGED": "Somebody else changed this registration in the meantime. Open it again to see the change.",
+    "DELEGATION_NOT_FOUND": "This registration does not exist any more.",
+    "REGISTRATION_CLOSED": "Registration is closed. Contact the GA team.",
+    "NO_VOTING_RIGHT": "This National Organisation does not have the right to vote.",
+    "TOO_MANY_DELEGATES": "There are more delegates than spots.",
+    "TOO_MANY_PROXIES": "The holder would have too many proxies. Choose another holder.",
+    "DELEGATE_ELSEWHERE": "One of these people is already a delegate of another National Organisation.",
+    "DOCUMENT_REQUIRED": "Add the signed letter.",
+    "ORGANISATION_IN_USE": "This National Organisation registered delegates or holds a proxy, so it cannot be deleted. Take away its right to vote instead.",
+    "WEIGHTS_CHANGED": "Somebody changed the list of National Organisations in the meantime. Check the new weights and try again.",
+    "WEIGHTS_NOT_PUBLISHED": "The voting weights for this event are not published yet.",
+    "ASSEMBLY_DATE_MISSING": "Set the first day of this event first.",
+    "NO_WEIGHTS": "No National Organisation has both Sections and the right to vote.",
+    "SESSION_WITHOUT_EVENT": "Choose the event of this session first."
   },
   "voting": {
     "title": "Voting",
@@ -661,7 +773,17 @@
       "copyLink": "Copy link",
       "linkCopied": "Link copied.",
       "copyFailed": "Could not copy. Select the link and copy it by hand.",
-      "addSection": "Add or import seats"
+      "addSection": "Add or import seats",
+      "fillFromWeights": "Add all NOs with their voting weight",
+      "updateFromWeights": "Update to the published weights",
+      "fillHint": "Adds a seat for every National Organisation with the right to vote, with the weights published for this event.",
+      "fillHintUnweighted": "Adds a seat with one vote for every National Organisation with the right to vote. This session does not use weights.",
+      "weightsUpToDate": "The seats of the National Organisations match the published voting weights.",
+      "seatsNotInWeights_one": "One seat is not in the published voting weights: {{seats}}. Remove it below if it should not vote.",
+      "seatsNotInWeights_other": "{{count}} seats are not in the published voting weights: {{seats}}. Remove them below if they should not vote.",
+      "weightsDiffer": "The seats do not match the voting weights published for this event. Updating keeps the holders, and removes National Organisations without the right to vote.",
+      "weightsNoEvent": "To add all National Organisations with their voting weight, first choose the event of this session with “Edit details”.",
+      "weightsNotPublished": "To add all National Organisations with their voting weight, publish the weights of this event first:"
     },
     "toCast_one": "{{count}} vote to cast",
     "toCast_other": "{{count}} votes to cast",
@@ -689,6 +811,54 @@
         "FOUR_FIFTHS_OF_SEATS": "Four fifths of the seats (dissolving the association)",
         "NONE": "No quorum (second meeting for the same purpose)"
       }
+    },
+    "toVotePage": "Open the page of this vote",
+    "registered": {
+      "title": "Registered delegates and proxies",
+      "changes_one": "{{count}} seat is not held by who was registered and confirmed.",
+      "changes_other": "{{count}} seats are not held by who was registered and confirmed.",
+      "change": "from {{from}} to {{to}}",
+      "proxy": "proxy: {{name}}",
+      "missing": "Without a confirmed Voting Delegate or proxy: {{names}}.",
+      "open": "Open the registrations",
+      "assign": "Give them their seats",
+      "done": "The seats now follow the registrations."
+    },
+    "weights": {
+      "title": "Voting weights",
+      "explanation": "Half of all votes is shared equally among the National Organisations with the right to vote. The other half is shared by their number of Sections (Statutes 38.2).",
+      "organisation": "NO",
+      "sections": "Sections",
+      "votes": "Votes",
+      "share": "Weight",
+      "total_one": "Total ({{count}} NO)",
+      "total_other": "Total ({{count}} NOs)",
+      "withoutVote": "Without the right to vote: {{names}}.",
+      "exact": "The app counts with the exact votes. Only the percentages on this screen are rounded.",
+      "notPublished": "The voting weights for this assembly are not published yet.",
+      "publishBy": "The weights have to be published by {{date}}.",
+      "published": "Voting weights for {{event}}",
+      "publishedInfo": "Reference date: {{reference}}. Published on {{time}}.",
+      "download": "Download Excel",
+      "current": "Weights as the list is now",
+      "currentText": "Only people who manage the list of National Organisations see this part. Members see the weights after you publish them.",
+      "sameAsPublished": "The list of National Organisations has the same values as the published weights.",
+      "noDate": "Set the first day of this event first, under Configurations > Events. The dates count back from it.",
+      "nothing": "Fill in the number of Sections of the National Organisations first.",
+      "onlineVoting": "There is online voting before the assembly",
+      "reference": "The reference date is {{date}}.",
+      "tooEarly": "The reference date is still to come, so the values can still change.",
+      "tooLate": "The last day to publish has passed. You can still publish, for example to correct a mistake.",
+      "publish": "Publish weights",
+      "publishAgain": "Publish again",
+      "changeValues": "Change values",
+      "withdraw": "Withdraw",
+      "publishTitle": "Publish the weights for {{event}}?",
+      "publishText": "Every member can then see and download them. Later changes to the list do not change what you published.",
+      "publishAgainText": "This replaces the published weights. Votes that were already prepared keep their old weights until you update their voter list.",
+      "publishedMessage": "Voting weights published.",
+      "withdrawTitle": "Withdraw the published weights?",
+      "withdrawText": "Members can no longer see them. Voter lists that were already filled stay as they are."
     }
   },
   "roles": {
@@ -813,7 +983,9 @@
       "text": "More details (optional)",
       "post": "Post question",
       "posted": "Your question is posted.",
-      "deleteTitle": "Delete this question?"
+      "deleteTitle": "Delete this question?",
+      "showAll": "Show all questions of this topic",
+      "linked": "The question you opened"
     },
     "answers": {
       "text": "Your answer",
@@ -893,6 +1065,66 @@
       "appreciations": "Allow appreciations",
       "roles": "Who can ask questions?",
       "rolesHint": "Leave everything empty to let every member ask."
+    },
+    "link": {
+      "messageGone": "The message this link points at was deleted."
+    },
+    "similar": {
+      "title_one": "{{count}} similar question was already asked",
+      "title_other": "{{count}} similar questions were already asked",
+      "hint": "Check whether the answer is already there. Links open in a new tab, so you keep what you wrote.",
+      "answered": "Answered",
+      "unanswered": "Not answered yet",
+      "newTab": "(opens in a new tab)"
+    },
+    "reports": {
+      "report": "Already answered?",
+      "reported": "Reported as answered",
+      "dialogTitle": "Report as already answered",
+      "dialogIntro": "The people who moderate this topic see your report and your name. They check it and decide. Until then the question stays open.",
+      "search": "Search the written questions",
+      "matches": "Which question has the answer?",
+      "noMatches": "No similar written question found. Try other words, or describe below where it was answered.",
+      "noneOfThese": "None of these",
+      "note": "Where was it answered?",
+      "noteHint": "For example: during the budget session on Friday. You can leave this empty if you chose a question above.",
+      "send": "Send report",
+      "sent": "Thank you. The moderators will check it.",
+      "title_one": "{{count}} question reported as already answered",
+      "title_other": "{{count}} questions reported as already answered",
+      "intro": "Only moderators see this list. Check the answer first, because a confirmed question is marked as completed for everybody.",
+      "by": "Reported by {{names}}",
+      "noPlace": "The question they pointed at is no longer available.",
+      "confirm": "Confirm it was answered",
+      "confirmLabel": "Confirm it was answered: {{question}}",
+      "dismiss": "Not answered yet",
+      "dismissLabel": "Not answered yet: {{question}}",
+      "answeredIn": "This was already answered:"
+    },
+    "overview": {
+      "title": "All questions and answers",
+      "intro": "Everything that was asked and answered in writing before the meeting, on one page.",
+      "print": "Print or save as PDF",
+      "printHint": "Both contain what you see below, with your filters. To get a PDF, choose “Save as PDF” as the printer; on an iPhone or iPad, use the share button in the print preview. Google Docs can open the Markdown file.",
+      "search": "Search questions and answers",
+      "status": "Show",
+      "statuses": {
+        "all": "All questions",
+        "answered": "Answered questions",
+        "open": "Questions without an answer"
+      },
+      "count": "{{questions}} in {{topics}}. {{answered}} answered.",
+      "topicCount_one": "{{count}} topic",
+      "topicCount_other": "{{count}} topics",
+      "asOf": "As of {{time}}",
+      "contents": "Topics on this page",
+      "empty": "No questions match.",
+      "askedBy": "Asked by {{name}}",
+      "answeredBy": "Answer by {{name}}",
+      "upvotes_one": "{{count}} upvote",
+      "upvotes_other": "{{count}} upvotes",
+      "unanswered": "Not answered yet.",
+      "markdown": "Download as Markdown"
     }
   },
   "opportunities": {
@@ -947,14 +1179,59 @@
     "expectedFilesHint": "For example a CV. Applicants upload one file for each.",
     "expectedFileName": "Name of requested document {{number}}",
     "required": "Required",
-    "addExpectedFile": "Ask for a document"
+    "addExpectedFile": "Ask for a document",
+    "applicationGone": "The application this link points at was withdrawn, or is not visible to you."
   },
   "badges": {
     "title": "Your badges",
     "empty": "No badges yet. Take part in the assembly to earn your first one.",
     "unseen": "Unopened",
     "congratulations": "Congratulations, you earned a badge!",
-    "earnedOn": "Earned on {{date}}"
+    "earnedOn": "Earned on {{date}}",
+    "howTo": "How to earn it: {{rule}}",
+    "toEarn": "Still to earn",
+    "progress": "{{done}} of {{goal}}",
+    "teams_one": "{{count}} more for the teams that run the assembly",
+    "teams_other": "{{count}} more for the teams that run the assembly",
+    "teamsHint": "For the Chairing Team, the statutory bodies, the scrutineers and the Organising Committee.",
+    "byHand_one": "{{count}} more that the GA team gives by hand",
+    "byHand_other": "{{count}} more that the GA team gives by hand",
+    "byHandHint": "There is no rule for these. The GA team gives them to people who stand out.",
+    "rules": {
+      "PRESENT": "Be present at a roll call.",
+      "NEWCOMER": "Upvote a question for the first time.",
+      "LOVE_GIVER_one": "Give {{count}} upvote.",
+      "LOVE_GIVER_other": "Give {{count}} upvotes.",
+      "CHEERGIVER_one": "Clap for {{count}} answer.",
+      "CHEERGIVER_other": "Clap for {{count}} answers.",
+      "FIRST_QUESTION": "Ask your first question in a topic.",
+      "FIRST_DANCE": "Be the first to ask a question in a topic.",
+      "QUESTIONS_MASTER_one": "Ask {{count}} question in a topic. The live wall does not count.",
+      "QUESTIONS_MASTER_other": "Ask {{count}} questions in topics. The live wall does not count.",
+      "CROWD_FAVOURITE_one": "Get {{count}} upvote from somebody else on a question. Anonymous questions do not count.",
+      "CROWD_FAVOURITE_other": "Get {{count}} upvotes from others on one question. Anonymous questions do not count.",
+      "RISING_STAR": "Have a topic about you, for example as a candidate.",
+      "KNOW_IT_ALL_one": "Answer {{count}} question.",
+      "KNOW_IT_ALL_other": "Answer {{count}} different questions.",
+      "STANDING_OVATION_one": "Get {{count}} clap from somebody else for an answer.",
+      "STANDING_OVATION_other": "Get {{count}} claps from others for one answer.",
+      "FIRST_SPEECH": "Get the floor for the first time through the speakers' list.",
+      "MIC_CATCHER_one": "Get the floor {{count}} time through the speakers' list.",
+      "MIC_CATCHER_other": "Get the floor {{count}} times through the speakers' list.",
+      "LAWMAKER": "Have a proposal or amendment of yours published.",
+      "CHANGE_MAKER": "Have a proposal or amendment of yours adopted by the assembly.",
+      "CHAIRING_TEAM": "Be in the GA Chairing Team.",
+      "GA_CHAIR": "Be GA Chair.",
+      "GA_ADMINISTRATOR": "Be GA Administrator.",
+      "GA_SECRETARY": "Be GA Secretary.",
+      "INTERNATIONAL_BOARD": "Be in the International Board.",
+      "AUDIT_COMMISSION": "Be in the Audit Commission.",
+      "ARBITRATION_BOARD": "Be in the Arbitration Board.",
+      "ORGANISING_COMMITTEE": "Be in the Organising Committee of an assembly.",
+      "SCRUTINEER": "Be a scrutineer.",
+      "MASTER_COUNTER_one": "Be scrutineer of {{count}} vote with published results.",
+      "MASTER_COUNTER_other": "Be scrutineer of {{count}} votes with published results."
+    }
   },
   "statistics": {
     "title": "Statistics",
@@ -978,8 +1255,8 @@
       "PROPOSALS": "Proposals",
       "TOPICS": "Topics",
       "OPPORTUNITIES": "Opportunities",
-      "COMMUNICATIONS": "Announcements",
-      "DEADLINES": "Deadlines",
+      "COMMUNICATIONS": "News",
+      "DEADLINES": "Calendar",
       "USEFUL_LINKS": "Useful links"
     },
     "totals": {
@@ -1043,8 +1320,6 @@
     "title": "Dashboard",
     "editMode": "Edit mode",
     "add": "Add",
-    "current": "Current",
-    "upcoming": "Upcoming",
     "name": "Title",
     "event": "Event",
     "noEvent": "No event",
@@ -1055,30 +1330,6 @@
     "notifyAt": "Email everybody at",
     "notifyHint": "Leave empty to send no email.",
     "notified": "Sent on {{time}}. Choose a later moment to send it again.",
-    "communications": {
-      "title": "Announcements",
-      "show": "Which announcements to show",
-      "empty": "There are no announcements.",
-      "new": "New announcement",
-      "edit": "Edit announcement",
-      "manage": "Manage announcement",
-      "brief": "In short",
-      "briefHint": "Shown on the dashboard and in the email.",
-      "content": "Full text",
-      "image": "Image",
-      "date": "Date"
-    },
-    "deadlines": {
-      "title": "Deadlines",
-      "show": "Which deadlines to show",
-      "empty": "No upcoming deadlines.",
-      "new": "New deadline",
-      "edit": "Edit deadline",
-      "at": "Date and time",
-      "target": "Who is this for?",
-      "action": "What to do",
-      "color": "Label color"
-    },
     "links": {
       "title": "Useful links",
       "empty": "There are no links yet.",
@@ -1086,7 +1337,8 @@
       "edit": "Edit link",
       "url": "Web address",
       "up": "Move {{name}} up",
-      "down": "Move {{name}} down"
+      "down": "Move {{name}} down",
+      "intro": "Documents, forms and websites that are handy to have at hand."
     },
     "colors": {
       "ESNcyan": "Cyan",
@@ -1158,7 +1410,7 @@
     "dashboard": {
       "manage": {
         "label": "Manage the dashboard",
-        "hint": "Announcements, deadlines and useful links."
+        "hint": "News, the calendar and useful links."
       }
     },
     "categories": {
@@ -1189,6 +1441,10 @@
       "manage": {
         "label": "Lead the agenda",
         "hint": "Prepare the agenda, choose the current item, and run the speakers' list."
+      },
+      "propose": {
+        "label": "Make procedural proposals",
+        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal."
       }
     },
     "proposals": {
@@ -1199,6 +1455,46 @@
       "manage": {
         "label": "Manage proposals",
         "hint": "Check and publish what was submitted, also enter late proposals, and record what the assembly decided."
+      }
+    },
+    "news": {
+      "manage": {
+        "label": "Manage the news",
+        "hint": "Write, schedule, pin, archive and delete articles, drafts included."
+      }
+    },
+    "calendar": {
+      "manage": {
+        "label": "Manage the calendar",
+        "hint": "Add, change and delete events, deadlines and tasks, and plan reminders by email."
+      }
+    },
+    "decisions": {
+      "manage": {
+        "label": "Manage the decision register",
+        "hint": "Add and import decisions of earlier assemblies, and choose which votes are in the register."
+      }
+    },
+    "organisations": {
+      "manage": {
+        "label": "Manage National Organisations",
+        "hint": "Keep the list of National Organisations, their number of Sections and their right to vote, and publish the voting weights."
+      }
+    },
+    "delegations": {
+      "submit": {
+        "label": "Register delegates",
+        "hint": "Name the delegates and the Voting Delegate of their own National Organisation, or give a proxy, before the deadline."
+      },
+      "manage": {
+        "label": "Check delegates and proxies",
+        "hint": "See, confirm, send back and delete all registrations, open the signed letters, and enter late ones."
+      }
+    },
+    "activity": {
+      "view": {
+        "label": "Read the activity log",
+        "hint": "See who did what in the app, and check that nobody changed the log."
       }
     }
   },
@@ -1261,17 +1557,72 @@
     "noLimit": "No limit",
     "limit": "{{time}} minutes",
     "addByName": "Add somebody by name",
-    "priority": "Speak before the others",
     "types": {
       "RESPONSE": "I was named and want to respond",
-      "PROCEDURAL": "I have a procedural proposal"
+      "PROCEDURAL": "Procedural proposal"
     },
     "typeHints": {
-      "RESPONSE": "For somebody who was mentioned by name in the discussion.",
-      "PROCEDURAL": "To propose a vote, a secret vote, a change of the agenda, closing the speakers' list, or excluding somebody."
+      "RESPONSE": "For somebody who was mentioned by name in the discussion."
     },
     "itemProposal": "Proposal",
-    "toProposal": "Proposal: {{name}}"
+    "toProposal": "Proposal: {{name}}",
+    "itemGone": "The agenda item this link points at was deleted.",
+    "motions": {
+      "title": "Procedural proposals",
+      "propose": "Make a procedural proposal",
+      "intro": "Also called a point of order. It goes before the speakers' list, and the chair sees it at once.",
+      "kind": "What do you propose?",
+      "kinds": {
+        "HOLD_VOTE": "Hold a vote",
+        "CHANGE_AGENDA": "Change the agenda",
+        "CLOSE_LIST": "Close the speakers' list",
+        "SECRET_VOTE": "Make the vote secret",
+        "EXCLUDE": "Exclude a participant"
+      },
+      "textLabels": {
+        "HOLD_VOTE": "What should the vote be about? (optional)",
+        "CHANGE_AGENDA": "What should change?",
+        "CLOSE_LIST": "Reason (optional)",
+        "SECRET_VOTE": "Which vote? (optional)",
+        "EXCLUDE": "Who, and why?"
+      },
+      "excludeHint": "Only the chair sees this until they take it up. Then everybody in the assembly sees what you write here, but not that it came from you.",
+      "name": "On behalf of (optional)",
+      "nameHint": "For somebody who said it in the room.",
+      "send": "Send to the chair",
+      "waiting_one": "{{count}} waiting for the chair",
+      "waiting_other": "{{count}} waiting for the chair",
+      "by": "From {{name}}",
+      "takeUp": "Take up now",
+      "dismiss": "Dismiss",
+      "withdraw": "Withdraw",
+      "openNow": "Procedural proposal",
+      "votingNow": "Vote on a procedural proposal",
+      "objections_zero": "No objections so far",
+      "objections_one": "{{count}} objection",
+      "objections_other": "{{count}} objections",
+      "object": "I object",
+      "takeBack": "Take back my objection",
+      "majority": "Needed to adopt it: {{majority}}",
+      "noObjections": "No objections: adopt",
+      "voteHands": "Vote by show of hands",
+      "votePaper": "Vote on paper",
+      "voteInApp": "Vote in the app",
+      "adopted": "Adopted",
+      "rejected": "Rejected",
+      "toVote": "Go to the vote",
+      "handled": "Decided during this item",
+      "status": {
+        "ADOPTED": "Adopted",
+        "REJECTED": "Rejected"
+      },
+      "suspended": "The speakers' list waits until the procedural proposal is dealt with.",
+      "publicVoteText": "This prepares a public vote. Majority: {{majority}}. You check it and start it on the next screen.",
+      "secretVoteText": "This prepares a secret vote, because it is about a person. Majority: {{majority}}. You check it and start it on the next screen.",
+      "voteName": "Procedural vote: {{kind}}",
+      "votersFrom": "Use the voters of",
+      "noVoters": "Nobody yet, I will add the voters"
+    }
   },
   "proposals": {
     "title": "Proposals",
@@ -1370,6 +1721,636 @@
     "vote": {
       "for": "In favour",
       "against": "Against"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open_zero": "Notifications",
+    "open_one": "Notifications, {{count}} new",
+    "open_other": "Notifications, {{count}} new",
+    "empty": "Nothing yet. Follow a proposal or a topic to hear when it changes.",
+    "new": "New",
+    "markAllRead": "Mark all as read",
+    "follow": "Follow",
+    "following": "Following",
+    "followHint": "You get a notification in the app when it changes.",
+    "events": {
+      "voting": {
+        "opened": "Voting is open"
+      },
+      "speaking": {
+        "next": "You are next to speak",
+        "floor": "You have the floor"
+      },
+      "proposal": {
+        "amended_one": "An amendment was published",
+        "amended_other": "{{count}} amendments were published",
+        "amendmentDecided_one": "An amendment was decided",
+        "amendmentDecided_other": "{{count}} amendments were decided",
+        "adopted": "The proposal was adopted",
+        "rejected": "The proposal was rejected",
+        "withdrawn": "The proposal was withdrawn"
+      },
+      "topic": {
+        "changed": "The topic was changed",
+        "opened": "The topic opened",
+        "closed": "The topic closed",
+        "question_one": "A new question",
+        "question_other": "{{count}} new questions",
+        "answer_one": "A new answer",
+        "answer_other": "{{count}} new answers"
+      }
+    },
+    "settings": {
+      "title": "What do you want to hear about?",
+      "hint": "E-mails have their own switch in your profile.",
+      "groups": {
+        "voting": "Votes I have a seat in",
+        "speaking": "My turn to speak",
+        "proposals": "Proposals I follow",
+        "topics": "Topics I follow"
+      }
+    },
+    "device": {
+      "title": "On this device",
+      "hint": "Get notifications while the app is closed.",
+      "switch": "Notify me on this device",
+      "privacy": "The maker of your browser (Google, Apple, Mozilla or Microsoft) delivers them. It can see that this device gets a notification and when, but not what it says.",
+      "blocked": "Your browser blocks notifications for this app. Allow them in its settings and try again.",
+      "needs-home-screen": "On an iPhone or iPad, first add this app to your home screen: tap Share, then Add to Home Screen. Open it from there and come back to this page.",
+      "unsupported": "This browser cannot receive notifications."
+    }
+  },
+  "stream": {
+    "title": "Live stream",
+    "watch": "Watch here",
+    "hide": "Hide the stream",
+    "open": "Open the live stream",
+    "privacy": "The video comes from {{provider}}. If you watch it, {{provider}} sees your IP address and may store data on your device.",
+    "delay": "The stream can run behind the room. The agenda, the speakers' list and the votes in this app are always up to date.",
+    "address": "Address of the stream",
+    "addressHint": "Copy it from YouTube or Vimeo, or paste the address of a meeting. Leave it empty when there is no stream.",
+    "addressRule": "An address that starts with https://",
+    "playsInside": "This plays inside the app, from {{provider}}. Everybody who can see the agenda can watch it.",
+    "opensOutside": "This cannot play inside the app. People get a button that opens it in a new tab.",
+    "notEnough": "A stream alone is not enough for a semi-virtual assembly. Remote participants must also be able to speak to each other, and you must be able to check who they are (Statutes 37.3)."
+  },
+  "now": {
+    "title": "Now",
+    "wholeAgenda": "Whole agenda",
+    "youSpeak": "You have the floor.",
+    "noItem": "No item is being discussed now",
+    "aboutItem": "About this item"
+  },
+  "legal": {
+    "title": "Privacy and legal",
+    "intro": "How your data is used, and the other legal texts for this app.",
+    "empty": "Nothing has been published here yet.",
+    "questions": "Questions? Write to",
+    "back": "Back to privacy and legal",
+    "new": "New document",
+    "edit": "Edit document",
+    "draft": "Draft",
+    "draftNotice": "This is a draft. Only administrators can see it.",
+    "updated": "Last changed on {{date}}",
+    "place": "Where is the text?",
+    "here": "Written here, in the app",
+    "elsewhere": "On another website",
+    "urlHint": "A page or file that opens without signing in. A text written here before is removed when you save.",
+    "content": "Text",
+    "published": "Published",
+    "publishedHint": "Everybody can read a published document, also without signing in. Let the person responsible for data protection approve the text first."
+  },
+  "news": {
+    "title": "News",
+    "latest": "Latest news",
+    "all": "All news",
+    "empty": "There is no news.",
+    "back": "All news",
+    "new": "Write an article",
+    "edit": "Edit article",
+    "manage": "Manage article",
+    "name": "Title",
+    "brief": "In short",
+    "briefHint": "One or two sentences. Shown in the list, at the top of the article and in the email.",
+    "content": "Full text",
+    "image": "Main picture",
+    "author": "Written by",
+    "authorHint": "A person or a team. Leave empty to show no name.",
+    "pin": "Keep at the top of the news",
+    "pinned": "Pinned",
+    "draft": "Draft",
+    "scheduled": "Appears on {{time}}",
+    "allEvents": "All events",
+    "period": "Period",
+    "current": "Current news",
+    "allOfYear": "Everything of {{year}}"
+  },
+  "calendar": {
+    "title": "Calendar",
+    "back": "Back to the calendar",
+    "add": "Add to calendar",
+    "edit": "Edit calendar entry",
+    "manage": "Manage this entry",
+    "next": "Next dates",
+    "all": "Calendar",
+    "empty": "Nothing is planned.",
+    "emptyDay": "Nothing on this day.",
+    "view": "Show",
+    "month": "Month",
+    "list": "Upcoming",
+    "type": "Type",
+    "allTypes": "Everything",
+    "assembly": "Event",
+    "allAssemblies": "All events",
+    "today": "Today",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "dayWithCount_zero": "{{day}}, nothing planned",
+    "dayWithCount_one": "{{day}}, {{count}} item",
+    "dayWithCount_other": "{{day}}, {{count}} items",
+    "more": "and {{count}} more",
+    "types": {
+      "EVENT": "Event",
+      "DEADLINE": "Deadline",
+      "TASK": "To do"
+    },
+    "automatic": {
+      "ASSEMBLY": "{{name}} starts",
+      "PROPOSALS_BOARD": "Last day for the board to propose changes to the Statutes or Internal Rules",
+      "PROPOSALS_GENERAL": "Last day to submit proposals",
+      "PROPOSALS_AMENDMENT": "Last day to submit amendments",
+      "OPPORTUNITY_one": "Applications close: {{name}}",
+      "OPPORTUNITY_other": "Applications close for {{count}} opportunities",
+      "TOPIC_one": "Questions close: {{name}}",
+      "TOPIC_other": "Questions close for {{count}} topics",
+      "LIVE_TOPIC_one": "Live session: {{name}}",
+      "LIVE_TOPIC_other": "{{count}} live sessions"
+    },
+    "allDay": "Whole days, without a time",
+    "startsAt": "Starts",
+    "at": "Date and time",
+    "endsAt": "Ends",
+    "firstDay": "First day",
+    "lastDay": "Last day",
+    "endHint": "Leave empty when there is only one moment or day.",
+    "endsTooEarly": "The end is before the start.",
+    "location": "Place or link",
+    "target": "Who is this for?",
+    "action": "What to do",
+    "actionHint": "A few words, shown as a label.",
+    "color": "Label color",
+    "description": "More information",
+    "linkedDates": "In the calendar",
+    "addDate": "Add a date",
+    "links": {
+      "title": "About",
+      "hint": "Link this to things in the app. It then also shows on their pages.",
+      "type": "Kind",
+      "item": "Item",
+      "none": "Nothing to choose",
+      "remove": "Remove {{name}}",
+      "hidden": "Not published yet",
+      "OPPORTUNITY": "Opportunity",
+      "TOPIC": "Topic",
+      "PROPOSAL": "Proposal",
+      "VOTE": "Vote",
+      "COMMUNICATION": "News"
+    }
+  },
+  "decisions": {
+    "title": "Decisions",
+    "new": "Add a decision",
+    "back": "All decisions",
+    "intro": "What the General Assembly decided, with the vote and the text. The signed minutes are the official record.",
+    "empty": "No decisions found.",
+    "count_one": "{{count}} decision",
+    "count_other": "{{count}} decisions",
+    "assembly": "Assembly",
+    "year": "Year",
+    "kind": "Kind",
+    "outcome": "Outcome",
+    "all": "All",
+    "kinds": {
+      "STATUTES": "Statutes",
+      "INTERNAL_RULES": "Internal Rules",
+      "ELECTION": "Election",
+      "OTHER": "Other"
+    },
+    "winner": "“{{name}}” won the vote.",
+    "noWinner": "No option got the majority it needed.",
+    "leftOut": "Not in the register",
+    "text": "Text that was decided on",
+    "previousText": "Text before",
+    "wasAmended": "The assembly also adopted amendments, so the final text is different from this one.",
+    "vote": "Vote",
+    "votes": {
+      "inFavour": "In favour",
+      "against": "Against",
+      "abstentions": "Abstentions"
+    },
+    "toProposal": "See the proposal and what it changes",
+    "toSource": "Open the minutes or source",
+    "deleteTitle": "Delete this decision?",
+    "deleteText": "It disappears from the register for good.",
+    "manage": {
+      "title": "In the register",
+      "include": "Show this vote in the register",
+      "includeHint": "Switch this off for a test vote or a practical question. The vote and its results stay as they are."
+    },
+    "import": {
+      "title": "Import decisions of earlier assemblies",
+      "explanation": "Fill in the template in Excel or Google Sheets, one decision per row, and upload it as .xlsx or .csv. Decisions that are in the register already are skipped, so you can upload a longer version of the same file later.",
+      "template": "Download the template",
+      "choose": "Upload a file",
+      "done_one": "{{count}} decision was added.",
+      "done_other": "{{count}} decisions were added.",
+      "skipped_one": "{{count}} was in the register already.",
+      "skipped_other": "{{count}} were in the register already."
+    },
+    "form": {
+      "editTitle": "Edit decision",
+      "onlyPast": "This is for decisions from before the app, or taken outside it. Published votes and decided proposals appear in the register by themselves.",
+      "title": "What was decided",
+      "date": "Date",
+      "noOutcome": "Not applicable, such as an election",
+      "result": "Result in words",
+      "resultHint": "For example who was elected.",
+      "source": "Link to the minutes",
+      "saved": "The decision is saved."
+    }
+  },
+  "startingCountry": {
+    "title": "Starting country",
+    "intro_one": "{{count}} country has the right to vote. Quorum checks and votes that are called out during this event start with the country that is picked here, and then go on in alphabetical order.",
+    "intro_other": "The wheel has all {{count}} countries with the right to vote. Quorum checks and votes that are called out during this event start with the country that is picked here, and then go on in alphabetical order.",
+    "empty": "There are no countries to pick from yet. First add the National Organisations with the right to vote.",
+    "fillList": "Open the list of National Organisations",
+    "pick": "Pick a country",
+    "spinning": "Picking a country...",
+    "explain": "Quorum checks and votes that are called out during this event start here, and then go on in alphabetical order.",
+    "again": "Pick again",
+    "againTitle": "Pick another country?",
+    "againText": "Everybody can see that there was a new pick, what was picked before, and your reason. Lists that are open now change their order.",
+    "reason": "Reason",
+    "reasonWas": "Reason for the new pick: {{reason}}",
+    "pickedBy_one": "Picked at random from {{count}} country by {{name}}, {{time}}.",
+    "pickedBy_other": "Picked at random from {{count}} countries by {{name}}, {{time}}.",
+    "formerMember": "a former member",
+    "history_one": "{{count}} pick for this event",
+    "history_other": "{{count}} picks for this event, the newest first",
+    "back": "Back",
+    "startsAt": "This list starts at {{name}}, the starting country of this event.",
+    "notInList": "{{name}} is the starting country of this event, but has no seat here. This list is in alphabetical order.",
+    "notPicked": "No starting country was picked for this event yet, so this list starts at A.",
+    "show": "Show the pick",
+    "pickNow": "Pick a country"
+  },
+  "delegations": {
+    "title": "Delegates and proxies",
+    "back": "All votes",
+    "intro": "Each National Organisation says here who represents it at the assembly and who casts its vote.",
+    "until": "National Organisations can register until {{date}}.",
+    "closed": "Registration closed on {{date}}. The GA team can still change it.",
+    "noStart": "The date of this assembly is not known yet, so registration is not open.",
+    "noStartManage": "Fill in the first day of this event under Configurations > Events. Until then only your team can register National Organisations.",
+    "noOrganisations": "There are no National Organisations with the right to vote yet. Add them under Configurations.",
+    "nothing": "You are not a delegate or proxy holder for this assembly. National boards register their delegates here.",
+    "notRegistered": "{{name}} has not registered yet.",
+    "register": "Register",
+    "enter": "Enter",
+    "groups": {
+      "SUBMITTED": "To check",
+      "RETURNED": "Sent back",
+      "CONFIRMED": "Confirmed",
+      "missing": "Not registered yet",
+      "others": "You also have a part in"
+    },
+    "status": {
+      "SUBMITTED": "Waiting for a check",
+      "RETURNED": "To be changed",
+      "CONFIRMED": "Confirmed"
+    },
+    "proxy": "Proxy",
+    "proxyTo": "Proxy given to",
+    "voter": "Casts the vote",
+    "nobody": "Nobody yet",
+    "delegates": "Delegates",
+    "letter": "Signed letter",
+    "toChange": "What has to change",
+    "remark": "Remark from the GA team",
+    "problems": {
+      "NO_VOTER": "The account of the person who would vote does not exist any more. Choose somebody else.",
+      "HOLDER_NOT_REGISTERED": "The holder of this proxy has not registered its own Voting Delegate yet.",
+      "HOLDER_GAVE_PROXY": "The holder of this proxy gave its own vote to somebody else. A proxy cannot be passed on, so choose another holder."
+    },
+    "ways": {
+      "DELEGATE": "Our own Voting Delegate",
+      "ORGANISATION": "Another National Organisation, by proxy",
+      "PERSON": "Another participant, by proxy"
+    },
+    "form": {
+      "title": "Delegates of {{name}}",
+      "way": "Who casts your vote?",
+      "choose": "Choose",
+      "holder": "National Organisation that votes for you",
+      "holderHint_one": "Its Voting Delegate casts your vote. It can hold {{count}} proxy at most.",
+      "holderHint_other": "Its Voting Delegate casts your vote. It can hold {{count}} proxies at most.",
+      "person": "Person who votes for you",
+      "personHint_one": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxy at most.",
+      "personHint_other": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxies at most.",
+      "delegates": "Your delegates ({{count}} of {{max}})",
+      "addDelegate": "Add a delegate",
+      "addDelegateHint": "Search by name, section or ESN username. They have to sign in to this app once before you can find them.",
+      "remove": "Remove",
+      "votingDelegate": "Voting Delegate",
+      "votingDelegateHint": "The delegate who votes for your National Organisation.",
+      "letterOptional": "Signed letter (optional)",
+      "letterHint": "A PDF or photo, signed by the legal representative of your National Organisation. Only you and the GA team can open it.",
+      "keepsLetter": "Leave this empty to keep {{name}}.",
+      "send": "Send to the GA team",
+      "sent": "Sent. It counts once the GA team has confirmed it.",
+      "saved": "The registration is saved and confirmed.",
+      "checkedAgain": "The GA team has confirmed this registration. If you change it, they have to check it again.",
+      "needsDelegate": "Add at least one delegate, who then casts your vote.",
+      "needsPerson": "Search for the person who votes for you, and choose them from the list."
+    },
+    "review": {
+      "confirm": "Confirm",
+      "return": "Send back",
+      "confirmed": "The registration is confirmed.",
+      "returned": "The registration is sent back.",
+      "returnTitle": "Send back the registration of {{name}}?",
+      "returnText": "Whoever sent it gets your message by e-mail."
+    },
+    "deleteTitle": "Delete the registration of {{name}}?",
+    "deleteText": "It then counts as not registered. Seats that were already given stay as they are. This cannot be undone."
+  },
+  "activity": {
+    "description": "Who did what in the app, newest first. Nobody can change this list, administrators included. Who voted, reactions and anonymous messages are left out on purpose.",
+    "search": "Name of a person or thing",
+    "who": "Done by",
+    "everybody": "Everybody",
+    "whoOptions": {
+      "ELEVATED": "Everybody with extra rights",
+      "ADMIN": "Administrators",
+      "ROLE": "People with a role",
+      "MEMBER": "Members",
+      "SYSTEM": "The app itself"
+    },
+    "area": "Part of the app",
+    "everything": "Everything",
+    "areas": {
+      "account": "Signing in",
+      "access": "Access and blocked members",
+      "settings": "Settings",
+      "roles": "Permission roles",
+      "emails": "E-mail templates",
+      "categories": "Categories",
+      "events": "Events",
+      "badges": "Badges",
+      "dashboard": "Dashboard",
+      "agenda": "Agenda",
+      "proposals": "Proposals",
+      "topics": "Topics",
+      "opportunities": "Opportunities",
+      "voting": "Voting",
+      "organisations": "National Organisations",
+      "delegations": "Delegates and proxies",
+      "decisions": "Decisions",
+      "legal": "Privacy and legal",
+      "log": "This log",
+      "other": "Other"
+    },
+    "from": "From",
+    "to": "Until",
+    "export": "Export to Excel",
+    "theApp": "The app",
+    "nameRemoved": "Name removed",
+    "kinds": {
+      "ADMIN": "Administrator",
+      "ROLE": "With a role"
+    },
+    "number": "No. {{number}}",
+    "about": "About: {{people}}",
+    "detailsRemoved": "The details were removed to protect personal data.",
+    "changes_one": "{{count}} change",
+    "changes_other": "{{count}} changes",
+    "newOrder": "In a new order",
+    "added": "Added: {{items}}",
+    "removed": "Removed: {{items}}",
+    "textChanged": "The text or its formatting changed",
+    "before": "Before: {{value}}",
+    "after": "After: {{value}}",
+    "empty": "(empty)",
+    "yes": "Yes",
+    "no": "No",
+    "andMore_one": "{{items}}; and {{count}} more",
+    "andMore_other": "{{items}}; and {{count}} more",
+    "check": {
+      "title": "Is the log complete?",
+      "description": "Every entry is locked to the one before it. The check finds any entry that was changed or taken out. To notice when the newest entries disappear, save the fingerprint outside the app and enter it here later.",
+      "saved": "Fingerprint you saved earlier (optional)",
+      "start": "Check the log",
+      "intact_one": "The log is complete: {{count}} entry, not changed",
+      "intact_other": "The log is complete: {{count}} entries, none changed",
+      "found": "Your fingerprint belongs to entry {{number}} of {{time}}. Everything up to there is still the same.",
+      "fingerprint": "Fingerprint of the log at this moment:",
+      "notFoundTitle": "Your fingerprint is not in this log",
+      "notFound": "Check that you copied it completely. If you did, entries were replaced or cut off after you saved it.",
+      "brokenTitle": "Somebody changed the log",
+      "broken": "Entry {{number}} is missing or was changed. Everything before it is correct. Ask who manages the server, because this cannot be done in the app."
+    },
+    "actions": {
+      "account": {
+        "signedIn": "Signed in",
+        "becameAdmin": "Became administrator through the settings of the server"
+      },
+      "access": {
+        "changed": "Changed who has access",
+        "memberRemoved": "Removed the data of a member"
+      },
+      "settings": {
+        "changed": "Changed the settings",
+        "cleanedUp": "Started the clean-up of old data"
+      },
+      "roles": {
+        "created": "Created a permission role",
+        "changed": "Changed a permission role",
+        "deleted": "Deleted a permission role"
+      },
+      "emails": {
+        "changed": "Changed an e-mail template",
+        "reset": "Reset an e-mail template",
+        "tested": "Sent a test e-mail"
+      },
+      "categories": {
+        "created": "Created a category",
+        "changed": "Changed a category",
+        "archived": "Archived a category",
+        "unarchived": "Took a category out of the archive",
+        "deleted": "Deleted a category"
+      },
+      "events": {
+        "created": "Created an event",
+        "changed": "Changed an event",
+        "archived": "Archived an event",
+        "unarchived": "Took an event out of the archive",
+        "deleted": "Deleted an event"
+      },
+      "badges": {
+        "created": "Created a badge",
+        "changed": "Changed a badge",
+        "deleted": "Deleted a badge",
+        "given": "Gave a badge",
+        "takenBack": "Took back a badge",
+        "ruleChanged": "Changed when a badge is given automatically"
+      },
+      "dashboard": {
+        "newsCreated": "Created an announcement",
+        "newsChanged": "Changed an announcement",
+        "newsArchived": "Archived an announcement",
+        "newsUnarchived": "Took an announcement out of the archive",
+        "newsDeleted": "Deleted an announcement",
+        "linkCreated": "Added a useful link",
+        "linkChanged": "Changed a useful link",
+        "linkMoved": "Moved a useful link",
+        "linkDeleted": "Deleted a useful link",
+        "deadlineCreated": "Added something to the calendar",
+        "deadlineChanged": "Changed something in the calendar",
+        "deadlineDeleted": "Deleted something from the calendar"
+      },
+      "agenda": {
+        "changed": "Changed the agenda",
+        "itemAdded": "Added an item to the agenda",
+        "itemChanged": "Changed an agenda item",
+        "itemDeleted": "Deleted an agenda item",
+        "reordered": "Changed the order of the agenda",
+        "currentChanged": "Went to another agenda item",
+        "floorRequested": "Asked for the floor",
+        "floorGiven": "Gave somebody the floor",
+        "floorFinished": "Ended a speaking turn",
+        "floorRemoved": "Took somebody off the speakers' list",
+        "startingOrganisationPicked": "Picked at random who starts the roll call or the speeches",
+        "motionMade": "Made a procedural proposal",
+        "motionHandled": "Handled a procedural proposal",
+        "motionWithdrawn": "Withdrew a procedural proposal"
+      },
+      "proposals": {
+        "submitted": "Submitted a proposal",
+        "changed": "Changed a proposal",
+        "withdrawn": "Withdrew a proposal",
+        "reviewed": "Checked a proposal",
+        "decided": "Recorded the decision on a proposal",
+        "deleted": "Deleted a proposal"
+      },
+      "topics": {
+        "created": "Created a topic",
+        "createdFromApplication": "Created a topic from an application",
+        "changed": "Changed a topic",
+        "opened": "Opened a topic",
+        "closed": "Closed a topic",
+        "archived": "Archived a topic",
+        "unarchived": "Took a topic out of the archive",
+        "copied": "Copied a topic",
+        "deleted": "Deleted a topic",
+        "exported": "Exported a topic",
+        "related": "Linked a related topic",
+        "unrelated": "Removed the link to a related topic",
+        "questionAsked": "Asked a question",
+        "questionChanged": "Changed a question",
+        "questionDeleted": "Deleted a question",
+        "answered": "Answered a question",
+        "answerChanged": "Changed an answer",
+        "answerDeleted": "Deleted an answer",
+        "messagePosted": "Posted a live message",
+        "messageDone": "Marked a live message as done",
+        "messageReopened": "Marked a live message as not done",
+        "messageDeleted": "Deleted a live message",
+        "messageDeletedAndBanned": "Deleted a live message and blocked its author",
+        "reportConfirmed": "Confirmed that a live question was already answered",
+        "reportsDismissed": "Dismissed reports about live questions"
+      },
+      "opportunities": {
+        "created": "Created an opportunity",
+        "changed": "Changed an opportunity",
+        "opened": "Opened an opportunity",
+        "closed": "Closed an opportunity",
+        "archived": "Archived an opportunity",
+        "unarchived": "Took an opportunity out of the archive",
+        "copied": "Copied an opportunity",
+        "deleted": "Deleted an opportunity",
+        "applied": "Applied for an opportunity",
+        "applicationChanged": "Changed an application",
+        "applicationWithdrawn": "Withdrew an application",
+        "applicationApproved": "Approved an application",
+        "applicationRejected": "Rejected an application",
+        "applicationsViewed": "Looked at the applications",
+        "applicationsExported": "Exported the applications",
+        "fileOpened": "Opened a document of an applicant"
+      },
+      "voting": {
+        "created": "Created a vote",
+        "changed": "Changed the details of a vote",
+        "archived": "Archived a vote",
+        "unarchived": "Took a vote out of the archive",
+        "copied": "Copied a vote",
+        "deleted": "Deleted a vote",
+        "ballotsChanged": "Changed the ballots of a vote",
+        "votersAdded": "Added voters",
+        "votersImported": "Imported voters",
+        "voterRemoved": "Removed a voter",
+        "votersExported": "Exported the voter list",
+        "started": "Started a vote",
+        "extended": "Extended a vote",
+        "stopped": "Stopped a vote",
+        "endedEarly": "Ended a vote because everybody had voted",
+        "seatReassigned": "Gave a seat to somebody else",
+        "guestCodeMade": "Made a code for a guest",
+        "countRecorded": "Recorded a show of hands",
+        "presenceChanged": "Changed who is present",
+        "rollCallPublished": "Published a roll call",
+        "resultsPublished": "Published the results of a vote",
+        "resultsExported": "Exported results that were not published yet",
+        "weightsPublished": "Published the voting weights",
+        "weightsWithdrawn": "Withdrew the published voting weights",
+        "registeredVotersSeated": "Gave the registered voters their seats"
+      },
+      "organisations": {
+        "added": "Added a National Organisation",
+        "changed": "Changed a National Organisation",
+        "deleted": "Deleted a National Organisation",
+        "imported": "Imported the list of National Organisations",
+        "listChanged": "Changed the list of National Organisations"
+      },
+      "delegations": {
+        "registered": "Registered the delegates of a National Organisation",
+        "reviewed": "Checked a registration of delegates",
+        "deleted": "Deleted a registration of delegates"
+      },
+      "decisions": {
+        "added": "Added an earlier decision",
+        "changed": "Changed an earlier decision",
+        "deleted": "Deleted an earlier decision",
+        "imported": "Imported earlier decisions",
+        "voteChanged": "Changed how a vote is in the register of decisions"
+      },
+      "legal": {
+        "added": "Added a legal document",
+        "changed": "Changed a legal document",
+        "moved": "Moved a legal document",
+        "deleted": "Deleted a legal document"
+      },
+      "log": {
+        "exported": "Exported the activity log",
+        "personalDataRemoved_one": "Took the name and details out of {{count}} old entry",
+        "personalDataRemoved_other": "Took names and details out of {{count}} old entries",
+        "missed_one": "{{count}} action before this could not be recorded",
+        "missed_other": "{{count}} actions before this could not be recorded"
+      },
+      "other": {
+        "action": "Did something the log has no description for"
+      }
     }
   }
 }

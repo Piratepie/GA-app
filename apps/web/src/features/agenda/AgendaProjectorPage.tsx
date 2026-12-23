@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useAgenda } from './api';
+import { MotionAuthor } from './MotionAuthor';
 import { SpeakerName } from './SpeakerName';
 import { SpeakingClock } from './SpeakingClock';
 
@@ -18,7 +19,7 @@ export function AgendaProjectorPage() {
   const agenda = useAgenda(eventId);
 
   return (
-    <main className="flex min-h-screen flex-col gap-8 bg-slate-950 p-6 text-white lg:p-10">
+    <main className="flex min-h-screen flex-col gap-8 dark bg-background p-6 text-foreground lg:p-10">
       {agenda.data ? (
         <Screen agenda={agenda.data} />
       ) : (
@@ -28,7 +29,7 @@ export function AgendaProjectorPage() {
       )}
       <Link
         to={eventId ? `/agenda?event=${eventId}` : '/agenda'}
-        className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-slate-400 px-4 text-sm font-semibold hover:bg-slate-800"
+        className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-input-border px-4 text-sm font-semibold hover:bg-surface"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t('agenda.exitProjector')}
@@ -43,28 +44,44 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
   const current = agenda.items[index];
   const next = agenda.items.slice(index + 1).find((item) => !item.isDone);
   const { speaking, waiting } = agenda;
+  const { open } = agenda.motions;
 
   return (
     <div className="flex flex-1 flex-col gap-10">
       <header className="space-y-3">
-        <p className="text-xl text-sky-300 lg:text-3xl">{agenda.event?.name}</p>
+        <p className="text-xl text-esn-cyan lg:text-3xl">{agenda.event?.name}</p>
         <h1 className="text-4xl font-bold break-words lg:text-6xl">
           {current ? `${index + 1}. ${current.title}` : t('agenda.break')}
         </h1>
         {next && (
-          <p className="text-lg text-slate-300 lg:text-2xl">
+          <p className="text-lg text-muted-foreground lg:text-2xl">
             {t('agenda.upNext', { title: next.title })}
           </p>
         )}
       </header>
+      {current && open && (
+        <section className="space-y-3 rounded-xl border-4 border-amber-300 p-6">
+          <h2 className="text-2xl font-semibold text-amber-300">
+            {t(open.status === 'VOTING' ? 'agenda.motions.votingNow' : 'agenda.motions.openNow')}
+          </h2>
+          <p className="text-3xl font-bold lg:text-5xl">{t(`agenda.motions.kinds.${open.kind}`)}</p>
+          {/* The chair opens this screen and may see more than the room should. */}
+          {open.kind !== 'EXCLUDE' && (
+            <>
+              {open.text && <p className="text-2xl break-words lg:text-3xl">{open.text}</p>}
+              <MotionAuthor motion={open} className="text-xl text-muted-foreground lg:text-2xl" />
+            </>
+          )}
+        </section>
+      )}
       {current && (
         <div className="grid flex-1 items-start gap-10 lg:grid-cols-2">
           <section className="space-y-4">
-            <h2 className="text-2xl font-semibold text-sky-300">{t('agenda.speakingNow')}</h2>
+            <h2 className="text-2xl font-semibold text-esn-cyan">{t('agenda.speakingNow')}</h2>
             <div className="text-3xl lg:text-5xl">
               {speaking ? <SpeakerName speaker={speaking} /> : t('agenda.nobodySpeaking')}
             </div>
-            {speaking?.calledAt && (
+            {speaking?.calledAt && !open && (
               <SpeakingClock
                 calledAt={speaking.calledAt}
                 serverNow={agenda.now}
@@ -75,7 +92,7 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
             )}
           </section>
           <section className="space-y-4">
-            <h2 className="text-2xl font-semibold text-sky-300">
+            <h2 className="text-2xl font-semibold text-esn-cyan">
               {t('agenda.waiting', { count: waiting.length })}
               {!agenda.isListOpen && ` (${t('agenda.listClosed')})`}
             </h2>

@@ -56,9 +56,9 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
       content: '<p>Body</p>',
       date: new Date().toISOString(),
     });
-    const dead = await dashClient.post<{ id: string }>('/api/v1/deadlines', {
+    const dead = await dashClient.post<{ id: string }>('/api/v1/calendar', {
       name: `StatD ${runId}`,
-      at: futureIso(120),
+      startsAt: futureIso(120),
       target: 'All',
       action: 'Read',
       actionColor: 'ESNcyan',
@@ -72,7 +72,9 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
       await nlClient.get(`/api/v1/topics/${topic.id}`);
       await nlClient.get(`/api/v1/opportunities/${opp.id}`);
       await nlClient.get('/api/v1/communications');
-      await nlClient.get('/api/v1/deadlines');
+      await nlClient.get(
+        `/api/v1/calendar?${new URLSearchParams({ from: new Date().toISOString(), to: futureIso(240) })}`,
+      );
       await nlClient.get('/api/v1/useful-links');
 
       const since = new Date(Date.now() - 3_600_000).toISOString();
@@ -96,7 +98,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
       await adminClient.delete(`/api/v1/topics/${topic.id}`);
       await oppClient.delete(`/api/v1/opportunities/${opp.id}`);
       await dashClient.delete(`/api/v1/communications/${comm.body.id}`);
-      await dashClient.delete(`/api/v1/deadlines/${dead.body.id}`);
+      await dashClient.delete(`/api/v1/calendar/${dead.body.id}`);
       await dashClient.delete(`/api/v1/useful-links/${link.body.id}`);
       await adminClient.delete(`/api/v1/categories/${cat.id}`);
       await adminClient.delete(`/api/v1/events/${evt.id}`);

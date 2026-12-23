@@ -159,6 +159,7 @@ export class ConfigurationsRepository {
           hideAgenda: input.hideAgenda,
           hideProposals: input.hideProposals,
           hideBadges: input.hideBadges,
+          hidePush: input.hidePush,
           enabledLanguages: input.enabledLanguages,
           defaultLanguage: input.defaultLanguage,
           votingEntityLabel: input.votingEntityLabel,
@@ -171,6 +172,7 @@ export class ConfigurationsRepository {
           legalEntityName: input.legalEntityName,
           personalDataRetentionMonths: input.personalDataRetentionMonths,
           statisticsSmallestGroup: input.statisticsSmallestGroup,
+          activityLogMonths: input.activityLogMonths,
         },
       });
     });

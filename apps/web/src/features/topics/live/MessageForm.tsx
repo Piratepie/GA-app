@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { usePostMessage } from '../api';
+import { SimilarQuestions } from '../components/SimilarQuestions';
 
 export function MessageForm({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
@@ -76,6 +77,7 @@ export function MessageForm({ topic }: { topic: TopicDto }) {
           />
         </Field>
       )}
+      {type === 'QUESTION' && <SimilarQuestions topicId={topic.id} text={summary} />}
       <Field
         id="message-text"
         label={t(type === 'QUESTION' ? 'topics.questions.text' : 'topics.live.appreciationText')}

@@ -1,11 +1,12 @@
-import type { AppDeps } from '../../types.js';
-import type { SendEmailJob } from '../jobs/queue.js';
+import type { Logger } from 'pino';
+import type { Env } from '../../env.js';
+import type { JobQueue, SendEmailJob } from '../jobs/queue.js';
 
 const PARALLELISM = 10;
 
 /** Queues e-mails. A mail problem is logged and never fails the action that caused the e-mail. */
 export async function queueEmails(
-  deps: Pick<AppDeps, 'jobs' | 'logger'>,
+  deps: { jobs: JobQueue; logger: Logger },
   emails: readonly SendEmailJob[],
 ): Promise<void> {
   let failed = 0;
@@ -20,6 +21,6 @@ export async function queueEmails(
   }
 }
 
-export function webUrl(deps: Pick<AppDeps, 'env'>, path: string): string {
+export function webUrl(deps: { env: Pick<Env, 'APP_ORIGIN'> }, path: string): string {
   return `${deps.env.APP_ORIGIN.replace(/\/+$/, '')}${path}`;
 }

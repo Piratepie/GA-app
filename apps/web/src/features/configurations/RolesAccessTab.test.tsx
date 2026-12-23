@@ -28,6 +28,7 @@ function makeAdminConfig(): AdminConfiguration {
     hideAgenda: false,
     hideProposals: false,
     hideBadges: false,
+    hidePush: false,
     enabledLanguages: ['en'],
     defaultLanguage: 'en',
     votingEntityLabel: 'Section',
@@ -45,6 +46,7 @@ function makeAdminConfig(): AdminConfiguration {
     gaRules: DEFAULT_GA_RULES,
     personalDataRetentionMonths: null,
     statisticsSmallestGroup: 3,
+    activityLogMonths: 36,
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
 }

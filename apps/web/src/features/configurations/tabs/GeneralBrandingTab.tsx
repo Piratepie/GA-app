@@ -223,6 +223,9 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
               onChange={(e) => setPrivacyPolicyUrl(e.target.value)}
               placeholder="https://esn.org/privacy-policy"
             />
+            <p className="text-xs text-muted-foreground">
+              {t('configurations.general.privacyPolicyUrlHint')}
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -279,7 +282,7 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
             <p className="text-sm font-semibold text-foreground">
               {t('configurations.general.darkLogo')}
             </p>
-            <div className="flex h-28 items-center justify-center rounded-lg border border-slate-700 bg-[#0b1120] p-4">
+            <div className="flex h-28 items-center justify-center rounded-lg dark border border-border bg-background p-4">
               {appLogoDarkMediaId ? (
                 <img
                   src={`/api/v1/media/images/${appLogoDarkMediaId}?thumb=true`}

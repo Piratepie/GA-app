@@ -3,6 +3,7 @@ import type {
   ApplicationDto,
   DraftDto,
   LiveMessageDto,
+  LiveMessageReportDto,
   OpportunityDto,
   QuestionDto,
   TopicDto,
@@ -27,6 +28,8 @@ export interface TopicsFixtures {
   answered: QuestionDto;
   answer: AnswerDto;
   message: LiveMessageDto;
+  /** `delegate_it` says that `message` was answered before. */
+  report: LiveMessageReportDto;
   draft: DraftDto;
   opportunity: OpportunityDto;
   /** An opportunity nobody applied for yet. */
@@ -61,6 +64,14 @@ export async function createTopicsFixtures(bundle: TestAppBundle): Promise<Topic
       summary: 'Live question',
     }),
   );
+  await expectOk(
+    subject('POST', `/topics/${live.id}/messages/${message.id}/reports`, { note: 'Yesterday' }),
+  );
+  const { reports } = await expectOk(
+    admin<{ reports: LiveMessageReportDto[] }>('GET', `/topics/${live.id}/reports`),
+  );
+  const [report] = reports;
+  if (!report) throw new Error('The report was not stored');
   const draft = await expectOk(
     member<DraftDto>('POST', '/drafts', { type: 'QUESTION', refId: topic.id, text: 'Unfinished' }),
   );
@@ -94,6 +105,7 @@ export async function createTopicsFixtures(bundle: TestAppBundle): Promise<Topic
     answered,
     answer,
     message,
+    report,
     draft,
     opportunity,
     emptyOpportunity,
