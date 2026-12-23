@@ -9,6 +9,7 @@ import { InMemoryJobQueue, PgBossJobQueue } from './core/jobs/queue.js';
 import { createLogger } from './core/logger.js';
 import { MailService } from './core/mail/service.js';
 import { SmtpMailTransport } from './core/mail/transport.js';
+import { Notifier } from './core/notifications/notifier.js';
 import { RealtimeHub } from './core/realtime/hub.js';
 import { StatisticsRecorder } from './core/statistics/recorder.js';
 import { LocalStorageAdapter } from './core/storage/local-adapter.js';
@@ -40,6 +41,7 @@ async function main(): Promise<void> {
   });
   const devProvider = isDevAuthEnabled(env) ? new DevProvider(env) : null;
   const badges = new BadgeAwarder(prismaHandle.prisma, logger);
+  const notifier = new Notifier(prismaHandle.prisma, realtime, logger);
   const statistics = new StatisticsRecorder(prismaHandle.prisma, env.STATS_HMAC_SECRET, logger);
 
   await jobs.start();
@@ -52,6 +54,7 @@ async function main(): Promise<void> {
     mail,
     realtime,
     jobs,
+    notifier,
     casProvider,
     devProvider,
     badges,

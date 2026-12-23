@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
+import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -59,6 +60,7 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
             })}
           </p>
         )}
+        {!topic.isDraft && <FollowButton type="topic" id={topic.id} />}
         <RichText html={topic.content} />
         {topic.attachments.length > 0 && <AttachmentList attachments={topic.attachments} />}
         {(canManage || can('topics.moderate')) && (

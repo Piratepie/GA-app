@@ -390,7 +390,8 @@
     "PROPOSAL_DECIDED": "The assembly has already decided on this proposal.",
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
-    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first."
+    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
+    "FOLLOW_TARGET_NOT_FOUND": "This does not exist any more, or is not published."
   },
   "voting": {
     "title": "Voting",
@@ -1316,6 +1317,55 @@
     "vote": {
       "for": "In favour",
       "against": "Against"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open_zero": "Notifications",
+    "open_one": "Notifications, {{count}} new",
+    "open_other": "Notifications, {{count}} new",
+    "empty": "Nothing yet. Follow a proposal or a topic to hear when it changes.",
+    "new": "New",
+    "markAllRead": "Mark all as read",
+    "follow": "Follow",
+    "following": "Following",
+    "followHint": "You get a notification in the app when it changes.",
+    "events": {
+      "voting": {
+        "opened": "Voting is open"
+      },
+      "speaking": {
+        "next": "You are next to speak",
+        "floor": "You have the floor"
+      },
+      "proposal": {
+        "amended_one": "An amendment was published",
+        "amended_other": "{{count}} amendments were published",
+        "amendmentDecided_one": "An amendment was decided",
+        "amendmentDecided_other": "{{count}} amendments were decided",
+        "adopted": "The proposal was adopted",
+        "rejected": "The proposal was rejected",
+        "withdrawn": "The proposal was withdrawn"
+      },
+      "topic": {
+        "changed": "The topic was changed",
+        "opened": "The topic opened",
+        "closed": "The topic closed",
+        "question_one": "A new question",
+        "question_other": "{{count}} new questions",
+        "answer_one": "A new answer",
+        "answer_other": "{{count}} new answers"
+      }
+    },
+    "settings": {
+      "title": "What do you want to hear about?",
+      "hint": "E-mails have their own switch in your profile.",
+      "groups": {
+        "voting": "Votes I have a seat in",
+        "speaking": "My turn to speak",
+        "proposals": "Proposals I follow",
+        "topics": "Topics I follow"
+      }
     }
   }
 }

@@ -9,6 +9,7 @@ export * from './dashboard.js';
 export * from './events.js';
 export * from './ga-rules.js';
 export * from './media.js';
+export * from './notifications.js';
 export * from './opportunities.js';
 export * from './proposals.js';
 export * from './roles.js';

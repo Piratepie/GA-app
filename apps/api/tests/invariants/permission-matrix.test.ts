@@ -14,6 +14,7 @@ import { AGENDA_MATRIX } from './matrix/agenda.js';
 import { type AgendaFixtures, createAgendaFixtures } from './matrix/agenda-fixtures.js';
 import { DASHBOARD_MATRIX } from './matrix/dashboard.js';
 import { createDashboardFixtures, type DashboardFixtures } from './matrix/dashboard-fixtures.js';
+import { NOTIFICATIONS_MATRIX } from './matrix/notifications.js';
 import { PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
 import { PROPOSALS_MATRIX } from './matrix/proposals.js';
 import { createProposalsFixtures, type ProposalsFixtures } from './matrix/proposals-fixtures.js';
@@ -735,6 +736,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     ...VOTING_MATRIX,
     ...TOPICS_MATRIX,
     ...DASHBOARD_MATRIX,
+    ...NOTIFICATIONS_MATRIX,
   ];
 
   it('covers 100% of registered routes in app.routes (zero omitted routes)', () => {

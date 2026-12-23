@@ -3,6 +3,7 @@ import {
   dayIn,
   deadlineTypeOf,
   type GaRules,
+  type NotificationEvent,
   type ProposalDeadline,
   type ProposalDto,
   type ProposalListDto,
@@ -39,7 +40,7 @@ interface Settings {
 export class ProposalsService {
   constructor(
     private readonly repo: ProposalsRepository,
-    private readonly deps: Pick<AppDeps, 'jobs' | 'logger' | 'env'>,
+    private readonly deps: Pick<AppDeps, 'jobs' | 'logger' | 'env' | 'notifier'>,
   ) {}
 
   async list(eventId: string | undefined, actor: CurrentUser): Promise<ProposalListDto> {
@@ -129,6 +130,11 @@ export class ProposalsService {
       throw conflict('PROPOSAL_DECIDED', 'The assembly has already decided on this proposal');
     }
     await this.save(row, { status: 'WITHDRAWN' });
+    if (row.status === 'PUBLISHED') {
+      // Others cannot open it any more, so this leads to the list.
+      const path = `/proposals?event=${row.eventId}`;
+      await this.notifyFollowers(row, 'proposal.withdrawn', actor, path);
+    }
     return this.get(id, actor);
   }
 
@@ -137,6 +143,7 @@ export class ProposalsService {
     if (row.status !== 'SUBMITTED' || iso(row.updatedAt) !== input.updatedAt) throw changed();
     if (input.decision === 'PUBLISH') {
       if (!(await this.repo.publish(row, input.note || null, new Date()))) throw changed();
+      if (row.parent) await this.notifyFollowers(row.parent, 'proposal.amended', actor);
     } else {
       await this.save(row, { status: 'RETURNED', reviewNote: input.note });
     }
@@ -153,6 +160,11 @@ export class ProposalsService {
       throw badRequest('LINK_NOT_FOUND', 'The linked vote does not exist any more');
     }
     await this.save(row, input);
+    if (input.outcome && input.outcome !== row.outcome) {
+      const event = input.outcome === 'ADOPTED' ? 'proposal.adopted' : 'proposal.rejected';
+      await this.notifyFollowers(row, event, actor);
+      if (row.parent) await this.notifyFollowers(row.parent, 'proposal.amendmentDecided', actor);
+    }
     return this.get(id, actor);
   }
 
@@ -195,6 +207,16 @@ export class ProposalsService {
     data: Parameters<ProposalsRepository['update']>[1],
   ): Promise<void> {
     if (!(await this.repo.update(row, data))) throw changed();
+  }
+
+  private notifyFollowers(
+    { id, title }: Pick<ProposalRow, 'id' | 'title'>,
+    event: NotificationEvent,
+    actor: CurrentUser,
+    path = `/proposals/${id}`,
+  ): Promise<void> {
+    const target = { type: 'proposal' as const, id };
+    return this.deps.notifier.notifyFollowers({ event, target, title, path, actorId: actor.id });
   }
 
   private async notifySubmitter(

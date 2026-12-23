@@ -156,6 +156,8 @@ model User {
   isBanned                  Boolean   @default(false) @map("is_banned")
   bannedAt                  DateTime? @map("banned_at") @db.Timestamptz(3)
   emailNotificationsEnabled Boolean   @default(true) @map("email_notifications_enabled")
+  /// Groups of notifications this person does not want; the names are in packages/shared
+  mutedNotifications        String[]  @default([]) @map("muted_notifications")
   preferredLocale           String?   @map("preferred_locale")
   lastLoginAt               DateTime? @map("last_login_at") @db.Timestamptz(3)
   createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -185,6 +187,8 @@ model User {
   userBadges             UserBadge[]
   speakerRequests        SpeakerRequest[]
   proposals              Proposal[]
+  follows                Follow[]
+  notifications          Notification[]
 
   @@map("users")
 }
@@ -1050,4 +1054,39 @@ model Proposal {
   @@index([parentId])
   @@index([submittedById])
   @@map("proposals")
+}
+
+/// Somebody who wants to hear about changes. The types are in packages/shared.
+model Follow {
+  userId     String   @map("user_id")
+  targetType String   @map("target_type")
+  targetId   String   @map("target_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, targetType, targetId])
+  @@index([targetType, targetId])
+  @@map("follows")
+}
+
+/// While it is unread, the same event about the same target raises the count (partial unique index)
+model Notification {
+  id         String    @id @map("id")
+  userId     String    @map("user_id")
+  event      String    @map("event")
+  targetType String    @map("target_type")
+  targetId   String    @map("target_id")
+  title      String    @map("title")
+  path       String    @map("path")
+  count      Int       @default(1) @map("count")
+  readAt     DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@map("notifications")
 }

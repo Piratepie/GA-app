@@ -53,6 +53,10 @@ const EditProposalPage = lazyPage(
   () => import('@/features/proposals/ProposalFormPage'),
   'EditProposalPage',
 );
+const NotificationsPage = lazyPage(
+  () => import('@/features/notifications/NotificationsPage'),
+  'NotificationsPage',
+);
 const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
 const TopicRedirectPage = lazyPage(
   () => import('@/features/topics/TopicRedirectPage'),
@@ -241,6 +245,7 @@ function AppRoutes() {
               <Route path=":id/manage" element={<ManageSessionPage />} />
               <Route path=":id/check-in" element={<CheckInPage />} />
             </Route>
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route
               path="/configurations"

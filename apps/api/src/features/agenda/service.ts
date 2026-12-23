@@ -24,7 +24,7 @@ const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 
 export class AgendaService {
   constructor(
     private readonly repo: AgendaRepository,
-    private readonly deps: Pick<AppDeps, 'realtime'>,
+    private readonly deps: Pick<AppDeps, 'realtime' | 'notifier'>,
   ) {}
 
   async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
@@ -158,13 +158,15 @@ export class AgendaService {
     });
   }
 
-  giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
-    return this.change(eventId, actor, async (tx, agenda) => {
+  async giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
+    const agenda = await this.change(eventId, actor, async (tx, agenda) => {
       const { itemId } = await this.requireWaiting(tx, agenda, requestId, true);
       const now = new Date();
       await this.repo.finishSpeaking(tx, itemId, now);
       await this.repo.giveFloor(tx, requestId, now);
     });
+    await this.notifySpeakers(eventId, agenda, actor);
+    return agenda;
   }
 
   endSpeech(eventId: string, actor: CurrentUser): Promise<AgendaDto> {
@@ -174,6 +176,26 @@ export class AgendaService {
   }
 
   // --- Helpers ---------------------------------------------------------------------------------
+
+  private async notifySpeakers(
+    eventId: string,
+    { items, currentItemId, speaking, waiting }: AgendaDto,
+    actor: CurrentUser,
+  ): Promise<void> {
+    const item = items.find((entry) => entry.id === currentItemId);
+    if (!item) return;
+    const news = {
+      target: { type: 'agendaItem' as const, id: item.id },
+      title: item.title,
+      path: `/agenda?event=${eventId}`,
+      actorId: actor.id,
+    };
+    const next = waiting[0]?.user;
+    if (speaking?.user) {
+      await this.deps.notifier.notify({ ...news, event: 'speaking.floor' }, [speaking.user.id]);
+    }
+    if (next) await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
+  }
 
   private async change(
     eventId: string,

@@ -10,6 +10,7 @@ import { InMemoryJobQueue } from '../../src/core/jobs/queue.js';
 import { createLogger } from '../../src/core/logger.js';
 import { MailService } from '../../src/core/mail/service.js';
 import { InMemoryMailTransport } from '../../src/core/mail/transport.js';
+import { Notifier } from '../../src/core/notifications/notifier.js';
 import { RealtimeHub } from '../../src/core/realtime/hub.js';
 import { StatisticsRecorder } from '../../src/core/statistics/recorder.js';
 import { LocalStorageAdapter } from '../../src/core/storage/local-adapter.js';
@@ -77,6 +78,7 @@ export async function createTestAppBundle(
   });
   const devProvider = isDevAuthEnabled(env) ? new DevProvider(env) : null;
   const badges = new BadgeAwarder(prismaHandle.prisma, logger);
+  const notifier = new Notifier(prismaHandle.prisma, realtime, logger);
   const statistics = new StatisticsRecorder(prismaHandle.prisma, env.STATS_HMAC_SECRET, logger);
 
   const deps: AppDeps = {
@@ -87,6 +89,7 @@ export async function createTestAppBundle(
     mail,
     realtime,
     jobs: jobQueue,
+    notifier,
     casProvider,
     devProvider,
     badges,

@@ -48,14 +48,21 @@ export class StatisticsRepository {
       GROUP BY interval, name ORDER BY name, interval`;
   }
 
-  async deleteExpired(now: Date) {
+  /** Sessions, drafts, statistics, and notifications from before `notificationsBefore`. */
+  async deleteExpired(now: Date, notificationsBefore: Date) {
     const expired = { where: { expiresAt: { lt: now } } };
-    const [sessions, drafts, statistics] = await Promise.all([
+    const [sessions, drafts, statistics, notifications] = await Promise.all([
       this.prisma.session.deleteMany(expired),
       this.prisma.userDraft.deleteMany(expired),
       this.prisma.statisticEntry.deleteMany(expired),
+      this.prisma.notification.deleteMany({ where: { createdAt: { lt: notificationsBefore } } }),
     ]);
-    return { sessions: sessions.count, drafts: drafts.count, statistics: statistics.count };
+    return {
+      sessions: sessions.count,
+      drafts: drafts.count,
+      statistics: statistics.count,
+      notifications: notifications.count,
+    };
   }
 
   /**

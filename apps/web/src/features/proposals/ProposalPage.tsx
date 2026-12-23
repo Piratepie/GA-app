@@ -2,6 +2,7 @@ import type { ProposalDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -67,6 +68,7 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
             </Link>
           </p>
         )}
+        {status === 'PUBLISHED' && <FollowButton type="proposal" id={proposal.id} />}
       </header>
 
       {status === 'SUBMITTED' && !proposal.canManage && (

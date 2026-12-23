@@ -61,6 +61,15 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
 - The app prepares the vote, but does not take over its result. A person records the decision.
 
+## Following and notifications
+
+- `deps.notifier` (`core/notifications/notifier.ts`) tells people something: `notify` for people you name, `notifyFollowers` for everybody who follows it. It stores a line for the bell at the top and never fails the action itself.
+- The events are in `NOTIFICATION_EVENTS` in `packages/shared`. **For a new one**, add it there and to `notifications.events` in the translation file, and call the notifier.
+- **To make something else followable**, add it to `FollowTargetTypeSchema` and `follow-targets.ts`, show `<FollowButton>` on its page, and call `notifier.forget` where it is deleted.
+- While a notification is unread, the same event about the same thing only raises its count, so a busy topic is one line.
+- A title is read by everybody who gets it. Never put a draft, the author of a message or a vote in it.
+- People switch groups off on the page of the bell. After 90 days notifications are deleted.
+
 ## Live updates
 
 The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.

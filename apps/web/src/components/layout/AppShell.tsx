@@ -2,6 +2,7 @@ import { LogOut } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { NotificationsLink } from '@/components/notifications/NotificationsLink';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -85,6 +86,7 @@ export function AppShell() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <NotificationsLink />
             <NavLink
               to="/profile"
               title={t('nav.profile')}
