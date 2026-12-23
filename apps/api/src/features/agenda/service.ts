@@ -20,6 +20,8 @@ import { AgendaMotions } from './motions.js';
 import type { AgendaItemRow, AgendaRepository, SpeakerRow, Tx } from './repository.js';
 
 /** Low numbers first. */
+/** Per person and item, so that nobody can fill the list alone. */
+const MAX_WAITING_REQUESTS = 10;
 const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 1, SPEAK: 2 };
 
 export class AgendaService {
@@ -163,8 +165,14 @@ export class AgendaService {
         await this.repo.addSpeaker(tx, { ...request, guestName: input.name });
         return;
       }
-      if (await this.repo.isWaiting(tx, itemId, actor.id)) {
-        throw conflict('ALREADY_WAITING', "You are already on the speakers' list");
+      // One request per question. The same one again is a second tap, and so is a second response.
+      const own = await this.repo.listWaitingOf(tx, itemId, actor.id);
+      const isSame = own.some(
+        (other) => other.type === type && (type === 'RESPONSE' || other.title === title),
+      );
+      if (isSame) throw conflict('ALREADY_WAITING', "This is already on the speakers' list");
+      if (own.length >= MAX_WAITING_REQUESTS) {
+        throw conflict('TOO_MANY_REQUESTS_WAITING', 'You have too many requests waiting');
       }
       await this.repo.addSpeaker(tx, { ...request, userId: actor.id });
     });
@@ -222,7 +230,10 @@ export class AgendaService {
     if (speaking?.user) {
       await this.deps.notifier.notify({ ...news, event: 'speaking.floor' }, [speaking.user.id]);
     }
-    if (next) await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
+    // Whoever speaks now and asked for more than one turn does not need two messages at once.
+    if (next && next.id !== speaking?.user?.id) {
+      await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
+    }
   }
 
   private async change(

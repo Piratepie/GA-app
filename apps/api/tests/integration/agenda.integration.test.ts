@@ -151,10 +151,41 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect((await get(nl)).waiting).toEqual([]);
   });
 
-  it('puts somebody on the list once, also after two taps at the same time', async () => {
+  it('takes several questions of one person, each with its own place', async () => {
     await publish();
     await setCurrent(await addItem('Budget'));
-    const answers = await Promise.all([ask(nl), ask(nl), ask(nl)]);
+    const question = (title: string) => ({ kind: 'QUESTION', title });
+    await expectOk(ask(nl, question('First')));
+    await expectOk(ask(it_, question('From somebody else')));
+    await expectOk(ask(nl, question('Second')));
+    await expectOk(ask(nl, question('Third')));
+    const titles = (agenda: AgendaDto) => agenda.waiting.map((speaker) => speaker.title);
+    const { waiting } = await get(nl);
+    expect(titles(await get(nl))).toEqual(['First', 'From somebody else', 'Second', 'Third']);
+
+    // Taking one back or getting the floor leaves the others where they are.
+    await expectOk(nl('DELETE', `${path}/speakers/${waiting[2]?.id}`));
+    await expectOk(chair('POST', `${path}/speakers/${waiting[0]?.id}/call`));
+    const after = await get(nl);
+    expect(titles(after)).toEqual(['From somebody else', 'Third']);
+    expect(after.speaking?.title).toBe('First');
+  });
+
+  it('refuses the same question twice, and more than ten of one person', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    const question = (title: string) => ask(nl, { kind: 'QUESTION', title });
+    const twice = await Promise.all([question('Same'), question('Same')]);
+    expect(twice.map((answer) => answer.status).sort()).toEqual([200, 409]);
+    for (let count = 2; count <= 10; count++) await expectOk(question(`Question ${count}`));
+    expect((await question('One too many')).body.error.code).toBe('TOO_MANY_REQUESTS_WAITING');
+    await expectOk(ask(it_));
+  });
+
+  it('takes one response of a person, also after several taps at the same time', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    const answers = await Promise.all([1, 2, 3].map(() => ask(nl, { type: 'RESPONSE' })));
     expect(answers.map((answer) => answer.status).sort()).toEqual([200, 409, 409]);
     expect((await get(nl)).waiting).toHaveLength(1);
   });
