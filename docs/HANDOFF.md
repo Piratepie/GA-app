@@ -69,7 +69,7 @@ All 6 architectural and product decisions from the initial `/grill-me` alignment
 
 - Mobile-first React 19 + Vite SPA built with `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4.
 - **WCAG 2.1 AA compliance** (`0` critical/serious `@axe-core/playwright` violations).
-- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics. _One exception since 2026-12-23: the player of the live stream (YouTube without cookies, or Vimeo). It loads only after somebody presses "Watch here", and nothing is requested before that._
+- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics. Two exceptions since 2026-12-23, and both only after somebody chooses it. People who switch on phone notifications get them through the push service of their browser (Google, Apple, Mozilla or Microsoft). The player of the live stream (YouTube without cookies, or Vimeo) loads after somebody presses "Watch here".
 
 ---
 
@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 121 spec files / 439 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 122 spec files / 440 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -220,6 +220,8 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Choices worth knowing:
     - Following sends no e-mails, because e-mail was a bottleneck at earlier assemblies.
     - On a live topic only opening and closing are reported, not the messages.
+  - Notifications while the app is closed are off until somebody switches them on for a device.
+    - The tests use a fake push service. **Try it on a real iPhone and a real Android phone** once the app runs on its own domain with HTTPS.
 - [x] **Useful links and the menu**
   - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
   - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).

@@ -1,23 +1,27 @@
 import {
+  type AddPushDeviceInput,
   type FollowDto,
   type FollowTargetType,
   NotificationEventSchema,
   NotificationGroupSchema,
   type NotificationListDto,
   type NotificationSettingsDto,
+  type PushKeyDto,
+  type PushStatusDto,
   type ReadNotificationsInput,
 } from '@ga-app/shared';
-import { notFound } from '../../core/errors.js';
+import { badRequest, conflict, notFound } from '../../core/errors.js';
 import { assertModuleEnabled } from '../../core/modules/registry.js';
 import { FOLLOW_TARGETS } from '../../core/notifications/follow-targets.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
+import { isPushService } from '../../core/push/services.js';
 import type { AppDeps } from '../../types.js';
 import type { NotificationsRepository } from './repository.js';
 
 export class NotificationsService {
   constructor(
     private readonly repo: NotificationsRepository,
-    private readonly deps: Pick<AppDeps, 'prisma'>,
+    private readonly deps: Pick<AppDeps, 'prisma' | 'push'>,
   ) {}
 
   async list(actor: CurrentUser): Promise<NotificationListDto> {
@@ -76,5 +80,40 @@ export class NotificationsService {
   async unfollow(type: FollowTargetType, id: string, actor: CurrentUser): Promise<FollowDto> {
     await this.repo.unfollow(actor.id, type, id);
     return { isFollowing: false };
+  }
+
+  // --- Phones and browsers ---------------------------------------------------------------------
+
+  async pushKey(): Promise<PushKeyDto> {
+    await this.assertPushEnabled();
+    const { publicKey } = await this.deps.push.keys();
+    return { publicKey };
+  }
+
+  async addDevice(input: AddPushDeviceInput, actor: CurrentUser): Promise<PushStatusDto> {
+    await this.assertPushEnabled();
+    if (!isPushService(input.endpoint)) {
+      throw badRequest('UNKNOWN_PUSH_SERVICE', 'This is not the address of a known push service');
+    }
+    const device = await this.repo.saveDevice(actor.id, input);
+    void this.deps.push.welcome(device);
+    return { isOn: true };
+  }
+
+  /** Runs when somebody opens the app, so that a shared device forgets who used it before. */
+  async checkDevice(endpoint: string, actor: CurrentUser): Promise<PushStatusDto> {
+    await this.repo.removeDeviceOfOthers(actor.id, endpoint);
+    return { isOn: await this.repo.hasDevice(actor.id, endpoint) };
+  }
+
+  async removeDevice(endpoint: string, actor: CurrentUser): Promise<PushStatusDto> {
+    await this.repo.removeDevice(actor.id, endpoint);
+    return { isOn: false };
+  }
+
+  private async assertPushEnabled(): Promise<void> {
+    if (!(await this.deps.push.isEnabled())) {
+      throw conflict('PUSH_DISABLED', 'Phone notifications are switched off');
+    }
   }
 }

@@ -8,6 +8,8 @@ import { useEventSource } from './useEventSource';
 const CONFIG: QueryKey = ['configurations'];
 const ME: QueryKey = ['auth', 'me'];
 const VOTING: QueryKey = ['voting'];
+/** Whether this device gets notifications while the app is closed. */
+export const PUSH_STATUS: QueryKey = ['push-status'];
 export const NOTIFICATIONS: QueryKey = ['notifications'];
 
 /** Which cached data each personal event makes out of date. */

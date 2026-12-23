@@ -68,11 +68,12 @@ Try this once before you need it.
 
 ## When something is wrong
 
-| What you see                    | What to do                                                                                              |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| The site does not open          | `docker compose ps`. All three should be running and `app` healthy.                                     |
-| "SECURITY VIOLATION" in the log | `.env` holds development settings. Use the values from `setup.sh`.                                      |
-| No HTTPS certificate            | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed. |
-| Login fails after ESN Accounts  | Your domain is not on ESN Accounts' list of allowed services.                                           |
-| No e-mails                      | `docker compose logs app`, then check the SMTP settings in `.env` and run `docker compose up -d`.       |
-| Nobody can administer the app   | Set `BOOTSTRAP_ADMIN` in `.env`, run `docker compose up -d` and sign in again.                          |
+| What you see                    | What to do                                                                                                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| The site does not open          | `docker compose ps`. All three should be running and `app` healthy.                                                                             |
+| "SECURITY VIOLATION" in the log | `.env` holds development settings. Use the values from `setup.sh`.                                                                              |
+| No HTTPS certificate            | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed.                                         |
+| No notifications on phones      | The server must be able to reach `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com` over HTTPS. |
+| Login fails after ESN Accounts  | Your domain is not on ESN Accounts' list of allowed services.                                                                                   |
+| No e-mails                      | `docker compose logs app`, then check the SMTP settings in `.env` and run `docker compose up -d`.                                               |
+| Nobody can administer the app   | Set `BOOTSTRAP_ADMIN` in `.env`, run `docker compose up -d` and sign in again.                                                                  |

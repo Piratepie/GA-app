@@ -11,6 +11,7 @@ import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { DeviceCard } from './DeviceCard';
 import { NotificationSettings } from './NotificationSettings';
 
 export function NotificationsPage() {
@@ -51,6 +52,7 @@ export function NotificationsPage() {
           ))}
         </ul>
       )}
+      <DeviceCard />
       <NotificationSettings />
     </div>
   );

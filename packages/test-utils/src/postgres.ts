@@ -17,6 +17,8 @@ export interface TestPostgresContext {
 }
 
 const APPLICATION_TABLES = [
+  'push_devices',
+  'push_keys',
   'notifications',
   'follows',
   'statistic_entries',

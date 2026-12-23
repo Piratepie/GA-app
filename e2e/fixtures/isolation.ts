@@ -24,6 +24,7 @@ export interface AdminConfigurationDto {
   hideProposals: boolean;
   gaRules: Record<string, unknown>;
   hideBadges: boolean;
+  hidePush: boolean;
   enabledLanguages: string[];
   defaultLanguage: string;
   votingEntityLabel: string;
@@ -68,6 +69,7 @@ export function toUpdateConfigurationPayload(
     hideProposals: cfg.hideProposals,
     gaRules: cfg.gaRules,
     hideBadges: cfg.hideBadges,
+    hidePush: cfg.hidePush,
     enabledLanguages: [...cfg.enabledLanguages],
     defaultLanguage: cfg.defaultLanguage,
     votingEntityLabel: cfg.votingEntityLabel,

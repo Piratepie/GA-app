@@ -1,8 +1,12 @@
 import {
+  AddPushDeviceSchema,
   FollowSchema,
   FollowTargetTypeSchema,
   NotificationListSchema,
   NotificationSettingsSchema,
+  PushEndpointSchema,
+  PushKeySchema,
+  PushStatusSchema,
   ReadNotificationsSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
@@ -20,6 +24,10 @@ const listResponses = {
 };
 const settingsResponses = {
   200: json('Which groups you switched off', NotificationSettingsSchema),
+  ...errors,
+};
+const pushResponses = {
+  200: json('Whether this device gets your notifications', PushStatusSchema),
   ...errors,
 };
 const followResponses = { 200: json('Whether you follow it', FollowSchema), ...errors };
@@ -112,6 +120,55 @@ export function createNotificationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       const { type, id } = c.req.valid('param');
       return c.json(await service.unfollow(type, id, currentUser(c)), 200);
     },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/push',
+      tags,
+      policy: requireAuth,
+      responses: { 200: json('The key that browsers ask for', PushKeySchema), ...errors },
+    }),
+    async (c) => c.json(await service.pushKey(), 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'put',
+      path: '/push',
+      tags,
+      policy: requireAuth,
+      request: { body: body(AddPushDeviceSchema) },
+      responses: pushResponses,
+    }),
+    async (c) => c.json(await service.addDevice(c.req.valid('json'), currentUser(c)), 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/push/check',
+      tags,
+      policy: requireAuth,
+      request: { body: body(PushEndpointSchema) },
+      responses: pushResponses,
+    }),
+    async (c) =>
+      c.json(await service.checkDevice(c.req.valid('json').endpoint, currentUser(c)), 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/push/remove',
+      tags,
+      policy: requireAuth,
+      request: { body: body(PushEndpointSchema) },
+      responses: pushResponses,
+    }),
+    async (c) =>
+      c.json(await service.removeDevice(c.req.valid('json').endpoint, currentUser(c)), 200),
   );
 
   return router;

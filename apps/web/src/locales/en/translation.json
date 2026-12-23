@@ -161,7 +161,9 @@
       "hideAgenda": "Hide Agenda",
       "hideAgendaDesc": "Disables the live agenda with the speakers' list.",
       "hideProposals": "Hide Proposals",
-      "hideProposalsDesc": "Disables proposals and amendments."
+      "hideProposalsDesc": "Disables proposals and amendments.",
+      "hidePush": "Switch off phone notifications",
+      "hidePushDesc": "Nobody gets notifications while the app is closed, and the app does not contact Google, Apple, Mozilla or Microsoft."
     },
     "access": {
       "rolesCardTitle": "Global Roles & Banned Users",
@@ -448,6 +450,8 @@
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
     "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
     "FOLLOW_TARGET_NOT_FOUND": "This does not exist any more, or is not published.",
+    "PUSH_DISABLED": "Phone notifications are switched off for this app.",
+    "UNKNOWN_PUSH_SERVICE": "This browser cannot receive notifications from this app.",
     "MOTION_ALREADY_WAITING": "You already have a procedural proposal that waits for the chair.",
     "MOTION_CHANGED": "This procedural proposal has moved on in the meantime. Look at what it says now.",
     "MOTION_NEEDS_VOTE": "This procedural proposal has to be put to a vote first.",
@@ -1585,6 +1589,15 @@
         "proposals": "Proposals I follow",
         "topics": "Topics I follow"
       }
+    },
+    "device": {
+      "title": "On this device",
+      "hint": "Get notifications while the app is closed.",
+      "switch": "Notify me on this device",
+      "privacy": "The maker of your browser (Google, Apple, Mozilla or Microsoft) delivers them. It can see that this device gets a notification and when, but not what it says.",
+      "blocked": "Your browser blocks notifications for this app. Allow them in its settings and try again.",
+      "needs-home-screen": "On an iPhone or iPad, first add this app to your home screen: tap Share, then Add to Home Screen. Open it from there and come back to this page.",
+      "unsupported": "This browser cannot receive notifications."
     }
   },
   "stream": {

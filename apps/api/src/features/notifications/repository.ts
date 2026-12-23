@@ -1,5 +1,5 @@
-import type { FollowTargetType, NotificationGroup } from '@ga-app/shared';
-import type { Notification, PrismaClient } from '../../generated/prisma/client.js';
+import type { AddPushDeviceInput, FollowTargetType, NotificationGroup } from '@ga-app/shared';
+import type { Notification, PrismaClient, PushDevice } from '../../generated/prisma/client.js';
 
 const MAX_LISTED = 50;
 
@@ -45,5 +45,26 @@ export class NotificationsRepository {
 
   async unfollow(userId: string, targetType: FollowTargetType, targetId: string): Promise<void> {
     await this.prisma.follow.deleteMany({ where: { userId, targetType, targetId } });
+  }
+
+  /** A device belongs to the last person who switched it on. */
+  saveDevice(userId: string, { endpoint, keys }: AddPushDeviceInput): Promise<PushDevice> {
+    return this.prisma.pushDevice.upsert({
+      where: { endpoint },
+      create: { endpoint, userId, ...keys },
+      update: { userId, ...keys },
+    });
+  }
+
+  async hasDevice(userId: string, endpoint: string): Promise<boolean> {
+    return (await this.prisma.pushDevice.count({ where: { userId, endpoint } })) > 0;
+  }
+
+  async removeDevice(userId: string, endpoint: string): Promise<void> {
+    await this.prisma.pushDevice.deleteMany({ where: { userId, endpoint } });
+  }
+
+  async removeDeviceOfOthers(userId: string, endpoint: string): Promise<void> {
+    await this.prisma.pushDevice.deleteMany({ where: { userId: { not: userId }, endpoint } });
   }
 }

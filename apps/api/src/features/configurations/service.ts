@@ -75,6 +75,7 @@ function buildPublicProjection(config: AppConfiguration, env: Env): PublicConfig
     hideAgenda: config.hideAgenda,
     hideProposals: config.hideProposals,
     hideBadges: config.hideBadges,
+    hidePush: config.hidePush,
     enabledLanguages: config.enabledLanguages,
     defaultLanguage: config.defaultLanguage,
     votingEntityLabel: config.votingEntityLabel,
