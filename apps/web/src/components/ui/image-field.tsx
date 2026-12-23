@@ -1,6 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiUploadImage } from '@/lib/api';
+import { apiUrl } from '@/lib/basePath';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { Alert } from './alert';
 import { Button } from './button';
@@ -53,7 +54,7 @@ export function ImageField({
       {value && (
         <div className="flex items-center gap-3">
           <img
-            src={`/api/v1/media/images/${value}?thumb=true`}
+            src={apiUrl(`/media/images/${value}?thumb=true`)}
             alt=""
             className="h-20 w-20 rounded-lg object-cover"
           />

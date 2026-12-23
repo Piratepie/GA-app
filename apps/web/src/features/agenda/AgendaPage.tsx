@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { apiUrl } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
@@ -186,7 +187,7 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           {(['md', 'docx'] as const).map((format) => (
             <a
               key={format}
-              href={`/api/v1/minutes/${eventId}?format=${format}`}
+              href={apiUrl(`/minutes/${eventId}?format=${format}`)}
               download
               className={buttonVariants({ variant: 'outline' })}
             >

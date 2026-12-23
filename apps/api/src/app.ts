@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { HealthResponseSchema } from '@ga-app/shared';
+import { HealthResponseSchema, REHEARSAL_PATH } from '@ga-app/shared';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { cors } from 'hono/cors';
@@ -46,6 +46,7 @@ import { listVoteDecisions } from './features/voting/decisions.js';
 import { createGuestVoteRoutes, createVotingRoutes } from './features/voting/routes.js';
 import { listVoteRecords } from './features/voting/vote-records.js';
 import { createVotingWeightsRoutes } from './features/voting-weights/routes.js';
+import { createRehearsalRoutes, mayJoinRehearsal } from './rehearsal/routes.js';
 import type { AppDeps, AppEnv } from './types.js';
 
 export function createApp(deps: AppDeps) {
@@ -186,6 +187,15 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/permission-roles', createRolesRoutes(deps))
     .route('/api/v1/statistics', createStatisticsRoutes(deps))
     .route('/api/v1/activity', createActivityRoutes(deps));
+
+  if (deps.rehearsal) {
+    const { rehearsal } = deps;
+    mounted.route('/api/v1/rehearsal', createRehearsalRoutes(rehearsal));
+    // The practice GA is a second app behind this one, so every request needs a real sign-in too
+    mounted.all(`${REHEARSAL_PATH}/api/*`, mayJoinRehearsal, (c) =>
+      rehearsal.handle(c.req.raw, c.env),
+    );
+  }
 
   // OpenAPI 3.1 document endpoint (explicitly publicRoute)
   const openApiRoute = defineRoute({

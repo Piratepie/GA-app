@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
+import { apiUrl } from '@/lib/basePath';
 import { formatDateTime } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import {
@@ -83,7 +84,7 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
           {canExportVoters && (
             <a
               className={linkButton}
-              href={`/api/v1/voting-sessions/${session.id}/voters/export`}
+              href={apiUrl(`/voting-sessions/${session.id}/voters/export`)}
               download
             >
               {t('voting.voters.export')}
@@ -222,7 +223,7 @@ function AddSeats({ session }: { session: VotingSessionDto }) {
         </Button>
         <a
           className={linkButton}
-          href={`/api/v1/voting-sessions/${session.id}/voters/template`}
+          href={apiUrl(`/voting-sessions/${session.id}/voters/template`)}
           download
         >
           {t('voting.voters.template')}

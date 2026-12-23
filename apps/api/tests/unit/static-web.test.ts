@@ -41,6 +41,7 @@ function makeStaticTestDeps(staticWebDir: string): AppDeps {
     devProvider: new DevProvider(env),
     badges: new BadgeAwarder(prisma, logger),
     statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),
+    rehearsal: null,
     activity: new ActivityLog(prisma, logger),
   };
 }
