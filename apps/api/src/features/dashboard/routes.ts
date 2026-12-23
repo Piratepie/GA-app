@@ -1,6 +1,7 @@
 import {
   CommunicationSchema,
   CommunicationsListResponseSchema,
+  CommunicationsQuerySchema,
   DeadlineSchema,
   DeadlinesListResponseSchema,
   SaveCommunicationSchema,
@@ -20,6 +21,7 @@ import { DashboardService } from './service.js';
 const tags = ['Dashboard'];
 const module = 'dashboard';
 const manager = requirePermission('dashboard.manage');
+const editor = requirePermission('news.manage');
 
 const params = z.object({ id: z.string().min(1) });
 const YearQuery = z.object({ year: z.coerce.number().int().min(2000).max(3000).optional() });
@@ -39,7 +41,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       tags,
       policy: requireAuth,
       module,
-      request: { query: YearQuery },
+      request: { query: CommunicationsQuerySchema },
       responses: {
         200: json(
           'Current communications, or all of one year including the archived ones',
@@ -49,7 +51,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       },
     }),
     async (c) =>
-      c.json(await service.listCommunications(currentUser(c), c.req.valid('query').year), 200),
+      c.json(await service.listCommunications(currentUser(c), c.req.valid('query')), 200),
   );
 
   router.openapi(
@@ -57,7 +59,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/',
       tags,
-      policy: manager,
+      policy: editor,
       module,
       request: { body: body(SaveCommunicationSchema) },
       responses: { 201: json('Created', CommunicationSchema), ...errors },
@@ -84,7 +86,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'put',
       path: '/{id}',
       tags,
-      policy: manager,
+      policy: editor,
       module,
       request: { params, body: body(SaveCommunicationSchema) },
       responses: { 200: json('Updated', CommunicationSchema), ...errors },
@@ -99,7 +101,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         method: 'post',
         path: `/{id}/${action}`,
         tags,
-        policy: manager,
+        policy: editor,
         module,
         request: { params },
         responses: { 200: json('Updated', CommunicationSchema), ...errors },
@@ -117,7 +119,7 @@ export function createCommunicationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'delete',
       path: '/{id}',
       tags,
-      policy: manager,
+      policy: editor,
       module,
       request: { params },
       responses: noContent,

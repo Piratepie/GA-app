@@ -55,6 +55,7 @@
     "links": "Useful links",
     "linksShort": "Links",
     "more": "More",
+    "news": "News",
     "decisions": "Decisions"
   },
   "auth": {
@@ -414,7 +415,7 @@
     "ALREADY_APPLIED": "You already applied for this opportunity.",
     "APPLICATION_NOT_EDITABLE": "You can only change your application after it was sent back to you.",
     "ALREADY_PROMOTED": "This application was already made into a topic.",
-    "COMMUNICATION_NOT_FOUND": "This announcement does not exist any more.",
+    "COMMUNICATION_NOT_FOUND": "This article does not exist, or is not published yet.",
     "LINK_NOT_FOUND": "This link does not exist any more.",
     "INVALID_IMAGE": "This image does not exist any more. Upload it again.",
     "PERIOD_TOO_LONG": "Choose a shorter period.",
@@ -1089,7 +1090,7 @@
     "types": {
       "TOPICS": "Topics",
       "OPPORTUNITIES": "Opportunities",
-      "COMMUNICATIONS": "Announcements",
+      "COMMUNICATIONS": "News",
       "DEADLINES": "Deadlines",
       "USEFUL_LINKS": "Useful links"
     },
@@ -1114,7 +1115,6 @@
     "title": "Dashboard",
     "editMode": "Edit mode",
     "add": "Add",
-    "current": "Current",
     "upcoming": "Upcoming",
     "name": "Title",
     "event": "Event",
@@ -1126,19 +1126,6 @@
     "notifyAt": "Email everybody at",
     "notifyHint": "Leave empty to send no email.",
     "notified": "Sent on {{time}}. Choose a later moment to send it again.",
-    "communications": {
-      "title": "Announcements",
-      "show": "Which announcements to show",
-      "empty": "There are no announcements.",
-      "new": "New announcement",
-      "edit": "Edit announcement",
-      "manage": "Manage announcement",
-      "brief": "In short",
-      "briefHint": "Shown on the dashboard and in the email.",
-      "content": "Full text",
-      "image": "Image",
-      "date": "Date"
-    },
     "deadlines": {
       "title": "Deadlines",
       "show": "Which deadlines to show",
@@ -1230,7 +1217,7 @@
     "dashboard": {
       "manage": {
         "label": "Manage the dashboard",
-        "hint": "Announcements, deadlines and useful links."
+        "hint": "News, deadlines and useful links."
       }
     },
     "categories": {
@@ -1271,6 +1258,12 @@
       "manage": {
         "label": "Manage proposals",
         "hint": "Check and publish what was submitted, also enter late proposals, and record what the assembly decided."
+      }
+    },
+    "news": {
+      "manage": {
+        "label": "Manage the news",
+        "hint": "Write, schedule, pin, archive and delete articles, drafts included."
       }
     },
     "decisions": {
@@ -1471,6 +1464,31 @@
       "for": "In favour",
       "against": "Against"
     }
+  },
+  "news": {
+    "title": "News",
+    "latest": "Latest news",
+    "all": "All news",
+    "empty": "There is no news.",
+    "back": "All news",
+    "new": "Write an article",
+    "edit": "Edit article",
+    "manage": "Manage article",
+    "name": "Title",
+    "brief": "In short",
+    "briefHint": "One or two sentences. Shown in the list, at the top of the article and in the email.",
+    "content": "Full text",
+    "image": "Main picture",
+    "author": "Written by",
+    "authorHint": "A person or a team. Leave empty to show no name.",
+    "pin": "Keep at the top of the news",
+    "pinned": "Pinned",
+    "draft": "Draft",
+    "scheduled": "Appears on {{time}}",
+    "allEvents": "All events",
+    "period": "Period",
+    "current": "Current news",
+    "allOfYear": "Everything of {{year}}"
   },
   "decisions": {
     "title": "Decisions",

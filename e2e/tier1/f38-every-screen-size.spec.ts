@@ -184,6 +184,16 @@ async function createContent(admin: ApiClient) {
     proposedText: LONG_WORD,
   });
   expect(proposal.status).toBe(201);
+  const article = await admin.post<{ id: string }>('/api/v1/communications', {
+    name: `${LONG_NAME} ${LONG_WORD}`,
+    brief: LONG_WORD,
+    content,
+    date: now,
+    authorName: LONG_NAME,
+    isPinned: true,
+    eventId: event.id,
+  });
+  expect(article.status).toBe(201);
   const delegation = await admin.put<{ id: string }>(
     `/api/v1/delegations/${event.id}/${organisation.body.id}`,
     { delegateIds: [PERSONAS.delegateNL.id], votingDelegateId: PERSONAS.delegateNL.id },
@@ -237,7 +247,10 @@ async function createContent(admin: ApiClient) {
       '/opportunities',
       '/opportunities/new',
       `/opportunities/${opportunity.id}`,
-      '/communications/new',
+      '/news',
+      '/news/new',
+      `/news/${article.body.id}`,
+      `/news/${article.body.id}/edit`,
       '/voting',
       `/voting/delegates?event=${event.id}`,
       `/voting/delegates/edit?event=${event.id}&organisation=${organisation.body.id}`,
@@ -262,6 +275,7 @@ async function createContent(admin: ApiClient) {
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {
+      await admin.delete(`/api/v1/communications/${article.body.id}`);
       await admin.delete(`/api/v1/decisions/${decision.body.id}`);
       await admin.delete(`/api/v1/proposals/${proposal.body.id}`);
       for (const id of votes) await admin.delete(`/api/v1/voting-sessions/${id}`);

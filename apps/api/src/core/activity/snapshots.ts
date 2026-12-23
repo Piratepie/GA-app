@@ -118,7 +118,16 @@ export const badge: Loader = async (prisma, id) => {
 export const communication: Loader = async (prisma, id) => {
   const row = await prisma.communication.findUnique({
     where: { id },
-    select: { name: true, brief: true, content: true, date: true, notifyScheduledAt: true },
+    select: {
+      name: true,
+      brief: true,
+      content: true,
+      date: true,
+      authorName: true,
+      isPinned: true,
+      isDraft: true,
+      notifyScheduledAt: true,
+    },
   });
   return row && { label: row.name, values: row };
 };

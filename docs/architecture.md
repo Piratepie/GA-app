@@ -84,6 +84,13 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone has room for six places and a laptop for seven. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.
 
+## News
+
+- In the API and the database an article is a **communication**; people see it as news at `/news`.
+- Members see an article from its date on, unless it is a draft. A later date schedules it. Nothing has to run for that: it is checked on each request.
+- The e-mail about an article waits until members can read it.
+- `news.manage` is enough to write. `dashboard.manage` includes it.
+
 ## Register of decisions
 
 - `/decisions` lists what every assembly decided, for everybody who is signed in. `features/decisions/register.ts` puts it together on each request, so nothing is stored twice.

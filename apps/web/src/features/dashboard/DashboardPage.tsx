@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { LazyEngagementStatistics } from '@/components/statistics/LazyEngagementStatistics';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LatestNews } from '@/features/news';
 import { PendingVotesBanner } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { CommunicationsSection } from './CommunicationsSection';
 import { DeadlinesSection } from './DeadlinesSection';
 import { EditModeSwitch } from './SectionHeader';
 
@@ -33,7 +33,7 @@ export function DashboardPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <CommunicationsSection editing={editing} />
+          <LatestNews />
         </div>
         <DeadlinesSection editing={editing} />
       </div>

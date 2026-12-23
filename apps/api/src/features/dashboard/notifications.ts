@@ -33,7 +33,7 @@ export async function sendDueNotifications(deps: AppDeps, now = new Date()): Pro
       templateKey: 'notify-new-communication' as const,
       title: name,
       detail: brief,
-      path: `/communications/${id}`,
+      path: `/news/${id}`,
     })),
     ...deadlines.map(({ name, at, target, action }) => ({
       templateKey: 'notify-upcoming-deadline' as const,

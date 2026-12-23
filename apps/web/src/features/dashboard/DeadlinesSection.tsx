@@ -2,6 +2,7 @@ import { CATEGORY_COLORS, type DeadlineDto } from '@ga-app/shared';
 import { Pencil, Trash2 } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EventField, NotifyField } from '@/components/publish/fields';
 import { Alert } from '@/components/ui/alert';
 import { CategoryBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,6 @@ import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useDeadlines, useDeleteDeadline, useSaveDeadline } from './api';
-import { EventField, NotifyField } from './fields';
 import { AddButton, SectionHeader, YearSelect } from './SectionHeader';
 
 export function DeadlinesSection({ editing }: { editing: boolean }) {

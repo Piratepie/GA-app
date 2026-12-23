@@ -3,6 +3,7 @@ import type {
   CommunicationDto,
   CommunicationSummaryDto,
   CommunicationsListDto,
+  CommunicationsQuery,
   DeadlineDto,
   DeadlinesListDto,
   SaveCommunicationInput,
@@ -13,6 +14,8 @@ import type {
 import { iso } from '../../core/dates.js';
 import { badRequest, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
+import { paginationMeta } from '../../core/pagination.js';
+import type { CurrentUser } from '../../core/permissions/index.js';
 import type { User } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import { NOTIFICATIONS_JOB } from './notifications.js';
@@ -22,6 +25,8 @@ import type {
   DeadlineRow,
   UsefulLinkRow,
 } from './repository.js';
+
+const CLOCK_DIFFERENCE_MS = 60_000;
 
 const imageUrl = (id: string | null) => (id ? `/api/v1/media/images/${id}` : null);
 
@@ -39,6 +44,10 @@ function toCommunicationSummary(row: CommunicationRow): CommunicationSummaryDto 
     notifyScheduledAt: iso(row.notifyScheduledAt),
     notifiedAt: iso(row.notifiedAt),
     archivedAt: iso(row.archivedAt),
+    authorName: row.authorName,
+    isPinned: row.isPinned,
+    isDraft: row.isDraft,
+    isScheduled: !row.isDraft && row.date > new Date(),
   };
 }
 
@@ -81,18 +90,29 @@ export class DashboardService {
     private readonly deps: AppDeps,
   ) {}
 
-  async listCommunications(user: User, year?: number): Promise<CommunicationsListDto> {
-    const [rows, years] = await Promise.all([
-      this.repo.listCommunications(year),
-      this.repo.communicationYears(),
+  async listCommunications(
+    user: CurrentUser,
+    { page, pageSize, ...filter }: CommunicationsQuery,
+  ): Promise<CommunicationsListDto> {
+    const publishedAt = user.permissions.has('news.manage') ? undefined : new Date();
+    const [{ rows, total }, years] = await Promise.all([
+      this.repo.listCommunications({ ...filter, publishedAt }, { page, pageSize }),
+      this.repo.communicationYears(publishedAt),
       this.deps.statistics.recordRead('COMMUNICATIONS', null, user),
     ]);
-    return { communications: rows.map(toCommunicationSummary), years };
+    return {
+      communications: rows.map(toCommunicationSummary),
+      years,
+      ...paginationMeta({ page, pageSize }, total),
+    };
   }
 
-  async viewCommunication(id: string, user: User): Promise<CommunicationDto> {
+  /** To members, a draft or a scheduled article looks like it does not exist. */
+  async viewCommunication(id: string, user: CurrentUser): Promise<CommunicationDto> {
     const row = await this.repo.findCommunication(id);
-    if (!row) throw notFound('COMMUNICATION_NOT_FOUND', 'Communication not found');
+    const isPublished = row && !row.isDraft && row.date <= new Date();
+    if (!row || (!isPublished && !user.permissions.has('news.manage')))
+      throw notFound('COMMUNICATION_NOT_FOUND', 'Communication not found');
     await this.deps.statistics.recordRead('COMMUNICATIONS', id, user);
     return toCommunication(row);
   }
@@ -176,7 +196,14 @@ export class DashboardService {
     if (input.imageMediaId && !(await this.repo.isImage(input.imageMediaId))) {
       throw badRequest('INVALID_IMAGE', 'The image does not exist');
     }
-    return { ...input, content: sanitizeRichText(input.content) };
+    // A clock that runs a little ahead must not turn "publish now" into "publish later"
+    const now = Date.now();
+    const isNow = Date.parse(input.date) - now < CLOCK_DIFFERENCE_MS;
+    return {
+      ...input,
+      date: isNow ? new Date(Math.min(Date.parse(input.date), now)).toISOString() : input.date,
+      content: sanitizeRichText(input.content),
+    };
   }
 
   /** The sweep runs every minute anyway. This makes it run at the chosen moment as well. */
