@@ -1,0 +1,18 @@
+# The form for the category Q&A. GitHub matches it by file name: `q-a` is the category's address.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No technical knowledge needed. Everybody on the internet can read this, so leave out personal data, passwords and vote results.
+        Did you find a security problem? Do not write it here: [report it privately](https://github.com/Piratepie/GA-app/security/advisories/new).
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What did you do, and what happened?
+      description: Only if something did not work. Name the screen, your phone or computer, and any message you saw.
