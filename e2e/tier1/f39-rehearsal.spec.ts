@@ -90,6 +90,9 @@ test.describe('Tier 1 — F39: Rehearsal', () => {
       await assertFitsWidth(phone);
       await assertWcagAA(page, 'Practice agenda');
 
+      await page.goto(`${HOME}now`);
+      await expect(page.getByRole('button', { name: 'Let others ask to speak' })).toBeVisible();
+
       // Another person, and back to the real app, which knows nothing about the vote.
       await phone.getByRole('link', { name: 'Choose another person' }).click();
       await play(phone, /observer/i);

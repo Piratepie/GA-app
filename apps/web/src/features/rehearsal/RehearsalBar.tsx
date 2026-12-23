@@ -50,12 +50,14 @@ export function RehearsalBar() {
 /** What the people that nobody plays can do on the page that is open. */
 function PageAction() {
   const vote = useMatch('/voting/:id/*');
+  const weights = useMatch('/voting/starting-country');
   const agenda = useMatch('/agenda/*');
+  const now = useMatch('/now');
   const wall = useMatch('/topics/:id/live/*');
   const [params] = useSearchParams();
 
-  if (vote?.params.id) return <VoteAction id={vote.params.id} />;
-  if (agenda) {
+  if (vote?.params.id && !weights) return <VoteAction id={vote.params.id} />;
+  if (agenda || now) {
     const eventId = params.get('event');
     return <ActionButton action="speak" findPath={() => speakersPath(eventId)} />;
   }
