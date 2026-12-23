@@ -192,6 +192,9 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Everybody sees the current item and the speakers' list, delegates ask for the floor on their phone, and `/agenda/projector` shows it all on the big screen. See [architecture.md](./architecture.md#agenda).
   - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and so does a response by somebody who was named (art. 3.6). The chair can set a speaking time (art. 3.5).
   - The app orders the list, but the chair can give the floor to anybody on it.
+- [x] **"Now" page**
+  - `/now` is the page to keep open during a plenary: the current item, every open vote and the speakers' list. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Configurations hides it. See [architecture.md](./architecture.md#agenda).
+  - It follows the event whose agenda changed last, or the one in `?event=`.
 - [x] **Proposals and amendments**
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
   - Deadlines and majorities are settings under **Configurations > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).

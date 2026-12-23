@@ -13,6 +13,8 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventSource } from '@/lib/useEventSource';
 
 const KEY = ['agenda'];
+/** What the voting feature puts in front of its keys. */
+const VOTING_KEY = ['voting'];
 /** Live updates do the work. This catches a chair who publishes the agenda of another event. */
 const REFRESH_MS = 60_000;
 /** Spreads the requests of a full room over half a second. */
@@ -28,11 +30,18 @@ export function useAgenda(eventId: string) {
     refetchInterval: REFRESH_MS,
   });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
+  const refreshVotes = () => void queryClient.invalidateQueries({ queryKey: VOTING_KEY });
   const shownEventId = query.data?.event?.id;
   useEventSource(
     shownEventId ? `/api/v1/sse/agenda/${shownEventId}` : null,
-    { 'agenda.updated': () => setTimeout(refresh, Math.random() * MAX_DELAY_MS) },
-    refresh,
+    {
+      'agenda.updated': () => setTimeout(refresh, Math.random() * MAX_DELAY_MS),
+      'voting.updated': () => setTimeout(refreshVotes, Math.random() * MAX_DELAY_MS),
+    },
+    () => {
+      refresh();
+      refreshVotes();
+    },
   );
   return query;
 }

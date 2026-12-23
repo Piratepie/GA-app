@@ -94,7 +94,11 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     policy: requireAuth,
     module: 'agenda',
     request: { params: z.object({ eventId: z.string().min(1) }) },
-    responses: { 200: { description: 'Says when the agenda or the speakers list changed' } },
+    responses: {
+      200: {
+        description: 'Says when the agenda, the speakers list or a vote of the event changed',
+      },
+    },
   });
 
   router.openapi(agendaSseRoute, (c) =>

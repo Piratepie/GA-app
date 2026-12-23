@@ -53,6 +53,8 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - The order of the speakers' list is worked out when it is read: procedural proposals, then responses, then the others, each in the order of asking.
 - The speaking time counts from the clock of the server, so every screen shows the same.
 
+The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary. It puts existing parts together: the current item, `CurrentVotes` from the voting feature and `FloorCard`. A new part for the plenary goes there as one component. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
+
 ## Proposals
 
 - An amendment is a proposal with a `parentId`. Its current text is the text of that proposal.

@@ -54,7 +54,8 @@
     "dashboardShort": "Home",
     "links": "Useful links",
     "linksShort": "Links",
-    "more": "More"
+    "more": "More",
+    "now": "Now"
   },
   "auth": {
     "signInWithCas": "Sign in with ESN Accounts (CAS)",
@@ -687,7 +688,8 @@
         "FOUR_FIFTHS_OF_SEATS": "Four fifths of the seats (dissolving the association)",
         "NONE": "No quorum (second meeting for the same purpose)"
       }
-    }
+    },
+    "toVotePage": "Open the page of this vote"
   },
   "roles": {
     "INTERNATIONAL_BOARD": "International Board",
@@ -1321,5 +1323,12 @@
       "for": "In favour",
       "against": "Against"
     }
+  },
+  "now": {
+    "title": "Now",
+    "wholeAgenda": "Whole agenda",
+    "youSpeak": "You have the floor.",
+    "noItem": "No item is being discussed now",
+    "aboutItem": "About this item"
   }
 }

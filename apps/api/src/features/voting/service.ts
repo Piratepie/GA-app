@@ -561,6 +561,12 @@ export class VotingSessionsService {
       'session.updated',
       this.sessionPayload(session),
     );
+    // Tells the whole plenary to look again, also people without a seat. It says nothing about the vote.
+    if (session.eventId) {
+      this.deps.realtime.publish(realtimeChannels.agenda(session.eventId), 'voting.updated', {
+        eventId: session.eventId,
+      });
+    }
     for (const userId of new Set(tickets.map((ticket) => ticket.holderUserId))) {
       if (userId) this.publishToUser(userId, session, event);
     }

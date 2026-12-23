@@ -7,8 +7,14 @@ import type {
   VotingSessionDto,
   VotingTicketDto,
 } from '@ga-app/shared';
-import { createUserRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
+import {
+  createGaEventRow,
+  createUserRow,
+  resetDatabase,
+  seedBaseFixtures,
+} from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { realtimeChannels } from '../../src/core/realtime/hub.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
@@ -445,6 +451,26 @@ describe('Voting (PostgreSQL 18)', () => {
     const results = await closeAndCount(budget);
     expect(results.quorum).toMatchObject({ isMet: false, presentSeats: 1 });
     expect((await nl('GET', `${path}/quorum`)).status).toBe(403);
+  });
+
+  it('tells the plenary of the event when a vote starts and stops, but not which vote', async () => {
+    const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA' });
+    const session = await createVote(admin, { seats: SEATS, start: false });
+    await admin('PUT', `/voting-sessions/${session.id}`, { eventId });
+
+    const events: unknown[] = [];
+    const unsubscribe = bundle.deps.realtime.subscribe(realtimeChannels.agenda(eventId), {
+      send: async (event, data) => {
+        events.push([event, data]);
+      },
+      close: () => undefined,
+    });
+    await admin('POST', `/voting-sessions/${session.id}/start`, { endsAt: inMinutes(30) });
+    expect(events).toEqual([['voting.updated', { eventId }]]);
+    await admin('POST', `/voting-sessions/${session.id}/stop`);
+    unsubscribe();
+    expect(events).toHaveLength(2);
+    expect(events[1]).toEqual(['voting.updated', { eventId }]);
   });
 
   it('streams turnout to managers only, and 404s for unknown sessions', async () => {
