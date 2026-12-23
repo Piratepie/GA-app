@@ -1,0 +1,64 @@
+# Dependabot opens pull requests for new versions on the first day of each month: one for all small
+# updates of a kind, and one for each new major version. It waits a week before it uses a release,
+# because a bad one is often found within days. Security updates skip the schedule and the wait.
+#
+# A new Node or pnpm version is not here. Change it by hand, because it is in several places:
+# both Dockerfiles, ci.yml, .devcontainer and @types/node.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      prisma: # These belong together
+        patterns: ["prisma", "@prisma/*"]
+      small-updates:
+        update-types: [minor, patch]
+    # With update-types and not versions, because versions would also hold back security updates
+    ignore:
+      # Prisma 8 needs every query rewritten. Look at it again after the assembly of May 2027
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+
+  # Images such as caddy:2 get their small updates by themselves, so this is only for new major versions
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /deploy
+      - /.devcontainer/demo
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      images: # The same image is in several files, which have to stay the same
+        patterns: ["*"]
+    ignore:
+      # A new PostgreSQL major needs a manual data migration
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: devcontainers
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
