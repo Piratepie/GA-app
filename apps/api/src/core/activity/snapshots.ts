@@ -66,7 +66,7 @@ export const settings: Loader = async (prisma) => {
   const config = await prisma.appConfiguration.findUnique({ where: { id: 1 } });
   if (!config) return null;
   // Nothing in this table is secret, so new settings are in the log without any work.
-  const { id: _id, updatedAt: _updatedAt, ...values } = config;
+  const { id: _id, updatedAt: _updatedAt, personalDataNoticeSentAt: _, ...values } = config;
   return {
     label: '',
     values: { ...values, gaRules: parseGaRules(config.gaRules) } as Values,

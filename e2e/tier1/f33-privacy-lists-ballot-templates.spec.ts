@@ -63,12 +63,13 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       try {
         await loginViaCasUI(page, PERSONAS.admin.id);
         await page.goto(`${e2eEnv.baseUrl}/configurations?tab=privacy`);
-        const period = page.getByLabel('Delete personal data after');
-        await expect(period).toHaveValue('');
+        const period = page.getByLabel('Personal data', { exact: true });
+        await expect(period).toHaveValue('12');
+        await expect(page.getByLabel('IP addresses and browsers of voters')).toHaveValue('3');
         await period.selectOption('36');
         await page.getByRole('button', { name: 'Save changes' }).click();
         const dialog = page.getByRole('dialog');
-        await expect(dialog).toContainText('more than 36 months ago');
+        await expect(dialog).toContainText('cannot be brought back');
         await dialog.getByRole('button', { name: 'Save changes' }).click();
         await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
         await page.reload();

@@ -5,7 +5,7 @@ import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { PushSender } from '../push/sender.js';
 import { type RealtimeHub, realtimeChannels } from '../realtime/hub.js';
 
-type TargetType = FollowTargetType | 'votingSession' | 'agendaItem';
+type TargetType = FollowTargetType | 'votingSession' | 'agendaItem' | 'settings';
 
 interface Target<T extends TargetType = TargetType> {
   type: T;
@@ -93,7 +93,10 @@ export class Notifier {
     const { event, target, title, path } = news;
     const { group } = NOTIFICATION_EVENTS[event];
     const users = await this.prisma.user.findMany({
-      where: { id: { in: [...userIds] }, NOT: { mutedNotifications: { has: group } } },
+      where: {
+        id: { in: [...userIds] },
+        ...(group && { NOT: { mutedNotifications: { has: group } } }),
+      },
       select: { id: true },
       // Always the same order, so that two events at once cannot wait for each other.
       orderBy: { id: 'asc' },

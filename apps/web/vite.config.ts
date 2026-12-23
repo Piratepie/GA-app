@@ -7,6 +7,7 @@ const apiOrigin = process.env.VITE_API_ORIGIN ?? 'http://localhost:3000';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { 'import.meta.env.VITE_BUILT_AT': JSON.stringify(new Date().toISOString()) },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),

@@ -41,7 +41,7 @@ Ada does everything, unless it says Nora. Use the event **Spring General Assembl
 6. **Before the assembly.** Make a topic of type **Questions and answers** with visibility **Published** and `delegate_it` under **Who is this about?** Nora asks a question, and Marco gets an e-mail about it (see <http://localhost:8025>).
 7. **Opportunities.** Make one with visibility **Published**. Nora applies; Ada approves or rejects, and Nora gets an e-mail.
 8. **Proposals.** Under Configurations > Events, edit the event and fill in a first day about three months from now, because the deadlines count back from it. Sign in as Daan (`dashboard_mgr`), who is on a national board, and choose Proposals > New proposal. Ada publishes it, adds it to the agenda and creates the vote from there. Daan can propose an amendment.
-9. **Dashboard.** Switch on **Edit mode** and add an announcement, a deadline and a link.
+9. **Dashboard.** Ada sees a list of what is still missing, such as a contact address and a privacy policy. Do one and see it disappear. Then switch on **Edit mode** and add an announcement, a deadline and a link.
 10. **Settings.** Under Configurations, try the title and logo, **Modules** to switch parts off, **Permission Roles**, and the e-mail texts.
 11. **Rehearsal.** Under Configurations > Rehearsal, start a practice GA with made-up sections, open it and choose the chair. Buttons in the orange bar let the other delegates vote, check in and ask to speak. Nothing in it reaches the rest of the app.
 

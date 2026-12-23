@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,7 +18,7 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { useUrlFilter } from '@/lib/useUrlFilter';
 import { useCreateSession, usePendingVotes, useVotingSessions } from './api';
-import { SessionStatusBadge, SessionTypeBadge } from './components/SessionBadges';
+import { SessionStatusBadge } from './components/SessionBadges';
 import { SessionFormDialog } from './manage/SessionFormDialog';
 
 export function VotingListPage() {
@@ -114,13 +114,13 @@ export function VotingListPage() {
           {t(search ? 'common.noResults' : 'voting.empty')}
         </p>
       )}
-      <ul className="grid gap-3">
+      <EntryList>
         {shown?.map((session) => (
           <li key={session.id}>
-            <SessionCard session={session} isPending={pendingIds.has(session.id)} />
+            <SessionRow session={session} isPending={pendingIds.has(session.id)} />
           </li>
         ))}
-      </ul>
+      </EntryList>
 
       {creating && (
         <SessionFormDialog
@@ -135,7 +135,7 @@ export function VotingListPage() {
   );
 }
 
-function SessionCard({
+function SessionRow({
   session,
   isPending,
 }: {
@@ -145,37 +145,35 @@ function SessionCard({
   const { t } = useTranslation();
   const openLabel = isPending ? t('voting.voteNow') : t('voting.open');
   return (
-    <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1.5">
-        <div className="flex flex-wrap gap-2">
-          <SessionStatusBadge status={session.status} />
-          <SessionTypeBadge type={session.type} />
-        </div>
-        <h2 className="font-semibold break-words text-foreground">{session.name}</h2>
-        {session.status === 'OPEN' && session.endsAt && (
-          <p className="text-sm text-muted-foreground">
-            {t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) })}
-          </p>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-wrap gap-2">
-        {session.canManage && (
+    <EntryRow
+      title={session.name}
+      badges={<SessionStatusBadge status={session.status} />}
+      facts={[
+        t(`voting.types.${session.type}`),
+        session.status === 'OPEN' &&
+          session.endsAt &&
+          t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) }),
+      ]}
+      actions={
+        <>
+          {session.canManage && (
+            <Link
+              to={`/voting/${session.id}/manage`}
+              aria-label={`${t('voting.manage.open')}: ${session.name}`}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              {t('voting.manage.open')}
+            </Link>
+          )}
           <Link
-            to={`/voting/${session.id}/manage`}
-            aria-label={`${t('voting.manage.open')}: ${session.name}`}
-            className={buttonVariants({ variant: 'outline' })}
+            to={`/voting/${session.id}`}
+            aria-label={`${openLabel}: ${session.name}`}
+            className={buttonVariants({ variant: isPending ? 'default' : 'outline' })}
           >
-            {t('voting.manage.open')}
+            {openLabel}
           </Link>
-        )}
-        <Link
-          to={`/voting/${session.id}`}
-          aria-label={`${openLabel}: ${session.name}`}
-          className={buttonVariants({ variant: isPending ? 'default' : 'outline' })}
-        >
-          {openLabel}
-        </Link>
-      </div>
-    </Card>
+        </>
+      }
+    />
   );
 }

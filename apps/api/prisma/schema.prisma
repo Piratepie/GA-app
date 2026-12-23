@@ -30,6 +30,8 @@ enum EmailTemplateKey {
   NOTIFY_GUEST_VOTING_CODE    @map("notify-guest-voting-code")
   NOTIFY_PROPOSAL_REVIEWED    @map("notify-proposal-reviewed")
   NOTIFY_DELEGATION_REVIEWED  @map("notify-delegation-reviewed")
+  NOTIFY_DATA_DELETION        @map("notify-data-deletion")
+  NOTIFY_ACCOUNT_REMOVAL      @map("notify-account-removal")
 
   @@map("email_template_key")
 }
@@ -195,6 +197,8 @@ model User {
   mutedNotifications        String[]  @default([]) @map("muted_notifications")
   preferredLocale           String?   @map("preferred_locale")
   lastLoginAt               DateTime? @map("last_login_at") @db.Timestamptz(3)
+  /// When this person was told that their account goes because nobody uses it
+  removalNoticeSentAt       DateTime? @map("removal_notice_sent_at") @db.Timestamptz(3)
   createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                 DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -275,16 +279,26 @@ model AppConfiguration {
   votingEntityLabel           String             @default("Section") @map("voting_entity_label")
   allowedCountries            String[]           @default([]) @map("allowed_countries")
   allowedSections             String[]           @default([]) @map("allowed_sections")
+  /// An administrator confirmed that everybody with an ESN account may sign in
+  openLoginConfirmed          Boolean            @default(false) @map("open_login_confirmed")
   roleMapping                 Json               @map("role_mapping")
   votingRules                 Json               @map("voting_rules")
   /// Deadlines, majorities and other numbers; what is missing has the default of GaRulesSchema
   gaRules                     Json               @default("{}") @map("ga_rules")
   privacyPolicyUrl            String             @default("") @map("privacy_policy_url")
   legalEntityName             String             @default("") @map("legal_entity_name")
-  /// Months after which applications and the addresses of voters are deleted; null keeps them
-  personalDataRetentionMonths Int?               @map("personal_data_retention_months")
+  /// Months after which old personal data is deleted; core/personal-data.ts says which
+  personalDataRetentionMonths Int                @default(12) @map("personal_data_retention_months")
+  /// Months after a vote until the IP addresses and browsers of voters are forgotten
+  voterAddressMonths          Int                @default(3) @map("voter_address_months")
+  /// Nothing is deleted before this moment; null until there is something to delete
+  personalDataDeletionFrom    DateTime?          @map("personal_data_deletion_from") @db.Timestamptz(3)
+  /// When administrators were told about that moment; null when they still have to be
+  personalDataNoticeSentAt    DateTime?          @map("personal_data_notice_sent_at") @db.Timestamptz(3)
   /// Countries and sections with fewer readers are not named in the statistics; 1 names them all
   statisticsSmallestGroup     Int                @default(3) @map("statistics_smallest_group")
+  /// Months without a login after which an account is removed; null keeps them
+  unusedAccountMonths         Int?               @default(36) @map("unused_account_months")
   /// Months after which names and details are taken out of the activity log
   activityLogMonths           Int                @default(36) @map("activity_log_months")
   updatedAt                   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)

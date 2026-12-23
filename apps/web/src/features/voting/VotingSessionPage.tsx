@@ -37,7 +37,9 @@ export function VotingSessionPage() {
           {session.name}
         </h1>
         {session.description && (
-          <p className="text-sm whitespace-pre-wrap text-muted-foreground">{session.description}</p>
+          <p className="text-base whitespace-pre-wrap text-muted-foreground">
+            {session.description}
+          </p>
         )}
         {session.status === 'OPEN' && session.endsAt && (
           <p className="text-sm font-medium text-foreground">
@@ -156,7 +158,7 @@ function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: Vot
               // Stay on this seat after voting, so its receipt remains visible.
               onClick={() => setSelectedId(seat.id)}
               className={cn(
-                'flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-2 text-left text-sm',
+                'flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-2 text-left text-base',
                 seat.id === selected.id
                   ? 'border-primary bg-background font-semibold ring-1 ring-primary'
                   : 'border-border bg-background hover:bg-surface',

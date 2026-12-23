@@ -6,6 +6,7 @@ import {
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { ensureAppConfiguration, toAuthUserDto } from '../../core/auth/service.js';
 import { conflict, notFound } from '../../core/errors.js';
+import { jsonFileResponse } from '../../core/http.js';
 import { body, currentUser, errors, json } from '../../core/openapi.js';
 import {
   defineRoute,
@@ -15,6 +16,7 @@ import {
   withPermissions,
 } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
+import { readOwnData } from './own-data.js';
 import { UsersRepository } from './repository.js';
 
 const tags = ['Users'];
@@ -53,6 +55,21 @@ export function createUsersRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       const user = await withPermissions(deps.prisma, updated);
       return c.json(toAuthUserDto(user, await ensureAppConfiguration(deps.prisma)), 200);
     },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/me/data',
+      tags,
+      policy: requireAuth,
+      responses: {
+        200: { description: 'Everything the app has about you, as a JSON file' },
+        ...errors,
+      },
+    }),
+    async (c) =>
+      jsonFileResponse(await readOwnData(deps.prisma, currentUser(c).id), 'my-data.json'),
   );
 
   router.openapi(

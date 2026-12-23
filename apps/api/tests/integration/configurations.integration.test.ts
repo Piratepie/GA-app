@@ -1,5 +1,6 @@
 import { createSessionCookie, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ensureDefaults } from '../../src/core/db/defaults.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 
 describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
@@ -45,6 +46,49 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
     for (const key of forbiddenKeys) {
       expect(Object.hasOwn(body, key)).toBe(false);
     }
+  });
+
+  it('names the organisation of the setup in a new app, and nobody else', async () => {
+    const { prisma } = bundle.prismaHandle;
+    const shown = async () => {
+      const res = await bundle.app.request('/api/v1/configurations/public');
+      const { legalEntityName, supportEmail } = (await res.json()) as Record<string, unknown>;
+      return { legalEntityName, supportEmail };
+    };
+
+    await prisma.appConfiguration.deleteMany();
+    await ensureDefaults(prisma);
+    expect(await shown()).toEqual({ legalEntityName: '', supportEmail: '' });
+
+    await prisma.appConfiguration.deleteMany();
+    await ensureDefaults(prisma, { name: 'ESN Example', contactEmail: 'ga@example.org' });
+    const first = { legalEntityName: 'ESN Example', supportEmail: 'ga@example.org' };
+    expect(await shown()).toEqual(first);
+
+    // A later start changes nothing
+    await ensureDefaults(prisma, { name: 'Other', contactEmail: 'other@example.org' });
+    expect(await shown()).toEqual(first);
+  });
+
+  it('remembers that everybody may sign in, also when a later change does not mention it', async () => {
+    const { cookieHeader } = await createSessionCookie(bundle.prismaHandle.pool, 'admin');
+    const request = async (body?: Record<string, unknown>) => {
+      const res = await bundle.app.request('/api/v1/configurations', {
+        method: body ? 'PUT' : 'GET',
+        headers: {
+          Cookie: cookieHeader,
+          Origin: 'http://localhost:5173',
+          'Content-Type': 'application/json',
+        },
+        ...(body && { body: JSON.stringify(body) }),
+      });
+      expect(res.status).toBe(200);
+      return (await res.json()) as Record<string, unknown>;
+    };
+    const { openLoginConfirmed, ...config } = await request();
+    expect(openLoginConfirmed).toBe(false);
+    expect((await request({ ...config, openLoginConfirmed: true })).openLoginConfirmed).toBe(true);
+    expect((await request(config)).openLoginConfirmed).toBe(true);
   });
 
   it('enforces >= 1 admin guard (400 AT_LEAST_ONE_ADMIN_REQUIRED) and pre-creates stub users on role assignment', async () => {
@@ -98,7 +142,7 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
     });
     expect(listRes.status).toBe(200);
     const listBody = (await listRes.json()) as { templates: Array<{ key: string }> };
-    expect(listBody.templates).toHaveLength(10);
+    expect(listBody.templates).toHaveLength(12);
 
     // Invalid MJML rejected with 400
     const badRes = await bundle.app.request(

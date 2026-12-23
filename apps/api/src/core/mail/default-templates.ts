@@ -142,6 +142,29 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Open the Proposal',
     ),
   },
+  'notify-account-removal': {
+    key: 'notify-account-removal',
+    subject: 'Your account in {{title}} will be removed',
+    bodyMjml: wrapMjml(
+      'Your Account Will Be Removed',
+      `        <mj-text>Hello {{user}},</mj-text>
+        <mj-text>You have not signed in to <strong>{{title}}</strong> for a long time. To protect your personal data, the app removes your account after <strong>{{detail}}</strong>.</mj-text>
+        <mj-text>If you want to keep it, sign in before that date. If not, you do not have to do anything. Questions and answers you wrote stay without your name, and your votes stay counted. Your ESN account itself does not change.</mj-text>`,
+      'Sign In to Keep It',
+    ),
+  },
+  'notify-data-deletion': {
+    key: 'notify-data-deletion',
+    subject: 'Old personal data will be deleted from {{title}}',
+    bodyMjml: wrapMjml(
+      'Old Personal Data Will Be Deleted',
+      `        <mj-text>Hello {{user}},</mj-text>
+        <mj-text>You are an administrator of the app. To protect people, it deletes personal data that is no longer needed. From <strong>{{title}}</strong> it deletes for the first time:</mj-text>
+        <mj-text background-color="#f2fbfe" padding="12px 16px">{{detail}}</mj-text>
+        <mj-text>Votes, results, proposals, decisions, topics, questions and answers always stay. You do not have to do anything. If you still need the old data, export it before that date, or postpone the deletion by three months.</mj-text>`,
+      'See or Postpone',
+    ),
+  },
   'notify-delegation-reviewed': {
     key: 'notify-delegation-reviewed',
     subject: 'Your registration for {{title}} was checked',

@@ -3,16 +3,18 @@ import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NextDates } from '@/features/calendar';
+import { SetupTasks } from '@/features/configurations';
 import { LatestNews } from '@/features/news';
 import { RehearsalInvitation } from '@/features/rehearsal';
 import { PendingVotesBanner } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
 import { IS_REHEARSAL } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { OldVersionNotice } from './OldVersionNotice';
 
 export function DashboardPage() {
   const { t } = useTranslation();
-  const { can } = useAuth();
+  const { can, isAdmin } = useAuth();
   const { config } = usePublicConfig();
 
   return (
@@ -26,6 +28,8 @@ export function DashboardPage() {
         </div>
       </div>
 
+      {!IS_REHEARSAL && isAdmin && <OldVersionNotice />}
+      {!IS_REHEARSAL && isAdmin && <SetupTasks />}
       {!IS_REHEARSAL && can('rehearsal.join') && <RehearsalInvitation />}
       {!config.hideVoting && <PendingVotesBanner />}
 

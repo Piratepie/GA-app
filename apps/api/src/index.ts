@@ -22,6 +22,7 @@ import { registerDashboardJobs } from './features/dashboard/notifications.js';
 import { registerOpportunityJobs } from './features/opportunities/jobs.js';
 import { registerRetentionJob } from './features/statistics/jobs.js';
 import { registerTopicJobs } from './features/topics/jobs.js';
+import { registerUserJobs } from './features/users/unused-accounts.js';
 import { registerVotingJobs } from './features/voting/jobs.js';
 import { RehearsalHost } from './rehearsal/host.js';
 import type { AppDeps } from './types.js';
@@ -32,7 +33,10 @@ async function main(): Promise<void> {
 
   const logger = createLogger(env.LOG_LEVEL);
   const prismaHandle = createPrismaHandle(env.DATABASE_URL);
-  await ensureDefaults(prismaHandle.prisma);
+  await ensureDefaults(prismaHandle.prisma, {
+    name: env.ORGANISATION_NAME,
+    contactEmail: env.CONTACT_EMAIL,
+  });
   const storage = new LocalStorageAdapter(env.STORAGE_LOCAL_DIR);
   const mailTransport = new SmtpMailTransport(env);
   const mail = new MailService(prismaHandle.prisma, mailTransport, env, logger);
@@ -80,6 +84,7 @@ async function main(): Promise<void> {
   await registerCalendarJobs(deps);
   await registerRetentionJob(deps);
   await registerVotingJobs(deps);
+  await registerUserJobs(deps);
 
   // The real app has to start, whatever is wrong with the practice GA
   await rehearsal
