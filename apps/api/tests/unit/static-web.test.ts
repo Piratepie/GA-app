@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { ActivityLog } from '../../src/core/activity/index.js';
 import { CasProvider } from '../../src/core/auth/cas-provider.js';
 import { DevProvider } from '../../src/core/auth/dev-provider.js';
 import { BadgeAwarder } from '../../src/core/badges/awarder.js';
@@ -34,6 +35,7 @@ function makeStaticTestDeps(staticWebDir: string): AppDeps {
     devProvider: new DevProvider(env),
     badges: new BadgeAwarder(prisma, logger),
     statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),
+    activity: new ActivityLog(prisma, logger),
   };
 }
 

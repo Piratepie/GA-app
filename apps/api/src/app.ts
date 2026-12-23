@@ -5,6 +5,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
+import { activityMiddleware } from './core/activity/index.js';
 import { createAuthRoutes } from './core/auth/routes.js';
 import { handleAppError } from './core/errors.js';
 import { requestLoggerMiddleware } from './core/logger.js';
@@ -16,6 +17,7 @@ import {
   webCacheHeaders,
 } from './core/web-security.js';
 import { assertSafeProductionConfig } from './env.js';
+import { createActivityRoutes } from './features/activity/routes.js';
 import { createAgendaRoutes } from './features/agenda/routes.js';
 import { createBadgesRoutes, createUserBadgesRoutes } from './features/badges/routes.js';
 import { createCategoriesRoutes } from './features/categories/routes.js';
@@ -25,15 +27,21 @@ import {
   createDeadlinesRoutes,
   createUsefulLinksRoutes,
 } from './features/dashboard/routes.js';
+import { createDecisionsRoutes } from './features/decisions/routes.js';
+import { createDelegationsRoutes } from './features/delegations/routes.js';
 import { createEventsRoutes } from './features/events/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
+import { createNationalOrganisationsRoutes } from './features/national-organisations/routes.js';
 import { createOpportunitiesRoutes } from './features/opportunities/routes.js';
 import { createProposalsRoutes } from './features/proposals/routes.js';
 import { createRolesRoutes } from './features/roles/routes.js';
+import { createStartingOrganisationRoutes } from './features/starting-organisation/routes.js';
 import { createStatisticsRoutes } from './features/statistics/routes.js';
 import { createDraftsRoutes, createTopicsRoutes } from './features/topics/routes.js';
 import { createUsersRoutes } from './features/users/routes.js';
+import { listVoteDecisions } from './features/voting/decisions.js';
 import { createGuestVoteRoutes, createVotingRoutes } from './features/voting/routes.js';
+import { createVotingWeightsRoutes } from './features/voting-weights/routes.js';
 import type { AppDeps, AppEnv } from './types.js';
 
 export function createApp(deps: AppDeps) {
@@ -92,6 +100,9 @@ export function createApp(deps: AppDeps) {
   // Live DB session loader on all routes
   app.use('*', sessionLoaderMiddleware(deps.prisma, deps.env));
 
+  // Writes down who changes what; needs the user from the line above
+  app.use('/api/*', activityMiddleware(deps));
+
   // Root health probe
   const healthRoute = defineRoute({
     method: 'get',
@@ -141,12 +152,20 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/categories', createCategoriesRoutes(deps))
     .route('/api/v1/events', createEventsRoutes(deps))
     .route('/api/v1/media', createMediaRoutes(deps))
+    .route('/api/v1/national-organisations', createNationalOrganisationsRoutes(deps))
+    .route('/api/v1/starting-organisation', createStartingOrganisationRoutes(deps))
     .route('/api/v1/agenda', createAgendaRoutes(deps))
+    .route('/api/v1/delegations', createDelegationsRoutes(deps))
     .route('/api/v1/proposals', createProposalsRoutes(deps))
+    .route(
+      '/api/v1/decisions',
+      createDecisionsRoutes(deps, () => listVoteDecisions(deps.prisma)),
+    )
     .route('/api/v1/topics', createTopicsRoutes(deps))
     .route('/api/v1/drafts', createDraftsRoutes(deps))
     .route('/api/v1/opportunities', createOpportunitiesRoutes(deps))
     .route('/api/v1/voting-sessions', createVotingRoutes(deps))
+    .route('/api/v1/voting-weights', createVotingWeightsRoutes(deps))
     .route('/api/v1/vote', createGuestVoteRoutes(deps))
     .route('/api/v1/communications', createCommunicationsRoutes(deps))
     .route('/api/v1/deadlines', createDeadlinesRoutes(deps))
@@ -155,7 +174,8 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/users', createUserBadgesRoutes(deps))
     .route('/api/v1/badges', createBadgesRoutes(deps))
     .route('/api/v1/permission-roles', createRolesRoutes(deps))
-    .route('/api/v1/statistics', createStatisticsRoutes(deps));
+    .route('/api/v1/statistics', createStatisticsRoutes(deps))
+    .route('/api/v1/activity', createActivityRoutes(deps));
 
   // OpenAPI 3.1 document endpoint (explicitly publicRoute)
   const openApiRoute = defineRoute({

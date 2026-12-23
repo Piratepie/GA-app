@@ -20,6 +20,7 @@ describe('Personal data (PostgreSQL 18)', () => {
   let bundle: TestAppBundle;
   let admin: ApiClient;
   let nl: ApiClient;
+  let logStart = 0;
 
   beforeAll(async () => {
     const dbUrl = process.env.TEST_DATABASE_URL;
@@ -34,6 +35,10 @@ describe('Personal data (PostgreSQL 18)', () => {
   beforeEach(async () => {
     await resetDatabase(bundle.prismaHandle.pool);
     await seedBaseFixtures(bundle.prismaHandle.pool);
+    const last = await bundle.prismaHandle.prisma.activityLogEntry.aggregate({
+      _max: { seq: true },
+    });
+    logStart = last._max.seq ?? 0;
     [admin, nl] = await Promise.all([apiAs(bundle, 'admin'), apiAs(bundle, 'delegate_nl')]);
   });
 
@@ -52,7 +57,10 @@ describe('Personal data (PostgreSQL 18)', () => {
     return opportunity.id;
   };
 
-  /** Every text and JSON column of every table, so that a new table cannot be forgotten. */
+  /**
+   * Every text and JSON column of every table, so that a new table cannot be forgotten.
+   * Of the activity log, which no test can empty, only what this test added.
+   */
   const findInDatabase = async (needle: string): Promise<string[]> => {
     const { pool } = bundle.prismaHandle;
     const { rows } = await pool.query<{ table_name: string }>(
@@ -62,7 +70,8 @@ describe('Personal data (PostgreSQL 18)', () => {
     const hits: string[] = [];
     for (const { table_name } of rows) {
       const found = await pool.query(
-        `SELECT 1 FROM "${table_name}" AS t WHERE t::text ILIKE $1 LIMIT 1`,
+        `SELECT 1 FROM "${table_name}" AS t WHERE t::text ILIKE $1
+         ${table_name === 'activity_log' ? `AND seq > ${logStart}` : ''} LIMIT 1`,
         [`%${needle}%`],
       );
       if (found.rowCount) hits.push(table_name);
