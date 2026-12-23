@@ -50,9 +50,9 @@ If you follow these rules and act in good faith, we will not take steps against 
 
 ## What you can expect from us
 
-This is a community project that volunteers work on in their free time. This is what we can promise:
+This is a community project that volunteers work on in their free time. So we do our best, without fixed deadlines:
 
-1. We try to confirm within a week that we have read your report.
+1. We answer your report as soon as we can. That can take a while.
 2. We tell you whether we see it as a security problem, and what we plan to do.
 3. We work on the most serious problems first. We cannot promise a date for a fix.
 4. When the fix is out, we publish a [security advisory](https://github.com/Piratepie/GA-app/security/advisories), so that organisations know they have to update. We name you in it if you like.
