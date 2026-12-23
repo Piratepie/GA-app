@@ -31,3 +31,17 @@ export function formatDate(iso: string, timeZone?: string | null): string {
     return new Intl.DateTimeFormat(undefined, options).format(date);
   }
 }
+
+/** The time only, in the given IANA time zone. */
+export function formatTime(iso: string, timeZone?: string | null): string {
+  const options: Intl.DateTimeFormatOptions = { timeStyle: 'short' };
+  const date = new Date(iso);
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      ...options,
+      ...(timeZone ? { timeZone } : {}),
+    }).format(date);
+  } catch {
+    return new Intl.DateTimeFormat(undefined, options).format(date);
+  }
+}

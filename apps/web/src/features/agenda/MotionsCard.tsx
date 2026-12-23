@@ -104,7 +104,7 @@ export function MotionsCard({ agenda, eventId }: { agenda: AgendaDto; eventId: s
   );
 }
 
-function OpenMotion({
+export function OpenMotion({
   eventId,
   motion,
   canManage,
@@ -230,7 +230,7 @@ function ChairSteps({
   );
 }
 
-function DismissButton({ motion, change }: { motion: MotionDto; change: Change }) {
+export function DismissButton({ motion, change }: { motion: MotionDto; change: Change }) {
   const { t } = useTranslation();
   return (
     <Button
@@ -246,7 +246,7 @@ function DismissButton({ motion, change }: { motion: MotionDto; change: Change }
   );
 }
 
-function WithdrawButton({ motion, change }: { motion: MotionDto; change: Change }) {
+export function WithdrawButton({ motion, change }: { motion: MotionDto; change: Change }) {
   const { t } = useTranslation();
   return (
     <Button
@@ -260,7 +260,7 @@ function WithdrawButton({ motion, change }: { motion: MotionDto; change: Change 
   );
 }
 
-function MotionText({ motion }: { motion: MotionDto }) {
+export function MotionText({ motion }: { motion: MotionDto }) {
   const { t } = useTranslation();
   return (
     <div className="min-w-0 break-words">

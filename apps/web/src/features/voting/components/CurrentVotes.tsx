@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/dates';
-import { useVotingSession, useVotingSessions } from '../api';
-import { selectCurrentVotes } from '../currentVotes';
+import { useVotingSession } from '../api';
+import { useCurrentVotes } from '../useCurrentVotes';
 import { SessionBody } from '../VotingSessionPage';
 import { SessionStatusBadge } from './SessionBadges';
 
@@ -17,8 +17,7 @@ export function CurrentVotes({
   /** The vote of the current agenda item. */
   linkedSessionId: string | null;
 }) {
-  const { data } = useVotingSessions({ archived: false, eventId: '' });
-  return selectCurrentVotes(data?.sessions ?? [], eventId, linkedSessionId).map((session) => (
+  return useCurrentVotes(eventId, linkedSessionId).map((session) => (
     <CurrentVote key={session.id} summary={session} />
   ));
 }

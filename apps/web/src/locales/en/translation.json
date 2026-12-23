@@ -1691,6 +1691,26 @@
       "voteName": "Procedural vote: {{kind}}",
       "votersFrom": "Use the voters of",
       "noVoters": "Nobody yet, I will add the voters"
+    },
+    "openNow": "Go to Now",
+    "nowStrip": "Now: {{title}}",
+    "nothingNow": "Nothing is being discussed now",
+    "publish": "Publish the agenda",
+    "unpublish": "Hide the agenda",
+    "draftNotice": "Only you can see this agenda.",
+    "noTime": "No planned time",
+    "speakersList": "Speakers' list",
+    "speakersFacts": "{{waiting}}, now: {{name}}",
+    "otherWays": "Respond or make a proposal",
+    "otherWaysHint": "When you were named, or for a point of order",
+    "listSettings": "List settings",
+    "listSettingsOpen": "Open, {{limit}}",
+    "listSettingsClosed": "Closed, {{limit}}",
+    "addSomebody": "Add somebody or make a proposal",
+    "moreOfItem": "Change this item",
+    "minutesMenu": {
+      "md": "Draft minutes (Markdown)",
+      "docx": "Draft minutes (Word)"
     }
   },
   "proposals": {
@@ -1872,7 +1892,9 @@
     "wholeAgenda": "Whole agenda",
     "youSpeak": "You have the floor.",
     "noItem": "No item is being discussed now",
-    "aboutItem": "About this item"
+    "aboutItem": "About this item",
+    "itemOf": "Now, item {{number}} of {{total}}",
+    "betweenItems": "Now"
   },
   "legal": {
     "title": "Privacy and legal",

@@ -21,7 +21,6 @@ export function ChairControls({
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
-  const next = agenda.waiting[0];
 
   const addByName = (event: FormEvent) => {
     event.preventDefault();
@@ -32,26 +31,7 @@ export function ChairControls({
   };
 
   return (
-    <div className="space-y-4 rounded-lg bg-surface p-4">
-      <div className="flex flex-wrap gap-2">
-        {next && (
-          <Button
-            disabled={change.isPending}
-            onClick={() => change.mutate({ action: 'giveFloor', id: next.id })}
-          >
-            {t('agenda.nextSpeaker', { name: next.name })}
-          </Button>
-        )}
-        {agenda.speaking && (
-          <Button
-            variant="outline"
-            disabled={change.isPending}
-            onClick={() => change.mutate({ action: 'endSpeech' })}
-          >
-            {t('agenda.endSpeech')}
-          </Button>
-        )}
-      </div>
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Switch
           id="speakers-open"

@@ -1,4 +1,5 @@
 export { useVotingSession } from './api';
+export { useCurrentVotes } from './useCurrentVotes';
 
 import { lazy } from 'react';
 import { loadWithRetry } from '@/lib/lazyPage';
