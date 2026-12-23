@@ -285,6 +285,10 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'POST /legal-documents/:id/swap-sort': on('legal.moved', load.legalDocument),
   'DELETE /legal-documents/:id': on('legal.deleted', load.legalDocument),
 
+  'POST /agenda/:eventId/motions': on('agenda.motionMade', load.agenda, agenda),
+  'PUT /agenda/:eventId/motions/:id': on('agenda.motionHandled', load.motion),
+  'DELETE /agenda/:eventId/motions/:id': on('agenda.motionWithdrawn', load.motion),
+
   'GET /activity/export': exported('log.exported'),
 };
 
@@ -303,6 +307,12 @@ export const NOT_LOGGED: Record<string, string> = {
   'POST /drafts': 'Private until it is posted',
   'PUT /drafts/:id': 'Private until it is posted',
   'DELETE /drafts/:id': 'Private until it is posted',
+  'PUT /agenda/:eventId/motions/:id/objection': 'Only the chair may see who objects',
+  'DELETE /agenda/:eventId/motions/:id/objection': 'Only the chair may see who objects',
+  'POST /notifications/read': 'Only the reader sees it',
+  'PUT /notifications/settings': 'A choice about what somebody hears themselves',
+  'PUT /notifications/follows/:type/:id': 'A choice about what somebody hears themselves',
+  'DELETE /notifications/follows/:type/:id': 'A choice about what somebody hears themselves',
   'PUT /users/me/preferences': 'Only about their own account',
   'POST /media/images': 'Appears with the thing the file is used in',
   'POST /media/attachments': 'Appears with the thing the file is used in',

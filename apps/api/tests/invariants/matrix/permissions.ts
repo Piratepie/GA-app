@@ -47,6 +47,12 @@ const SESSION = '/voting-sessions/:id';
 const QUESTION = '/topics/:id/questions/:questionId';
 const MESSAGE = '/topics/:id/messages/:messageId';
 
+const PROPOSE_MOTIONS = [
+  'POST /agenda/:eventId/motions',
+  'PUT /agenda/:eventId/motions/:id/objection',
+  'DELETE /agenda/:eventId/motions/:id/objection',
+];
+
 /** Reading the voter list and the history of a seat comes with every permission in a vote. */
 const ANY_IN_SESSION = [
   `GET ${SESSION}/quorum`,
@@ -71,8 +77,11 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /agenda/:eventId/speakers/finish',
     'POST /agenda/:eventId/speakers/:id/call',
     'DELETE /agenda/:eventId/speakers/:id',
+    'PUT /agenda/:eventId/motions/:id',
+    ...PROPOSE_MOTIONS,
     'POST /starting-organisation/:eventId',
   ],
+  'agenda.propose': PROPOSE_MOTIONS,
   'proposals.submit': ['POST /proposals', 'PUT /proposals/:id', 'POST /proposals/:id/withdraw'],
   'proposals.manage': [
     'POST /proposals',

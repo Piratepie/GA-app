@@ -69,7 +69,7 @@ All 6 architectural and product decisions from the initial `/grill-me` alignment
 
 - Mobile-first React 19 + Vite SPA built with `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4.
 - **WCAG 2.1 AA compliance** (`0` critical/serious `@axe-core/playwright` violations).
-- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics.
+- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics. _One exception since 2026-12-23: the player of the live stream (YouTube without cookies, or Vimeo). It loads only after somebody presses "Watch here", and nothing is requested before that._
 
 ---
 
@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 118 spec files / 436 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 121 spec files / 439 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -190,8 +190,16 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - A proxy counts as present, because a check-in marks every seat somebody holds.
 - [x] **Live agenda**
   - Everybody sees the current item and the speakers' list, delegates ask for the floor on their phone, and `/agenda/projector` shows it all on the big screen. See [architecture.md](./architecture.md#agenda).
-  - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and so does a response by somebody who was named (art. 3.6). The chair can set a speaking time (art. 3.5).
+  - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and somebody who was named may respond first (art. 3.6). The chair can set a speaking time (art. 3.5).
   - The app orders the list, but the chair can give the floor to anybody on it.
+- [x] **Procedural proposals (points of order)**
+  - Delegates make them on their phone, others object, and the chair takes them up one by one. See [architecture.md](./architecture.md#agenda).
+  - Choices worth knowing:
+    - Making one and objecting need the permission `agenda.propose` (Statutes 34.4). The ready-made role **Right to propose** gives it to national boards, the International Board and the chairing team. **Other delegates have to be added to that role by name before the assembly.** The chair can also enter a proposal for somebody.
+    - Without objections the chair can adopt it at once. The Statutes say so for closing the list (38.12) and for a secret vote (38.6); the app does the same for holding a vote and changing the agenda.
+    - Excluding somebody always takes a secret vote with two thirds (34.5, 38.6). Only National Organisations may propose it; the app does not check that, the chair does.
+    - The majorities are settings under **Configurations > Assembly Rules**.
+    - Adopting "close the speakers' list" closes it. For the other kinds the chair does what was decided.
 - [x] **"Now" page**
   - `/now` is the page to keep open during a plenary: the current item, every open vote and the speakers' list. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Configurations hides it. See [architecture.md](./architecture.md#agenda).
   - It follows the event whose agenda changed last, or the one in `?event=`.
@@ -207,9 +215,17 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Phones, tablets and laptops**
   - `e2e/tier1/f38-every-screen-size.spec.ts` opens every screen, tab and main dialog on eight sizes with long names. It fails when something does not fit, is cut off or is too small to tap. **Add a new screen to its list.**
   - It uses Chromium with the size and touch of an iPhone, not Safari itself.
+- [x] **Follow and notify**
+  - People follow a published proposal or topic and see at the bell when it changes. People with a seat hear when voting opens, and speakers when they are next or have the floor. See [architecture.md](./architecture.md#following-and-notifications).
+  - Choices worth knowing:
+    - Following sends no e-mails, because e-mail was a bottleneck at earlier assemblies.
+    - On a live topic only opening and closing are reported, not the messages.
 - [x] **Useful links and the menu**
   - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
   - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).
+- [x] **Live stream**
+  - The chair pastes the address of the stream on the agenda, and people watch it next to the agenda and the speakers' list. See [architecture.md](./architecture.md#agenda).
+  - A stream alone does not make a semi-virtual assembly. Statutes 37.3(c) also asks for speaking to each other and checking who takes part, which needs a meeting tool. Problems that disturbed the participation belong in the minutes (37.3(d)).
 - [x] **Privacy and legal**
   - `/legal` shows the privacy policy, data protection information and other legal texts, also without signing in. Administrators write them there or link to another website.
   - Nothing is written for you: a new installation has two empty drafts, which only administrators see. Each organisation is responsible for its own texts.

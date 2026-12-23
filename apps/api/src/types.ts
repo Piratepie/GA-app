@@ -5,6 +5,7 @@ import type { DevProvider } from './core/auth/dev-provider.js';
 import type { BadgeAwarder } from './core/badges/awarder.js';
 import type { JobQueue } from './core/jobs/queue.js';
 import type { MailService } from './core/mail/service.js';
+import type { Notifier } from './core/notifications/notifier.js';
 import type { CurrentUser } from './core/permissions/effective.js';
 import type { RealtimeHub } from './core/realtime/hub.js';
 import type { StatisticsRecorder } from './core/statistics/recorder.js';
@@ -20,6 +21,7 @@ export interface AppDeps {
   mail: MailService;
   realtime: RealtimeHub;
   jobs: JobQueue;
+  notifier: Notifier;
   casProvider: CasProvider;
   devProvider: DevProvider | null;
   badges: BadgeAwarder;

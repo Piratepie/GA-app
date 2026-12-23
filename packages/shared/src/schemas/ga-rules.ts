@@ -30,6 +30,10 @@ export const GaRulesSchema = z.object({
   otherMajority: MajorityTypeSchema.default('RELATIVE'),
   /** Statutes 70.4 and 71.3. */
   amendmentMajority: MajorityTypeSchema.default('SIMPLE'),
+  /** Statutes 33.5: procedural proposals. */
+  proceduralMajority: MajorityTypeSchema.default('RELATIVE'),
+  /** Statutes 34.5: to exclude somebody from the assembly. */
+  exclusionMajority: MajorityTypeSchema.default('TWO_THIRDS'),
   /** Statutes 34.1 and 38.4: before the meeting begins. */
   delegationSubmitDays: daysBefore.default(1),
   /** Statutes 34.1, Internal Rules 2.1. */

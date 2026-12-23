@@ -66,12 +66,11 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await expect(projector.getByText('1 person waiting')).toBeVisible();
       await assertWcagAA(projector, 'Agenda on the projector');
 
-      // A closed list stops new speakers, not procedural proposals.
+      // A closed list stops new speakers, but not somebody who was named.
       await phone.getByRole('button', { name: 'Take back my request' }).click();
       await page.getByRole('switch', { name: 'People can still join' }).click();
       await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toBeDisabled();
-      await phone.getByText('Speak before the others').click();
-      await phone.getByRole('button', { name: 'I have a procedural proposal' }).click();
+      await phone.getByRole('button', { name: 'I was named and want to respond' }).click();
       await expect(phone.getByText('You are number 1')).toBeVisible();
 
       await page.getByRole('button', { name: 'Finish item and take a break' }).click();

@@ -33,6 +33,7 @@ import { createEventsRoutes } from './features/events/routes.js';
 import { createLegalRoutes } from './features/legal/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
 import { createNationalOrganisationsRoutes } from './features/national-organisations/routes.js';
+import { createNotificationsRoutes } from './features/notifications/routes.js';
 import { createOpportunitiesRoutes } from './features/opportunities/routes.js';
 import { createProposalsRoutes } from './features/proposals/routes.js';
 import { createRolesRoutes } from './features/roles/routes.js';
@@ -158,6 +159,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/agenda', createAgendaRoutes(deps))
     .route('/api/v1/delegations', createDelegationsRoutes(deps))
     .route('/api/v1/proposals', createProposalsRoutes(deps))
+    .route('/api/v1/notifications', createNotificationsRoutes(deps))
     .route(
       '/api/v1/decisions',
       createDecisionsRoutes(deps, () => listVoteDecisions(deps.prisma)),

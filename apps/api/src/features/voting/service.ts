@@ -63,7 +63,10 @@ export function assertFormSession(session: VotingSession): void {
 export class VotingSessionsService {
   constructor(
     private readonly repo: VotingRepository,
-    private readonly deps: Pick<AppDeps, 'env' | 'jobs' | 'mail' | 'realtime' | 'logger'>,
+    private readonly deps: Pick<
+      AppDeps,
+      'env' | 'jobs' | 'mail' | 'realtime' | 'logger' | 'notifier'
+    >,
   ) {}
 
   // --- Reading ---------------------------------------------------------------------------------
@@ -214,6 +217,7 @@ export class VotingSessionsService {
   async delete(id: string): Promise<void> {
     if (!(await this.repo.findSession(id))) throw this.sessionNotFound();
     await this.repo.deleteSession(id);
+    await this.deps.notifier.forget({ type: 'votingSession', id });
     this.deps.realtime.publish(realtimeChannels.votingSession(id), 'session.deleted', {
       sessionId: id,
     });
@@ -307,6 +311,7 @@ export class VotingSessionsService {
     ]);
     if (session) {
       this.publishSession(session, tickets, 'voting.session.started');
+      await this.notifyVoters(session, tickets);
       if (input.sendOpenEmail) {
         await this.sendOpenEmails(session, tickets, defaults?.defaultLanguage ?? 'en');
       }
@@ -516,6 +521,7 @@ export class VotingSessionsService {
     for (const userId of [input.newHolderUserId, previousHolder]) {
       if (userId) this.publishToUser(userId, session, 'voting.ticket.reassigned');
     }
+    if (sessionStatus(session, new Date()) === 'OPEN') await this.notifyVoters(session, [updated]);
     return toTicketDto(updated, actor.id);
   }
 
@@ -681,6 +687,19 @@ export class VotingSessionsService {
     for (const userId of new Set(tickets.map((ticket) => ticket.holderUserId))) {
       if (userId) this.publishToUser(userId, session, event);
     }
+  }
+
+  /** Everybody who holds a seat, the person who opened the vote included. */
+  private notifyVoters(session: SessionRow, tickets: readonly TicketRow[]): Promise<void> {
+    return this.deps.notifier.notify(
+      {
+        event: 'voting.opened',
+        target: { type: 'votingSession', id: session.id },
+        title: session.name,
+        path: `/voting/${session.id}`,
+      },
+      tickets.flatMap((ticket) => ticket.holderUserId ?? []),
+    );
   }
 
   private publishToUser(userId: string, session: SessionRow, event: string): void {

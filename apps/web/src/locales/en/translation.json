@@ -330,6 +330,8 @@
       "internalRulesMajority": "Changes to the Internal Rules",
       "otherMajority": "Other proposals",
       "amendmentMajority": "Amendments to proposals",
+      "proceduralMajority": "Procedural proposals",
+      "exclusionMajority": "Excluding somebody from the assembly",
       "speakingSeconds": "Speaking time of a new agenda, in seconds",
       "sources": {
         "boardSubmitDays": "Statutes 70.1a and 71.1: 61 days",
@@ -342,6 +344,8 @@
         "internalRulesMajority": "Statutes 71.2: simple majority",
         "otherMajority": "Statutes 33.5: relative majority",
         "amendmentMajority": "Statutes 70.4 and 71.3: simple majority",
+        "proceduralMajority": "Statutes 33.5: relative majority",
+        "exclusionMajority": "Statutes 34.5: more than two thirds",
         "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly.",
         "delegationSubmitDays": "Statutes 34.1 and 38.4: before the meeting begins, so 1 day",
         "maxDelegates": "Statutes 34.1: 3 delegates",
@@ -443,6 +447,13 @@
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
     "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
+    "FOLLOW_TARGET_NOT_FOUND": "This does not exist any more, or is not published.",
+    "MOTION_ALREADY_WAITING": "You already have a procedural proposal that waits for the chair.",
+    "MOTION_CHANGED": "This procedural proposal has moved on in the meantime. Look at what it says now.",
+    "MOTION_NEEDS_VOTE": "This procedural proposal has to be put to a vote first.",
+    "MOTION_NOT_FOUND": "This procedural proposal does not exist any more.",
+    "OTHER_MOTION_OPEN": "Finish the other procedural proposal first.",
+    "OWN_MOTION": "Withdraw your proposal instead of objecting to it.",
     "LEGAL_DOCUMENT_EMPTY": "Add a text or a web address before you publish this document.",
     "LEGAL_DOCUMENT_NOT_FOUND": "This document does not exist or is not published.",
     "CALENDAR_ENTRY_NOT_FOUND": "This is not in the calendar any more.",
@@ -1246,6 +1257,10 @@
       "manage": {
         "label": "Lead the agenda",
         "hint": "Prepare the agenda, choose the current item, and run the speakers' list."
+      },
+      "propose": {
+        "label": "Make procedural proposals",
+        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal."
       }
     },
     "proposals": {
@@ -1358,17 +1373,71 @@
     "noLimit": "No limit",
     "limit": "{{time}} minutes",
     "addByName": "Add somebody by name",
-    "priority": "Speak before the others",
     "types": {
       "RESPONSE": "I was named and want to respond",
-      "PROCEDURAL": "I have a procedural proposal"
+      "PROCEDURAL": "Procedural proposal"
     },
     "typeHints": {
-      "RESPONSE": "For somebody who was mentioned by name in the discussion.",
-      "PROCEDURAL": "To propose a vote, a secret vote, a change of the agenda, closing the speakers' list, or excluding somebody."
+      "RESPONSE": "For somebody who was mentioned by name in the discussion."
     },
     "itemProposal": "Proposal",
-    "toProposal": "Proposal: {{name}}"
+    "toProposal": "Proposal: {{name}}",
+    "motions": {
+      "title": "Procedural proposals",
+      "propose": "Make a procedural proposal",
+      "intro": "Also called a point of order. It goes before the speakers' list, and the chair sees it at once.",
+      "kind": "What do you propose?",
+      "kinds": {
+        "HOLD_VOTE": "Hold a vote",
+        "CHANGE_AGENDA": "Change the agenda",
+        "CLOSE_LIST": "Close the speakers' list",
+        "SECRET_VOTE": "Make the vote secret",
+        "EXCLUDE": "Exclude a participant"
+      },
+      "textLabels": {
+        "HOLD_VOTE": "What should the vote be about? (optional)",
+        "CHANGE_AGENDA": "What should change?",
+        "CLOSE_LIST": "Reason (optional)",
+        "SECRET_VOTE": "Which vote? (optional)",
+        "EXCLUDE": "Who, and why?"
+      },
+      "excludeHint": "Only the chair sees this until they take it up. Then everybody in the assembly sees what you write here, but not that it came from you.",
+      "name": "On behalf of (optional)",
+      "nameHint": "For somebody who said it in the room.",
+      "send": "Send to the chair",
+      "waiting_one": "{{count}} waiting for the chair",
+      "waiting_other": "{{count}} waiting for the chair",
+      "by": "From {{name}}",
+      "takeUp": "Take up now",
+      "dismiss": "Dismiss",
+      "withdraw": "Withdraw",
+      "openNow": "Procedural proposal",
+      "votingNow": "Vote on a procedural proposal",
+      "objections_zero": "No objections so far",
+      "objections_one": "{{count}} objection",
+      "objections_other": "{{count}} objections",
+      "object": "I object",
+      "takeBack": "Take back my objection",
+      "majority": "Needed to adopt it: {{majority}}",
+      "noObjections": "No objections: adopt",
+      "voteHands": "Vote by show of hands",
+      "votePaper": "Vote on paper",
+      "voteInApp": "Vote in the app",
+      "adopted": "Adopted",
+      "rejected": "Rejected",
+      "toVote": "Go to the vote",
+      "handled": "Decided during this item",
+      "status": {
+        "ADOPTED": "Adopted",
+        "REJECTED": "Rejected"
+      },
+      "suspended": "The speakers' list waits until the procedural proposal is dealt with.",
+      "publicVoteText": "This prepares a public vote. Majority: {{majority}}. You check it and start it on the next screen.",
+      "secretVoteText": "This prepares a secret vote, because it is about a person. Majority: {{majority}}. You check it and start it on the next screen.",
+      "voteName": "Procedural vote: {{kind}}",
+      "votersFrom": "Use the voters of",
+      "noVoters": "Nobody yet, I will add the voters"
+    }
   },
   "proposals": {
     "title": "Proposals",
@@ -1468,6 +1537,69 @@
       "for": "In favour",
       "against": "Against"
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open_zero": "Notifications",
+    "open_one": "Notifications, {{count}} new",
+    "open_other": "Notifications, {{count}} new",
+    "empty": "Nothing yet. Follow a proposal or a topic to hear when it changes.",
+    "new": "New",
+    "markAllRead": "Mark all as read",
+    "follow": "Follow",
+    "following": "Following",
+    "followHint": "You get a notification in the app when it changes.",
+    "events": {
+      "voting": {
+        "opened": "Voting is open"
+      },
+      "speaking": {
+        "next": "You are next to speak",
+        "floor": "You have the floor"
+      },
+      "proposal": {
+        "amended_one": "An amendment was published",
+        "amended_other": "{{count}} amendments were published",
+        "amendmentDecided_one": "An amendment was decided",
+        "amendmentDecided_other": "{{count}} amendments were decided",
+        "adopted": "The proposal was adopted",
+        "rejected": "The proposal was rejected",
+        "withdrawn": "The proposal was withdrawn"
+      },
+      "topic": {
+        "changed": "The topic was changed",
+        "opened": "The topic opened",
+        "closed": "The topic closed",
+        "question_one": "A new question",
+        "question_other": "{{count}} new questions",
+        "answer_one": "A new answer",
+        "answer_other": "{{count}} new answers"
+      }
+    },
+    "settings": {
+      "title": "What do you want to hear about?",
+      "hint": "E-mails have their own switch in your profile.",
+      "groups": {
+        "voting": "Votes I have a seat in",
+        "speaking": "My turn to speak",
+        "proposals": "Proposals I follow",
+        "topics": "Topics I follow"
+      }
+    }
+  },
+  "stream": {
+    "title": "Live stream",
+    "watch": "Watch here",
+    "hide": "Hide the stream",
+    "open": "Open the live stream",
+    "privacy": "The video comes from {{provider}}. If you watch it, {{provider}} sees your IP address and may store data on your device.",
+    "delay": "The stream can run behind the room. The agenda, the speakers' list and the votes in this app are always up to date.",
+    "address": "Address of the stream",
+    "addressHint": "Copy it from YouTube or Vimeo, or paste the address of a meeting. Leave it empty when there is no stream.",
+    "addressRule": "An address that starts with https://",
+    "playsInside": "This plays inside the app, from {{provider}}. Everybody who can see the agenda can watch it.",
+    "opensOutside": "This cannot play inside the app. People get a button that opens it in a new tab.",
+    "notEnough": "A stream alone is not enough for a semi-virtual assembly. Remote participants must also be able to speak to each other, and you must be able to check who they are (Statutes 37.3)."
   },
   "now": {
     "title": "Now",
@@ -1904,7 +2036,10 @@
         "floorGiven": "Gave somebody the floor",
         "floorFinished": "Ended a speaking turn",
         "floorRemoved": "Took somebody off the speakers' list",
-        "startingOrganisationPicked": "Picked at random who starts the roll call or the speeches"
+        "startingOrganisationPicked": "Picked at random who starts the roll call or the speeches",
+        "motionMade": "Made a procedural proposal",
+        "motionHandled": "Handled a procedural proposal",
+        "motionWithdrawn": "Withdrew a procedural proposal"
       },
       "proposals": {
         "submitted": "Submitted a proposal",

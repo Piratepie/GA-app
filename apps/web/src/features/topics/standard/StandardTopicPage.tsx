@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
+import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
@@ -72,6 +73,7 @@ function TopicOverview({ topic }: { topic: TopicDto }) {
             {t('topics.answersUntil', { time: time(topic.acceptAnswersUntil) })}
           </p>
         )}
+        {!topic.isDraft && <FollowButton type="topic" id={topic.id} />}
       </div>
       {can('topics.manage') && <TopicAdminActions topic={topic} />}
       <RichText html={topic.content} />

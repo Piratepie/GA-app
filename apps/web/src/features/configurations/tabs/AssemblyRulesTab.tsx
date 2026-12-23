@@ -38,6 +38,8 @@ const MAJORITIES = [
   'internalRulesMajority',
   'otherMajority',
   'amendmentMajority',
+  'proceduralMajority',
+  'exclusionMajority',
 ] as const satisfies readonly (keyof GaRules)[];
 
 const NUMBERS = [

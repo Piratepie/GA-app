@@ -93,6 +93,7 @@ export class QuestionsService {
 
     const id = await this.repo.createQuestion({ topicId, authorUserId: actor.id, ...input });
     await this.notifySubjects(topic, input.summary, actor);
+    await this.topics.notifyFollowers(topic, 'topic.question', actor);
     await this.deps.badges.awardIfEligible(actor.id, 'FIRST_QUESTION');
     await this.deps.badges.awardIfEligible(actor.id, 'QUESTIONS_MASTER');
     await this.deps.badges.awardIfEligible(actor.id, 'FIRST_DANCE', { topicId });
@@ -154,6 +155,7 @@ export class QuestionsService {
     this.assertNotTooFast(topicId, actor);
     const answerId = await this.repo.createAnswer(questionId, actor.id, text);
     await this.notifyAuthor(topic, question, actor);
+    await this.topics.notifyFollowers(topic, 'topic.answer', actor);
     return this.answerOf(await this.changed(topicId, questionId, actor), answerId);
   }
 

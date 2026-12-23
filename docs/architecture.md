@@ -69,8 +69,12 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 - An event has one agenda with items. At most one item is the current one, and each item has its own speakers' list.
 - Every change locks the row of the agenda first (`withLockedAgenda`), so two taps or two chairs cannot get in each other's way. The answer is always the whole agenda.
-- The order of the speakers' list is worked out when it is read: procedural proposals, then responses, then the others, each in the order of asking.
+- The order of the speakers' list is worked out when it is read: responses first, then the others, each in the order of asking.
 - The speaking time counts from the clock of the server, so every screen shows the same.
+- A **procedural proposal** (point of order) is a `Motion` in the code, because "proposal" already means something else. It goes `WAITING`, `OPEN` (people can object), `VOTING` if needed, then `ADOPTED` or `REJECTED`. The chair can also dismiss it, and its author can withdraw it. The rules are in `features/agenda/motions.ts`.
+- One motion is open at a time. It suspends the speakers' list, and whoever was speaking gets that time back.
+- A proposal to exclude somebody names a person. Until the chair takes it up only the chair and its author see it. The projector never shows the name.
+- The **live stream** is made elsewhere; the app only shows it. The chair pastes its address (`agendas.stream_url`). `packages/shared/src/stream/player.ts` turns a YouTube or Vimeo address into its player, and any other address becomes a button that opens it. To allow another player, add it there; the content policy follows.
 
 The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary. It puts existing parts together: the current item, `CurrentVotes` from the voting feature and `FloorCard`. A new part for the plenary goes there as one component. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
 
@@ -81,6 +85,15 @@ The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep ope
 - Deadlines are worked out from the first day of the event and the settings in `app_configurations.ga_rules` (`packages/shared/src/proposals/deadlines.ts`). Without a first day, only the team can submit. People with `proposals.manage` are not held to a deadline.
 - A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
 - The app prepares the vote, but does not take over its result. A person records the decision.
+
+## Following and notifications
+
+- `deps.notifier` (`core/notifications/notifier.ts`) tells people something: `notify` for people you name, `notifyFollowers` for everybody who follows it. It stores a line for the bell at the top and never fails the action itself.
+- The events are in `NOTIFICATION_EVENTS` in `packages/shared`. **For a new one**, add it there and to `notifications.events` in the translation file, and call the notifier.
+- **To make something else followable**, add it to `FollowTargetTypeSchema` and `follow-targets.ts`, show `<FollowButton>` on its page, and call `notifier.forget` where it is deleted.
+- While a notification is unread, the same event about the same thing only raises its count, so a busy topic is one line.
+- A title is read by everybody who gets it. Never put a draft, the author of a message or a vote in it.
+- People switch groups off on the page of the bell. After 90 days notifications are deleted.
 
 ## Navigation
 

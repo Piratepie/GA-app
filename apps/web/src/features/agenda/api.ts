@@ -1,9 +1,15 @@
 import type {
   AgendaDto,
+  CreateVotingSessionPayload,
+  MotionDto,
   ProposalListDto,
+  ProposeMotionPayload,
+  ReplaceBallotsInput,
   RequestFloorInput,
   SaveAgendaItemInput,
   UpdateAgendaInput,
+  UpdateMotionInput,
+  VotingSessionDto,
   VotingSessionSummaryDto,
 } from '@ga-app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -54,7 +60,11 @@ type AgendaChange =
   | { action: 'requestFloor'; input: RequestFloorInput }
   | { action: 'removeSpeaker'; id: string }
   | { action: 'giveFloor'; id: string }
-  | { action: 'endSpeech' };
+  | { action: 'endSpeech' }
+  | { action: 'propose'; input: ProposeMotionPayload }
+  | { action: 'withdrawMotion'; id: string }
+  | { action: 'object'; id: string; isObjecting: boolean }
+  | { action: 'updateMotion'; id: string; input: UpdateMotionInput };
 
 function send(eventId: string, change: AgendaChange): Promise<AgendaDto> {
   const base = `/agenda/${eventId}`;
@@ -75,6 +85,16 @@ function send(eventId: string, change: AgendaChange): Promise<AgendaDto> {
       return apiPost(`${base}/speakers/${change.id}/call`);
     case 'endSpeech':
       return apiPost(`${base}/speakers/finish`);
+    case 'propose':
+      return apiPost(`${base}/motions`, change.input);
+    case 'withdrawMotion':
+      return apiDelete(`${base}/motions/${change.id}`);
+    case 'object': {
+      const path = `${base}/motions/${change.id}/objection`;
+      return change.isObjecting ? apiPut(path, {}) : apiDelete(path);
+    }
+    case 'updateMotion':
+      return apiPut(`${base}/motions/${change.id}`, change.input);
   }
 }
 
@@ -130,4 +150,53 @@ export function useLinkOptions(eventId: string) {
     topics: topics.data?.topics ?? [],
     votes: votes.data?.sessions ?? [],
   };
+}
+
+/** Votes and roll calls whose voters can be used again, the newest first. */
+export function useVotesOfEvent(eventId: string): VotingSessionSummaryDto[] {
+  const votes = useQuery({
+    queryKey: [...KEY, 'vote-options', eventId],
+    queryFn: () =>
+      apiGet<{ sessions: VotingSessionSummaryDto[] }>(
+        `/voting-sessions?${new URLSearchParams({ eventId })}`,
+      ),
+  });
+  return (votes.data?.sessions ?? [])
+    .filter((session) => session.canManage)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** Statutes 38.6: a vote on a person is secret, a procedural vote is public. */
+export function useCreateMotionVote(eventId: string, motion: MotionDto) {
+  const queryClient = useQueryClient();
+  return useMutation<
+    VotingSessionDto,
+    Error,
+    { name: string; question: string; options: string[]; sourceId: string | null }
+  >({
+    mutationFn: async ({ name, question, options, sourceId }) => {
+      const input: CreateVotingSessionPayload = {
+        name,
+        type: motion.kind === 'EXCLUDE' ? 'FORM_SECRET' : 'FORM_PUBLIC',
+        isWeighted: true,
+        eventId,
+        publishedSince: new Date().toISOString(),
+      };
+      const session = await apiPost<VotingSessionDto>('/voting-sessions', input);
+      // Linked first: if the next step fails, the vote can still be found from the agenda.
+      const link: UpdateMotionInput = { status: 'VOTING', votingSessionId: session.id };
+      await apiPut(`/agenda/${eventId}/motions/${motion.id}`, link);
+      const ballots: ReplaceBallotsInput = {
+        ballots: [{ text: question, majorityType: motion.majority, options }],
+      };
+      await apiPut(`/voting-sessions/${session.id}/ballots`, ballots);
+      if (sourceId) {
+        await apiPost(`/voting-sessions/${session.id}/voters/import-from-session`, {
+          sourceSessionId: sourceId,
+        });
+      }
+      return session;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
 }

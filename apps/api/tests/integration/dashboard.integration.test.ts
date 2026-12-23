@@ -249,16 +249,32 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
       })),
     });
 
+    const news = {
+      userId: 'delegate_nl',
+      event: 'topic.answer',
+      targetType: 'topic',
+      title: 'Budget',
+      path: '/topics/a',
+    };
+    await prisma.notification.createMany({
+      data: [
+        { ...news, id: 'old', targetId: 'a', createdAt: new Date(Date.now() - 91 * DAY_MS) },
+        { ...news, id: 'new', targetId: 'b' },
+      ],
+    });
+
     const { body } = await admin<CleanupResultDto>('POST', '/statistics/cleanup');
     expect(body).toEqual({
       sessions: 0,
       drafts: 1,
       statistics: 0,
+      notifications: 1,
       applications: 0,
       privateFiles: 1,
     });
     const files = await prisma.mediaFile.findMany({ orderBy: { id: 'asc' } });
     expect(files.map(({ id }) => id)).toEqual(['new-private', 'old-public']);
     expect(await prisma.userDraft.count()).toBe(1);
+    expect(await prisma.notification.count()).toBe(1);
   });
 });

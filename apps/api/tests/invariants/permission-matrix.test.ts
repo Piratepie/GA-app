@@ -26,6 +26,7 @@ import {
   createOrganisationsFixtures,
   type OrganisationsFixtures,
 } from './matrix/national-organisations-fixtures.js';
+import { NOTIFICATIONS_MATRIX } from './matrix/notifications.js';
 import { ACTIVITY_MATRIX, PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
 import { PROPOSALS_MATRIX } from './matrix/proposals.js';
 import { createProposalsFixtures, type ProposalsFixtures } from './matrix/proposals-fixtures.js';
@@ -768,6 +769,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     ...VOTING_MATRIX,
     ...TOPICS_MATRIX,
     ...DASHBOARD_MATRIX,
+    ...NOTIFICATIONS_MATRIX,
   ];
 
   it('covers 100% of registered routes in app.routes (zero omitted routes)', () => {

@@ -1,5 +1,5 @@
 import type { AgendaDto } from '@ga-app/shared';
-import { Dices, Plus, Presentation } from 'lucide-react';
+import { Dices, MonitorPlay, Plus, Presentation } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -19,6 +19,9 @@ import { AgendaItems } from './AgendaItems';
 import { useAgenda, useChangeAgenda } from './api';
 import { FloorCard } from './FloorCard';
 import { ItemLinks } from './ItemLinks';
+import { LiveStream } from './LiveStream';
+import { LiveStreamDialog } from './LiveStreamDialog';
+import { MotionsCard } from './MotionsCard';
 
 /** One screen for everybody in the plenary; the chair has more buttons on it. */
 export function AgendaPage() {
@@ -71,17 +74,24 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
     <>
       {agenda.canManage && <ManageBar agenda={agenda} eventId={eventId} />}
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        {current && (
-          <div className="space-y-4">
-            <Card className="space-y-2 border-2 border-primary p-5">
-              <p className="text-sm font-semibold text-muted-foreground">{t('agenda.now')}</p>
-              <h2 className="text-xl font-bold break-words">{current.title}</h2>
-              {current.description && (
-                <p className="break-words whitespace-pre-wrap">{current.description}</p>
-              )}
-              <ItemLinks item={current} />
-            </Card>
-            <FloorCard agenda={agenda} eventId={eventId} />
+        {(current || agenda.streamUrl) && (
+          <div className="min-w-0 space-y-4">
+            {/* Stays in place between two items, so that the video does not start again */}
+            <LiveStream url={agenda.streamUrl} />
+            {current && (
+              <>
+                <Card className="space-y-2 border-2 border-primary p-5">
+                  <p className="text-sm font-semibold text-muted-foreground">{t('agenda.now')}</p>
+                  <h2 className="text-xl font-bold break-words">{current.title}</h2>
+                  {current.description && (
+                    <p className="break-words whitespace-pre-wrap">{current.description}</p>
+                  )}
+                  <ItemLinks item={current} />
+                </Card>
+                <MotionsCard agenda={agenda} eventId={eventId} />
+                <FloorCard agenda={agenda} eventId={eventId} />
+              </>
+            )}
           </div>
         )}
         <section aria-labelledby="agenda-items" className="space-y-3">
@@ -103,6 +113,7 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
   const change = useChangeAgenda(eventId);
   const { config } = usePublicConfig();
   const [adding, setAdding] = useState(false);
+  const [editingStream, setEditingStream] = useState(false);
   const currentIndex = agenda.items.findIndex((item) => item.id === agenda.currentItemId);
   const next = agenda.items.slice(currentIndex + 1).find((item) => !item.isDone);
 
@@ -141,6 +152,10 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           <Plus className="h-4 w-4" aria-hidden="true" />
           {t('agenda.newItem')}
         </Button>
+        <Button variant="outline" onClick={() => setEditingStream(true)}>
+          <MonitorPlay className="h-4 w-4" aria-hidden="true" />
+          {t('stream.title')}
+        </Button>
         <Link
           to={`/agenda/projector?event=${eventId}`}
           className={buttonVariants({ variant: 'outline' })}
@@ -160,6 +175,13 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
       </div>
       {adding && (
         <AgendaItemDialog eventId={eventId} item={null} onClose={() => setAdding(false)} />
+      )}
+      {editingStream && (
+        <LiveStreamDialog
+          eventId={eventId}
+          streamUrl={agenda.streamUrl}
+          onClose={() => setEditingStream(false)}
+        />
       )}
     </div>
   );

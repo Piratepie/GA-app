@@ -164,6 +164,15 @@ describe('Personal data (PostgreSQL 18)', () => {
         requestedAt,
       })),
     });
+    await prisma.motion.createMany({
+      data: [longAgo, new Date()].map((createdAt) => ({
+        eventId: event.id,
+        kind: 'EXCLUDE' as const,
+        text: 'Somebody',
+        guestName: 'Guest',
+        createdAt,
+      })),
+    });
     const cleanUp = async () =>
       (await expectOk(admin<CleanupResultDto>('POST', '/statistics/cleanup'))).applications;
 
@@ -177,6 +186,7 @@ describe('Personal data (PostgreSQL 18)', () => {
     expect(await cleanUp()).toBe(1);
     expect(await prisma.application.count()).toBe(1);
     expect(await prisma.speakerRequest.count()).toBe(1);
+    expect(await prisma.motion.count()).toBe(1);
     expect(await prisma.votingTicket.count({ where: { ipAddress: null, userAgent: null } })).toBe(
       1,
     );

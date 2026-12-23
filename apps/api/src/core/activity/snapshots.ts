@@ -151,6 +151,7 @@ export const agenda: Loader = async (prisma, eventId) => {
           isPublished: true,
           isListOpen: true,
           speakingSeconds: true,
+          streamUrl: true,
           currentItem: { select: { title: true } },
         },
       },
@@ -615,4 +616,18 @@ export const legalDocument: Loader = async (prisma, id) => {
     select: { title: true, content: true, url: true, isPublished: true },
   });
   return row && { label: row.title, values: row };
+};
+
+/** Only the chair may know who proposes to exclude somebody, so the log does not name that kind. */
+export const motion: Loader = async (prisma, id) => {
+  const row = await prisma.motion.findUnique({
+    where: { id },
+    select: { kind: true, status: true, item: { select: { title: true } } },
+  });
+  if (!row) return null;
+  const { item, kind, status } = row;
+  return {
+    label: item?.title ?? '',
+    values: { status, ...(kind === 'EXCLUDE' ? {} : { kind }) },
+  };
 };

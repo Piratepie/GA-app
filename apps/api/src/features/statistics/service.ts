@@ -10,6 +10,7 @@ import type { AppDeps } from '../../types.js';
 import type { SeriesRow, StatisticsRepository } from './repository.js';
 
 const MAX_TIME_POINTS = 1_500;
+const NOTIFICATION_DAYS = 90;
 const UNUSED_FILE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -101,7 +102,10 @@ export class StatisticsService {
 
   /** Removes everything that is past its retention period. */
   async cleanUp(now = new Date()): Promise<CleanupResultDto> {
-    const deleted = await this.repo.deleteExpired(now);
+    const deleted = await this.repo.deleteExpired(
+      now,
+      new Date(now.getTime() - NOTIFICATION_DAYS * DAY_MS),
+    );
     const applications = await this.deleteOldPersonalData(now);
     await this.deps.activity.removeOldPersonalData(now);
     const files = await this.repo.findUnusedPrivateFiles(

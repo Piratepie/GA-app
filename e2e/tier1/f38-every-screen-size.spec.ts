@@ -36,6 +36,7 @@ const LONG_WORD =
 /** Screens with a dialog to look at as well, and the button that opens it. */
 const DIALOGS = [
   ['/agenda?', 'New item'],
+  ['/agenda?', 'Live stream'],
   ['/voting', 'New voting session'],
   ['/configurations?tab=events', 'New event'],
   ['/configurations?tab=organisations', 'New NO'],
@@ -220,11 +221,21 @@ async function createContent(admin: ApiClient) {
   await admin.post(`/api/v1/voting-sessions/${votes[0]}/voters`, {
     voters: [{ voterIdentifier: 'QX', label: `${LONG_NAME} QX`, weight: 50 }],
   });
-  await admin.post(`/api/v1/agenda/${event.id}/items`, {
+  const agenda = `/api/v1/agenda/${event.id}`;
+  const item = await admin.post<{ items: { id: string }[] }>(`${agenda}/items`, {
     title: LONG_NAME,
     topicId: standard.id,
     votingSessionId: votes[0],
   });
+  await admin.put(`${agenda}/current`, { itemId: item.body.items[0]?.id });
+  for (const status of ['OPEN', null]) {
+    const { body } = await admin.post<{ motions: { waiting: { id: string }[] } }>(
+      `${agenda}/motions`,
+      { kind: 'CHANGE_AGENDA', name: LONG_NAME, text: `${LONG_NAME} ${LONG_WORD}` },
+    );
+    if (status) await admin.put(`${agenda}/motions/${body.motions.waiting[0]?.id}`, { status });
+  }
+  await admin.put(`/api/v1/agenda/${event.id}`, { streamUrl: 'https://youtu.be/aB3_-xyz789' });
 
   const legal = await admin.post<{ id: string }>('/api/v1/legal-documents', {
     title: `${LONG_NAME} ${LONG_WORD}`,
@@ -292,6 +303,7 @@ async function createContent(admin: ApiClient) {
       `/voting/${votes[0]}/manage`,
       `/voting/${votes[1]}/manage`,
       `/voting/${votes[1]}`,
+      '/notifications',
       '/profile',
       ...[
         'general',
