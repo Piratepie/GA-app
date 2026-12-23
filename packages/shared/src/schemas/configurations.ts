@@ -90,6 +90,7 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   bannedUsers: z.array(z.string()),
   allowedCountries: z.array(z.string()),
   allowedSections: z.array(z.string()),
+  openLoginConfirmed: z.boolean(),
   roleMapping: RoleMappingSchema,
   votingRules: VotingRulesSchema,
   gaRules: GaRulesSchema,
@@ -148,6 +149,8 @@ export const UpdateConfigurationSchema = z
     bannedUsers: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
     allowedCountries: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
     allowedSections: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
+    /** Everybody with an ESN account may sign in, on purpose. Left out: it stays as it is. */
+    openLoginConfirmed: z.boolean().optional(),
     roleMapping: RoleMappingSchema,
     votingRules: VotingRulesSchema,
     /** Left out: the rules stay as they are. */

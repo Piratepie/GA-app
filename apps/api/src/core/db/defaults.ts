@@ -1,47 +1,32 @@
-import {
-  BUILT_IN_BADGES,
-  DEFAULT_VOTING_RULES,
-  EMAIL_TEMPLATE_KEY_TO_PRISMA,
-  EMAIL_TEMPLATE_KEYS,
-  ESN_DEFAULT_ROLE_MAP,
-} from '@ga-app/shared';
+import { BUILT_IN_BADGES, EMAIL_TEMPLATE_KEY_TO_PRISMA, EMAIL_TEMPLATE_KEYS } from '@ga-app/shared';
 import type {
   PrismaClient,
   EmailTemplateKey as PrismaEmailTemplateKey,
 } from '../../generated/prisma/client.js';
 import { DEFAULT_EMAIL_TEMPLATES } from '../mail/default-templates.js';
+import { buildDefaultAppConfigurationRow } from './app-configuration.js';
+
+/** Who runs this installation. Left empty, the dashboard asks administrators to fill it in. */
+export interface Organisation {
+  name: string;
+  contactEmail: string;
+}
 
 /**
  * Adds what the app cannot work without. Runs at every start, so that a new version can bring new
  * badges or templates. It never overwrites what an administrator changed.
  */
-export async function ensureDefaults(prisma: PrismaClient): Promise<void> {
-  // Default AppConfiguration (id = 1)
+export async function ensureDefaults(
+  prisma: PrismaClient,
+  organisation: Organisation = { name: '', contactEmail: '' },
+): Promise<void> {
   await prisma.appConfiguration.upsert({
     where: { id: 1 },
     update: {},
     create: {
-      id: 1,
-      appTitle: 'Assembly app',
-      appSubtitle: 'ESN General Assembly Platform',
-      supportEmail: 'support@esn.org',
-      timezone: 'Europe/Brussels',
-      usersOriginDisplay: 'section',
-      hideQATopics: false,
-      hideOpportunities: false,
-      hideVoting: false,
-      hideAgenda: false,
-      hideProposals: false,
-      hideBadges: false,
-      enabledLanguages: ['en'],
-      defaultLanguage: 'en',
-      votingEntityLabel: 'Section',
-      allowedCountries: [],
-      allowedSections: [],
-      roleMapping: ESN_DEFAULT_ROLE_MAP,
-      votingRules: { ...DEFAULT_VOTING_RULES },
-      privacyPolicyUrl: '',
-      legalEntityName: 'Erasmus Student Network',
+      ...buildDefaultAppConfigurationRow(),
+      legalEntityName: organisation.name,
+      supportEmail: organisation.contactEmail,
     },
   });
 

@@ -399,6 +399,22 @@
       "deleteText": "{{name}} will no longer be in the list. To take away only its vote, switch off the right to vote instead.",
       "weight": "Weight",
       "publishLink": "See all voting weights and publish them for an assembly"
+    },
+    "setup": {
+      "title": "Finish setting up the app",
+      "description": "Only administrators see this list. It disappears when everything is done.",
+      "organisation": "Fill in the name of your organisation",
+      "organisationText": "People have to know who runs this app and is responsible for their personal data.",
+      "contact": "Fill in a contact address",
+      "contactText": "People write to it with questions about the app or their personal data.",
+      "privacy": "Add your privacy policy",
+      "privacyText": "The law asks you to tell people what you do with their personal data. Publish a text here, or link to the one on your website.",
+      "login": "Choose who may sign in",
+      "loginText": "Now everybody with an ESN account can sign in, from every country. Limit it to your own sections, or confirm that this is what you want.",
+      "fillIn": "Fill in",
+      "openPrivacy": "Open Privacy and legal",
+      "limitLogin": "Limit it",
+      "confirmLogin": "Everybody may sign in"
     }
   },
   "errors": {

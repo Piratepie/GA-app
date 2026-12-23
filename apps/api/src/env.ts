@@ -18,6 +18,10 @@ export const EnvSchema = z.object({
     .trim()
     .transform((v) => v.toLowerCase())
     .optional(),
+  // Shown to everybody. Used once, when the database is new; after that administrators change them
+  // in the app. An address that is not valid is left out, and the dashboard asks for it.
+  ORGANISATION_NAME: z.string().trim().max(160).catch(''),
+  CONTACT_EMAIL: z.string().trim().pipe(z.email().max(254)).catch(''),
   SESSION_SECRET: z.string().trim().min(32),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
   STATS_HMAC_SECRET: z.string().trim().min(32),

@@ -165,6 +165,7 @@ export class ConfigurationsRepository {
           votingEntityLabel: input.votingEntityLabel,
           allowedCountries: input.allowedCountries,
           allowedSections: input.allowedSections,
+          openLoginConfirmed: input.openLoginConfirmed,
           roleMapping: input.roleMapping,
           votingRules: input.votingRules,
           gaRules: input.gaRules,

@@ -154,7 +154,7 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
               type="email"
               value={supportEmail}
               onChange={(e) => setSupportEmail(e.target.value)}
-              placeholder="support@esn.org"
+              placeholder="assembly@example.org"
             />
           </div>
 

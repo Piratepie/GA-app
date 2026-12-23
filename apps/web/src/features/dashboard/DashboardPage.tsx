@@ -4,6 +4,7 @@ import { LazyEngagementStatistics } from '@/components/statistics/LazyEngagement
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NextDates } from '@/features/calendar';
+import { SetupTasks } from '@/features/configurations';
 import { LatestNews } from '@/features/news';
 import { PendingVotesBanner } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
@@ -11,7 +12,7 @@ import { usePublicConfig } from '@/lib/PublicConfigContext';
 
 export function DashboardPage() {
   const { t } = useTranslation();
-  const { can } = useAuth();
+  const { can, isAdmin } = useAuth();
   const { config } = usePublicConfig();
 
   return (
@@ -25,6 +26,7 @@ export function DashboardPage() {
         </div>
       </div>
 
+      {isAdmin && <SetupTasks />}
       {!config.hideVoting && <PendingVotesBanner />}
 
       <div className="grid items-start gap-6 lg:grid-cols-3">

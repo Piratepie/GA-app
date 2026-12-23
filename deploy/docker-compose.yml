@@ -30,6 +30,8 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?run setup.sh first}
       STATS_HMAC_SECRET: ${STATS_HMAC_SECRET:?run setup.sh first}
       BOOTSTRAP_ADMIN: ${BOOTSTRAP_ADMIN:?run setup.sh first}
+      ORGANISATION_NAME: ${ORGANISATION_NAME:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       CAS_URL: ${CAS_URL:-https://accounts.esn.org/cas}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
