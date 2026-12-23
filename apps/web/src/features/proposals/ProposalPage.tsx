@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { EntryList } from '@/components/ui/entry-list';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LinkedDates } from '@/features/calendar';
 import { formatDateTime } from '@/lib/dates';
@@ -15,7 +16,7 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { titleOf, useProposal, useWithdrawProposal } from './api';
 import { DecisionPanel } from './DecisionPanel';
 import { ProposalBadges } from './ProposalBadges';
-import { ProposalCard } from './ProposalsPage';
+import { ProposalRow } from './ProposalsPage';
 import { ReviewPanel } from './ReviewPanel';
 import { TextComparison } from './TextComparison';
 
@@ -123,13 +124,13 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
           {amendments.length > 0 && (
             <p className="text-sm text-muted-foreground">{t('proposals.amendmentsFirst')}</p>
           )}
-          <ul className="space-y-2">
+          <EntryList>
             {amendments.map((amendment) => (
               <li key={amendment.id}>
-                <ProposalCard proposal={amendment} />
+                <ProposalRow proposal={amendment} />
               </li>
             ))}
-          </ul>
+          </EntryList>
           {proposal.canAmend && (
             <Link
               to={`/proposals/new?amends=${proposal.id}`}

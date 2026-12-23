@@ -4,11 +4,21 @@ import { Badge } from '@/components/ui/badge';
 
 export function ProposalBadges({ proposal }: { proposal: ProposalSummaryDto }) {
   const { t } = useTranslation();
-  const { reference, kind, status, outcome } = proposal;
+  const { reference, kind } = proposal;
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {reference && <Badge>{reference}</Badge>}
       <Badge variant="outline">{t(`proposals.kinds.${kind}`)}</Badge>
+      <ProposalStatusBadges proposal={proposal} />
+    </span>
+  );
+}
+
+export function ProposalStatusBadges({ proposal }: { proposal: ProposalSummaryDto }) {
+  const { t } = useTranslation();
+  const { status, outcome } = proposal;
+  return (
+    <>
       {status !== 'PUBLISHED' && (
         <Badge variant={status === 'RETURNED' ? 'destructive' : 'secondary'}>
           {t(`proposals.status.${status}`)}
@@ -19,6 +29,6 @@ export function ProposalBadges({ proposal }: { proposal: ProposalSummaryDto }) {
           {t(`proposals.outcomes.${outcome}`)}
         </Badge>
       )}
-    </span>
+    </>
   );
 }

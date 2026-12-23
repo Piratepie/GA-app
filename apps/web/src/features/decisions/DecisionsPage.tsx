@@ -11,6 +11,7 @@ import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { Field } from '@/components/ui/field';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
@@ -23,7 +24,7 @@ import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUrlFilter } from '@/lib/useUrlFilter';
 import { useDecisions, useImportDecisions } from './api';
-import { DecisionBadges, useResultText } from './DecisionBadges';
+import { OutcomeBadges, useResultText } from './DecisionBadges';
 
 const NO_FILTER = { search: '', assembly: '', year: '', kind: '', outcome: '', page: '1' };
 
@@ -149,38 +150,44 @@ function Results({
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {data.total === 0 ? t('decisions.empty') : t('decisions.count', { count: data.total })}
       </p>
-      <ul className="grid gap-3">
+      <EntryList>
         {data.decisions.map((decision) => (
           <li key={decision.id}>
-            <DecisionCard decision={decision} />
+            <DecisionRow decision={decision} />
           </li>
         ))}
-      </ul>
+      </EntryList>
       <Pagination meta={data} onPageChange={onPageChange} />
     </>
   );
 }
 
-function DecisionCard({ decision }: { decision: DecisionSummaryDto }) {
+function DecisionRow({ decision }: { decision: DecisionSummaryDto }) {
+  const { t } = useTranslation();
   const resultText = useResultText()(decision);
   return (
-    <Card className="relative space-y-2 p-4 transition-colors hover:border-primary">
-      <DecisionBadges decision={decision} />
-      <h2 className="font-semibold break-words">
-        <Link to={`/decisions/${decision.id}`} className="after:absolute after:inset-0">
-          {decision.title}
-        </Link>
-      </h2>
-      {resultText && <p className="text-sm break-words">{resultText}</p>}
-      <WhenAndWhere decision={decision} />
-    </Card>
+    <EntryRow
+      title={decision.title}
+      to={`/decisions/${decision.id}`}
+      badges={<OutcomeBadges decision={decision} />}
+      facts={[
+        decision.reference,
+        t(`decisions.kinds.${decision.kind}`),
+        resultText,
+        ...whenAndWhere(decision),
+      ]}
+    />
   );
 }
 
-export function WhenAndWhere({ decision }: { decision: DecisionSummaryDto }): ReactNode {
-  const { decidedOn, assembly } = decision;
+/** The assembly and the day, as far as they are known. */
+function whenAndWhere({ assembly, decidedOn }: DecisionSummaryDto) {
   // A calendar day has no time zone, so it must not shift by one.
-  const parts = [assembly, decidedOn && formatDate(decidedOn, 'UTC')].filter(Boolean);
+  return [assembly, decidedOn && formatDate(decidedOn, 'UTC')].filter(Boolean);
+}
+
+export function WhenAndWhere({ decision }: { decision: DecisionSummaryDto }): ReactNode {
+  const parts = whenAndWhere(decision);
   if (parts.length === 0) return null;
   return <p className="text-sm break-words text-muted-foreground">{parts.join(' · ')}</p>;
 }

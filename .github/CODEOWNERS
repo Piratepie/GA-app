@@ -7,3 +7,11 @@
 /apps/api/prisma/migrations/       @Piratepie
 /apps/api/tests/invariants/        @Piratepie
 /.github/                          @Piratepie
+
+# These decide what counts as checked, and what AI agents are told and allowed to do.
+/scripts/                          @Piratepie
+/package.json                      @Piratepie
+/.claude/                          @Piratepie
+/AGENTS.md                         @Piratepie
+/CLAUDE.md                         @Piratepie
+/REVIEW.md                         @Piratepie
