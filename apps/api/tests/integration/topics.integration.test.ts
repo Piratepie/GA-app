@@ -4,6 +4,7 @@ import type {
   QaOverviewDto,
   QuestionDto,
   QuestionsListDto,
+  SimilarQuestionDto,
   TopicDto,
   TopicsListDto,
 } from '@ga-app/shared';
@@ -292,6 +293,83 @@ describe('Topics, questions and the live wall (PostgreSQL 18)', () => {
       }
       expect(await overview(nl, `?eventId=${context.eventId}`)).toHaveLength(1);
       expect(await overview(nl, '?eventId=other')).toHaveLength(0);
+    });
+  });
+
+  describe('similar questions', () => {
+    const similar = async (client: ApiClient, topicId: string, text: string) =>
+      (
+        await expectOk(
+          client<{ questions: SimilarQuestionDto[] }>('POST', '/topics/similar-questions', {
+            topicId,
+            text,
+          }),
+        )
+      ).questions;
+    const answer = (topicId: string, questionId: string, text: string) =>
+      expectOk(admin('POST', `/topics/${topicId}/questions/${questionId}/answers`, { text }));
+
+    it('finds an answered question from the preparatory and the live Q&A, in other words', async () => {
+      const topic = await createStandardTopic(admin, context, { name: 'Budget' });
+      const live = await createLiveTopic(admin, context);
+      const asked = await expectOk(ask(nl, topic.id, 'Why are the membership fees increasing?'));
+      await expectOk(ask(nl, topic.id, 'Who organises the next event?'));
+      await answer(topic.id, asked.id, `Costs went up. ${'x'.repeat(300)}`);
+
+      for (const from of [topic, live]) {
+        const [found, ...others] = await similar(
+          it_,
+          from.id,
+          "What's the membership fee increase?",
+        );
+        expect(others).toEqual([]);
+        expect(found).toMatchObject({ id: asked.id, topic: { id: topic.id, name: 'Budget' } });
+        expect(found?.answer).toMatch(/^Costs went up\. x+…$/);
+      }
+    });
+
+    it('needs more than one shared word, and ignores common words and punctuation', async () => {
+      const topic = await createStandardTopic(admin, context);
+      await expectOk(ask(nl, topic.id, 'What is your plan for the budget?'));
+      expect(await similar(nl, topic.id, 'What is your')).toEqual([]);
+      expect(await similar(nl, topic.id, 'Budget for travelling to sections')).toEqual([]);
+      expect(await similar(nl, topic.id, "?!':&|()\\")).toEqual([]);
+      expect(await similar(nl, topic.id, 'budget')).toHaveLength(1);
+      expect(await similar(nl, topic.id, "budget & plan | 'or' <->")).toHaveLength(1);
+    });
+
+    it('shows answered questions first, then the own topic', async () => {
+      const own = await createStandardTopic(admin, context, { name: 'Own' });
+      const other = await createStandardTopic(admin, context, { name: 'Other' });
+      const third = await createStandardTopic(admin, context, { name: 'Third' });
+      const answered = await expectOk(ask(nl, other.id, 'Travel budget'));
+      await answer(other.id, answered.id, 'Yes');
+      await expectOk(ask(nl, own.id, 'Travel budget'));
+      await expectOk(ask(nl, third.id, 'Travel budget'));
+
+      const found = await similar(nl, own.id, 'travel budget');
+      expect(found.map((question) => question.topic.name)).toEqual(['Other', 'Own', 'Third']);
+      expect(found.map((question) => question.answer)).toEqual(['Yes', null, null]);
+    });
+
+    it('never shows drafts or live messages, and keeps archived answers', async () => {
+      const topic = await createStandardTopic(admin, context);
+      const draft = await createStandardTopic(admin, context);
+      const old = await createStandardTopic(admin, context, { name: 'Old' });
+      const live = await createLiveTopic(admin, context);
+      await expectOk(ask(admin, draft.id, 'Secret budget'));
+      await unpublish(draft.id);
+      await expectOk(ask(nl, old.id, 'Secret budget'));
+      await expectOk(admin('POST', `/topics/${old.id}/archive`));
+      await expectOk(
+        post(nl, live.id, { type: 'QUESTION', summary: 'Secret budget', anonymous: true }),
+      );
+      for (const client of [nl, admin]) {
+        const found = await similar(client, topic.id, 'secret budget');
+        expect(found.map((question) => question.topic.name)).toEqual(['Old']);
+      }
+      const hidden = { topicId: draft.id, text: 'secret budget' };
+      expect((await nl('POST', '/topics/similar-questions', hidden)).status).toBe(404);
     });
   });
 

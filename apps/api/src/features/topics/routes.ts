@@ -15,6 +15,8 @@ import {
   QuestionSortSchema,
   QuestionsListResponseSchema,
   RelatedTopicsResponseSchema,
+  SimilarQuestionsInputSchema,
+  SimilarQuestionsResponseSchema,
   TopicFromApplicationSchema,
   TopicSchema,
   TopicSortSchema,
@@ -78,7 +80,7 @@ function createServices(deps: AppDeps) {
   return {
     topics,
     questions: new QuestionsService(repo, topics, deps),
-    lookup: new QuestionLookupService(repo),
+    lookup: new QuestionLookupService(repo, topics),
     live: new LiveMessagesService(repo, topics, deps),
     drafts: new DraftsService(repo, topics),
     promotion: new PromotionService(repo, topics, deps),
@@ -147,6 +149,27 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       },
     }),
     async (c) => c.json(await lookup.overview(c.req.valid('query')), 200),
+  );
+
+  // POST, so that a question nobody has posted yet does not end up in the logs of a web server.
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/similar-questions',
+      tags: TAGS,
+      policy: requireAuth,
+      module: 'topics',
+      request: { body: body(SimilarQuestionsInputSchema) },
+      responses: {
+        200: json(
+          'Written questions like this one, answered first',
+          SimilarQuestionsResponseSchema,
+        ),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json({ questions: await lookup.similar(c.req.valid('json'), currentUser(c)) }, 200),
   );
 
   router.openapi(

@@ -11,6 +11,7 @@ import type {
   QuestionInput,
   QuestionSort,
   QuestionsListDto,
+  SimilarQuestionDto,
   TopicDto,
   TopicSummaryDto,
   TopicsListDto,
@@ -144,6 +145,19 @@ export function useQaOverview(filter: { eventId: string; archived: string }) {
     queryKey: [...topicKeys.all, 'overview', filter],
     queryFn: () => apiGet<QaOverviewDto>(`/topics/overview?${toQuery(filter)}`),
     placeholderData: (previous) => previous,
+  });
+}
+
+/** Written questions that look like `text`, which somebody is typing in this topic. */
+export function useSimilarQuestions(topicId: string, text: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...topicKeys.all, 'similar', topicId, text],
+    queryFn: () =>
+      apiPost<{ questions: SimilarQuestionDto[] }>('/topics/similar-questions', { topicId, text }),
+    enabled,
+    placeholderData: (previous) => previous,
+    // Only a hint: a failure must not get in the way of asking.
+    retry: false,
   });
 }
 

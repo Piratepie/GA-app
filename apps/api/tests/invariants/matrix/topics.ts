@@ -43,6 +43,10 @@ export const TOPICS_MATRIX: MatrixEntry[] = [
     ...f.context,
   })),
   entry('GET /topics/overview', signedIn(200)),
+  entry('POST /topics/similar-questions', signedIn(200), undefined, (f) => ({
+    topicId: f.topic.id,
+    text: 'Why?',
+  })),
   entry('GET /topics/:id', signedIn(200), topic),
   entry('PUT /topics/:id', adminOnly(200), topic, () => ({ name: 'Renamed' })),
   entry('DELETE /topics/:id', adminOnly(204), topic),
