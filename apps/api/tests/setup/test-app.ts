@@ -2,6 +2,7 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createApp } from '../../src/app.js';
+import { ActivityLog } from '../../src/core/activity/index.js';
 import { CasProvider } from '../../src/core/auth/cas-provider.js';
 import { DevProvider } from '../../src/core/auth/dev-provider.js';
 import { BadgeAwarder } from '../../src/core/badges/awarder.js';
@@ -101,6 +102,7 @@ export async function createTestAppBundle(
     devProvider,
     badges,
     statistics,
+    activity: new ActivityLog(prismaHandle.prisma, logger),
   };
 
   const { app } = createApp(deps);

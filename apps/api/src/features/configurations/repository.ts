@@ -171,6 +171,7 @@ export class ConfigurationsRepository {
           privacyPolicyUrl: input.privacyPolicyUrl,
           legalEntityName: input.legalEntityName,
           personalDataRetentionMonths: input.personalDataRetentionMonths,
+          activityLogMonths: input.activityLogMonths,
         },
       });
     });
