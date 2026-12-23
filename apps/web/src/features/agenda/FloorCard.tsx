@@ -11,6 +11,7 @@ import { RequestFloorDialog } from './RequestFloorDialog';
 import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
 import { SpeakerRow } from './SpeakerRow';
+import { SpeakerSubject } from './SpeakerSubject';
 import { SpeakingClock } from './SpeakingClock';
 
 /** Who speaks, who waits, and the button to join them. */
@@ -27,7 +28,7 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
         <div className="mt-1 text-xl">
           {speaking ? <SpeakerName speaker={speaking} /> : <p>{t('agenda.nobodySpeaking')}</p>}
         </div>
-        {speaking?.title && <p className="mt-1 text-lg break-words">{speaking.title}</p>}
+        {speaking && <SpeakerSubject speaker={speaking} className="mt-1 text-lg" />}
       </div>
       {agenda.motions.open && (
         <p className="font-semibold text-amber-950">{t('agenda.motions.suspended')}</p>

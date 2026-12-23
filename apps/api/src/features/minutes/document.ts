@@ -3,6 +3,7 @@ import {
   type MajorityType,
   type QuorumDto,
   type QuorumRule,
+  type SpeakerKind,
   type SpeakerRequestType,
   toPercentage,
   type VotingResultsDto,
@@ -50,6 +51,7 @@ export interface MinutesItem {
     name: string;
     origin: string;
     type: SpeakerRequestType;
+    kind: SpeakerKind | null;
     title: string;
     context: string;
   }>;
@@ -91,6 +93,12 @@ const SPEAKER_NOTE: Record<SpeakerRequestType, string> = {
   SPEAK: '',
   RESPONSE: ' (response)',
   PROCEDURAL: ' (procedural proposal)',
+};
+
+const SPEAKER_KIND: Record<SpeakerKind, string> = {
+  QUESTION: ' (question)',
+  COMMENT: ' (comment)',
+  DISCUSSION: ' (discussion)',
 };
 
 const todo = (text: string): TextPart => ({ text: `[${text}]`, highlight: true });
@@ -334,9 +342,12 @@ function discussion({ speakers }: MinutesItem): Block[] {
   return [
     heading(3, 'Question round'),
     ...(speakers.length > 0
-      ? speakers.flatMap(({ name, origin, type, title, context }) => [
+      ? speakers.flatMap(({ name, origin, type, kind, title, context }) => [
           paragraph(
-            bold([name, origin].filter(Boolean).join(' - ') + SPEAKER_NOTE[type]),
+            bold(
+              [name, origin].filter(Boolean).join(' - ') +
+                (kind ? SPEAKER_KIND[kind] : SPEAKER_NOTE[type]),
+            ),
             title ? `: ${title}. ` : ': ',
             todo('Summary'),
           ),

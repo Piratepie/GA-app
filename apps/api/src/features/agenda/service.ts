@@ -149,12 +149,12 @@ export class AgendaService {
     }
     return this.change(eventId, actor, async (tx, agenda) => {
       const itemId = this.requireCurrentItem(agenda, canManage);
-      const { type, title, context } = input;
+      const { type, kind, title, context } = input;
       // The chair can move on while somebody writes. Their question is not about the new item.
       if (input.itemId && input.itemId !== itemId) {
         throw conflict('ITEM_FINISHED', 'The assembly has moved on to another item');
       }
-      const request = { itemId, type, title, context };
+      const request = { itemId, type, kind, title, context };
       // A closed list takes no new speakers, but somebody who is named may always respond.
       if (!agenda.isListOpen && type === 'SPEAK' && !canManage) {
         throw conflict('SPEAKERS_LIST_CLOSED', "The speakers' list is closed");
@@ -303,6 +303,7 @@ function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
     type: row.type,
     user,
     name: user?.name ?? row.guestName ?? '',
+    kind: row.kind,
     title: row.title,
     context: row.context,
     isOwn: row.userId === actor.id,

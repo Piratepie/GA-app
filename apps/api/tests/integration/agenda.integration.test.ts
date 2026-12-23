@@ -51,7 +51,7 @@ describe('Agenda (PostgreSQL 18)', () => {
   const setCurrent = (itemId: string | null) =>
     expectOk(chair<AgendaDto>('PUT', `${path}/current`, { itemId }));
   const publish = () => expectOk(chair('PUT', path, { isPublished: true }));
-  const ask = (client: ApiClient, body: object = { title: 'A question' }) =>
+  const ask = (client: ApiClient, body: object = { kind: 'QUESTION', title: 'A question' }) =>
     client<AgendaDto & ErrorBody>('POST', `${path}/speakers`, body);
   const names = (agenda: AgendaDto) => agenda.waiting.map((speaker) => speaker.name);
 
@@ -113,18 +113,27 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(again.body.error.code).toBe('SPEAKER_NOT_FOUND');
   });
 
-  it('shows everybody what somebody wants to speak about, and asks for a title first', async () => {
+  it('shows everybody what somebody wants to speak about, and asks for the kind and a title first', async () => {
     await publish();
     await setCurrent(await addItem('Budget'));
-    for (const body of [{}, { title: '  ' }, { context: 'Only context' }]) {
+    for (const body of [
+      {},
+      { kind: 'COMMENT', title: '  ' },
+      { title: 'No kind' },
+      { kind: 'SPEECH', title: 'Unknown kind' },
+    ]) {
       expect((await ask(nl, body)).status).toBe(400);
     }
-    const subject = { title: 'Travel costs', context: 'Is the amount\nstill enough?' };
+    const subject = {
+      kind: 'DISCUSSION',
+      title: 'Travel costs',
+      context: 'Is the amount\nstill enough?',
+    };
     await expectOk(ask(nl, subject));
     await expectOk(ask(it_, { type: 'RESPONSE' }));
 
     const { waiting } = await get(it_);
-    expect(waiting).toMatchObject([{ title: '', context: '' }, subject]);
+    expect(waiting).toMatchObject([{ kind: null, title: '', context: '' }, subject]);
     const { speaking } = await expectOk(
       chair<AgendaDto>('POST', `${path}/speakers/${waiting[1]?.id}/call`),
     );
@@ -135,9 +144,9 @@ describe('Agenda (PostgreSQL 18)', () => {
     await publish();
     const itemId = await addItem('Budget');
     await setCurrent(itemId);
-    await expectOk(ask(it_, { itemId, title: 'In time' }));
+    await expectOk(ask(it_, { itemId, kind: 'QUESTION', title: 'In time' }));
     await setCurrent(await addItem('Elections'));
-    const late = await ask(nl, { itemId, title: 'Too late' });
+    const late = await ask(nl, { itemId, kind: 'QUESTION', title: 'Too late' });
     expect(late.body.error.code).toBe('ITEM_FINISHED');
     expect((await get(nl)).waiting).toEqual([]);
   });

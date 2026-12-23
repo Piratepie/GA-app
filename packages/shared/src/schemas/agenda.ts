@@ -11,6 +11,10 @@ const isoDate = z.iso.datetime({ offset: true });
 export const SpeakerRequestTypeSchema = z.enum(['SPEAK', 'RESPONSE', 'PROCEDURAL']);
 export type SpeakerRequestType = z.infer<typeof SpeakerRequestTypeSchema>;
 
+/** What somebody wants to do with the floor. It does not change the order (Statutes 38.12). */
+export const SpeakerKindSchema = z.enum(['QUESTION', 'COMMENT', 'DISCUSSION']);
+export type SpeakerKind = z.infer<typeof SpeakerKindSchema>;
+
 export const SPEAKER_TITLE_MAX = 100;
 /** Has to fit on the projector; f36-live-agenda.spec.ts checks it on a small one. */
 export const SPEAKER_CONTEXT_MAX = 600;
@@ -21,6 +25,8 @@ export const SpeakerSchema = z.object({
   /** Null for somebody the chair added by name. */
   user: UserSummarySchema.nullable(),
   name: z.string(),
+  /** Null for a response or somebody the chair added. */
+  kind: SpeakerKindSchema.nullable(),
   /** What they want to speak about. Empty for a response or somebody the chair added. */
   title: z.string(),
   /** More about it, for whoever has to answer. */
@@ -118,13 +124,14 @@ export const RequestFloorSchema = z
     name: z.string().trim().min(1).max(140).optional(),
     /** What they saw as the current item, to refuse a question that comes too late. */
     itemId: z.string().min(1).optional(),
+    kind: SpeakerKindSchema.optional(),
     title: z.string().trim().max(SPEAKER_TITLE_MAX).default(''),
     context: z.string().trim().max(SPEAKER_CONTEXT_MAX).default(''),
   })
   // Somebody who was named, or who only raised a hand in the room, should not have to type first.
-  .refine((input) => input.type === 'RESPONSE' || input.name || input.title, {
+  .refine((input) => input.type === 'RESPONSE' || input.name || (input.kind && input.title), {
     path: ['title'],
-    message: 'Say what you want to speak about',
+    message: 'Say what kind of request it is and what you want to speak about',
   });
 export type RequestFloorInput = z.infer<typeof RequestFloorSchema>;
 export type RequestFloorPayload = z.input<typeof RequestFloorSchema>;

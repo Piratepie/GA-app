@@ -193,6 +193,7 @@ for (const { id } of agenda.items.slice(0, 2)) {
   await ada('PUT', `/agenda/${assembly.id}/current`, { itemId: id });
 }
 await rolf('POST', `/agenda/${assembly.id}/speakers`, {
+  kind: 'QUESTION',
   title: 'Travel costs in the budget',
   context: 'Trains became more expensive this year. Is the amount for travel still enough?',
 });
