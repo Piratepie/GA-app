@@ -180,6 +180,22 @@ describe('Statistics of the whole app (PostgreSQL 18)', () => {
     expect(activity.proposals).toBe(2);
   });
 
+  it('does not name news that is a draft, scheduled or archived', async () => {
+    const news = { content: '<p>Text</p>', date: daysAgo(1) };
+    await bundle.prismaHandle.prisma.communication.createMany({
+      data: [
+        { ...news, id: 'public', name: 'Registration is open' },
+        { ...news, id: 'draft', name: 'Not finished', isDraft: true },
+        { ...news, id: 'scheduled', name: 'Tomorrow', date: daysAgo(-1) },
+        { ...news, id: 'archived', name: 'Old', archivedAt: new Date() },
+      ],
+    });
+    for (const entityId of ['public', 'draft', 'scheduled', 'archived']) {
+      await readers('Italy', 'ESN Roma', 1, { entityType: 'COMMUNICATIONS', entityId });
+    }
+    expect((await overview()).mostRead.map(({ name }) => name)).toEqual(['Registration is open']);
+  });
+
   it('shows the turnout of votes that ended, only to people who can see votes', async () => {
     const { prisma } = bundle.prismaHandle;
     const seats = ['NL-1', 'NL-2'].map((voterIdentifier) => ({

@@ -78,7 +78,8 @@ export class OverviewRepository {
         UNION ALL
         SELECT 'OPPORTUNITIES', id, name FROM opportunities WHERE published_since <= ${now}
         UNION ALL
-        SELECT 'COMMUNICATIONS', id, name FROM communications WHERE archived_at IS NULL
+        SELECT 'COMMUNICATIONS', id, name FROM communications
+          WHERE archived_at IS NULL AND NOT is_draft AND date <= ${now}
         UNION ALL
         SELECT 'PROPOSALS', id, title FROM proposals WHERE status = 'PUBLISHED'
       ) AS items
