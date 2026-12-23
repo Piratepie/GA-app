@@ -2,6 +2,7 @@ import type { GuestVotingSessionDto } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { CoverBand } from '@/components/layout/CoverBand';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/dates';
@@ -39,7 +40,7 @@ function GuestLayout({ children }: { children: ReactNode }) {
   const { config } = usePublicConfig();
   return (
     <div className="min-h-screen bg-surface">
-      <div className="h-1.5 w-full bg-esn-cyan" aria-hidden="true" />
+      <CoverBand />
       <main className="mx-auto max-w-2xl space-y-5 px-4 py-8">
         <p className="text-sm font-semibold text-muted-foreground">{config.appTitle}</p>
         {children}

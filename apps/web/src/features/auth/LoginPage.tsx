@@ -4,6 +4,7 @@ import { LogIn, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { CoverBand } from '@/components/layout/CoverBand';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,7 +59,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">
-      <div className="h-1.5 w-full bg-esn-cyan" aria-hidden="true" />
+      <CoverBand />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
         <Card>
           <CardHeader className="items-center text-center">
@@ -66,12 +67,12 @@ export function LoginPage() {
               <img
                 src={logoUrl}
                 alt={config.appTitle}
-                className="mb-2 h-16 w-16 rounded-xl object-contain"
+                className="mb-3 h-20 w-auto max-w-full object-contain"
               />
             ) : (
-              <EsnBrandMark className="mb-2 h-16 w-16" />
+              <EsnBrandMark className="m-3 h-20 w-20" />
             )}
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">{config.appTitle}</h1>
+            <h1 className="text-3xl font-bold text-primary">{config.appTitle}</h1>
             {config.appSubtitle && (
               <CardDescription className="text-center">{config.appSubtitle}</CardDescription>
             )}

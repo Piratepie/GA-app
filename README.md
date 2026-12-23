@@ -26,7 +26,7 @@ For the complete feature inventory (`#1`–`#32`), locked architectural decision
 
 - **Runtime**: Node.js 24 LTS (`>=24.0.0`), pnpm 10+ workspaces (`>=10.0.0`), strict TypeScript (`5.9`)
 - **Backend (`apps/api`)**: Hono 5 (`@hono/zod-openapi`), PostgreSQL 18 + Prisma 7 (`@prisma/adapter-pg`), `pg-boss` job queue, Hono `streamSSE`, Nodemailer + MJML + Handlebars, `sharp` inline image thumbnails, Pino structured logging
-- **Frontend (`apps/web`)**: React 19, Vite 8, React Router 8, TanStack Query 5, React Hook Form + Zod 4, `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4, `i18next` (`en` + NO translation scaffolding), self-hosted `@fontsource/poppins`
+- **Frontend (`apps/web`)**: React 19, Vite 8, React Router 8, TanStack Query 5, React Hook Form + Zod 4, `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4, `i18next` (`en` + NO translation scaffolding), self-hosted `@fontsource/lato` and `@fontsource/oswald`
 - **Quality & Guardrails**: Biome (`@biomejs/biome`), `dependency-cruiser`, Vitest + Testcontainers + `fast-check`, Playwright + `@axe-core/playwright`
 
 ---
@@ -252,4 +252,4 @@ The production setup is deliberately simple and self-hostable by any ESN Nationa
 
 ## Licence
 
-ESN Assembly v2 (`GA-app`) is a clean-room implementation licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**. See [`LICENSE`](./LICENSE) for the full licence text.
+ESN Assembly v2 (`GA-app`) is a clean-room implementation licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**. See [`LICENSE`](./LICENSE) for the full licence text. The licence does not cover the ESN name and star, which belong to the Erasmus Student Network.

@@ -4,6 +4,7 @@ ESN Assembly: topics, live wall, opportunities and statutory voting for ESN Gene
 
 - [docs/architecture.md](./docs/architecture.md): how it fits together. Read this before changing code.
 - [docs/HANDOFF.md](./docs/HANDOFF.md): decisions that are final, status, and choices worth knowing.
+- [docs/visual-style.md](./docs/visual-style.md): colours, fonts and logo, after ESN's Visual Identity Manual. Read this before building a screen.
 - [CONTRIBUTING.md](./CONTRIBUTING.md): setup, git workflow, code style.
 
 ## Commands
