@@ -185,6 +185,10 @@ The browser keeps one `EventSource` connection per channel: the user, a topic, a
 
 `pg-boss` runs jobs from PostgreSQL inside the app process: closing topics and opportunities, notification e-mails, and a nightly clean-up of old login sessions, drafts, statistics and unused files. A deadline is also checked on each request, so a late job never lets something through.
 
+## Anonymous messages
+
+The app stores who wrote an anonymous live message, so that a moderator can block the author, but never shows it. Every night, `forgetAnonymousAuthors` in `features/topics/jobs.ts` moves the anonymous messages of topics that closed more than 30 days ago to "Former member". After that nobody can find out who wrote them, and the author can no longer be blocked or delete the message. Backups from before that night still have the name.
+
 ## Statistics
 
 Visits are stored with a keyed hash instead of a user id. Without `STATS_HMAC_SECRET` nobody can link them to a person. They are removed after three years and a month.

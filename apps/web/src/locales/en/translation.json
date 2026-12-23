@@ -530,7 +530,8 @@
     "WEIGHTS_NOT_PUBLISHED": "The voting weights for this event are not published yet.",
     "ASSEMBLY_DATE_MISSING": "Set the first day of this event first.",
     "NO_WEIGHTS": "No National Organisation has both Sections and the right to vote.",
-    "SESSION_WITHOUT_EVENT": "Choose the event of this session first."
+    "SESSION_WITHOUT_EVENT": "Choose the event of this session first.",
+    "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message."
   },
   "voting": {
     "title": "Voting",
@@ -1034,7 +1035,7 @@
       },
       "appreciationText": "Your appreciation",
       "anonymous": "Post without my name",
-      "anonymousHint": "Nobody can see who wrote it, not even administrators. They can delete it and block its author without learning who that is.",
+      "anonymousHint": "Nobody can see who wrote it, not even administrators. They can delete it and block its author without learning who that is. 30 days after the topic closes, the app forgets it too.",
       "signedHint": "Questions here show your name.",
       "anonymousAuthor": "Anonymous",
       "waiting": "You can post here once the chair opens this topic.",

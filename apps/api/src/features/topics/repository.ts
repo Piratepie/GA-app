@@ -1,7 +1,7 @@
 import type { PaginationQuery, QuestionSort, TopicSort } from '@ga-app/shared';
 import { ATTACHMENT_INCLUDE } from '../../core/attachments.js';
 import { searchCondition } from '../../core/db/search.js';
-import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
+import { ensureFormerMember, FORMER_MEMBER_ID, USER_SUMMARY_SELECT } from '../../core/db/users.js';
 import { paginate } from '../../core/pagination.js';
 import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 
@@ -183,6 +183,26 @@ export class TopicsRepository {
       select: { id: true },
     });
     return rows.map((row) => row.id);
+  }
+
+  /** Forgets who wrote the anonymous messages of topics that closed before `cutoff`. */
+  async forgetAnonymousAuthors(cutoff: Date): Promise<number> {
+    await ensureFormerMember(this.prisma);
+    const { count } = await this.prisma.liveMessage.updateMany({
+      where: {
+        isAnonymous: true,
+        authorUserId: { not: FORMER_MEMBER_ID },
+        topic: {
+          OR: [
+            { closedAt: { lt: cutoff } },
+            { willCloseAt: { lt: cutoff } },
+            { archivedAt: { lt: cutoff } },
+          ],
+        },
+      },
+      data: { authorUserId: FORMER_MEMBER_ID },
+    });
+    return count;
   }
 
   async subjectUserIdsPublishedBetween(from: Date, to: Date): Promise<string[]> {

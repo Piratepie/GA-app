@@ -5,7 +5,7 @@ import type {
   ReportAnsweredInput,
   UserSummaryDto,
 } from '@ga-app/shared';
-import { fullName, toUserSummary } from '../../core/db/users.js';
+import { FORMER_MEMBER_ID, fullName, toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound, tooManyRequests } from '../../core/errors.js';
 import { FixedWindowLimiter } from '../../core/rate-limit.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
@@ -114,6 +114,9 @@ export class LiveMessagesService {
   /** Works for anonymous messages too, without revealing to the moderator who wrote it. */
   async deleteAndBan(topicId: string, id: string, actor: Actor): Promise<void> {
     const { message } = await this.requireMessage(topicId, id, actor);
+    if (message.authorUserId === FORMER_MEMBER_ID) {
+      throw conflict('AUTHOR_UNKNOWN', 'The app no longer knows who wrote this message');
+    }
     if (await this.repo.isAdmin(message.authorUserId)) {
       throw conflict('CANNOT_BAN_ADMIN', 'Administrators cannot be banned');
     }
