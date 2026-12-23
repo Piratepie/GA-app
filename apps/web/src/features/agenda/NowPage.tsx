@@ -1,23 +1,26 @@
 import type { AgendaDto } from '@ga-app/shared';
-import { Mic } from 'lucide-react';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CurrentVotes } from '@/features/voting';
+import { CurrentVote, useCurrentVotes } from '@/features/voting';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useAgenda } from './api';
-import { FloorCard } from './FloorCard';
-import { ItemContext } from './ItemContext';
-import { ItemLinks } from './ItemLinks';
+import { useAgenda, useChangeAgenda } from './api';
+import { ChairControls, useLimitText } from './ChairControls';
+import { AskForFloor, Floor, WaitingList } from './Floor';
+import { ItemDetails } from './ItemContext';
 import { LiveStream } from './LiveStream';
-import { MotionsCard } from './MotionsCard';
+import { OpenMotion, OtherWaysRow, WaitingMotion } from './Motions';
 
-/** The one page to keep open during the plenary. It follows the chair by itself. */
+type Change = ReturnType<typeof useChangeAgenda>;
+
+/** The one page to keep open during the plenary, also for the chair. It follows by itself. */
 export function NowPage() {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
@@ -25,97 +28,189 @@ export function NowPage() {
   const { data: agenda, error } = useAgenda(params.get('event') ?? '');
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">{t('now.title')}</h1>
-          {agenda?.event && (
-            <p className="text-sm break-words text-muted-foreground">{agenda.event.name}</p>
+    <div className="mx-auto max-w-2xl space-y-5">
+      {agenda?.event && (agenda.canManage || agenda.isPublished) ? (
+        <Plenary agenda={agenda} eventId={agenda.event.id} />
+      ) : (
+        <>
+          <h1 className="text-2xl font-bold">{t('now.title')}</h1>
+          {!agenda && !error && <Skeleton className="h-64 w-full" />}
+          {!agenda && error && <Alert variant="error">{errorMessage(error)}</Alert>}
+          {agenda && (
+            <Alert variant="info">
+              {t(agenda.event ? 'agenda.notPublished' : 'agenda.noEvent')}
+            </Alert>
           )}
-        </div>
-        {agenda?.event && (
-          <Link
-            to={`/agenda?event=${agenda.event.id}`}
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          >
-            {t('now.wholeAgenda')}
-          </Link>
-        )}
-      </div>
-      {!agenda && !error && <Skeleton className="h-64 w-full" />}
-      {!agenda && error && <Alert variant="error">{errorMessage(error)}</Alert>}
-      {agenda && !agenda.event && <Alert variant="info">{t('agenda.noEvent')}</Alert>}
-      {agenda?.event && <Plenary agenda={agenda} eventId={agenda.event.id} />}
-    </div>
-  );
-}
-
-/** On a phone everything is in one column, with what somebody has to do now as high as possible. */
-function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
-  const { t } = useTranslation();
-  const { config } = usePublicConfig();
-  const current = agenda.items.find((item) => item.id === agenda.currentItemId);
-
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
-      <div className="min-w-0 space-y-4">
-        {agenda.speaking?.isOwn && (
-          <Alert variant="success">
-            <p className="flex items-center gap-2 font-semibold">
-              <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
-              {t('now.youSpeak')}
-            </p>
-          </Alert>
-        )}
-        <LiveStream url={agenda.streamUrl} />
-        <CurrentItem agenda={agenda} />
-        {!config.hideVoting && (
-          <Suspense fallback={null}>
-            <CurrentVotes eventId={eventId} linkedSessionId={current?.votingSession?.id ?? null} />
-          </Suspense>
-        )}
-      </div>
-      {current && (
-        <div className="min-w-0 space-y-4">
-          <MotionsCard agenda={agenda} eventId={eventId} />
-          <FloorCard agenda={agenda} eventId={eventId} />
-        </div>
+        </>
       )}
     </div>
   );
 }
 
-function CurrentItem({ agenda }: { agenda: AgendaDto }) {
+/**
+ * One thing gets the frame: a vote, else a procedural proposal, else who speaks. The rest is in the
+ * rows below it. A new part for the plenary is a new row.
+ */
+function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   const { t } = useTranslation();
-  if (!agenda.canManage && !agenda.isPublished) {
-    return <Alert variant="info">{t('agenda.notPublished')}</Alert>;
-  }
+  const change = useChangeAgenda(eventId);
+  const limitText = useLimitText();
+  const { config } = usePublicConfig();
+  const { canManage, waiting, motions } = agenda;
+  const current = agenda.items.find((item) => item.id === agenda.currentItemId);
+  const votes = useCurrentVotes(eventId, current?.votingSession?.id ?? null, !config.hideVoting);
+  // It stays after it closed, so that people see the result there.
+  const shownVotes = votes.filter((vote) => vote.status !== 'READY');
+  const comingVotes = votes.filter((vote) => vote.status === 'READY');
+  const isFloorMain = shownVotes.length === 0 && !motions.open;
+  const waitingText = [
+    t('agenda.waiting', { count: waiting.length }),
+    !agenda.isListOpen && `(${t('agenda.listClosed')})`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <>
+      <Header agenda={agenda} eventId={eventId} change={change} />
+      {current &&
+        motions.waiting
+          .filter((motion) => canManage || motion.isOwn)
+          .map((motion) => (
+            <WaitingMotion key={motion.id} motion={motion} agenda={agenda} change={change} />
+          ))}
+      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+        {shownVotes.map((vote) => (
+          <CurrentVote key={vote.id} summary={vote} />
+        ))}
+      </Suspense>
+      {current && motions.open && (
+        <OpenMotion
+          eventId={eventId}
+          motion={motions.open}
+          canManage={canManage}
+          canPropose={agenda.canPropose}
+          change={change}
+        />
+      )}
+      {current && isFloorMain && (
+        <Card className="space-y-5 border-2 border-primary p-4 sm:p-5">
+          <Floor agenda={agenda} change={change} />
+          {canManage && (
+            <div>
+              <h2 className="font-sans text-sm font-semibold text-muted-foreground">
+                {waitingText}
+              </h2>
+              <WaitingList agenda={agenda} change={change} />
+            </div>
+          )}
+        </Card>
+      )}
+      <DisclosureList>
+        {current && !(isFloorMain && canManage) && (
+          <Disclosure title={t('agenda.speakersList')} fact={waitingText}>
+            {!isFloorMain && <Floor agenda={agenda} change={change} />}
+            <WaitingList agenda={agenda} change={change} />
+          </Disclosure>
+        )}
+        {current && canManage && (
+          <Disclosure
+            title={t('agenda.listSettings')}
+            fact={t(agenda.isListOpen ? 'agenda.listSettingsOpen' : 'agenda.listSettingsClosed', {
+              limit: limitText(agenda.speakingSeconds),
+            })}
+          >
+            <div className="space-y-4">
+              <ChairControls agenda={agenda} change={change} />
+              <AskForFloor agenda={agenda} change={change} />
+            </div>
+          </Disclosure>
+        )}
+        {current && <OtherWaysRow agenda={agenda} change={change} />}
+        {comingVotes.map((vote) => (
+          <Disclosure key={vote.id} title={vote.name} fact={t(`voting.status.${vote.status}`)}>
+            <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+              <CurrentVote summary={vote} isRow />
+            </Suspense>
+          </Disclosure>
+        ))}
+        <LiveStream key="stream" url={agenda.streamUrl} />
+      </DisclosureList>
+    </>
+  );
+}
+
+function Header({
+  agenda,
+  eventId,
+  change,
+}: {
+  agenda: AgendaDto;
+  eventId: string;
+  change: Change;
+}) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
   const index = agenda.items.findIndex((item) => item.id === agenda.currentItemId);
   const current = agenda.items[index];
   const next = agenda.items.slice(index + 1).find((item) => !item.isDone);
   return (
-    <Card className="space-y-2 p-4 sm:p-5">
+    <header className="space-y-2">
       <div aria-live="polite">
-        <h2 className="text-xl font-bold break-words">
-          {current ? `${index + 1}. ${current.title}` : t('now.noItem')}
-        </h2>
+        <p className="text-sm font-semibold text-muted-foreground">
+          {current
+            ? t('now.itemOf', { number: index + 1, total: agenda.items.length })
+            : t('now.title')}
+        </p>
+        <h1 className="text-3xl font-bold break-words">{current?.title ?? t('now.noItem')}</h1>
       </div>
-      {current?.description && (
-        <details>
-          <summary className="flex min-h-9 cursor-pointer items-center text-sm font-medium">
-            {t('now.aboutItem')}
-          </summary>
-          <p className="break-words whitespace-pre-wrap">{current.description}</p>
-        </details>
-      )}
-      {current && <ItemLinks item={{ ...current, votingSession: null }} />}
-      {/* Written on the agenda: here the item can change while somebody is typing */}
-      {current && <ItemContext key={current.id} item={current} isReadOnly />}
-      {next && (
-        <p className="text-sm break-words text-muted-foreground">
+      {!current && next && (
+        <p className="break-words text-muted-foreground">
           {t('agenda.upNext', { title: next.title })}
         </p>
       )}
-    </Card>
+      {current && <AboutItem key={current.id} item={current} />}
+      {agenda.canManage && (
+        <ActionBar
+          label={t('agenda.manage')}
+          more={[
+            index >= 0 && {
+              label: t('agenda.finishItem'),
+              onSelect: () => change.mutate({ action: 'current', itemId: null }),
+            },
+            { label: t('agenda.projector'), to: `/agenda/projector?event=${eventId}` },
+            !config.hideVoting && {
+              label: t('startingCountry.title'),
+              to: `/voting/starting-country?event=${eventId}`,
+            },
+          ]}
+        >
+          {next && (
+            <Button
+              variant={current ? 'outline' : 'default'}
+              className="whitespace-normal"
+              disabled={change.isPending}
+              onClick={() => change.mutate({ action: 'current', itemId: next.id })}
+            >
+              {t(current ? 'agenda.nextItem' : 'agenda.startWith', { title: next.title })}
+            </Button>
+          )}
+        </ActionBar>
+      )}
+    </header>
+  );
+}
+
+function AboutItem({ item }: { item: AgendaDto['items'][number] }) {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  if (!item.description && !item.hasContext && !item.proposal && !item.topic) return null;
+  return (
+    <details onToggle={(event) => setIsOpen(event.currentTarget.open)}>
+      <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-esn-cyan-text">
+        {t('now.aboutItem')}
+      </summary>
+      {isOpen && <ItemDetails item={{ ...item, votingSession: null }} />}
+    </details>
   );
 }

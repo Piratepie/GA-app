@@ -1,5 +1,5 @@
 import type { AgendaItemDto } from '@ga-app/shared';
-import { Pencil } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { type FormEvent, lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { loadWithRetry } from '@/lib/lazyPage';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useItemContext, useItemContextToEdit, useSaveItemContext } from './api';
+import { ItemLinks } from './ItemLinks';
 
 /** Loaded on demand, because the editor is large and few people write. */
 const RichTextEditor = lazy(async () => {
@@ -17,39 +18,32 @@ const RichTextEditor = lazy(async () => {
   return { default: editor.RichTextEditor };
 });
 
-/** The explanation and links of an item, which open in place, and the button to write them. */
-export function ItemContext({
-  item,
-  isReadOnly = false,
-}: {
-  item: AgendaItemDto;
-  isReadOnly?: boolean;
-}) {
-  const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
+/** Everything there is to read about an item. Shown when somebody opens it. */
+export function ItemDetails({ item }: { item: AgendaItemDto }) {
+  return (
+    <div className="space-y-3">
+      {item.description && <p className="break-words whitespace-pre-wrap">{item.description}</p>}
+      {item.hasContext && <ContextText itemId={item.id} />}
+      <ItemLinks item={item} />
+    </div>
+  );
+}
 
+/** For the chair, and for whoever submitted the proposal that the item is about. */
+export function EditContextButton({ item }: { item: AgendaItemDto }) {
+  const { t } = useTranslation();
+  const [editing, setEditing] = useState(false);
+  const label = t(item.hasContext ? 'agenda.editContext' : 'agenda.writeContext');
   return (
     <>
-      {item.hasContext && (
-        <details onToggle={(event) => setIsOpen(event.currentTarget.open)}>
-          <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 font-semibold text-esn-cyan-text">
-            {t('agenda.context')}
-          </summary>
-          {isOpen && <ContextText itemId={item.id} />}
-        </details>
-      )}
-      {!isReadOnly && item.canEditContext && (
-        <Button
-          variant="ghost"
-          className="-ml-4"
-          aria-label={`${t(item.hasContext ? 'agenda.editContext' : 'agenda.writeContext')}: ${item.title}`}
-          onClick={() => setEditing(true)}
-        >
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-          {t(item.hasContext ? 'agenda.editContext' : 'agenda.writeContext')}
-        </Button>
-      )}
+      <Button
+        variant="outline"
+        aria-label={`${label}: ${item.title}`}
+        onClick={() => setEditing(true)}
+      >
+        <FileText className="h-4 w-4" aria-hidden="true" />
+        {label}
+      </Button>
       {editing && <ContextDialog item={item} onClose={() => setEditing(false)} />}
     </>
   );

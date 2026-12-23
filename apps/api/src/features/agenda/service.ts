@@ -234,7 +234,7 @@ export class AgendaService {
     const news = {
       target: { type: 'agendaItem' as const, id: item.id },
       title: item.title,
-      path: `/agenda?event=${eventId}`,
+      path: `/now?event=${eventId}`,
       actorId: actor.id,
     };
     const next = waiting[0]?.user;

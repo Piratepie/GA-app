@@ -88,7 +88,9 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - An item has a short plain `description`, which also goes into the minutes, and a `context`: rich text with an explanation and links. The chair writes it, and so can whoever submitted the proposal of the item. It has its own route, because the agenda itself is sent to everybody after every change.
 - The **live stream** is made elsewhere; the app only shows it. The chair pastes its address (`agendas.stream_url`). `packages/shared/src/stream/player.ts` turns a YouTube or Vimeo address into its player, and any other address becomes a button that opens it. To allow another player, add it there; the content policy follows.
 
-The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary. It puts existing parts together: the current item, `CurrentVotes` from the voting feature and `FloorCard`. A new part for the plenary goes there as one component. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
+The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary, and the chair leads from it. The **Agenda** page is only the programme: read an item, or prepare it. Do not show the same thing on both.
+
+On Now one thing has the frame: a vote (from when it opens until the chair goes on), else an open procedural proposal, else who speaks. Everything else is a closed `Disclosure` row under it. A new part for the plenary is a new row, unless everybody has to act on it at once. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
 
 ## Proposals
 

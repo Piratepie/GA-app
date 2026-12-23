@@ -70,7 +70,8 @@ test.describe('Tier 1 — F45: "Now" page', () => {
         .getByRole('navigation', { name: 'Mobile bottom navigation' })
         .getByRole('link', { name: 'Now' })
         .click();
-      await expect(phone.getByRole('heading', { name: 'Now', exact: true })).toBeVisible();
+      await expect(phone).toHaveURL(/\/now$/);
+      await expect(phone.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
 
       // From here on nobody touches the address or reloads.
       for (const screen of [phone, observer]) {
@@ -81,10 +82,12 @@ test.describe('Tier 1 — F45: "Now" page', () => {
         await expect(screen.getByText('Next: Opening')).toBeVisible();
       }
       await setCurrent(0);
-      await expect(phone.getByRole('heading', { name: '1. Opening' })).toBeVisible();
+      await expect(phone.getByRole('heading', { name: 'Opening' })).toBeVisible();
       await phone.getByRole('button', { name: 'Ask for the floor' }).click();
       await expect(phone.getByText('You are number 1')).toBeVisible();
       await expect(observer.getByText('1 person waiting')).toBeVisible();
+      // With a vote or without, the rest is one tap away and stays open.
+      await phone.getByText("Speakers' list").click();
       const { body } = await adminClient.get<{ waiting: { id: string }[] }>(
         `/api/v1/agenda?eventId=${event.id}`,
       );
@@ -93,7 +96,8 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       await expect(observer.getByText('You have the floor.')).toHaveCount(0);
 
       await setCurrent(1);
-      await expect(phone.getByRole('heading', { name: '2. Budget' })).toBeVisible();
+      await expect(phone.getByRole('heading', { name: 'Budget', exact: true })).toBeVisible();
+      await phone.getByText('Vote on the budget').click();
       await expect(phone.getByText('Voting has not started')).toBeVisible();
 
       const start = await adminClient.post(`/api/v1/voting-sessions/${voteId}/start`, {
@@ -105,6 +109,9 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       const observerVote = observer.getByRole('region', { name: 'Vote on the budget' });
       await expect(observerVote.getByText('Open for voting')).toBeVisible({ timeout: 5_000 });
       await expect(observer.getByRole('radio')).toHaveCount(0);
+      // The vote takes the place of the speaker, so it is the first thing people see.
+      const phoneVote = phone.getByRole('region', { name: 'Vote on the budget' });
+      await expect(phoneVote.getByRole('radio', { name: 'In favour' })).toBeInViewport();
 
       // Something else happens in the room while somebody is choosing: the choice stays.
       await phone.getByRole('radio', { name: 'In favour' }).check();

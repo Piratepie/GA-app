@@ -3,7 +3,7 @@ import { ExternalLink, Play } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Disclosure } from '@/components/ui/disclosure';
 
 /** Remembers in this tab which stream somebody is watching, for when they come back from a vote. */
 const WATCHING_KEY = 'watching-stream';
@@ -29,9 +29,9 @@ export function LiveStream({ url }: { url: string | null }) {
   };
 
   return (
-    <Card className="space-y-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t('stream.title')}</h2>
+    // Open for somebody who was watching before they went to another page
+    <Disclosure title={t('stream.title')} isOpenAtFirst={isWatching}>
+      <div className="space-y-3">
         {isWatching && (
           <Button variant="outline" onClick={hide}>
             {t('stream.hide')}
@@ -49,21 +49,21 @@ export function LiveStream({ url }: { url: string | null }) {
             {t('stream.open')}
           </a>
         )}
+        {isWatching && (
+          <iframe
+            src={player.src}
+            title={t('stream.title')}
+            className="aspect-video w-full rounded-lg border-0"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+          />
+        )}
+        <p className="text-sm text-muted-foreground">
+          {player && !isWatching
+            ? t('stream.privacy', { provider: player.provider })
+            : t('stream.delay')}
+        </p>
       </div>
-      {isWatching && (
-        <iframe
-          src={player.src}
-          title={t('stream.title')}
-          className="aspect-video w-full rounded-lg border-0"
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-          allowFullScreen
-        />
-      )}
-      <p className="text-sm text-muted-foreground">
-        {player && !isWatching
-          ? t('stream.privacy', { provider: player.provider })
-          : t('stream.delay')}
-      </p>
-    </Card>
+    </Disclosure>
   );
 }

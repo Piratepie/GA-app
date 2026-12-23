@@ -72,9 +72,12 @@ test.describe('Tier 1 — F44: Links to agenda items, applications and voting ta
       ]);
 
       await admin.goto(`${e2eEnv.baseUrl}/agenda?event=${event.id}`);
+      await admin.getByText(`Item 11 ${runId}`).click();
       const itemUrl = await copyLink(admin, `Item 11 ${runId}`);
       await delegate.goto(itemUrl);
       await expect(delegate.getByRole('heading', { name: `Item 11 ${runId}` })).toBeInViewport();
+      // Only the linked item is open
+      await expect(delegate.locator('details[open]')).toHaveCount(1);
       await assertWcagAA(delegate, 'Linked agenda item');
       await delegate.goto(itemUrl.replace(/item=.*/, 'item=deleted'));
       await expect(

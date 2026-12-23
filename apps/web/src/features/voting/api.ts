@@ -39,13 +39,14 @@ export const votingKeys = {
 
 const base = (id: string) => `/voting-sessions/${id}`;
 
-export function useVotingSessions(filter: { archived: boolean; eventId: string }) {
+export function useVotingSessions(filter: { archived: boolean; eventId: string }, enabled = true) {
   const params = new URLSearchParams();
   if (filter.archived) params.set('archived', 'true');
   if (filter.eventId) params.set('eventId', filter.eventId);
   return useQuery({
     queryKey: ['voting', 'list', filter],
     queryFn: () => apiGet<{ sessions: VotingSessionSummaryDto[] }>(`/voting-sessions?${params}`),
+    enabled,
   });
 }
 
