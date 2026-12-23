@@ -33,6 +33,7 @@ The app follows the spirit of ESN's Visual Identity Manual (the VIM, version of 
 ## When you build a screen
 
 - Use the tokens (`bg-primary`, `bg-surface`, `border-border`, `text-muted-foreground`) and the parts in `components/ui`, no fixed colours.
+- For a list of things to open, use `EntryList` and `EntryRow`. The title comes first and is the largest; give a row a badge only for what sets it apart, and put the rest on the grey line.
 - For links use `text-esn-cyan-text`. The name is older than this style: it is dark blue on white and cyan on black.
 - For a projector, put the class `dark` on the page and use the same tokens.
 - Give a new part of the app a colour in `sectionColor.ts`. Without one it is dark blue.

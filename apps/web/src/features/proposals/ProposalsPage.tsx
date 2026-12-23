@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,7 +13,7 @@ import { formatDate } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { useProposals } from './api';
-import { ProposalBadges } from './ProposalBadges';
+import { ProposalStatusBadges } from './ProposalBadges';
 
 export function ProposalsPage() {
   const { t } = useTranslation();
@@ -95,13 +96,13 @@ function Overview({ data, startsOn }: { data: ProposalListDto; startsOn: string 
         .map((group) => (
           <section key={group.title} className="space-y-3">
             <h2 className="text-lg font-semibold">{group.title}</h2>
-            <ul className="space-y-3">
+            <EntryList>
               {group.entries.map((entry) => (
                 <li key={entry.id}>
-                  <ProposalCard proposal={entry} />
+                  <ProposalRow proposal={entry} />
                 </li>
               ))}
-            </ul>
+            </EntryList>
           </section>
         ))}
       <section className="space-y-3">
@@ -109,45 +110,50 @@ function Overview({ data, startsOn }: { data: ProposalListDto; startsOn: string 
         {published.length === 0 && (
           <p className="text-sm text-muted-foreground">{t('proposals.empty')}</p>
         )}
-        <ul className="space-y-3">
+        <EntryList>
           {published
             // An amendment to something that was withdrawn stands on its own.
             .filter((entry) => !entry.parentId || !publishedIds.has(entry.parentId))
             .map((entry) => (
-              <li key={entry.id} className="space-y-2">
-                <ProposalCard proposal={entry} />
-                <ul className="ml-4 space-y-2 sm:ml-8">
+              <li key={entry.id}>
+                <ProposalRow proposal={entry} />
+                <ul className="ml-4 sm:ml-8">
                   {published
                     .filter((amendment) => amendment.parentId === entry.id)
                     .map((amendment) => (
-                      <li key={amendment.id}>
-                        <ProposalCard proposal={amendment} />
+                      <li key={amendment.id} className="border-t border-border">
+                        <ProposalRow proposal={amendment} headingLevel={4} />
                       </li>
                     ))}
                 </ul>
               </li>
             ))}
-        </ul>
+        </EntryList>
       </section>
     </>
   );
 }
 
-export function ProposalCard({ proposal }: { proposal: ProposalSummaryDto }) {
+export function ProposalRow({
+  proposal,
+  headingLevel = 3,
+}: {
+  proposal: ProposalSummaryDto;
+  headingLevel?: 3 | 4;
+}) {
   const { t } = useTranslation();
   return (
-    <Card className="space-y-2 p-4">
-      <ProposalBadges proposal={proposal} />
-      <Link
-        to={`/proposals/${proposal.id}`}
-        className="block py-1 font-semibold break-words text-foreground underline-offset-4 hover:underline"
-      >
-        {proposal.title}
-      </Link>
-      <p className="text-sm text-muted-foreground">
-        {t('proposals.by', { name: proposal.proposerName })}
-      </p>
-    </Card>
+    <EntryRow
+      title={proposal.title}
+      to={`/proposals/${proposal.id}`}
+      headingLevel={headingLevel}
+      badges={<ProposalStatusBadges proposal={proposal} />}
+      facts={[
+        proposal.reference,
+        t(`proposals.kinds.${proposal.kind}`),
+        t('proposals.by', { name: proposal.proposerName }),
+      ]}
+    />
   );
 }
 
