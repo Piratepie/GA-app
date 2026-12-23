@@ -13,6 +13,7 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useAgenda } from './api';
 import { FloorCard } from './FloorCard';
 import { ItemLinks } from './ItemLinks';
+import { LiveStream } from './LiveStream';
 
 /** The one page to keep open during the plenary. It follows the chair by itself. */
 export function NowPage() {
@@ -64,6 +65,7 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
             </p>
           </Alert>
         )}
+        <LiveStream url={agenda.streamUrl} />
         <CurrentItem agenda={agenda} />
         {!config.hideVoting && (
           <Suspense fallback={null}>

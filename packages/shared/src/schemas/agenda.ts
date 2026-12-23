@@ -45,6 +45,8 @@ export const AgendaSchema = z.object({
   isPublished: z.boolean(),
   isListOpen: z.boolean(),
   speakingSeconds: z.number().int().nullable(),
+  /** Where the plenary can be watched. Hidden together with the items. */
+  streamUrl: z.string().nullable(),
   currentItemId: z.string().nullable(),
   items: z.array(AgendaItemSchema),
   speaking: SpeakerSchema.nullable(),
@@ -71,6 +73,10 @@ export const UpdateAgendaSchema = z
     isPublished: z.boolean(),
     isListOpen: z.boolean(),
     speakingSeconds: z.number().int().min(10).max(3_600).nullable(),
+    streamUrl: z
+      .url({ protocol: /^https$/ })
+      .max(500)
+      .nullable(),
   })
   .partial();
 export type UpdateAgendaInput = z.infer<typeof UpdateAgendaSchema>;

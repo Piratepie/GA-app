@@ -66,6 +66,23 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(agenda.canManage).toBe(false);
   });
 
+  it('shows the live stream with the published agenda, and only takes a safe address', async () => {
+    const streamUrl = 'https://youtu.be/aB3_-xyz789';
+    expect((await expectOk(chair<AgendaDto>('PUT', path, { streamUrl }))).streamUrl).toBe(
+      streamUrl,
+    );
+    expect((await get(nl)).streamUrl).toBeNull();
+    await publish();
+    expect((await get(nl)).streamUrl).toBe(streamUrl);
+
+    for (const unsafe of ['javascript:alert(1)', 'http://example.org', 'youtube']) {
+      expect((await chair('PUT', path, { streamUrl: unsafe })).status).toBe(400);
+    }
+    expect(
+      (await expectOk(chair<AgendaDto>('PUT', path, { streamUrl: null }))).streamUrl,
+    ).toBeNull();
+  });
+
   it('gives the floor in the order of asking, after procedural proposals and responses', async () => {
     await publish();
     await setCurrent(await addItem('Budget'));

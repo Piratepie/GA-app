@@ -1225,6 +1225,20 @@
     "itemProposal": "Proposal",
     "toProposal": "Proposal: {{name}}"
   },
+  "stream": {
+    "title": "Live stream",
+    "watch": "Watch here",
+    "hide": "Hide the stream",
+    "open": "Open the live stream",
+    "privacy": "The video comes from {{provider}}. If you watch it, {{provider}} sees your IP address and may store data on your device.",
+    "delay": "The stream can run behind the room. The agenda, the speakers' list and the votes in this app are always up to date.",
+    "address": "Address of the stream",
+    "addressHint": "Copy it from YouTube or Vimeo, or paste the address of a meeting. Leave it empty when there is no stream.",
+    "addressRule": "An address that starts with https://",
+    "playsInside": "This plays inside the app, from {{provider}}. Everybody who can see the agenda can watch it.",
+    "opensOutside": "This cannot play inside the app. People get a button that opens it in a new tab.",
+    "notEnough": "A stream alone is not enough for a semi-virtual assembly. Remote participants must also be able to speak to each other, and you must be able to check who they are (Statutes 37.3)."
+  },
   "proposals": {
     "title": "Proposals",
     "new": "New proposal",

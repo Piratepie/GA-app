@@ -52,6 +52,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - Every change locks the row of the agenda first (`withLockedAgenda`), so two taps or two chairs cannot get in each other's way. The answer is always the whole agenda.
 - The order of the speakers' list is worked out when it is read: procedural proposals, then responses, then the others, each in the order of asking.
 - The speaking time counts from the clock of the server, so every screen shows the same.
+- The **live stream** is made elsewhere; the app only shows it. The chair pastes its address (`agendas.stream_url`). `packages/shared/src/stream/player.ts` turns a YouTube or Vimeo address into its player, and any other address becomes a button that opens it. To allow another player, add it there; the content policy follows.
 
 The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary. It puts existing parts together: the current item, `CurrentVotes` from the voting feature and `FloorCard`. A new part for the plenary goes there as one component. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
 

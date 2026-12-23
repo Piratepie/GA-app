@@ -956,6 +956,8 @@ model Agenda {
   isPublished     Boolean  @default(false) @map("is_published")
   isListOpen      Boolean  @default(true) @map("is_list_open")
   speakingSeconds Int?     @map("speaking_seconds")
+  /// Where the plenary can be watched
+  streamUrl       String?  @map("stream_url")
   currentItemId   String?  @unique @map("current_item_id")
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

@@ -36,6 +36,7 @@ const LONG_WORD =
 /** Screens with a dialog to look at as well, and the button that opens it. */
 const DIALOGS = [
   ['/agenda?', 'New item'],
+  ['/agenda?', 'Live stream'],
   ['/voting', 'New voting session'],
   ['/configurations?tab=events', 'New event'],
   ['/configurations?tab=roles', 'New role'],
@@ -174,6 +175,7 @@ async function createContent(admin: ApiClient) {
     topicId: standard.id,
     votingSessionId: votes[0],
   });
+  await admin.put(`/api/v1/agenda/${event.id}`, { streamUrl: 'https://youtu.be/aB3_-xyz789' });
 
   return {
     paths: [

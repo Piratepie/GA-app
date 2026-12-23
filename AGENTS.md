@@ -41,7 +41,7 @@ scripts/e2e.sh --grep @m2     # one milestone; or a test id such as T1-F25-01
 7. **Features do not import each other** in the API; share through `core`. In the web app, import another feature only through its `index.ts`. `pnpm lint:deps` checks this.
 8. **No `any`, no lint suppressions, no skipped tests.**
 9. **Accessible:** WCAG 2.1 AA. Label every control and make it work with a keyboard. Browser tests run axe.
-10. **No requests to third parties** from the browser: no CDN, web fonts or analytics.
+10. **No requests to third parties** from the browser: no CDN, web fonts or analytics. The only exception is the player of the live stream, after somebody chooses to watch.
 11. **Do not copy code, templates or images from the old `esn-assembly`.** Its licence does not allow it.
 12. **Never commit secrets** or `.env` files.
 

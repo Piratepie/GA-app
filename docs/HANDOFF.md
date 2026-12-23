@@ -69,7 +69,7 @@ All 6 architectural and product decisions from the initial `/grill-me` alignment
 
 - Mobile-first React 19 + Vite SPA built with `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4.
 - **WCAG 2.1 AA compliance** (`0` critical/serious `@axe-core/playwright` violations).
-- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics.
+- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics. _One exception since 2026-12-23: the player of the live stream (YouTube without cookies, or Vimeo). It loads only after somebody presses "Watch here", and nothing is requested before that._
 
 ---
 
@@ -205,6 +205,9 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Useful links and the menu**
   - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
   - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).
+- [x] **Live stream**
+  - The chair pastes the address of the stream on the agenda, and people watch it next to the agenda and the speakers' list. See [architecture.md](./architecture.md#agenda).
+  - A stream alone does not make a semi-virtual assembly. Statutes 37.3(c) also asks for speaking to each other and checking who takes part, which needs a meeting tool. Problems that disturbed the participation belong in the minutes (37.3(d)).
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

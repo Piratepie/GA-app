@@ -57,6 +57,7 @@ Try this once before you need it.
 - Check the deadlines and majorities under **Configurations > Assembly Rules**, for when the Statutes have changed.
 - Check who can submit proposals. The ready-made Proposers role gives it to national boards and the International Board.
 - Prepare the **Agenda** of the event and publish it. The chair needs the permission "Lead the agenda", which the ready-made Chairing Team role has. Open the projector screen from there.
+- Paste the address of the live stream with **Live stream** on the agenda, and watch it once on a phone and a laptop. On YouTube, choose "unlisted" and allow embedding.
 - Put the roll call and the votes in the same event and give their seats the same identifiers, so that the app can check the quorum.
 - Run a trial vote with a few people, including a guest with a code.
 - Test the projector on the venue's screen and Wi-Fi.
