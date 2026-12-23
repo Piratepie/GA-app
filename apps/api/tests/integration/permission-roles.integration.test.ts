@@ -70,6 +70,7 @@ describe('Permission roles (PostgreSQL 18)', () => {
       'Check-in helper',
       'International Board',
       'Proposers',
+      'Right to propose',
       'Scrutineer',
     ]);
     expect(roles.flatMap((role) => [...role.members, ...role.esnRoles])).toEqual([]);

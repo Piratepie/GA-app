@@ -24,7 +24,7 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
        WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name != '_prisma_migrations'
        ORDER BY table_name`,
     );
-    expect(tablesRes.rows).toHaveLength(44);
+    expect(tablesRes.rows).toHaveLength(46);
 
     const votingResultsCols = await pool.query<{ column_name: string }>(
       `SELECT column_name FROM information_schema.columns

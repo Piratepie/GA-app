@@ -50,8 +50,11 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 - An event has one agenda with items. At most one item is the current one, and each item has its own speakers' list.
 - Every change locks the row of the agenda first (`withLockedAgenda`), so two taps or two chairs cannot get in each other's way. The answer is always the whole agenda.
-- The order of the speakers' list is worked out when it is read: procedural proposals, then responses, then the others, each in the order of asking.
+- The order of the speakers' list is worked out when it is read: responses first, then the others, each in the order of asking.
 - The speaking time counts from the clock of the server, so every screen shows the same.
+- A **procedural proposal** (point of order) is a `Motion` in the code, because "proposal" already means something else. It goes `WAITING`, `OPEN` (people can object), `VOTING` if needed, then `ADOPTED` or `REJECTED`. The chair can also dismiss it, and its author can withdraw it. The rules are in `features/agenda/motions.ts`.
+- One motion is open at a time. It suspends the speakers' list, and whoever was speaking gets that time back.
+- A proposal to exclude somebody names a person. Until the chair takes it up only the chair and its author see it. The projector never shows the name.
 
 ## Proposals
 

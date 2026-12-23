@@ -178,7 +178,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
 - [x] **Permission roles**
-  - 20 permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
+  - 21 permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
   - Choices worth knowing:
     - The ready-made International Board role has no access to votes, and the Audit Commission can look but not change. Both can be edited in the app.
     - Nobody has a ready-made role until an administrator adds members.
@@ -190,8 +190,16 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - A proxy counts as present, because a check-in marks every seat somebody holds.
 - [x] **Live agenda**
   - Everybody sees the current item and the speakers' list, delegates ask for the floor on their phone, and `/agenda/projector` shows it all on the big screen. See [architecture.md](./architecture.md#agenda).
-  - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and so does a response by somebody who was named (art. 3.6). The chair can set a speaking time (art. 3.5).
+  - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and somebody who was named may respond first (art. 3.6). The chair can set a speaking time (art. 3.5).
   - The app orders the list, but the chair can give the floor to anybody on it.
+- [x] **Procedural proposals (points of order)**
+  - Delegates make them on their phone, others object, and the chair takes them up one by one. See [architecture.md](./architecture.md#agenda).
+  - Choices worth knowing:
+    - Making one and objecting need the permission `agenda.propose` (Statutes 34.4). The ready-made role **Right to propose** gives it to national boards, the International Board and the chairing team. **Other delegates have to be added to that role by name before the assembly.** The chair can also enter a proposal for somebody.
+    - Without objections the chair can adopt it at once. The Statutes say so for closing the list (38.12) and for a secret vote (38.6); the app does the same for holding a vote and changing the agenda.
+    - Excluding somebody always takes a secret vote with two thirds (34.5, 38.6). Only National Organisations may propose it; the app does not check that, the chair does.
+    - The majorities are settings under **Configurations > Assembly Rules**.
+    - Adopting "close the speakers' list" closes it. For the other kinds the chair does what was decided.
 - [x] **Proposals and amendments**
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
   - Deadlines and majorities are settings under **Configurations > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).

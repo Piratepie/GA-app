@@ -16,16 +16,21 @@ import type { CurrentUser } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Agenda } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
+import { AgendaMotions } from './motions.js';
 import type { AgendaItemRow, AgendaRepository, SpeakerRow, Tx } from './repository.js';
 
-/** Low numbers first: both exceptions suspend the ordinary list. */
+/** Low numbers first. */
 const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 1, SPEAK: 2 };
 
 export class AgendaService {
+  readonly motions: AgendaMotions;
+
   constructor(
     private readonly repo: AgendaRepository,
     private readonly deps: Pick<AppDeps, 'realtime'>,
-  ) {}
+  ) {
+    this.motions = new AgendaMotions(repo, (...args) => this.change(...args));
+  }
 
   async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
     const canManage = actor.permissions.has('agenda.manage');
@@ -55,6 +60,8 @@ export class AgendaService {
         // The sort is stable, so within a type it stays first come, first served.
         .sort((a, b) => PRIORITY[a.type] - PRIORITY[b.type])
         .map((row) => toSpeakerDto(row, actor)),
+      canPropose: actor.permissions.has('agenda.propose'),
+      motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
       now: now.toISOString(),
     };
   }
@@ -132,7 +139,7 @@ export class AgendaService {
     }
     return this.change(eventId, actor, async (tx, agenda) => {
       const itemId = this.requireCurrentItem(agenda, canManage);
-      // A closed list takes no new speakers, but the two exceptions can come up at any time.
+      // A closed list takes no new speakers, but somebody who is named may always respond.
       if (!agenda.isListOpen && input.type === 'SPEAK' && !canManage) {
         throw conflict('SPEAKERS_LIST_CLOSED', "The speakers' list is closed");
       }

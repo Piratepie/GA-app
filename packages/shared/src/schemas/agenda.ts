@@ -1,11 +1,12 @@
 import { z } from 'zod';
+import { MotionSchema } from './motions.js';
 import { UserSummarySchema } from './users.js';
 
 const isoDate = z.iso.datetime({ offset: true });
 
 /**
- * SPEAK waits its turn. PROCEDURAL (a procedural proposal, Statutes 38.11) and RESPONSE (somebody
- * who was named, Internal Rules 3.6) suspend the list, so they come first.
+ * SPEAK waits its turn. RESPONSE (somebody who was named, Internal Rules 3.6) suspends the list, so
+ * it comes first. PROCEDURAL is only on old lists: procedural proposals are motions now.
  */
 export const SpeakerRequestTypeSchema = z.enum(['SPEAK', 'RESPONSE', 'PROCEDURAL']);
 export type SpeakerRequestType = z.infer<typeof SpeakerRequestTypeSchema>;
@@ -50,6 +51,16 @@ export const AgendaSchema = z.object({
   speaking: SpeakerSchema.nullable(),
   /** In the order in which they get the floor. */
   waiting: z.array(SpeakerSchema),
+  /** Whether the current user may make procedural proposals and object to them. */
+  canPropose: z.boolean(),
+  motions: z.object({
+    /** The one the assembly deals with now. It suspends the speakers' list. */
+    open: MotionSchema.nullable(),
+    /** In the order in which they came in. The chair decides which one is heard first. */
+    waiting: z.array(MotionSchema),
+    /** Decided during the current item, the last one first. */
+    handled: z.array(MotionSchema),
+  }),
   /** The clock of the server, to show the speaking time the same on every screen. */
   now: z.string(),
 });
@@ -87,7 +98,7 @@ export const SetCurrentAgendaItemSchema = z.object({
 export type SetCurrentAgendaItemInput = z.infer<typeof SetCurrentAgendaItemSchema>;
 
 export const RequestFloorSchema = z.object({
-  type: SpeakerRequestTypeSchema.default('SPEAK'),
+  type: SpeakerRequestTypeSchema.exclude(['PROCEDURAL']).default('SPEAK'),
   /** Only for the chair, to add somebody who has no phone at hand. */
   name: z.string().trim().min(1).max(140).optional(),
 });

@@ -18,6 +18,7 @@ import { AgendaItems } from './AgendaItems';
 import { useAgenda, useChangeAgenda } from './api';
 import { FloorCard } from './FloorCard';
 import { ItemLinks } from './ItemLinks';
+import { MotionsCard } from './MotionsCard';
 
 /** One screen for everybody in the plenary; the chair has more buttons on it. */
 export function AgendaPage() {
@@ -80,6 +81,7 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
               )}
               <ItemLinks item={current} />
             </Card>
+            <MotionsCard agenda={agenda} eventId={eventId} />
             <FloorCard agenda={agenda} eventId={eventId} />
           </div>
         )}

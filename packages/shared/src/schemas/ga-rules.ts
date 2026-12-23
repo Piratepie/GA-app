@@ -26,6 +26,10 @@ export const GaRulesSchema = z.object({
   otherMajority: MajorityTypeSchema.default('RELATIVE'),
   /** Statutes 70.4 and 71.3. */
   amendmentMajority: MajorityTypeSchema.default('SIMPLE'),
+  /** Statutes 33.5: procedural proposals. */
+  proceduralMajority: MajorityTypeSchema.default('RELATIVE'),
+  /** Statutes 34.5: to exclude somebody from the assembly. */
+  exclusionMajority: MajorityTypeSchema.default('TWO_THIRDS'),
   /** Speaking time that a new agenda starts with; null is no limit. */
   speakingSeconds: z.number().int().min(10).max(3_600).nullable().default(null),
 });

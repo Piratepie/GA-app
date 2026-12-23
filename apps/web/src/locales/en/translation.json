@@ -314,6 +314,8 @@
       "internalRulesMajority": "Changes to the Internal Rules",
       "otherMajority": "Other proposals",
       "amendmentMajority": "Amendments to proposals",
+      "proceduralMajority": "Procedural proposals",
+      "exclusionMajority": "Excluding somebody from the assembly",
       "speakingSeconds": "Speaking time of a new agenda, in seconds",
       "sources": {
         "boardSubmitDays": "Statutes 70.1a and 71.1: 61 days",
@@ -326,6 +328,8 @@
         "internalRulesMajority": "Statutes 71.2: simple majority",
         "otherMajority": "Statutes 33.5: relative majority",
         "amendmentMajority": "Statutes 70.4 and 71.3: simple majority",
+        "proceduralMajority": "Statutes 33.5: relative majority",
+        "exclusionMajority": "Statutes 34.5: more than two thirds",
         "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly."
       }
     }
@@ -382,6 +386,12 @@
     "NO_CURRENT_ITEM": "No item of the agenda is being discussed now.",
     "SPEAKER_NOT_FOUND": "This person is not waiting for the floor any more.",
     "AGENDA_CHANGED": "Somebody else changed the agenda in the meantime. Look at the new version and try again.",
+    "MOTION_ALREADY_WAITING": "You already have a procedural proposal that waits for the chair.",
+    "MOTION_CHANGED": "This procedural proposal has moved on in the meantime. Look at what it says now.",
+    "MOTION_NEEDS_VOTE": "This procedural proposal has to be put to a vote first.",
+    "MOTION_NOT_FOUND": "This procedural proposal does not exist any more.",
+    "OTHER_MOTION_OPEN": "Finish the other procedural proposal first.",
+    "OWN_MOTION": "Withdraw your proposal instead of objecting to it.",
     "AGENDA_ITEM_NOT_FOUND": "This item is not on the agenda any more.",
     "PROPOSAL_NOT_FOUND": "This proposal does not exist, or it is not published yet.",
     "PROPOSAL_DEADLINE_PASSED": "The deadline for this has passed, or submitting is not open yet.",
@@ -1135,6 +1145,10 @@
       "manage": {
         "label": "Lead the agenda",
         "hint": "Prepare the agenda, choose the current item, and run the speakers' list."
+      },
+      "propose": {
+        "label": "Make procedural proposals",
+        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal."
       }
     },
     "proposals": {
@@ -1207,17 +1221,71 @@
     "noLimit": "No limit",
     "limit": "{{time}} minutes",
     "addByName": "Add somebody by name",
-    "priority": "Speak before the others",
     "types": {
       "RESPONSE": "I was named and want to respond",
-      "PROCEDURAL": "I have a procedural proposal"
+      "PROCEDURAL": "Procedural proposal"
     },
     "typeHints": {
-      "RESPONSE": "For somebody who was mentioned by name in the discussion.",
-      "PROCEDURAL": "To propose a vote, a secret vote, a change of the agenda, closing the speakers' list, or excluding somebody."
+      "RESPONSE": "For somebody who was mentioned by name in the discussion."
     },
     "itemProposal": "Proposal",
-    "toProposal": "Proposal: {{name}}"
+    "toProposal": "Proposal: {{name}}",
+    "motions": {
+      "title": "Procedural proposals",
+      "propose": "Make a procedural proposal",
+      "intro": "Also called a point of order. It goes before the speakers' list, and the chair sees it at once.",
+      "kind": "What do you propose?",
+      "kinds": {
+        "HOLD_VOTE": "Hold a vote",
+        "CHANGE_AGENDA": "Change the agenda",
+        "CLOSE_LIST": "Close the speakers' list",
+        "SECRET_VOTE": "Make the vote secret",
+        "EXCLUDE": "Exclude a participant"
+      },
+      "textLabels": {
+        "HOLD_VOTE": "What should the vote be about? (optional)",
+        "CHANGE_AGENDA": "What should change?",
+        "CLOSE_LIST": "Reason (optional)",
+        "SECRET_VOTE": "Which vote? (optional)",
+        "EXCLUDE": "Who, and why?"
+      },
+      "excludeHint": "Only the chair sees this until they take it up. Then everybody in the assembly sees what you write here, but not that it came from you.",
+      "name": "On behalf of (optional)",
+      "nameHint": "For somebody who said it in the room.",
+      "send": "Send to the chair",
+      "waiting_one": "{{count}} waiting for the chair",
+      "waiting_other": "{{count}} waiting for the chair",
+      "by": "From {{name}}",
+      "takeUp": "Take up now",
+      "dismiss": "Dismiss",
+      "withdraw": "Withdraw",
+      "openNow": "Procedural proposal",
+      "votingNow": "Vote on a procedural proposal",
+      "objections_zero": "No objections so far",
+      "objections_one": "{{count}} objection",
+      "objections_other": "{{count}} objections",
+      "object": "I object",
+      "takeBack": "Take back my objection",
+      "majority": "Needed to adopt it: {{majority}}",
+      "noObjections": "No objections: adopt",
+      "voteHands": "Vote by show of hands",
+      "votePaper": "Vote on paper",
+      "voteInApp": "Vote in the app",
+      "adopted": "Adopted",
+      "rejected": "Rejected",
+      "toVote": "Go to the vote",
+      "handled": "Decided during this item",
+      "status": {
+        "ADOPTED": "Adopted",
+        "REJECTED": "Rejected"
+      },
+      "suspended": "The speakers' list waits until the procedural proposal is dealt with.",
+      "publicVoteText": "This prepares a public vote. Majority: {{majority}}. You check it and start it on the next screen.",
+      "secretVoteText": "This prepares a secret vote, because it is about a person. Majority: {{majority}}. You check it and start it on the next screen.",
+      "voteName": "Procedural vote: {{kind}}",
+      "votersFrom": "Use the voters of",
+      "noVoters": "Nobody yet, I will add the voters"
+    }
   },
   "proposals": {
     "title": "Proposals",

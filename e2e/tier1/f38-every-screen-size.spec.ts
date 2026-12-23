@@ -169,11 +169,20 @@ async function createContent(admin: ApiClient) {
     proposedText: LONG_WORD,
   });
   expect(proposal.status).toBe(201);
-  await admin.post(`/api/v1/agenda/${event.id}/items`, {
+  const agenda = `/api/v1/agenda/${event.id}`;
+  const item = await admin.post<{ items: { id: string }[] }>(`${agenda}/items`, {
     title: LONG_NAME,
     topicId: standard.id,
     votingSessionId: votes[0],
   });
+  await admin.put(`${agenda}/current`, { itemId: item.body.items[0]?.id });
+  for (const status of ['OPEN', null]) {
+    const { body } = await admin.post<{ motions: { waiting: { id: string }[] } }>(
+      `${agenda}/motions`,
+      { kind: 'CHANGE_AGENDA', name: LONG_NAME, text: `${LONG_NAME} ${LONG_WORD}` },
+    );
+    if (status) await admin.put(`${agenda}/motions/${body.motions.waiting[0]?.id}`, { status });
+  }
 
   return {
     paths: [

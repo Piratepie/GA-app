@@ -118,6 +118,28 @@ enum SpeakerRequestType {
   @@map("speaker_request_type")
 }
 
+enum MotionKind {
+  HOLD_VOTE
+  CHANGE_AGENDA
+  CLOSE_LIST
+  SECRET_VOTE
+  EXCLUDE
+
+  @@map("motion_kind")
+}
+
+enum MotionStatus {
+  WAITING
+  OPEN
+  VOTING
+  ADOPTED
+  REJECTED
+  WITHDRAWN
+  DISMISSED
+
+  @@map("motion_status")
+}
+
 enum MajorityType {
   RELATIVE
   SIMPLE
@@ -184,6 +206,8 @@ model User {
   initiatedTicketChanges TicketHolderChange[] @relation("TicketChangedBy")
   userBadges             UserBadge[]
   speakerRequests        SpeakerRequest[]
+  motions                Motion[]
+  motionObjections       MotionObjection[]
   proposals              Proposal[]
 
   @@map("users")
@@ -287,6 +311,7 @@ model GaEvent {
   usefulLinks    UsefulLink[]
   agenda         Agenda?
   agendaItems    AgendaItem[]
+  motions        Motion[]
 
   @@index([archivedAt, name])
   @@map("ga_events")
@@ -646,6 +671,7 @@ model VotingSession {
   publicChoices VotingPublicChoice[]
   agendaItems   AgendaItem[]
   proposals     Proposal[]
+  motions       Motion[]
 
   @@index([archivedAt, eventId])
   @@index([startsAt, endsAt])
@@ -945,6 +971,7 @@ model AgendaItem {
   votingSession VotingSession?   @relation(fields: [votingSessionId], references: [id], onDelete: SetNull)
   currentIn     Agenda?
   speakers      SpeakerRequest[]
+  motions       Motion[]
 
   @@index([eventId, sortOrder])
   @@map("agenda_items")
@@ -983,6 +1010,47 @@ model SpeakerRequest {
   @@index([itemId, finishedAt])
   @@index([userId])
   @@map("speaker_requests")
+}
+
+/// A procedural proposal (Statutes 38.11), also called a point of order
+model Motion {
+  id              String       @id @default(cuid()) @map("id")
+  eventId         String       @map("event_id")
+  /// The item that was discussed when it was made, and later when it was taken up
+  itemId          String?      @map("item_id")
+  kind            MotionKind   @map("kind")
+  status          MotionStatus @default(WAITING) @map("status")
+  text            String       @default("") @map("text")
+  userId          String?      @map("user_id")
+  /// Somebody the chair entered by name
+  guestName       String?      @map("guest_name")
+  votingSessionId String?      @map("voting_session_id")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  openedAt        DateTime?    @map("opened_at") @db.Timestamptz(3)
+  closedAt        DateTime?    @map("closed_at") @db.Timestamptz(3)
+
+  event         GaEvent           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  item          AgendaItem?       @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  user          User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  votingSession VotingSession?    @relation(fields: [votingSessionId], references: [id], onDelete: SetNull)
+  objections    MotionObjection[]
+
+  @@index([eventId, status])
+  @@index([userId])
+  @@map("motions")
+}
+
+model MotionObjection {
+  motionId  String   @map("motion_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  motion Motion @relation(fields: [motionId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([motionId, userId])
+  @@index([userId])
+  @@map("motion_objections")
 }
 
 enum ProposalKind {

@@ -32,6 +32,8 @@ const MAJORITIES = [
   'internalRulesMajority',
   'otherMajority',
   'amendmentMajority',
+  'proceduralMajority',
+  'exclusionMajority',
 ] as const satisfies readonly (keyof GaRules)[];
 
 /** The numbers from the Statutes, for when the assembly changes them. */
