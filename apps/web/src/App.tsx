@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Suspense } from 'react';
-import { createBrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
@@ -15,6 +15,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import { AuthErrorPage } from '@/features/auth/AuthErrorPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { LegalLayout } from '@/features/legal/LegalLayout';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { AuthProvider } from '@/lib/AuthContext';
 import { lazyPage } from '@/lib/lazyPage';
@@ -32,12 +33,29 @@ const ManageSessionPage = lazyPage(
   () => import('@/features/voting/manage/ManageSessionPage'),
   'ManageSessionPage',
 );
+const StartingOrganisationPage = lazyPage(
+  () => import('@/features/starting-organisation/StartingOrganisationPage'),
+  'StartingOrganisationPage',
+);
 const VotingListPage = lazyPage(() => import('@/features/voting/VotingListPage'), 'VotingListPage');
 const VotingSessionPage = lazyPage(
   () => import('@/features/voting/VotingSessionPage'),
   'VotingSessionPage',
 );
+const VotingWeightsPage = lazyPage(
+  () => import('@/features/voting/weights/VotingWeightsPage'),
+  'VotingWeightsPage',
+);
 
+const NowPage = lazyPage(() => import('@/features/agenda/NowPage'), 'NowPage');
+const DelegatesPage = lazyPage(
+  () => import('@/features/delegations/DelegatesPage'),
+  'DelegatesPage',
+);
+const DelegationFormPage = lazyPage(
+  () => import('@/features/delegations/DelegationFormPage'),
+  'DelegationFormPage',
+);
 const AgendaPage = lazyPage(() => import('@/features/agenda/AgendaPage'), 'AgendaPage');
 const AgendaProjectorPage = lazyPage(
   () => import('@/features/agenda/AgendaProjectorPage'),
@@ -52,6 +70,20 @@ const NewProposalPage = lazyPage(
 const EditProposalPage = lazyPage(
   () => import('@/features/proposals/ProposalFormPage'),
   'EditProposalPage',
+);
+const NotificationsPage = lazyPage(
+  () => import('@/features/notifications/NotificationsPage'),
+  'NotificationsPage',
+);
+const DecisionsPage = lazyPage(() => import('@/features/decisions/DecisionsPage'), 'DecisionsPage');
+const DecisionPage = lazyPage(() => import('@/features/decisions/DecisionPage'), 'DecisionPage');
+const NewDecisionPage = lazyPage(
+  () => import('@/features/decisions/DecisionFormPage'),
+  'NewDecisionPage',
+);
+const EditDecisionPage = lazyPage(
+  () => import('@/features/decisions/DecisionFormPage'),
+  'EditDecisionPage',
 );
 const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
 const TopicRedirectPage = lazyPage(
@@ -92,18 +124,49 @@ const EditOpportunityPage = lazyPage(
   'EditOpportunityPage',
 );
 
-const CommunicationPage = lazyPage(
-  () => import('@/features/dashboard/CommunicationPage'),
-  'CommunicationPage',
+const UsefulLinksPage = lazyPage(
+  () => import('@/features/dashboard/UsefulLinksPage'),
+  'UsefulLinksPage',
 );
-const NewCommunicationPage = lazyPage(
-  () => import('@/features/dashboard/CommunicationFormPage'),
-  'NewCommunicationPage',
+const LegalPage = lazyPage(() => import('@/features/legal/LegalPage'), 'LegalPage');
+const LegalDocumentPage = lazyPage(
+  () => import('@/features/legal/LegalDocumentPage'),
+  'LegalDocumentPage',
 );
-const EditCommunicationPage = lazyPage(
-  () => import('@/features/dashboard/CommunicationFormPage'),
-  'EditCommunicationPage',
+const NewLegalDocumentPage = lazyPage(
+  () => import('@/features/legal/LegalDocumentFormPage'),
+  'NewLegalDocumentPage',
 );
+const EditLegalDocumentPage = lazyPage(
+  () => import('@/features/legal/LegalDocumentFormPage'),
+  'EditLegalDocumentPage',
+);
+const CalendarPage = lazyPage(() => import('@/features/calendar/CalendarPage'), 'CalendarPage');
+const CalendarEntryPage = lazyPage(
+  () => import('@/features/calendar/CalendarEntryPage'),
+  'CalendarEntryPage',
+);
+const NewCalendarEntryPage = lazyPage(
+  () => import('@/features/calendar/CalendarFormPage'),
+  'NewCalendarEntryPage',
+);
+const EditCalendarEntryPage = lazyPage(
+  () => import('@/features/calendar/CalendarFormPage'),
+  'EditCalendarEntryPage',
+);
+const NewsPage = lazyPage(() => import('@/features/news/NewsPage'), 'NewsPage');
+const ArticlePage = lazyPage(() => import('@/features/news/ArticlePage'), 'ArticlePage');
+const NewArticlePage = lazyPage(() => import('@/features/news/ArticleFormPage'), 'NewArticlePage');
+const EditArticlePage = lazyPage(
+  () => import('@/features/news/ArticleFormPage'),
+  'EditArticlePage',
+);
+
+/** E-mails sent before news had its own section link to this address. */
+function OldArticleAddress() {
+  const { id = '' } = useParams();
+  return <Navigate to={`/news/${id}`} replace />;
+}
 
 function AppRoutes() {
   return (
@@ -125,6 +188,10 @@ function AppRoutes() {
             }
           />
           <Route path="/auth/error" element={<AuthErrorPage />} />
+          <Route path="/legal" element={<LegalLayout />}>
+            <Route index element={<LegalPage />} />
+            <Route path=":id" element={<LegalDocumentPage />} />
+          </Route>
 
           <Route
             path="/topics/:id/live/projector"
@@ -147,6 +214,16 @@ function AppRoutes() {
             }
           />
           <Route
+            path="/voting/starting-country"
+            element={
+              <RequireAuth>
+                <RequireModuleEnabled moduleKey="voting">
+                  <StartingOrganisationPage />
+                </RequireModuleEnabled>
+              </RequireAuth>
+            }
+          />
+          <Route
             element={
               <RequireAuth>
                 <AppShell />
@@ -155,6 +232,14 @@ function AppRoutes() {
           >
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/now"
+              element={
+                <RequireModuleEnabled moduleKey="agenda">
+                  <NowPage />
+                </RequireModuleEnabled>
+              }
+            />
             <Route
               path="/agenda"
               element={
@@ -183,9 +268,36 @@ function AppRoutes() {
               <Route path=":id" element={<ProposalPage />} />
               <Route path=":id/edit" element={<EditProposalPage />} />
             </Route>
-            <Route path="/communications/new" element={<NewCommunicationPage />} />
-            <Route path="/communications/:id" element={<CommunicationPage />} />
-            <Route path="/communications/:id/edit" element={<EditCommunicationPage />} />
+            <Route path="/decisions" element={<DecisionsPage />} />
+            <Route
+              path="/decisions/new"
+              element={
+                <RequirePermission anyOf={['decisions.manage']}>
+                  <NewDecisionPage />
+                </RequirePermission>
+              }
+            />
+            <Route path="/decisions/:id" element={<DecisionPage />} />
+            <Route
+              path="/decisions/:id/edit"
+              element={
+                <RequirePermission anyOf={['decisions.manage']}>
+                  <EditDecisionPage />
+                </RequirePermission>
+              }
+            />
+            <Route path="/links" element={<UsefulLinksPage />} />
+            <Route path="/legal/new" element={<NewLegalDocumentPage />} />
+            <Route path="/legal/:id/edit" element={<EditLegalDocumentPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/calendar/new" element={<NewCalendarEntryPage />} />
+            <Route path="/calendar/:id" element={<CalendarEntryPage />} />
+            <Route path="/calendar/:id/edit" element={<EditCalendarEntryPage />} />
+            <Route path="/news" element={<NewsPage />} />
+            <Route path="/news/new" element={<NewArticlePage />} />
+            <Route path="/news/:id" element={<ArticlePage />} />
+            <Route path="/news/:id/edit" element={<EditArticlePage />} />
+            <Route path="/communications/:id" element={<OldArticleAddress />} />
             <Route
               path="/topics"
               element={
@@ -237,10 +349,21 @@ function AppRoutes() {
               }
             >
               <Route index element={<VotingListPage />} />
+              <Route path="delegates" element={<DelegatesPage />} />
+              <Route
+                path="delegates/edit"
+                element={
+                  <RequirePermission anyOf={['delegations.submit']}>
+                    <DelegationFormPage />
+                  </RequirePermission>
+                }
+              />
+              <Route path="weights" element={<VotingWeightsPage />} />
               <Route path=":id" element={<VotingSessionPage />} />
               <Route path=":id/manage" element={<ManageSessionPage />} />
               <Route path=":id/check-in" element={<CheckInPage />} />
             </Route>
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route
               path="/configurations"

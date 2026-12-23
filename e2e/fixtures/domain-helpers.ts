@@ -211,6 +211,105 @@ export const BUILT_IN_BADGE_SPECS: ReadonlyArray<{
     autoTrigger: 'CHEERGIVER',
   },
   {
+    id: 'PRESENT',
+    name: 'Present!',
+    description: 'You were there when it counted. An assembly is nothing without its people.',
+    autoTrigger: 'PRESENT',
+  },
+  {
+    id: 'CROWD_FAVOURITE',
+    name: 'Crowd favourite',
+    description: 'You asked what everybody was wondering about. The room is behind you!',
+    autoTrigger: 'CROWD_FAVOURITE',
+  },
+  {
+    id: 'STANDING_OVATION',
+    name: 'Standing ovation',
+    description: 'What an answer! We can still hear the applause.',
+    autoTrigger: 'STANDING_OVATION',
+  },
+  {
+    id: 'FIRST_SPEECH',
+    name: 'You have the floor',
+    description: 'Speaking up in front of a full plenary takes courage. Well done!',
+    autoTrigger: 'FIRST_SPEECH',
+  },
+  {
+    id: 'LAWMAKER',
+    name: 'Lawmaker',
+    description: 'You put it in writing. Your idea is now up to the assembly.',
+    autoTrigger: 'LAWMAKER',
+  },
+  {
+    id: 'CHANGE_MAKER',
+    name: 'Change maker',
+    description: 'The assembly said yes! ESN is a little different because of you.',
+    autoTrigger: 'CHANGE_MAKER',
+  },
+  {
+    id: 'CHAIRING_TEAM',
+    name: 'Plenary Captain',
+    description:
+      'You keep the whole assembly on course, from the first roll call to the last vote.',
+    autoTrigger: 'CHAIRING_TEAM',
+  },
+  {
+    id: 'GA_CHAIR',
+    name: 'Keeper of the Gavel',
+    description:
+      'When you speak, the plenary listens. When you do not, somebody has the floor thanks to you.',
+    autoTrigger: 'GA_CHAIR',
+  },
+  {
+    id: 'GA_ADMINISTRATOR',
+    name: 'Walking Rulebook',
+    description: 'You know which article it is before anybody has finished the question.',
+    autoTrigger: 'GA_ADMINISTRATOR',
+  },
+  {
+    id: 'GA_SECRETARY',
+    name: 'Memory of the GA',
+    description: 'If it is not in your minutes, it did not happen.',
+    autoTrigger: 'GA_SECRETARY',
+  },
+  {
+    id: 'INTERNATIONAL_BOARD',
+    name: 'All on Board',
+    description: 'You carry the Network, and answer for it in front of the whole assembly.',
+    autoTrigger: 'INTERNATIONAL_BOARD',
+  },
+  {
+    id: 'AUDIT_COMMISSION',
+    name: 'Eagle Eye',
+    description: 'No receipt, report or procedure escapes you. The Network is better for it.',
+    autoTrigger: 'AUDIT_COMMISSION',
+  },
+  {
+    id: 'ARBITRATION_BOARD',
+    name: 'Voice of Reason',
+    description: 'You listen to both sides and find the way forward when nobody else can.',
+    autoTrigger: 'ARBITRATION_BOARD',
+  },
+  {
+    id: 'ORGANISING_COMMITTEE',
+    name: 'Home of the GA',
+    description:
+      'Beds, meals, microphones and very little sleep. Without you there is no assembly.',
+    autoTrigger: 'ORGANISING_COMMITTEE',
+  },
+  {
+    id: 'SCRUTINEER',
+    name: 'Every Vote Counts',
+    description: 'You check the count, so that everybody can trust the result.',
+    autoTrigger: 'SCRUTINEER',
+  },
+  {
+    id: 'MASTER_COUNTER',
+    name: 'Human Calculator',
+    description: 'Vote after vote, and the numbers still add up. Impressive!',
+    autoTrigger: 'MASTER_COUNTER',
+  },
+  {
     id: 'CHAIRING_WIZARD',
     name: 'Chairing Wizard',
     description:
@@ -239,14 +338,14 @@ export const BUILT_IN_BADGE_SPECS: ReadonlyArray<{
     id: 'KNOW_IT_ALL',
     name: 'Know-It-All Streak',
     description: 'Soooo many questions, but you saw it through. Amazing job!',
-    autoTrigger: null,
+    autoTrigger: 'KNOW_IT_ALL',
   },
   {
     id: 'MIC_CATCHER',
     name: 'Mic catcher',
     description:
       "The boogeyperson of the Speakers List and the GA Administrator's worst nightmare.",
-    autoTrigger: null,
+    autoTrigger: 'MIC_CATCHER',
   },
   {
     id: 'ONLOOKER',

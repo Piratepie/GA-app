@@ -1,0 +1,68 @@
+# Try the whole app on your own computer. Needs only Docker; see docs/try-locally.md.
+#   docker compose -f compose.local.yml up --build
+# Never use this on a server: anybody can sign in as administrator.
+name: ga-app-local
+
+services:
+  app:
+    build:
+      context: .
+      target: build
+    command: >-
+      sh -c "pnpm db:migrate
+      && pnpm --filter @ga-app/api db:seed
+      && echo 'Ready: open http://localhost:3000'
+      && exec node apps/api/dist/index.js"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://assembly:assembly@postgres:5432/assembly
+      SESSION_SECRET: dev-session-secret-change-me-at-least-32-chars
+      STATS_HMAC_SECRET: dev-stats-hmac-secret-change-me-at-least-32-chars
+      APP_ORIGIN: http://localhost:3000
+      AUTH_PROVIDER: dev
+      BOOTSTRAP_ADMIN: admin
+      CAS_URL: http://localhost:8080
+      SMTP_HOST: mailpit
+      STATIC_WEB_DIR: /app/apps/web/dist
+      STORAGE_LOCAL_DIR: /data/files
+      LOG_LEVEL: warn
+    volumes:
+      - files:/data/files
+    # Shares the network of the fake ESN Accounts, so that http://localhost:8080 is the same
+    # server for the app as for the browser. That is why the ports of the app are listed there.
+    network_mode: service:fake-cas
+    depends_on:
+      postgres:
+        condition: service_healthy
+      fake-cas:
+        condition: service_started
+
+  fake-cas:
+    build: ./fake-cas
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:8080:8080"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: assembly
+      POSTGRES_USER: assembly
+      POSTGRES_PASSWORD: assembly
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the first start briefly runs a private server on the socket only
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "assembly", "-d", "assembly"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  pgdata: {}
+  files: {}

@@ -26,6 +26,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
   const [hideOpportunities, setHideOpportunities] = useState(config.hideOpportunities);
   const [hideVoting, setHideVoting] = useState(config.hideVoting);
   const [hideBadges, setHideBadges] = useState(config.hideBadges);
+  const [hidePush, setHidePush] = useState(config.hidePush);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
     setHideOpportunities(config.hideOpportunities);
     setHideVoting(config.hideVoting);
     setHideBadges(config.hideBadges);
+    setHidePush(config.hidePush);
   }, [config]);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -49,6 +51,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
           hideOpportunities,
           hideVoting,
           hideBadges,
+          hidePush,
         }),
       );
       notify(t('configurations.savedSuccess'), 'success');
@@ -99,6 +102,13 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
       description: t('configurations.modules.hideBadgesDesc'),
       checked: hideBadges,
       onChange: setHideBadges,
+    },
+    {
+      id: 'toggle-hide-push',
+      label: t('configurations.modules.hidePush'),
+      description: t('configurations.modules.hidePushDesc'),
+      checked: hidePush,
+      onChange: setHidePush,
     },
   ];
 

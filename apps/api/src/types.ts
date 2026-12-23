@@ -1,10 +1,13 @@
 import type { Logger } from 'pino';
+import type { ActivityLog } from './core/activity/log.js';
 import type { CasProvider } from './core/auth/cas-provider.js';
 import type { DevProvider } from './core/auth/dev-provider.js';
 import type { BadgeAwarder } from './core/badges/awarder.js';
 import type { JobQueue } from './core/jobs/queue.js';
 import type { MailService } from './core/mail/service.js';
+import type { Notifier } from './core/notifications/notifier.js';
 import type { CurrentUser } from './core/permissions/effective.js';
+import type { PushSender } from './core/push/sender.js';
 import type { RealtimeHub } from './core/realtime/hub.js';
 import type { StatisticsRecorder } from './core/statistics/recorder.js';
 import type { StorageAdapter } from './core/storage/adapter.js';
@@ -19,10 +22,13 @@ export interface AppDeps {
   mail: MailService;
   realtime: RealtimeHub;
   jobs: JobQueue;
+  notifier: Notifier;
+  push: PushSender;
   casProvider: CasProvider;
   devProvider: DevProvider | null;
   badges: BadgeAwarder;
   statistics: StatisticsRecorder;
+  activity: ActivityLog;
 }
 
 export interface AppVariables {
