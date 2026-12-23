@@ -2,7 +2,9 @@ import {
   type CreateTopicInput,
   canAnswerQuestion,
   canUserInteract,
+  isEntityClosed,
   isEntityDraft,
+  type NotificationEvent,
   type PaginationQuery,
   type RoleMapping,
   type TopicDto,
@@ -154,6 +156,7 @@ export class TopicsService {
     );
     await this.assertCategoryAndEvent(input.categoryId, input.eventId);
     if (input.attachments) await assertPublicAttachments(this.deps.prisma, input.attachments);
+    const before = await this.readable(topic);
 
     const { subjects, attachments, categoryId, eventId, ...fields } = input;
     await this.repo.updateTopic(id, {
@@ -172,12 +175,17 @@ export class TopicsService {
         ? { attachments: { deleteMany: {}, create: buildAttachments(attachments) } }
         : {}),
     });
+    const changed = await this.requireVisible(id, actor);
+    if ((await this.readable(changed)) !== before) {
+      await this.notifyFollowers(changed, 'topic.changed', actor);
+    }
     return this.afterChange(id, actor);
   }
 
   async close(id: string, actor: Actor): Promise<TopicDto> {
     const topic = await this.requireVisible(id, actor);
     await this.repo.updateTopic(id, { closedAt: topic.closedAt ?? new Date() });
+    if (!isEntityClosed(topic)) await this.notifyFollowers(topic, 'topic.closed', actor);
     return this.afterChange(id, actor);
   }
 
@@ -187,6 +195,7 @@ export class TopicsService {
     if (topic.archivedAt) throw conflict('TOPIC_ARCHIVED', 'Unarchive the topic before opening it');
     const isPast = topic.willCloseAt !== null && topic.willCloseAt <= new Date();
     await this.repo.updateTopic(id, { closedAt: null, ...(isPast ? { willCloseAt: null } : {}) });
+    if (isEntityClosed(topic)) await this.notifyFollowers(topic, 'topic.opened', actor);
     return this.afterChange(id, actor);
   }
 
@@ -209,6 +218,7 @@ export class TopicsService {
   async delete(id: string, actor: Actor): Promise<void> {
     await this.requireVisible(id, actor);
     await this.repo.deleteTopic(id);
+    await this.deps.notifier.forget({ type: 'topic', id });
     this.publish(id, 'topic.deleted');
   }
 
@@ -268,6 +278,24 @@ export class TopicsService {
 
   publish(topicId: string, event: string, payload: Record<string, unknown> = {}): void {
     this.deps.realtime.publish(realtimeChannels.topic(topicId), event, { topicId, ...payload });
+  }
+
+  async notifyFollowers(topic: Topic, event: NotificationEvent, actor: Actor): Promise<void> {
+    // A topic can become a draft again after people started to follow it.
+    if (isEntityDraft(topic)) return;
+    await this.deps.notifier.notifyFollowers({
+      event,
+      target: { type: 'topic', id: topic.id },
+      title: topic.name,
+      path: `/topics/${topic.id}`,
+      actorId: actor.id,
+    });
+  }
+
+  /** What followers read. A change to dates or roles alone is not news. */
+  private async readable({ id, name, content }: Topic): Promise<string> {
+    const attachments = await this.repo.listAttachments(id);
+    return JSON.stringify([name, content, attachments.map((entry) => entry.mediaFileId)]);
   }
 
   private async afterChange(id: string, actor: Actor): Promise<TopicDto> {

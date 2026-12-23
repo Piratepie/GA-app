@@ -19,6 +19,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { MemberSearch } from '../MemberSearch';
+import { AutomaticBadgesCard } from './AutomaticBadgesCard';
 
 const BADGES = ['badges'] as const;
 
@@ -40,6 +41,7 @@ export function BadgesTab() {
   if (!data) return <Skeleton className="h-64 w-full" />;
   return (
     <div className="space-y-6">
+      <AutomaticBadgesCard badges={data.badges} />
       <AwardCard badges={data.badges} />
       <CustomBadgesCard badges={data.badges.filter((badge) => !badge.isBuiltIn)} />
     </div>

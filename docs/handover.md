@@ -31,13 +31,17 @@ Remove the access of people who left, and change passwords they knew.
 - When the next assembly is. No updates in the week before it.
 - What went wrong last time.
 
+## Making a release
+
+Installations only get releases, not every change on `main`. On GitHub, open **Releases > Draft a new release**, create a tag on `main` such as `v2.1.0`, and publish it. The checks run once more, then the image is ready to install.
+
 ## Regular work
 
-| When                       | What                                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| Monthly                    | Merge Renovate's update pull request once the checks pass, then update the server               |
-| Monthly                    | Check that last night's backup exists and is not empty                                          |
-| A month before an assembly | Run the [load test](../load-tests/README.md) on a test installation; ask users for feedback     |
-| A week before              | Last update, trial vote, backup                                                                 |
-| After                      | Collect feedback as GitHub issues                                                               |
-| Yearly                     | Renew the domain; move to a newer PostgreSQL or Node version if the old one goes out of support |
+| When                       | What                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| Monthly                    | Merge Renovate's update pull request once the checks pass, make a release, then update the server |
+| Monthly                    | Check that last night's backup exists and is not empty                                            |
+| A month before an assembly | Run the [load test](../load-tests/README.md) on a test installation; ask users for feedback       |
+| A week before              | Last update, trial vote, backup                                                                   |
+| After                      | Collect feedback as GitHub issues                                                                 |
+| Yearly                     | Renew the domain; move to a newer PostgreSQL or Node version if the old one goes out of support   |

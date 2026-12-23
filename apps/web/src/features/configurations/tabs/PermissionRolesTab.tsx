@@ -256,7 +256,11 @@ function RoleDialog({
             <Button variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={role.permissions.length === 0 || saveRole.isPending}>
+            <Button
+              type="submit"
+              // Only the ready-made roles that are there for a badge make sense without permissions.
+              disabled={(!initial.name && role.permissions.length === 0) || saveRole.isPending}
+            >
               {t('configurations.roles.save')}
             </Button>
           </div>
