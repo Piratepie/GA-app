@@ -29,6 +29,9 @@ export const AgendaItemSchema = z.object({
   id: z.string(),
   title: z.string(),
   description: z.string(),
+  /** The context is fetched when somebody opens the item, because this list is sent very often. */
+  hasContext: z.boolean(),
+  canEditContext: z.boolean(),
   startsAt: z.string().nullable(),
   minutes: z.number().int().nullable(),
   isDone: z.boolean(),
@@ -78,6 +81,10 @@ export const SaveAgendaItemSchema = z.object({
   votingSessionId: z.string().min(1).nullable().default(null),
 });
 export type SaveAgendaItemInput = z.infer<typeof SaveAgendaItemSchema>;
+
+/** Rich text about an item: an explanation, and links to documents. */
+export const AgendaItemContextSchema = z.object({ content: z.string().max(50_000) });
+export type AgendaItemContextDto = z.infer<typeof AgendaItemContextSchema>;
 
 export const UpdateAgendaSchema = z
   .object({

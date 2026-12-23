@@ -85,4 +85,56 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await adminClient.delete(`/api/v1/events/${event.id}`);
     }
   });
+
+  test('T1-F36-02: The chair explains an item with a link, and a delegate opens it on a phone @ui @wcag', async ({
+    adminClient,
+    browser,
+    page,
+  }) => {
+    const event = await createEvent(adminClient);
+    const agenda = `/api/v1/agenda/${event.id}`;
+    const url = `${e2eEnv.baseUrl}/agenda?event=${event.id}`;
+    const { body } = await adminClient.post<{ items: { id: string }[] }>(`${agenda}/items`, {
+      title: 'Budget 2027',
+    });
+    const itemId = body.items[0]?.id;
+    await adminClient.put(agenda, { isPublished: true });
+    const phoneContext = await browser.newContext({ viewport: PHONE });
+    try {
+      const phone = await phoneContext.newPage();
+      await Promise.all([
+        loginViaCasUI(page, PERSONAS.admin.id),
+        loginViaCasUI(phone, PERSONAS.delegateNL.id),
+      ]);
+      await Promise.all([page.goto(url), phone.goto(url)]);
+      await expect(phone.getByRole('heading', { name: 'Budget 2027' })).toBeVisible();
+      await expect(phone.getByText('Explanation and links')).toHaveCount(0);
+      await expect(phone.getByRole('button', { name: /explanation/ })).toHaveCount(0);
+
+      await page.getByRole('button', { name: 'Write an explanation: Budget 2027' }).click();
+      const editor = page.getByRole('textbox', { name: 'Explanation and links' });
+      await editor.fill('The travel fund grows. ');
+      await page.getByRole('button', { name: 'Link', exact: true }).click();
+      await page.getByLabel('Web address').fill('https://example.org/budget');
+      await page.getByRole('dialog').last().getByRole('button', { name: 'Confirm' }).click();
+      await assertWcagAA(page, 'Writing the explanation of an agenda item');
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(
+        page.getByRole('button', { name: 'Change the explanation: Budget 2027' }),
+      ).toBeVisible();
+
+      // Nobody reloads the phone.
+      await phone.getByText('Explanation and links').click();
+      await expect(phone.getByText('The travel fund grows.')).toBeVisible();
+      await expect(phone.getByRole('link', { name: 'https://example.org/budget' })).toHaveAttribute(
+        'href',
+        'https://example.org/budget',
+      );
+      await assertWcagAA(phone, 'An opened agenda item on a phone');
+    } finally {
+      await phoneContext.close();
+      await adminClient.delete(`/api/v1/agenda/items/${itemId}`);
+      await adminClient.delete(`/api/v1/events/${event.id}`);
+    }
+  });
 });

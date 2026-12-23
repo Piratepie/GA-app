@@ -1,8 +1,9 @@
-import type { AgendaDto } from '@ga-app/shared';
+import type { AgendaDto, AgendaItemContextDto, PermissionRoleDto } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
+import { dayFromNow, publishProposal, submitProposal } from '../setup/proposals.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { createStandardTopic, createTopicContext } from '../setup/topics.js';
 
@@ -81,6 +82,61 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(
       (await expectOk(chair<AgendaDto>('PUT', path, { streamUrl: null }))).streamUrl,
     ).toBeNull();
+  });
+
+  it('lets the chair and whoever submitted the proposal write the context of an item', async () => {
+    await expectOk(chair('PUT', `/events/${eventId}`, { name: 'GA', startsOn: dayFromNow(90) }));
+    const { roles } = await expectOk(
+      chair<{ roles: PermissionRoleDto[] }>('GET', '/permission-roles'),
+    );
+    const role = roles.find((entry) => entry.id === 'role-proposers');
+    await expectOk(
+      chair('PUT', '/permission-roles/role-proposers', {
+        name: role?.name,
+        permissions: role?.permissions,
+        members: ['delegate_nl'],
+      }),
+    );
+    const proposal = await publishProposal(chair, await submitProposal(nl, { eventId }));
+    const about = await addItem('Change of the Statutes', { proposalId: proposal.id });
+    const other = await addItem('Budget');
+    const context = (id: string) => `/agenda/items/${id}/context`;
+    const write = (client: ApiClient, id: string, content = '<p>Hello</p>') =>
+      client<AgendaItemContextDto & ErrorBody>('PUT', context(id), { content });
+
+    // Nobody but the chair knows about an agenda that is not published
+    expect((await nl('GET', context(about))).status).toBe(404);
+    expect((await write(nl, about)).status).toBe(404);
+    await publish();
+
+    const saved = await expectOk(
+      write(
+        nl,
+        about,
+        '<p>See <a href="https://example.org/budget">this</a></p><script>alert(1)</script>',
+      ),
+    );
+    expect(saved.content).toContain('href="https://example.org/budget"');
+    expect(saved.content).not.toContain('script');
+    expect(await expectOk(it_<AgendaItemContextDto>('GET', context(about)))).toEqual(saved);
+
+    expect((await write(nl, other)).status).toBe(403);
+    expect((await write(it_, about)).status).toBe(403);
+    await expectOk(write(chair, other));
+
+    const flags = ({ items }: AgendaDto) =>
+      items.map((item) => [item.hasContext, item.canEditContext]);
+    expect(flags(await get(nl))).toEqual([
+      [true, true],
+      [true, false],
+    ]);
+    expect(flags(await get(it_))).toEqual([
+      [true, false],
+      [true, false],
+    ]);
+    // Changing the item itself keeps the context
+    await expectOk(chair('PUT', `/agenda/items/${other}`, { title: 'The budget' }));
+    expect((await get(chair)).items.every((item) => item.hasContext)).toBe(true);
   });
 
   it('gives the floor in the order of asking, after those who were named', async () => {

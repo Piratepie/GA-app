@@ -1,5 +1,6 @@
 import type {
   AgendaDto,
+  AgendaItemContextDto,
   CreateVotingSessionPayload,
   MotionDto,
   ProposalListDto,
@@ -118,6 +119,25 @@ export function useSaveAgendaItem(eventId: string, itemId: string | null) {
       itemId
         ? apiPut(`/agenda/items/${itemId}`, input)
         : apiPost(`/agenda/${eventId}/items`, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+const contextPath = (itemId: string) => `/agenda/items/${itemId}/context`;
+
+/** The explanation of an item. A change of the agenda refreshes it too. */
+export function useItemContext(itemId: string, isOpen: boolean) {
+  return useQuery({
+    queryKey: [...KEY, 'context', itemId],
+    queryFn: () => apiGet<AgendaItemContextDto>(contextPath(itemId)),
+    enabled: isOpen,
+  });
+}
+
+export function useSaveItemContext(itemId: string) {
+  const queryClient = useQueryClient();
+  return useMutation<AgendaItemContextDto, Error, string>({
+    mutationFn: (content) => apiPut(contextPath(itemId), { content }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }

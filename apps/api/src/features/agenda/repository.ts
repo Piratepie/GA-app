@@ -9,7 +9,7 @@ import type {
 } from '../../generated/prisma/client.js';
 
 const ITEM_INCLUDE = {
-  proposal: { select: { id: true, title: true, status: true } },
+  proposal: { select: { id: true, title: true, status: true, submittedById: true } },
   topic: { select: { id: true, name: true, publishedSince: true } },
   votingSession: { select: { id: true, name: true, publishedSince: true } },
 } satisfies Prisma.AgendaItemInclude;
@@ -71,6 +71,10 @@ export class AgendaRepository {
     });
   }
 
+  findItem(id: string): Promise<AgendaItemRow | null> {
+    return this.prisma.agendaItem.findUnique({ where: { id }, include: ITEM_INCLUDE });
+  }
+
   /** Everybody who waits or speaks, first come first served. */
   listSpeakers(itemId: string): Promise<SpeakerRow[]> {
     return this.prisma.speakerRequest.findMany({
@@ -128,6 +132,10 @@ export class AgendaRepository {
 
   updateItem(tx: Tx, itemId: string, input: SaveAgendaItemInput): Promise<unknown> {
     return tx.agendaItem.update({ where: { id: itemId }, data: toItemData(input) });
+  }
+
+  updateContext(tx: Tx, itemId: string, context: string): Promise<unknown> {
+    return tx.agendaItem.update({ where: { id: itemId }, data: { context } });
   }
 
   deleteItem(tx: Tx, itemId: string): Promise<unknown> {

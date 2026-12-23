@@ -189,6 +189,10 @@ await ada('PUT', `/agenda/${assembly.id}`, {
   isListOpen: true,
   speakingSeconds: 120,
 });
+await ada('PUT', `/agenda/items/${agenda.items[1].id}/context`, {
+  content:
+    '<p>The treasurer presents the budget for next year. After that there is time for your questions, and then we vote.</p><ul><li>The travel budget goes from 20,000 to 24,000 euros.</li><li>There is a new line of 1,500 euros for this app.</li></ul><p>Read this first:</p><ul><li><a href="https://example.org/budget">The budget for next year</a></li><li><a href="https://example.org/explanation">Explanation by the treasurer</a></li></ul>',
+});
 for (const { id } of agenda.items.slice(0, 2)) {
   await ada('PUT', `/agenda/${assembly.id}/current`, { itemId: id });
 }

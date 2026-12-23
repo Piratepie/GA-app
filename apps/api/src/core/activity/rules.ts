@@ -122,6 +122,7 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'PUT /agenda/:eventId': on('agenda.changed', load.agenda, agenda),
   'POST /agenda/:eventId/items': on('agenda.itemAdded', load.agenda, agenda),
   'PUT /agenda/items/:id': on('agenda.itemChanged', load.agendaItem),
+  'PUT /agenda/items/:id/context': on('agenda.itemChanged', load.agendaItem),
   'DELETE /agenda/items/:id': on('agenda.itemDeleted', load.agendaItem),
   'PUT /agenda/:eventId/order': on('agenda.reordered', load.agenda, agenda),
   'PUT /agenda/:eventId/current': on('agenda.currentChanged', load.agenda, agenda),
