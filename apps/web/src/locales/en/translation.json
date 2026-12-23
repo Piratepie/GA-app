@@ -123,23 +123,8 @@
   },
   "configurations": {
     "title": "Configurations",
-    "subtitle": "Manage branding, enabled modules, access controls, email templates, categories, and events.",
+    "subtitle": "Everything you can set in the app. Before each assembly you only need the first group.",
     "savedSuccess": "Configuration saved successfully.",
-    "tabs": {
-      "general": "General & Branding",
-      "modules": "Modules",
-      "access": "Roles & Access",
-      "emails": "Email Templates",
-      "categories": "Categories",
-      "events": "Events",
-      "badges": "Badges",
-      "privacy": "Privacy",
-      "roles": "Permission Roles",
-      "assembly": "Assembly Rules",
-      "rehearsal": "Rehearsal",
-      "organisations": "National Organisations",
-      "activity": "Activity Log"
-    },
     "general": {
       "brandingCardTitle": "Branding & Identity",
       "brandingCardDescription": "Public title, subtitle, logos, and contact details shown across the Assembly app.",
@@ -165,23 +150,21 @@
       "privacyPolicyUrlHint": "Only if the policy is on another website. You can also write it in the app, under Privacy and legal."
     },
     "modules": {
-      "cardTitle": "Module Visibility",
-      "cardDescription": "Hidden modules are removed from navigation bars and return 404 on API routes.",
-      "hideQATopics": "Hide Q&A Topics & Live Wall",
-      "hideQATopicsDesc": "Disables standard Q&A topics and live plenary message walls.",
-      "hideOpportunities": "Hide Opportunities",
-      "hideOpportunitiesDesc": "Disables open calls and delegate applications.",
-      "hideVoting": "Hide Voting",
-      "hideVotingDesc": "Disables statutory voting sessions and roll-call attendance.",
-      "hideBadges": "Hide Badges",
-      "hideBadgesDesc": "Disables gamification badges on user profiles.",
-      "saveModules": "Save module settings",
-      "hideAgenda": "Hide Agenda",
-      "hideAgendaDesc": "Disables the live agenda with the speakers' list.",
-      "hideProposals": "Hide Proposals",
-      "hideProposalsDesc": "Disables proposals and amendments.",
-      "hidePush": "Switch off phone notifications",
-      "hidePushDesc": "Nobody gets notifications while the app is closed, and the app does not contact Google, Apple, Mozilla or Microsoft."
+      "description": "What you switch off disappears from the menu for everybody. Nothing is deleted: switch it on again and everything is still there.",
+      "agenda": "Agenda",
+      "agendaText": "The agenda of the day, the Now page and the speakers' list.",
+      "proposals": "Proposals",
+      "proposalsText": "Proposals and amendments, from submitting to the decision.",
+      "topics": "Topics",
+      "topicsText": "Questions and answers about a topic, and the live wall in the plenary.",
+      "opportunities": "Opportunities",
+      "opportunitiesText": "Open calls that members can apply for.",
+      "voting": "Voting",
+      "votingText": "Votes, roll calls and voting weights.",
+      "badges": "Badges",
+      "badgesText": "Small rewards on the profile of members.",
+      "push": "Phone notifications",
+      "pushText": "Messages on phones and laptops while the app is closed. They go through Google, Apple, Mozilla or Microsoft."
     },
     "access": {
       "rolesCardTitle": "Global Roles & Banned Users",
@@ -359,8 +342,6 @@
       "holders": "Held by {{names}}"
     },
     "assembly": {
-      "title": "Assembly rules",
-      "description": "The deadlines, majorities and other numbers that the app uses. They start with what the ESN Statutes of July 2026 say.",
       "deadlines": "Deadlines",
       "deadlinesHint": "In calendar days before the first day of the assembly. The last day itself still counts.",
       "boardSubmitDays": "International Board: submit changes to the Statutes or Internal Rules",
@@ -397,7 +378,10 @@
         "delegationDocumentRequired": "Statutes 34.1 asks for a notice signed by the legal representative, and 38.4 for a written proxy.",
         "weightReferenceDays": "Statutes 38.3: 30 days",
         "weightReferenceOnlineDays": "Statutes 38.3: 15 days",
-        "weightPublishDays": "Statutes 38.3: 7 days"
+        "weightPublishDays": "Statutes 38.3: 7 days",
+        "excludeAbstentions": "The majority is counted over the votes for and against. Switched off, an abstention works like a vote against.",
+        "simpleStrict": "Switched off, exactly half is enough.",
+        "twoThirdsInclusive": "Switched off, a two-thirds majority needs more than two thirds."
       },
       "proceduralMajority": "Procedural proposals",
       "exclusionMajority": "Excluding somebody from the assembly",
@@ -407,7 +391,13 @@
       "delegationDocumentRequired": "National Organisations have to add a signed letter",
       "weightReferenceDays": "Voting weights: reference date",
       "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
-      "weightPublishDays": "Voting weights: publish"
+      "weightPublishDays": "Voting weights: publish",
+      "counting": "Counting votes",
+      "countingHint": "This counts for every vote, unless you set something else in the vote itself.",
+      "speakingAndMinutes": "Speaking time and minutes",
+      "excludeAbstentions": "Leave out abstentions",
+      "simpleStrict": "A simple majority needs more than half",
+      "twoThirdsInclusive": "Exactly two thirds is enough"
     },
     "organisations": {
       "title": "National Organisations",
@@ -446,6 +436,79 @@
       "openPrivacy": "Open Privacy and legal",
       "limitLogin": "Limit it",
       "confirmLogin": "Everybody may sign in"
+    },
+    "all": "All configurations",
+    "groups": {
+      "assembly": {
+        "title": "For each assembly",
+        "text": "Check these before every GA."
+      },
+      "people": {
+        "title": "People",
+        "text": "Who gets in, and who may do what."
+      },
+      "app": {
+        "title": "The app itself",
+        "text": "Set once, change when needed."
+      },
+      "data": {
+        "title": "Data and history",
+        "text": "What the app keeps, and who changed what."
+      }
+    },
+    "sections": {
+      "events": {
+        "title": "Events",
+        "text": "Add the next assembly and its first day. All deadlines count back from that day."
+      },
+      "organisations": {
+        "title": "National Organisations",
+        "text": "Every country, its number of Sections and whether it may vote."
+      },
+      "assembly": {
+        "title": "Assembly Rules",
+        "text": "Deadlines, majorities, delegates and proxies, as the Statutes say."
+      },
+      "categories": {
+        "title": "Topic Categories",
+        "text": "The coloured labels that sort topics, such as Governance."
+      },
+      "rehearsal": {
+        "title": "Rehearsal",
+        "text": "Practise a GA with made-up people. Nothing in it counts."
+      },
+      "access": {
+        "title": "Sign-in & Administrators",
+        "text": "Who can sign in, who is an administrator and who is blocked."
+      },
+      "roles": {
+        "title": "Team Roles",
+        "text": "What helpers may do, such as the Chairing Team or scrutineers."
+      },
+      "badges": {
+        "title": "Badges",
+        "text": "Give somebody a badge, and choose which ones the app gives by itself."
+      },
+      "general": {
+        "title": "Name & Logo",
+        "text": "What the app is called, its logo, time zone and contact address."
+      },
+      "modules": {
+        "title": "Parts of the App",
+        "text": "Switch parts on or off, such as proposals, voting or badges."
+      },
+      "emails": {
+        "title": "E-mail Texts",
+        "text": "Change the e-mails that the app sends, and send yourself a test."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "text": "How long personal data is kept, and removing a member's data."
+      },
+      "activity": {
+        "title": "Activity Log",
+        "text": "Who changed what, and when."
+      }
     }
   },
   "errors": {
