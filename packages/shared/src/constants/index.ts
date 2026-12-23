@@ -203,6 +203,7 @@ export const AUTOMATIC_BADGES = {
   FIRST_SPEECH: { module: 'agenda', goal: 1 },
   MIC_CATCHER: { module: 'agenda', goal: 5 },
   LAWMAKER: { module: 'proposals', goal: 1 },
+  CHANGE_MAKER: { module: 'proposals', goal: 1 },
 } as const satisfies Record<string, { module: ModuleKey; goal: number }>;
 
 export type AutomaticBadgeId = keyof typeof AUTOMATIC_BADGES;
@@ -286,6 +287,11 @@ export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
     id: 'LAWMAKER',
     name: 'Lawmaker',
     description: 'You put it in writing. Your idea is now up to the assembly.',
+  },
+  {
+    id: 'CHANGE_MAKER',
+    name: 'Change maker',
+    description: 'The assembly said yes! ESN is a little different because of you.',
   },
   {
     id: 'CHAIRING_WIZARD',

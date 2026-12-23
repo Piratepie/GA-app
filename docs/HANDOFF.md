@@ -208,12 +208,12 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Deadlines and majorities are settings under **Configurations > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).
   - Not built: transitional procedures (70.6). The team can enter one itself after the deadline.
 - [x] **Automatic badges**
-  - The app gives 14 of the 24 built-in badges by itself. Members see on their profile how to earn each one, and **Configurations > Badges** has the goals. See [architecture.md](./architecture.md#badges).
+  - The app gives 15 of the 25 built-in badges by itself. Members see on their profile how to earn each one, and **Configurations > Badges** has the goals. See [architecture.md](./architecture.md#badges).
   - Choices worth knowing:
     - Nothing is given for taking part in a vote, for anonymous messages or for applying, because the team can see who has a badge.
     - Seats ticked off by hand in a roll call count once the list is published. Checking in with the QR code counts at once.
     - Questions on the live wall do not count for Question Master, so that nobody fills the wall for a badge.
-    - Who enters a proposal for somebody else gets Lawmaker for it, because the app only knows who submitted it.
+    - Who enters a proposal for somebody else gets Lawmaker and Change maker for it, because the app only knows who submitted it.
 - [x] **Delegates and proxies**
   - National boards register who represents their organisation at an event and who casts its vote, the GA CT confirms it, and the voter lists and roll calls can take it over. See [architecture.md](./architecture.md#delegates-and-proxies).
   - The number of delegates and proxies, the last day and the signed letter are settings under **Configurations > Assembly Rules**. The defaults follow the Statutes of July 2026 (34.1 and 38.4).

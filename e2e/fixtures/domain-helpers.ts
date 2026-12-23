@@ -241,6 +241,12 @@ export const BUILT_IN_BADGE_SPECS: ReadonlyArray<{
     autoTrigger: 'LAWMAKER',
   },
   {
+    id: 'CHANGE_MAKER',
+    name: 'Change maker',
+    description: 'The assembly said yes! ESN is a little different because of you.',
+    autoTrigger: 'CHANGE_MAKER',
+  },
+  {
     id: 'CHAIRING_WIZARD',
     name: 'Chairing Wizard',
     description:

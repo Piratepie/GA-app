@@ -5,6 +5,7 @@ import {
   type BadgeProgressDto,
   BUILT_IN_BADGES,
   type LiveMessageDto,
+  type ProposalOutcome,
   type QuestionDto,
   type UserBadgeDto,
 } from '@ga-app/shared';
@@ -182,7 +183,7 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     expect(await earned(it_)).toEqual(['PRESENT']);
   });
 
-  it('gives badges for the floor and for a published proposal', async () => {
+  it('gives badges for the floor and for a proposal that is published and adopted', async () => {
     const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA' });
     await expectOk(setRule('MIC_CATCHER', 2));
     const path = `/agenda/${eventId}`;
@@ -205,5 +206,14 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     expect(await earned(admin)).toEqual([]);
     await publishProposal(admin, proposal);
     expect(await earned(admin)).toEqual(['LAWMAKER']);
+
+    const decide = (outcome: ProposalOutcome) =>
+      expectOk(
+        admin('PUT', `/proposals/${proposal.id}/decision`, { outcome, votingSessionId: null }),
+      );
+    await decide('REJECTED');
+    expect(await earned(admin)).toEqual(['LAWMAKER']);
+    await decide('ADOPTED');
+    expect(await earned(admin)).toEqual(['CHANGE_MAKER', 'LAWMAKER']);
   });
 });
