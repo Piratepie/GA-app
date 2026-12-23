@@ -40,7 +40,8 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 - A **session** has ballots (questions) and **tickets** (seats). A ticket belongs to a user or a guest and has a weight.
 - Casting a vote is one database transaction. It marks the ticket as used only if it was not used yet, then adds the weight to the totals. Fifty identical requests at once still count once, and a retry gets the same receipt.
-- For a secret session only the totals are stored. There is no record of who chose what, so nobody can look it up later, including us.
+- For a secret session only the totals are stored, never who chose what.
+- PostgreSQL itself stamps each row with the transaction that wrote it, which links a seat to the totals it changed. `features/voting/jobs.ts` erases that within about a minute after a secret vote ends. Until then, somebody with access to the database could find out who chose what, so keep that access to as few people as possible. Copies of the whole disk made during a vote keep the trace; `backup.sh` does not.
 - A session is open or ended by the server clock on each request. No job has to close it.
 - Majorities are calculated with exact fractions in `packages/shared/src/voting`.
 - The **quorum** comes from the roll call of the same event in which somebody was checked in last (`features/voting/quorum.ts`). Seats are matched by their voter identifier. The app warns but never blocks, because the chair decides. What it was when voting started is stored with the results.

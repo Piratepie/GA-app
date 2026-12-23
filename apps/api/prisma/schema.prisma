@@ -634,6 +634,8 @@ model VotingSession {
   /// Who was present when voting started or a show of hands was published; null when not known
   appliedQuorum         Json?             @map("applied_quorum")
   rollCallQrSecret      String?           @map("roll_call_qr_secret")
+  /// When the traces PostgreSQL keeps of a secret vote were erased; null until then
+  trailErasedAt         DateTime?         @map("trail_erased_at") @db.Timestamptz(3)
   createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
