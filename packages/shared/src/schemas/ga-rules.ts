@@ -18,6 +18,10 @@ export const GaRulesSchema = z.object({
   /** Statutes 70.2: changes to a proposal that somebody else submitted. */
   amendmentSubmitDays: daysBefore.default(16),
   amendmentPublishDays: daysBefore.default(15),
+  /** Statutes 38.3: the day that counts for the voting weights, also with online voting before. */
+  weightReferenceDays: daysBefore.default(30),
+  weightReferenceOnlineDays: daysBefore.default(15),
+  weightPublishDays: daysBefore.default(7),
   /** Statutes 70.5. */
   statutesMajority: MajorityTypeSchema.default('TWO_THIRDS'),
   /** Statutes 71.2. */

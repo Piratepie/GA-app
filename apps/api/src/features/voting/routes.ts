@@ -288,7 +288,8 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/{id}/voters/export',
       tags: TAGS,
-      policy: requireSessionPermission(),
+      // With e-mail and IP addresses, so running a vote or checking people in is not enough
+      policy: requireSessionPermission('voting.setup', 'voting.view'),
       module: 'voting',
       request: { params: IdParam },
       responses: xlsx,
@@ -343,6 +344,23 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         ),
         201,
       ),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/voters/from-weights',
+      tags: TAGS,
+      policy: requireSessionPermission('voting.setup'),
+      module: 'voting',
+      request: { params: IdParam },
+      responses: {
+        200: json('Voter roll with the published voting weights', VoterRollResponseSchema),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json(await sessions.fillFromWeights(c.req.valid('param').id, currentUser(c)), 200),
   );
 
   router.openapi(

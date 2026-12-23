@@ -1,3 +1,4 @@
+export * from './activity.js';
 export * from './agenda.js';
 export * from './attachments.js';
 export * from './auth.js';
@@ -18,3 +19,4 @@ export * from './statistics.js';
 export * from './topics.js';
 export * from './users.js';
 export * from './voting.js';
+export * from './voting-weights.js';

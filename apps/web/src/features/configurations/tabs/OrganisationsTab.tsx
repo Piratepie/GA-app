@@ -1,7 +1,12 @@
-import { MAX_SECTIONS_PER_ORGANISATION, type NationalOrganisationDto } from '@ga-app/shared';
+import {
+  calculateVotingWeights,
+  MAX_SECTIONS_PER_ORGANISATION,
+  type NationalOrganisationDto,
+} from '@ga-app/shared';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -17,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
+import { formatShare } from '@/lib/formatShare';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
@@ -61,6 +67,15 @@ export function OrganisationsTab() {
       values.hasVotingRight !== row.hasVotingRight
     );
   });
+
+  // Follows what somebody types, so that they see at once what it does to the weights.
+  const { rows: weights, totalWeight } = calculateVotingWeights(
+    rows.map((row) => {
+      const { sectionCount, hasVotingRight } = valuesOf(row);
+      return { ...row, sectionCount: Number(sectionCount), hasVotingRight };
+    }),
+  );
+  const isPossible = rows.every((row) => /^\d+$/.test(valuesOf(row).sectionCount));
 
   const change = (row: NationalOrganisationDto, patch: Partial<Draft>) => {
     markChanged();
@@ -140,6 +155,13 @@ export function OrganisationsTab() {
 
       <form onSubmit={save}>
         <CardContent className="space-y-4">
+          {rows.length > 0 && (
+            <p className="text-sm">
+              <Link to="/voting/weights" className="underline">
+                {t('configurations.organisations.publishLink')}
+              </Link>
+            </p>
+          )}
           {error && <Alert variant="error">{errorMessage(error)}</Alert>}
           {list.isLoading && <Skeleton className="h-40 w-full" />}
           {list.data && rows.length === 0 && (
@@ -149,11 +171,12 @@ export function OrganisationsTab() {
           )}
           {rows.length > 0 && (
             <ul className="divide-y divide-border">
-              {rows.map((row) => (
+              {rows.map((row, index) => (
                 <OrganisationRow
                   key={row.id}
                   row={row}
                   values={valuesOf(row)}
+                  share={isPossible ? formatShare(weights[index]?.weight ?? 0, totalWeight) : '–'}
                   onChange={(patch) => change(row, patch)}
                   onEdit={() => setEditing(row)}
                   onDelete={() => setDeleting(row)}
@@ -198,12 +221,15 @@ export function OrganisationsTab() {
 function OrganisationRow({
   row,
   values,
+  share,
   onChange,
   onEdit,
   onDelete,
 }: {
   row: NationalOrganisationDto;
   values: Draft;
+  /** Its part of all votes. */
+  share: string;
   onChange: (patch: Partial<Draft>) => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -243,6 +269,10 @@ function OrganisationRow({
             <span className="sr-only"> {row.name}</span>
           </label>
         </div>
+        <p className="text-sm tabular-nums lg:w-32 lg:text-right">
+          <span className="text-muted-foreground">{t('configurations.organisations.weight')}</span>{' '}
+          <strong>{share}</strong>
+        </p>
         <div className="flex gap-2">
           <Button
             variant="outline"

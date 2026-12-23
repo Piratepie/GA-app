@@ -55,6 +55,9 @@ export function VotingListPage() {
           <Link to="/voting/delegates" className={buttonVariants({ variant: 'outline' })}>
             {t('delegations.title')}
           </Link>
+          <Link to="/voting/weights" className={buttonVariants({ variant: 'outline' })}>
+            {t('voting.weights.title')}
+          </Link>
           {can('voting.create') && (
             <Button onClick={() => setCreating(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />

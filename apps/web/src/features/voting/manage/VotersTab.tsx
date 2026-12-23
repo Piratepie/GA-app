@@ -30,6 +30,7 @@ import {
 } from '../api';
 import { sessionRights } from '../permissions';
 import { RegisteredVoters } from './RegisteredVoters';
+import { WeightsSeats } from './WeightsSeats';
 
 const linkButton = buttonVariants({ variant: 'outline', size: 'sm', className: 'min-h-11' });
 
@@ -39,7 +40,7 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
   // Decided once, so that the form stays open while somebody adds one seat after another.
   const [startsOpen] = useState(session.tickets.length === 0);
   const isLocked = session.startsAt !== null || session.resultsPublished;
-  const { canSetUp, canChangeSeats } = sessionRights(session);
+  const { canSetUp, canChangeSeats, canExportVoters } = sessionRights(session);
   const isFinished = session.status === 'ENDED' || session.status === 'PUBLISHED';
   const query = search.trim().toLowerCase();
   const tickets = session.tickets.filter((ticket) =>
@@ -55,7 +56,8 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
         <Alert variant="info">{t('voting.manage.locked')}</Alert>
       ) : (
         canSetUp && (
-          <Card className="p-5">
+          <Card className="space-y-4 p-5">
+            <WeightsSeats session={session} />
             <details open={startsOpen}>
               <summary className="flex min-h-9 cursor-pointer items-center font-medium">
                 {t('voting.voters.addSection')}
@@ -78,13 +80,15 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
               />
             </Field>
           </div>
-          <a
-            className={linkButton}
-            href={`/api/v1/voting-sessions/${session.id}/voters/export`}
-            download
-          >
-            {t('voting.voters.export')}
-          </a>
+          {canExportVoters && (
+            <a
+              className={linkButton}
+              href={`/api/v1/voting-sessions/${session.id}/voters/export`}
+              download
+            >
+              {t('voting.voters.export')}
+            </a>
+          )}
         </div>
         {tickets.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t('common.noResults')}</p>

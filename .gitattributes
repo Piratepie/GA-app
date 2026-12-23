@@ -1,0 +1,2 @@
+# Windows would otherwise give shell scripts line endings that Linux containers cannot run
+* text=auto eol=lf

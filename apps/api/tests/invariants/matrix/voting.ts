@@ -80,6 +80,8 @@ export const VOTING_MATRIX: MatrixEntry[] = [
       });
     },
   },
+  // The session has no event, which is only checked after the permission.
+  onSession('POST /voters/from-weights', 'ready', adminOnly(400)),
   onSession('DELETE /voters/:ticketId', 'ready', adminOnly(200)),
   onSession('GET /holder-candidates', 'ready', adminOnly(200)),
   onSession('POST /start', 'ready', adminOnly(200), () => ({ endsAt: inMinutes(30) })),

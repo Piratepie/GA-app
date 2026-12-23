@@ -24,7 +24,7 @@ import {
   createOrganisationsFixtures,
   type OrganisationsFixtures,
 } from './matrix/national-organisations-fixtures.js';
-import { PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
+import { ACTIVITY_MATRIX, PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
 import { PROPOSALS_MATRIX } from './matrix/proposals.js';
 import { createProposalsFixtures, type ProposalsFixtures } from './matrix/proposals-fixtures.js';
 import { TOPICS_MATRIX } from './matrix/topics.js';
@@ -750,6 +750,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       },
     },
     ...ROLES_MATRIX,
+    ...ACTIVITY_MATRIX,
     ...AGENDA_MATRIX,
     ...ORGANISATIONS_MATRIX,
     ...PROPOSALS_MATRIX,

@@ -20,6 +20,7 @@ import {
   type VotingSessionSummaryDto,
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
+import { findPublishedWeights } from '../../core/db/voting-weights.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
 import { type CurrentUser, sessionPermissionsOf, sha256Hex } from '../../core/permissions/index.js';
@@ -376,26 +377,32 @@ export class VotingSessionsService {
   }
 
   async addVoters(id: string, voters: readonly VoterInput[], actor: Actor): Promise<VoterRollDto> {
-    await this.editSetup(id, async (tx, session) => {
-      const existing = await this.repo.listTickets(id, {}, tx);
-      if (existing.length + voters.length > MAX_VOTERS_PER_SESSION) {
-        throw badRequest(
-          'TOO_MANY_VOTERS',
-          `A session can have at most ${MAX_VOTERS_PER_SESSION} voters`,
-        );
-      }
-      assertUniqueSeats(existing, voters);
-      await this.repo.insertTickets(
-        tx,
-        id,
-        voters.map((voter) => ({
-          ...voter,
-          weight: session.isWeighted ? voter.weight : 1,
-          holderUserId: voter.isGuest ? null : voter.holderUserId,
-        })),
-      );
-    });
+    await this.editSetup(id, (tx, session) => this.insertVoters(tx, session, voters));
     return this.getRoll(id, actor);
+  }
+
+  private async insertVoters(
+    tx: Tx,
+    session: VotingSession,
+    voters: readonly VoterInput[],
+  ): Promise<void> {
+    const existing = await this.repo.listTickets(session.id, {}, tx);
+    if (existing.length + voters.length > MAX_VOTERS_PER_SESSION) {
+      throw badRequest(
+        'TOO_MANY_VOTERS',
+        `A session can have at most ${MAX_VOTERS_PER_SESSION} voters`,
+      );
+    }
+    assertUniqueSeats(existing, voters);
+    await this.repo.insertTickets(
+      tx,
+      session.id,
+      voters.map((voter) => ({
+        ...voter,
+        weight: session.isWeighted ? voter.weight : 1,
+        holderUserId: voter.isGuest ? null : voter.holderUserId,
+      })),
+    );
   }
 
   async importFromSession(id: string, sourceId: string, actor: Actor): Promise<VoterRollDto> {
@@ -409,6 +416,45 @@ export class VotingSessionsService {
       throw badRequest('NO_VOTERS', 'The source session does not have any voters');
     }
     return this.addVoters(id, seats, actor);
+  }
+
+  /**
+   * Makes the list follow the published weights of the assembly. Pressing it again after new
+   * weights keeps the holders, and leaves seats alone that are not of a National Organisation.
+   */
+  async fillFromWeights(id: string, actor: Actor): Promise<VoterRollDto> {
+    await this.editSetup(id, async (tx, session) => {
+      if (!session.eventId) {
+        throw badRequest('SESSION_WITHOUT_EVENT', 'Choose the event of this session first');
+      }
+      const published = await findPublishedWeights(tx, session.eventId);
+      if (!published) {
+        throw conflict('WEIGHTS_NOT_PUBLISHED', 'The voting weights are not published yet');
+      }
+      const seats = new Map(
+        (await this.repo.listTickets(id, {}, tx)).map((seat) => [seat.voterIdentifier, seat]),
+      );
+      const added: VoterInput[] = [];
+      for (const { code, name, weight } of published.rows) {
+        const seat = seats.get(code);
+        if (seat && weight === 0) {
+          await this.repo.deleteTicket(tx, id, seat.id);
+        } else if (seat) {
+          await this.repo.setTicketWeight(tx, seat.id, session.isWeighted ? weight : 1);
+        } else if (weight > 0) {
+          added.push({
+            voterIdentifier: code,
+            label: name,
+            weight,
+            holderUserId: null,
+            holderEmail: null,
+            isGuest: false,
+          });
+        }
+      }
+      await this.insertVoters(tx, session, added);
+    });
+    return this.getRoll(id, actor);
   }
 
   async removeVoter(id: string, ticketId: string, actor: Actor): Promise<VoterRollDto> {

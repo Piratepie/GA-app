@@ -37,6 +37,10 @@ const VotingSessionPage = lazyPage(
   () => import('@/features/voting/VotingSessionPage'),
   'VotingSessionPage',
 );
+const VotingWeightsPage = lazyPage(
+  () => import('@/features/voting/weights/VotingWeightsPage'),
+  'VotingWeightsPage',
+);
 
 const DelegatesPage = lazyPage(
   () => import('@/features/delegations/DelegatesPage'),
@@ -254,6 +258,7 @@ function AppRoutes() {
                   </RequirePermission>
                 }
               />
+              <Route path="weights" element={<VotingWeightsPage />} />
               <Route path=":id" element={<VotingSessionPage />} />
               <Route path=":id/manage" element={<ManageSessionPage />} />
               <Route path=":id/check-in" element={<CheckInPage />} />

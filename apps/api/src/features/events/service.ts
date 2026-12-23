@@ -77,7 +77,7 @@ export class EventsService {
     if (Object.values(refs).some((count) => count > 0)) {
       throw conflict(
         'EVENT_IN_USE',
-        'Cannot delete event because it is referenced by existing topics, voting sessions, proposals, registrations or an agenda. Archive it instead.',
+        'Cannot delete event because it is referenced by existing topics, voting sessions, voting weights, proposals, registrations or an agenda. Archive it instead.',
       );
     }
     await this.repo.delete(id);

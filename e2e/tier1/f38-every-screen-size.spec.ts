@@ -167,6 +167,12 @@ async function createContent(admin: ApiClient) {
     name: event.name,
     startsOn: futureIso(90 * 24 * 60).slice(0, 10),
   });
+  const published = await admin.get<{ organisations: object[] }>('/api/v1/national-organisations');
+  const weights = await admin.put(`/api/v1/voting-weights/${event.id}`, {
+    hasOnlineVoting: false,
+    basis: published.body.organisations,
+  });
+  expect(weights.status).toBe(200);
   const proposal = await admin.post<{ id: string; updatedAt: string }>('/api/v1/proposals', {
     eventId: event.id,
     kind: 'STATUTES',
@@ -215,6 +221,7 @@ async function createContent(admin: ApiClient) {
       '/voting',
       `/voting/delegates?event=${event.id}`,
       `/voting/delegates/edit?event=${event.id}&organisation=${organisation.body.id}`,
+      `/voting/weights?event=${event.id}`,
       `/voting/${votes[0]}/manage`,
       `/voting/${votes[1]}/manage`,
       `/voting/${votes[1]}`,
@@ -231,6 +238,7 @@ async function createContent(admin: ApiClient) {
         'organisations',
         'badges',
         'privacy',
+        'activity',
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {

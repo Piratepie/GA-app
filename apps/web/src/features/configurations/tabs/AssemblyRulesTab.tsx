@@ -28,6 +28,9 @@ const DAYS = [
   'amendmentSubmitDays',
   'amendmentPublishDays',
   'delegationSubmitDays',
+  'weightReferenceDays',
+  'weightReferenceOnlineDays',
+  'weightPublishDays',
 ] as const satisfies readonly (keyof GaRules)[];
 
 const MAJORITIES = [

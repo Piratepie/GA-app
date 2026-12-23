@@ -179,6 +179,10 @@ export function useCopyVoters(id: string) {
   );
 }
 
+export function useFillFromWeights(id: string) {
+  return useVotingMutation(() => apiPost<VoterRollDto>(`${base(id)}/voters/from-weights`));
+}
+
 export function useRemoveVoter(id: string) {
   return useVotingMutation((ticketId: string) =>
     apiDelete<VoterRollDto>(`${base(id)}/voters/${ticketId}`),
