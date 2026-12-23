@@ -17,6 +17,7 @@ import { registerDashboardJobs } from './features/dashboard/notifications.js';
 import { registerOpportunityJobs } from './features/opportunities/jobs.js';
 import { registerRetentionJob } from './features/statistics/jobs.js';
 import { registerTopicJobs } from './features/topics/jobs.js';
+import { registerVotingJobs } from './features/voting/jobs.js';
 import type { AppDeps } from './types.js';
 
 async function main(): Promise<void> {
@@ -61,6 +62,7 @@ async function main(): Promise<void> {
   await registerOpportunityJobs(deps);
   await registerDashboardJobs(deps);
   await registerRetentionJob(deps);
+  await registerVotingJobs(deps);
 
   const { app } = createApp(deps);
 
