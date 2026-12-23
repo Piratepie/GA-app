@@ -3,6 +3,7 @@ import {
   AuthProvidersSchema,
   AuthUserSchema,
   DevLoginRequestSchema,
+  MEMBERSHIP_BADGE_IDS,
   UsersListResponseSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
@@ -116,11 +117,12 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
     try {
       const profile = await deps.casProvider.validateCallback(url.searchParams, serviceUrl);
-      const { rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
+      const { user, rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
         ipAddress: getClientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       });
 
+      await deps.badges.awardIfEligible(user.id, ...MEMBERSHIP_BADGE_IDS);
       setSessionCookie(c, rawToken, deps.env);
       return c.redirect(`${appOrigin}${returnTo}`, 302);
     } catch (err) {
@@ -262,10 +264,11 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     router.openapi(devLoginRoute, async (c) => {
       const { userId } = c.req.valid('json');
       const profile = await devProvider.resolveUserProfile(deps.prisma, userId);
-      const { authUser, rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
+      const { user, authUser, rawToken } = await completeLogin(deps.prisma, deps.env, profile, {
         ipAddress: getClientIp(c),
         userAgent: c.req.header('user-agent') ?? null,
       });
+      await deps.badges.awardIfEligible(user.id, ...MEMBERSHIP_BADGE_IDS);
       setSessionCookie(c, rawToken, deps.env);
       return c.json(authUser, 200);
     });

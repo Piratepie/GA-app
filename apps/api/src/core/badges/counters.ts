@@ -1,5 +1,12 @@
-import type { AutomaticBadgeId } from '@ga-app/shared';
+import {
+  type AutomaticBadgeId,
+  RoleMappingSchema,
+  resolveAppRoles,
+  type UserRole,
+} from '@ga-app/shared';
 import type { PrismaClient } from '../../generated/prisma/client.js';
+
+const SCRUTINEER_ROLE = 'role-scrutineer';
 
 type Counter = (prisma: PrismaClient, userId: string) => Promise<number>;
 
@@ -16,6 +23,46 @@ const upvotesGiven: Counter = async (prisma, userId) => {
 
 const timesOnTheFloor: Counter = (prisma, userId) =>
   prisma.speakerRequest.count({ where: { userId, calledAt: { not: null } } });
+
+const hasPermissionRole = async (prisma: PrismaClient, userId: string, roleId: string) =>
+  (await prisma.permissionRoleMember.count({ where: { userId, roleId } })) > 0;
+
+/**
+ * Through ESN Accounts, or because an administrator added them to the ready-made permission role.
+ * A country that runs its own assembly has only the second. That other ESN roles get the same
+ * permissions does not make somebody a member of the team.
+ */
+const inTeam =
+  (roleId: string, appRole?: UserRole): Counter =>
+  async (prisma, userId) => {
+    if (await hasPermissionRole(prisma, userId, roleId)) return 1;
+    if (!appRole) return 0;
+    const [user, config] = await Promise.all([
+      prisma.user.findUnique({ where: { id: userId }, select: { roles: true } }),
+      prisma.appConfiguration.findUnique({ where: { id: 1 }, select: { roleMapping: true } }),
+    ]);
+    const mapping = RoleMappingSchema.safeParse(config?.roleMapping).data;
+    return resolveAppRoles(user?.roles ?? [], mapping).includes(appRole) ? 1 : 0;
+  };
+
+/** One position in a team, by its name in ESN Accounts. */
+const inPosition =
+  (esnRole: string): Counter =>
+  (prisma, id) =>
+    prisma.user.count({ where: { id, roles: { has: esnRole } } });
+
+/** Votes with published results in which they were scrutineer, whether named or as a helper. */
+const votesScrutinised: Counter = (prisma, userId) =>
+  prisma.votingSession.count({
+    where: {
+      resultsPublished: true,
+      type: { not: 'ROLL_CALL' },
+      OR: [
+        { scrutineers: { some: { userId } } },
+        { helpers: { some: { userId, roleId: SCRUTINEER_ROLE } } },
+      ],
+    },
+  });
 
 /**
  * How far somebody is with each automatic badge. Only use what others can see anyway, because the
@@ -88,4 +135,20 @@ export const BADGE_COUNTERS: Record<AutomaticBadgeId, Counter> = {
     prisma.proposal.count({ where: { submittedById, status: 'PUBLISHED' } }),
   CHANGE_MAKER: (prisma, submittedById) =>
     prisma.proposal.count({ where: { submittedById, status: 'PUBLISHED', outcome: 'ADOPTED' } }),
+
+  CHAIRING_TEAM: inTeam('role-chairing-team', 'INTERNATIONAL_GA_CT'),
+  GA_CHAIR: inPosition('international.agmchair'),
+  GA_ADMINISTRATOR: inPosition('international.cnradmin'),
+  GA_SECRETARY: inPosition('international.cnrsecretary'),
+  INTERNATIONAL_BOARD: inTeam('role-international-board', 'INTERNATIONAL_BOARD'),
+  AUDIT_COMMISSION: inTeam('role-audit-commission', 'INTERNATIONAL_AC'),
+  ARBITRATION_BOARD: inTeam('role-arbitration-board', 'INTERNATIONAL_AB'),
+  /** ESN Accounts has no role for them. */
+  ORGANISING_COMMITTEE: inTeam('role-organising-committee'),
+
+  SCRUTINEER: async (prisma, userId) =>
+    (await hasPermissionRole(prisma, userId, SCRUTINEER_ROLE))
+      ? 1
+      : votesScrutinised(prisma, userId),
+  MASTER_COUNTER: votesScrutinised,
 };

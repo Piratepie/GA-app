@@ -197,12 +197,15 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Deadlines and majorities are settings under **Configurations > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).
   - Not built: transitional procedures (70.6). The team can enter one itself after the deadline.
 - [x] **Automatic badges**
-  - The app gives 15 of the 25 built-in badges by itself. Members see on their profile how to earn each one, and **Configurations > Badges** has the goals. See [architecture.md](./architecture.md#badges).
+  - The app gives 25 of the 35 built-in badges by itself. Members see on their profile how to earn each one, and **Configurations > Badges** has the goals. See [architecture.md](./architecture.md#badges).
   - Choices worth knowing:
     - Nothing is given for taking part in a vote, for anonymous messages or for applying, because the team can see who has a badge.
     - Seats ticked off by hand in a roll call count once the list is published. Checking in with the QR code counts at once.
     - Questions on the live wall do not count for Question Master, so that nobody fills the wall for a badge.
     - Who enters a proposal for somebody else gets Lawmaker and Change maker for it, because the app only knows who submitted it.
+    - Ten badges are for the teams that run the assembly. Who is in a team comes from ESN Accounts at login, or from the members of the ready-made permission role. ESN Accounts has no role for the Organising Committee, so an administrator adds its members to that role.
+    - The badges for GA Chair, Administrator and Secretary depend on the names `international.agmchair`, `cnradmin` and `cnrsecretary` in ESN Accounts. They were never checked against the real login.
+    - Whoever creates a vote is its scrutineer, so the chairing team also gets the badges for scrutineers.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

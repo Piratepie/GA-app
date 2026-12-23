@@ -5,6 +5,7 @@ import {
   type BadgeProgressDto,
   BUILT_IN_BADGES,
   type LiveMessageDto,
+  type PermissionRoleDto,
   type ProposalOutcome,
   type QuestionDto,
   type UserBadgeDto,
@@ -215,5 +216,82 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     expect(await earned(admin)).toEqual(['LAWMAKER']);
     await decide('ADOPTED');
     expect(await earned(admin)).toEqual(['CHANGE_MAKER', 'LAWMAKER']);
+  });
+
+  it('gives the badges of a team at login, by the roles in ESN Accounts', async () => {
+    const login = async (userId: string) =>
+      expect(
+        (await (await apiAs(bundle, null))('POST', '/auth/dev/login', { userId })).status,
+      ).toBe(200);
+    await login('scrutineer');
+    expect(await earned(await apiAs(bundle, 'scrutineer'))).toEqual([
+      'CHAIRING_TEAM',
+      'GA_SECRETARY',
+    ]);
+    await login('admin');
+    expect(await earned(admin)).toEqual([
+      'CHAIRING_TEAM',
+      'GA_ADMINISTRATOR',
+      'INTERNATIONAL_BOARD',
+    ]);
+    await login('delegate_nl');
+    expect(await earned(nl)).toEqual([]);
+  });
+
+  it('gives the badge of a team to members an administrator adds, and it stays afterwards', async () => {
+    const setMembers = async (id: string, members: string[]) => {
+      const { roles } = await expectOk(
+        admin<{ roles: PermissionRoleDto[] }>('GET', '/permission-roles'),
+      );
+      const role = roles.find((entry) => entry.id === id);
+      if (!role) throw new Error(`No role ${id}`);
+      const { name, permissions } = role;
+      await expectOk(admin('PUT', `/permission-roles/${id}`, { name, permissions, members }));
+    };
+    const teams = {
+      'role-organising-committee': 'ORGANISING_COMMITTEE',
+      'role-arbitration-board': 'ARBITRATION_BOARD',
+      'role-audit-commission': 'AUDIT_COMMISSION',
+      'role-scrutineer': 'SCRUTINEER',
+    };
+    for (const id of Object.keys(teams)) await setMembers(id, ['delegate_nl']);
+    expect(await earned(nl)).toEqual(Object.values(teams).sort());
+    for (const id of Object.keys(teams)) await setMembers(id, []);
+    expect(await earned(nl)).toEqual(Object.values(teams).sort());
+    expect(await earned(it_)).toEqual([]);
+  });
+
+  it('counts votes for their scrutineers once the results are published, and nothing for voters', async () => {
+    await expectOk(setRule('MASTER_COUNTER', 2));
+    const seats = [{ voterIdentifier: 'it', label: 'IT', holderUserId: 'delegate_it' }];
+    const runVote = async (type: 'FORM_SECRET' | 'IMMEDIATE') => {
+      const isForm = type === 'FORM_SECRET';
+      const vote = await createVote(admin, {
+        type,
+        seats,
+        scrutineers: ['delegate_nl'],
+        start: isForm,
+      });
+      const path = `/voting-sessions/${vote.id}`;
+      if (!isForm) {
+        await expectOk(
+          admin('POST', `${path}/immediate-results`, {
+            participantSeatIds: [],
+            ballotCounts: [],
+            publish: true,
+          }),
+        );
+        return;
+      }
+      await expectOk(admin('POST', `${path}/stop`));
+      expect(await earned(nl)).toEqual([]);
+      await expectOk(admin('POST', `${path}/publish-results`));
+    };
+    await runVote('FORM_SECRET');
+    expect(await earned(nl)).toEqual(['SCRUTINEER']);
+    expect(await progress(nl, 'MASTER_COUNTER')).toBe(1);
+    await runVote('IMMEDIATE');
+    expect(await earned(nl)).toEqual(['MASTER_COUNTER', 'SCRUTINEER']);
+    expect(await earned(it_)).toEqual([]);
   });
 });

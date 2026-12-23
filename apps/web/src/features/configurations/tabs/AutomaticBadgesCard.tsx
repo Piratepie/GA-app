@@ -5,6 +5,7 @@ import {
   type BadgeDto,
   type BadgeRuleInput,
   hasAdjustableGoal,
+  TEAM_BADGE_IDS,
 } from '@ga-app/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
@@ -43,35 +44,59 @@ export function AutomaticBadgesCard({ badges }: { badges: readonly BadgeDto[] })
         <CardDescription>{t('configurations.badges.automaticDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="divide-y divide-border">
-          {automatic.map((badge) => (
-            <li key={badge.id} className="flex items-center gap-3 py-3">
-              <BadgeImage url={badge.imageUrl} className="h-12 w-12 shrink-0" />
-              <div className="min-w-0 flex-1 text-sm break-words">
-                <p className="font-semibold">
-                  {badge.name}{' '}
-                  {!badge.automatic.isOn && (
-                    <Badge variant="secondary">{t('configurations.badges.off')}</Badge>
-                  )}
-                </p>
-                <p className="text-muted-foreground">
-                  {t(`badges.rules.${badge.id}`, { count: badge.automatic.goal })}
-                </p>
-              </div>
-              <Button
-                size="icon"
-                variant="outline"
-                aria-label={t('dashboard.editItem', { name: badge.name })}
-                onClick={() => setEditing(badge)}
-              >
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <RuleList
+          badges={automatic.filter(({ id }) => !TEAM_BADGE_IDS.includes(id))}
+          onEdit={setEditing}
+        />
+        <h3 className="mt-6 font-semibold">{t('configurations.badges.teamsTitle')}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t('configurations.badges.teamsDescription')}
+        </p>
+        <RuleList
+          badges={automatic.filter(({ id }) => TEAM_BADGE_IDS.includes(id))}
+          onEdit={setEditing}
+        />
       </CardContent>
       {editing && <RuleDialog badge={editing} onClose={() => setEditing(null)} />}
     </Card>
+  );
+}
+
+function RuleList({
+  badges,
+  onEdit,
+}: {
+  badges: readonly AutomaticBadge[];
+  onEdit: (badge: AutomaticBadge) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <ul className="divide-y divide-border">
+      {badges.map((badge) => (
+        <li key={badge.id} className="flex items-center gap-3 py-3">
+          <BadgeImage url={badge.imageUrl} className="h-12 w-12 shrink-0" />
+          <div className="min-w-0 flex-1 text-sm break-words">
+            <p className="font-semibold">
+              {badge.name}{' '}
+              {!badge.automatic.isOn && (
+                <Badge variant="secondary">{t('configurations.badges.off')}</Badge>
+              )}
+            </p>
+            <p className="text-muted-foreground">
+              {t(`badges.rules.${badge.id}`, { count: badge.automatic.goal })}
+            </p>
+          </div>
+          <Button
+            size="icon"
+            variant="outline"
+            aria-label={t('dashboard.editItem', { name: badge.name })}
+            onClick={() => onEdit(badge)}
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

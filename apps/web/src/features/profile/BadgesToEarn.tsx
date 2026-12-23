@@ -4,6 +4,7 @@ import {
   type BadgeDto,
   type BadgeProgressDto,
   isAutomaticBadgeId,
+  TEAM_BADGE_IDS,
 } from '@ga-app/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -42,37 +43,62 @@ export function BadgesToEarn({
   ).filter(
     ({ id }) => isAutomaticBadgeId(id) && !isModuleHidden(config, AUTOMATIC_BADGES[id].module),
   );
+  const isForTeam = ({ id }: BadgeDto) => TEAM_BADGE_IDS.some((teamId) => teamId === id);
+  const forTeams = automatic.filter(isForTeam);
+  const forEverybody = automatic.filter((badge) => !isForTeam(badge));
+  const card = (badge: BadgeDto) => (
+    <BadgeCard key={badge.id} badge={badge} text={badgeRule(t, badge) ?? badge.description}>
+      {counts.has(badge.id) && badge.automatic && (
+        <Progress count={counts.get(badge.id) ?? 0} goal={badge.automatic.goal} />
+      )}
+    </BadgeCard>
+  );
 
   return (
     <>
-      {automatic.length > 0 && (
+      {forEverybody.length > 0 && (
         <div className="space-y-3 pt-2">
           <h3 className="font-semibold">{t('badges.toEarn')}</h3>
-          <ul className={GRID}>
-            {automatic.map((badge) => (
-              <BadgeCard key={badge.id} badge={badge} text={badgeRule(t, badge) ?? ''}>
-                {counts.has(badge.id) && badge.automatic && (
-                  <Progress count={counts.get(badge.id) ?? 0} goal={badge.automatic.goal} />
-                )}
-              </BadgeCard>
-            ))}
-          </ul>
+          <ul className={GRID}>{forEverybody.map(card)}</ul>
         </div>
       )}
+      {forTeams.length > 0 && (
+        <MoreBadges
+          title={t('badges.teams', { count: forTeams.length })}
+          hint={t('badges.teamsHint')}
+        >
+          {forTeams.map(card)}
+        </MoreBadges>
+      )}
       {byHand.length > 0 && (
-        <details className="pt-2">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline-offset-4 hover:underline">
-            {t('badges.byHand', { count: byHand.length })}
-          </summary>
-          <p className="mb-3 text-sm text-muted-foreground">{t('badges.byHandHint')}</p>
-          <ul className={GRID}>
-            {byHand.map((badge) => (
-              <BadgeCard key={badge.id} badge={badge} text={badge.description} />
-            ))}
-          </ul>
-        </details>
+        <MoreBadges
+          title={t('badges.byHand', { count: byHand.length })}
+          hint={t('badges.byHandHint')}
+        >
+          {byHand.map(card)}
+        </MoreBadges>
       )}
     </>
+  );
+}
+
+function MoreBadges({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="pt-2">
+      <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline-offset-4 hover:underline">
+        {title}
+      </summary>
+      <p className="mb-3 text-sm text-muted-foreground">{hint}</p>
+      <ul className={GRID}>{children}</ul>
+    </details>
   );
 }
 

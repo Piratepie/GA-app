@@ -118,7 +118,7 @@ export class VotingResultsService {
       }
       await this.markPublished(tx, session);
     });
-    await this.awardPresence(id);
+    await this.awardBadges(id);
     await this.sessions.notifySessionChanged(id);
     return this.sessions.getDetail(id, actor);
   }
@@ -187,6 +187,7 @@ export class VotingResultsService {
       await this.repo.setPresentSeats(tx, id, participants, new Date());
       if (input.publish) await this.markPublished(tx, session);
     });
+    if (input.publish) await this.awardBadges(id);
     await this.sessions.notifySessionChanged(id);
     return this.getResults(id, actor);
   }
@@ -254,19 +255,26 @@ export class VotingResultsService {
       }
       if (input.publish) await this.markPublished(tx, session);
     });
-    if (input.publish) await this.awardPresence(id);
+    if (input.publish) await this.awardBadges(id);
     await this.sessions.notifySessionChanged(id);
     return this.getResults(id, actor);
   }
 
   /**
-   * For seats that were ticked off by hand. It waits until the list is published, because a box
-   * that was ticked by mistake can be cleared, but a badge stays. Never do this for a vote: who
-   * took part in it is not for others to see.
+   * After publishing. A vote only counts for its scrutineers: who took part in it is not for others
+   * to see. A roll call counts for who was present, also for seats that were ticked off by hand.
+   * Those wait until now, because a wrong tick can be cleared, but a badge stays.
    */
-  private async awardPresence(id: string): Promise<void> {
+  private async awardBadges(id: string): Promise<void> {
     const session = await this.repo.findSession(id);
-    if (session?.type !== 'ROLL_CALL') return;
+    if (!session) return;
+    if (session.type !== 'ROLL_CALL') {
+      const team = [...session.scrutineers, ...session.helpers].map(({ userId }) => userId);
+      for (const userId of new Set(team)) {
+        await this.badges.awardIfEligible(userId, 'SCRUTINEER', 'MASTER_COUNTER');
+      }
+      return;
+    }
     const seats = await this.repo.listTickets(id);
     const present = seats.flatMap((seat) => (seat.presentAt && seat.holderUserId) || []);
     for (const userId of new Set(present)) await this.badges.awardIfEligible(userId, 'PRESENT');
