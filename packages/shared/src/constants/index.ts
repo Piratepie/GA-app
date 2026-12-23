@@ -55,6 +55,7 @@ export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 export const MODULE_KEYS = [
   'dashboard',
   'agenda',
+  'proposals',
   'topics',
   'live',
   'opportunities',
@@ -75,6 +76,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   'notify-new-communication',
   'notify-upcoming-deadline',
   'notify-guest-voting-code',
+  'notify-proposal-reviewed',
 ] as const;
 
 export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_KEYS)[number];
@@ -88,6 +90,7 @@ export const EMAIL_TEMPLATE_KEY_TO_PRISMA = {
   'notify-new-communication': 'NOTIFY_NEW_COMMUNICATION',
   'notify-upcoming-deadline': 'NOTIFY_UPCOMING_DEADLINE',
   'notify-guest-voting-code': 'NOTIFY_GUEST_VOTING_CODE',
+  'notify-proposal-reviewed': 'NOTIFY_PROPOSAL_REVIEWED',
 } as const satisfies Record<EmailTemplateKey, string>;
 
 export type PrismaEmailTemplateKey = (typeof EMAIL_TEMPLATE_KEY_TO_PRISMA)[EmailTemplateKey];
@@ -101,6 +104,7 @@ export const PRISMA_TO_EMAIL_TEMPLATE_KEY = {
   NOTIFY_NEW_COMMUNICATION: 'notify-new-communication',
   NOTIFY_UPCOMING_DEADLINE: 'notify-upcoming-deadline',
   NOTIFY_GUEST_VOTING_CODE: 'notify-guest-voting-code',
+  NOTIFY_PROPOSAL_REVIEWED: 'notify-proposal-reviewed',
 } as const satisfies Record<PrismaEmailTemplateKey, EmailTemplateKey>;
 
 export interface EmailTemplateMeta {
@@ -158,6 +162,12 @@ export const EMAIL_TEMPLATE_METADATA: Record<EmailTemplateKey, EmailTemplateMeta
     title: 'Guest One-Time Voting Code',
     description: 'Optional email delivering a one-time guest code link to a non-ESN voter.',
     variables: ['user', 'title', 'url'],
+  },
+  'notify-proposal-reviewed': {
+    key: 'notify-proposal-reviewed',
+    title: 'Proposal Reviewed',
+    description: 'Sent to the submitter when a proposal is published or has to be changed.',
+    variables: ['user', 'title', 'detail', 'url'],
   },
 };
 

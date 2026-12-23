@@ -30,6 +30,7 @@ export function AgendaItemDialog({
     description: item?.description ?? '',
     startsAt: item?.startsAt ? toLocalInputValue(new Date(item.startsAt)) : '',
     minutes: item?.minutes ? String(item.minutes) : '',
+    proposalId: item?.proposal?.id ?? '',
     topicId: item?.topic?.id ?? '',
     votingSessionId: item?.votingSession?.id ?? '',
   });
@@ -43,6 +44,7 @@ export function AgendaItemDialog({
         description: form.description,
         startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null,
         minutes: form.minutes ? Number(form.minutes) : null,
+        proposalId: form.proposalId || null,
         topicId: form.topicId || null,
         votingSessionId: form.votingSessionId || null,
       },
@@ -93,6 +95,13 @@ export function AgendaItemDialog({
               />
             </Field>
           </div>
+          <LinkSelect
+            id="item-proposal"
+            label={t('agenda.itemProposal')}
+            options={options.proposals}
+            value={form.proposalId}
+            onChange={(proposalId) => change({ proposalId })}
+          />
           <LinkSelect
             id="item-topic"
             label={t('agenda.itemTopic')}

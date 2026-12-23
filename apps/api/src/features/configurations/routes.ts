@@ -139,7 +139,7 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     policy: requirePermission('emails.manage'),
     responses: {
       200: {
-        description: 'All 8 email templates for a locale',
+        description: 'All email templates for a locale',
         content: { 'application/json': { schema: EmailTemplatesListResponseSchema } },
       },
     },

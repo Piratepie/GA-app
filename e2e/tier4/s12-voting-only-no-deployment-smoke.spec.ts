@@ -74,7 +74,7 @@ test.describe
 
           await loginViaCasUI(page, PERSONAS.delegateNL.id);
           const mobileNav = page.getByRole('navigation', { name: 'Mobile bottom navigation' });
-          await expect(mobileNav.getByRole('link', { name: 'Dashboard' })).toBeVisible();
+          await expect(mobileNav.getByRole('link', { name: 'Home' })).toBeVisible();
           await expect(mobileNav.getByRole('link', { name: 'Voting' })).toBeVisible();
           await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible();
           await expect(mobileNav.getByRole('link', { name: 'Topics' })).toHaveCount(0);

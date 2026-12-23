@@ -3,6 +3,7 @@ import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
 import type { Agenda, GaEvent, Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 const ITEM_INCLUDE = {
+  proposal: { select: { id: true, title: true, status: true } },
   topic: { select: { id: true, name: true, publishedSince: true } },
   votingSession: { select: { id: true, name: true, publishedSince: true } },
 } satisfies Prisma.AgendaItemInclude;
@@ -65,7 +66,12 @@ export class AgendaRepository {
     return this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`
-          INSERT INTO agendas (event_id, updated_at) VALUES (${eventId}, now())
+          INSERT INTO agendas (event_id, speaking_seconds, updated_at)
+          VALUES (
+            ${eventId},
+            (SELECT (ga_rules->>'speakingSeconds')::int FROM app_configurations WHERE id = 1),
+            now()
+          )
           ON CONFLICT (event_id) DO NOTHING`;
         await tx.$queryRaw`SELECT event_id FROM agendas WHERE event_id = ${eventId} FOR UPDATE`;
         return fn(tx, await tx.agenda.findUniqueOrThrow({ where: { eventId } }));
@@ -84,13 +90,14 @@ export class AgendaRepository {
   }
 
   async linksExist(input: SaveAgendaItemInput): Promise<boolean> {
-    const [topics, sessions] = await Promise.all([
+    const [proposals, topics, sessions] = await Promise.all([
+      input.proposalId ? this.prisma.proposal.count({ where: { id: input.proposalId } }) : 1,
       input.topicId ? this.prisma.topic.count({ where: { id: input.topicId } }) : 1,
       input.votingSessionId
         ? this.prisma.votingSession.count({ where: { id: input.votingSessionId } })
         : 1,
     ]);
-    return topics > 0 && sessions > 0;
+    return proposals > 0 && topics > 0 && sessions > 0;
   }
 
   async addItem(tx: Tx, eventId: string, input: SaveAgendaItemInput): Promise<void> {

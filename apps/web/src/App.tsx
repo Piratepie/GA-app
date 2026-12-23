@@ -43,6 +43,16 @@ const AgendaProjectorPage = lazyPage(
   () => import('@/features/agenda/AgendaProjectorPage'),
   'AgendaProjectorPage',
 );
+const ProposalsPage = lazyPage(() => import('@/features/proposals/ProposalsPage'), 'ProposalsPage');
+const ProposalPage = lazyPage(() => import('@/features/proposals/ProposalPage'), 'ProposalPage');
+const NewProposalPage = lazyPage(
+  () => import('@/features/proposals/ProposalFormPage'),
+  'NewProposalPage',
+);
+const EditProposalPage = lazyPage(
+  () => import('@/features/proposals/ProposalFormPage'),
+  'EditProposalPage',
+);
 const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
 const TopicRedirectPage = lazyPage(
   () => import('@/features/topics/TopicRedirectPage'),
@@ -153,6 +163,26 @@ function AppRoutes() {
                 </RequireModuleEnabled>
               }
             />
+            <Route
+              path="/proposals"
+              element={
+                <RequireModuleEnabled moduleKey="proposals">
+                  <Outlet />
+                </RequireModuleEnabled>
+              }
+            >
+              <Route index element={<ProposalsPage />} />
+              <Route
+                path="new"
+                element={
+                  <RequirePermission anyOf={['proposals.submit']}>
+                    <NewProposalPage />
+                  </RequirePermission>
+                }
+              />
+              <Route path=":id" element={<ProposalPage />} />
+              <Route path=":id/edit" element={<EditProposalPage />} />
+            </Route>
             <Route path="/communications/new" element={<NewCommunicationPage />} />
             <Route path="/communications/:id" element={<CommunicationPage />} />
             <Route path="/communications/:id/edit" element={<EditCommunicationPage />} />

@@ -5,6 +5,7 @@ import { notFound } from '../errors.js';
 
 type ConfigHideFlag =
   | 'hideAgenda'
+  | 'hideProposals'
   | 'hideQATopics'
   | 'hideOpportunities'
   | 'hideVoting'
@@ -13,6 +14,7 @@ type ConfigHideFlag =
 export const MODULE_TOGGLE_MAP: Record<ModuleKey, ConfigHideFlag | null> = {
   dashboard: null,
   agenda: 'hideAgenda',
+  proposals: 'hideProposals',
   topics: 'hideQATopics',
   live: 'hideQATopics',
   opportunities: 'hideOpportunities',
@@ -35,6 +37,7 @@ export function requireModuleEnabled(moduleKey: ModuleKey): MiddlewareHandler<Ap
       where: { id: 1 },
       select: {
         hideAgenda: true,
+        hideProposals: true,
         hideQATopics: true,
         hideOpportunities: true,
         hideVoting: true,

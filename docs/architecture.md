@@ -53,6 +53,14 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - The order of the speakers' list is worked out when it is read: procedural proposals, then responses, then the others, each in the order of asking.
 - The speaking time counts from the clock of the server, so every screen shows the same.
 
+## Proposals
+
+- An amendment is a proposal with a `parentId`. Its current text is the text of that proposal.
+- Status: `SUBMITTED`, then `RETURNED` or `PUBLISHED`, or `WITHDRAWN`. Until it is published, only its submitter and people with `proposals.manage` can see it.
+- Deadlines are worked out from the first day of the event and the settings in `app_configurations.ga_rules` (`packages/shared/src/proposals/deadlines.ts`). Without a first day, only the team can submit. People with `proposals.manage` are not held to a deadline.
+- A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
+- The app prepares the vote, but does not take over its result. A person records the decision.
+
 ## Live updates
 
 The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.

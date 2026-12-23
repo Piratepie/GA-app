@@ -1,4 +1,5 @@
 import type { CreateGaEventInput, GaEventDto, UpdateGaEventInput } from '@ga-app/shared';
+import { isoDay, toDate } from '../../core/dates.js';
 import { conflict, notFound } from '../../core/errors.js';
 import type { GaEvent } from '../../generated/prisma/client.js';
 import type { EventsRepository } from './repository.js';
@@ -7,11 +8,17 @@ function toGaEventDto(ev: GaEvent): GaEventDto {
   return {
     id: ev.id,
     name: ev.name,
+    startsOn: isoDay(ev.startsOn),
     archivedAt: ev.archivedAt ? ev.archivedAt.toISOString() : null,
     createdAt: ev.createdAt.toISOString(),
     updatedAt: ev.updatedAt.toISOString(),
   };
 }
+
+const toEventData = (input: UpdateGaEventInput) => ({
+  name: input.name.trim(),
+  startsOn: toDate(input.startsOn),
+});
 
 export class EventsService {
   constructor(private readonly repo: EventsRepository) {}
@@ -30,7 +37,7 @@ export class EventsService {
   }
 
   async create(input: CreateGaEventInput): Promise<GaEventDto> {
-    const created = await this.repo.create(input.name.trim());
+    const created = await this.repo.create(toEventData(input));
     return toGaEventDto(created);
   }
 
@@ -39,7 +46,7 @@ export class EventsService {
     if (!existing) {
       throw notFound('EVENT_NOT_FOUND', 'Event not found');
     }
-    const updated = await this.repo.update(id, input.name.trim());
+    const updated = await this.repo.update(id, toEventData(input));
     return toGaEventDto(updated);
   }
 
@@ -67,10 +74,10 @@ export class EventsService {
       throw notFound('EVENT_NOT_FOUND', 'Event not found');
     }
     const refs = await this.repo.countReferences(id);
-    if (refs.topics > 0 || refs.votingSessions > 0 || refs.agendaItems > 0) {
+    if (refs.topics > 0 || refs.votingSessions > 0 || refs.agendaItems > 0 || refs.proposals > 0) {
       throw conflict(
         'EVENT_IN_USE',
-        'Cannot delete event because it is referenced by existing topics, voting sessions or an agenda. Archive it instead.',
+        'Cannot delete event because it is referenced by existing topics, voting sessions, proposals or an agenda. Archive it instead.',
       );
     }
     await this.repo.delete(id);

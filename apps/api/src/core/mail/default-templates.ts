@@ -131,6 +131,17 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Cast Guest Ballot',
     ),
   },
+  'notify-proposal-reviewed': {
+    key: 'notify-proposal-reviewed',
+    subject: 'Your proposal "{{title}}" was checked',
+    bodyMjml: wrapMjml(
+      'Your Proposal Was Checked',
+      `        <mj-text>Hello {{user}},</mj-text>
+        <mj-text>There is news about your proposal <strong>{{title}}</strong>:</mj-text>
+        <mj-text background-color="#f8fafc" padding="12px 16px">{{detail}}</mj-text>`,
+      'Open the Proposal',
+    ),
+  },
 };
 
 export function getSampleEmailVariables(
