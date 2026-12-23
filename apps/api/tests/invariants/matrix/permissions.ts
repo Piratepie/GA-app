@@ -72,6 +72,14 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /proposals/:id/review',
     'PUT /proposals/:id/decision',
   ],
+  'decisions.manage': [
+    'POST /decisions',
+    'POST /decisions/import',
+    'GET /decisions/import/template',
+    'PUT /decisions/:id',
+    'DELETE /decisions/:id',
+    'PUT /decisions/:id/register',
+  ],
   'topics.manage': [
     'POST /media/images',
     'POST /topics',

@@ -54,7 +54,8 @@
     "dashboardShort": "Home",
     "links": "Useful links",
     "linksShort": "Links",
-    "more": "More"
+    "more": "More",
+    "decisions": "Decisions"
   },
   "auth": {
     "signInWithCas": "Sign in with ESN Accounts (CAS)",
@@ -393,7 +394,10 @@
     "PROPOSAL_DECIDED": "The assembly has already decided on this proposal.",
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
     "PROPOSAL_PUBLISHED": "A published proposal cannot be deleted. Withdraw it instead.",
-    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first."
+    "NOTHING_PROPOSED": "The proposed text is the same as the current text. Change something first.",
+    "DECISION_NOT_FOUND": "This decision is not in the register.",
+    "DECISION_EXISTS": "The register already has a decision with this title, date and assembly.",
+    "DECISION_FROM_APP": "This decision comes from a vote or a proposal. Change it there."
   },
   "voting": {
     "title": "Voting",
@@ -1150,6 +1154,12 @@
         "label": "Manage proposals",
         "hint": "Check and publish what was submitted, also enter late proposals, and record what the assembly decided."
       }
+    },
+    "decisions": {
+      "manage": {
+        "label": "Manage the decision register",
+        "hint": "Add and import decisions of earlier assemblies, and choose which votes are in the register."
+      }
     }
   },
   "agenda": {
@@ -1320,6 +1330,68 @@
     "vote": {
       "for": "In favour",
       "against": "Against"
+    }
+  },
+  "decisions": {
+    "title": "Decisions",
+    "new": "Add a decision",
+    "back": "All decisions",
+    "intro": "What the General Assembly decided, with the vote and the text. The signed minutes are the official record.",
+    "empty": "No decisions found.",
+    "count_one": "{{count}} decision",
+    "count_other": "{{count}} decisions",
+    "assembly": "Assembly",
+    "year": "Year",
+    "kind": "Kind",
+    "outcome": "Outcome",
+    "all": "All",
+    "kinds": {
+      "STATUTES": "Statutes",
+      "INTERNAL_RULES": "Internal Rules",
+      "ELECTION": "Election",
+      "OTHER": "Other"
+    },
+    "winner": "“{{name}}” won the vote.",
+    "noWinner": "No option got the majority it needed.",
+    "leftOut": "Not in the register",
+    "text": "Text that was decided on",
+    "previousText": "Text before",
+    "wasAmended": "The assembly also adopted amendments, so the final text is different from this one.",
+    "vote": "Vote",
+    "votes": {
+      "inFavour": "In favour",
+      "against": "Against",
+      "abstentions": "Abstentions"
+    },
+    "toProposal": "See the proposal and what it changes",
+    "toSource": "Open the minutes or source",
+    "deleteTitle": "Delete this decision?",
+    "deleteText": "It disappears from the register for good.",
+    "manage": {
+      "title": "In the register",
+      "include": "Show this vote in the register",
+      "includeHint": "Switch this off for a test vote or a practical question. The vote and its results stay as they are."
+    },
+    "import": {
+      "title": "Import decisions of earlier assemblies",
+      "explanation": "Fill in the template in Excel or Google Sheets, one decision per row, and upload it as .xlsx or .csv. Decisions that are in the register already are skipped, so you can upload a longer version of the same file later.",
+      "template": "Download the template",
+      "choose": "Upload a file",
+      "done_one": "{{count}} decision was added.",
+      "done_other": "{{count}} decisions were added.",
+      "skipped_one": "{{count}} was in the register already.",
+      "skipped_other": "{{count}} were in the register already."
+    },
+    "form": {
+      "editTitle": "Edit decision",
+      "onlyPast": "This is for decisions from before the app, or taken outside it. Published votes and decided proposals appear in the register by themselves.",
+      "title": "What was decided",
+      "date": "Date",
+      "noOutcome": "Not applicable, such as an election",
+      "result": "Result in words",
+      "resultHint": "For example who was elected.",
+      "source": "Link to the minutes",
+      "saved": "The decision is saved."
     }
   }
 }

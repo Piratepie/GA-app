@@ -25,6 +25,7 @@ import {
   createDeadlinesRoutes,
   createUsefulLinksRoutes,
 } from './features/dashboard/routes.js';
+import { createDecisionsRoutes } from './features/decisions/routes.js';
 import { createEventsRoutes } from './features/events/routes.js';
 import { createMediaRoutes } from './features/media/routes.js';
 import { createOpportunitiesRoutes } from './features/opportunities/routes.js';
@@ -33,6 +34,7 @@ import { createRolesRoutes } from './features/roles/routes.js';
 import { createStatisticsRoutes } from './features/statistics/routes.js';
 import { createDraftsRoutes, createTopicsRoutes } from './features/topics/routes.js';
 import { createUsersRoutes } from './features/users/routes.js';
+import { listVoteDecisions } from './features/voting/decisions.js';
 import { createGuestVoteRoutes, createVotingRoutes } from './features/voting/routes.js';
 import type { AppDeps, AppEnv } from './types.js';
 
@@ -143,6 +145,10 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/media', createMediaRoutes(deps))
     .route('/api/v1/agenda', createAgendaRoutes(deps))
     .route('/api/v1/proposals', createProposalsRoutes(deps))
+    .route(
+      '/api/v1/decisions',
+      createDecisionsRoutes(deps, () => listVoteDecisions(deps.prisma)),
+    )
     .route('/api/v1/topics', createTopicsRoutes(deps))
     .route('/api/v1/drafts', createDraftsRoutes(deps))
     .route('/api/v1/opportunities', createOpportunitiesRoutes(deps))

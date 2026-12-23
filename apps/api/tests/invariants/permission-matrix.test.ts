@@ -14,6 +14,8 @@ import { AGENDA_MATRIX } from './matrix/agenda.js';
 import { type AgendaFixtures, createAgendaFixtures } from './matrix/agenda-fixtures.js';
 import { DASHBOARD_MATRIX } from './matrix/dashboard.js';
 import { createDashboardFixtures, type DashboardFixtures } from './matrix/dashboard-fixtures.js';
+import { DECISIONS_MATRIX } from './matrix/decisions.js';
+import { createDecisionsFixtures, type DecisionsFixtures } from './matrix/decisions-fixtures.js';
 import { PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
 import { PROPOSALS_MATRIX } from './matrix/proposals.js';
 import { createProposalsFixtures, type ProposalsFixtures } from './matrix/proposals-fixtures.js';
@@ -104,6 +106,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
 
     let agenda: Promise<AgendaFixtures> | undefined;
     let proposals: Promise<ProposalsFixtures> | undefined;
+    let decisions: Promise<DecisionsFixtures> | undefined;
     let voting: Promise<VotingFixtures> | undefined;
     let topics: Promise<TopicsFixtures> | undefined;
     let dashboard: Promise<DashboardFixtures> | undefined;
@@ -120,6 +123,10 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       proposals: () => {
         proposals ??= createProposalsFixtures(bundle, ev.id);
         return proposals;
+      },
+      decisions: () => {
+        decisions ??= createDecisionsFixtures(bundle);
+        return decisions;
       },
       voting: () => {
         voting ??= createVotingFixtures(bundle);
@@ -732,6 +739,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     ...ROLES_MATRIX,
     ...AGENDA_MATRIX,
     ...PROPOSALS_MATRIX,
+    ...DECISIONS_MATRIX,
     ...VOTING_MATRIX,
     ...TOPICS_MATRIX,
     ...DASHBOARD_MATRIX,

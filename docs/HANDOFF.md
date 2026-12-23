@@ -178,7 +178,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
 - [x] **Permission roles**
-  - 20 permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
+  - 21 permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
   - Choices worth knowing:
     - The ready-made International Board role has no access to votes, and the Audit Commission can look but not change. Both can be edited in the app.
     - Nobody has a ready-made role until an administrator adds members.
@@ -202,6 +202,9 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Useful links and the menu**
   - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
   - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).
+- [x] **Register of decisions**
+  - Everybody can search what the assemblies decided, with the vote and the text. Published votes and decided proposals appear by themselves; the team adds older decisions by hand or from a spreadsheet. See [architecture.md](./architecture.md#register-of-decisions).
+  - The signed minutes and their register (ESN Statutes of July 2026, 40.2) stay the official record.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

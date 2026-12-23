@@ -714,6 +714,9 @@ model VotingBallot {
   text         String       @map("text")
   majorityType MajorityType @map("majority_type")
   sortOrder    Int          @default(0) @map("sort_order")
+  /// Only for the register of decisions, once the results are published
+  decisionKind DecisionKind @default(OTHER) @map("decision_kind")
+  inRegister   Boolean      @default(true) @map("in_register")
 
   session       VotingSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   options       VotingOption[]
@@ -1050,4 +1053,36 @@ model Proposal {
   @@index([parentId])
   @@index([submittedById])
   @@map("proposals")
+}
+
+enum DecisionKind {
+  STATUTES
+  INTERNAL_RULES
+  ELECTION
+  OTHER
+
+  @@map("decision_kind")
+}
+
+/// What an assembly decided before this app was used, or outside it
+model PastDecision {
+  id          String           @id @default(cuid()) @map("id")
+  decidedOn   DateTime         @map("decided_on") @db.Date
+  assembly    String           @map("assembly")
+  title       String           @map("title")
+  kind        DecisionKind     @default(OTHER) @map("kind")
+  outcome     ProposalOutcome? @map("outcome")
+  /// In words, such as who was elected
+  result      String           @default("") @map("result")
+  inFavour    Int?             @map("in_favour")
+  against     Int?             @map("against")
+  abstentions Int?             @map("abstentions")
+  text        String           @default("") @map("text")
+  /// Such as the minutes
+  sourceUrl   String?          @map("source_url")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([decidedOn, assembly, title])
+  @@map("past_decisions")
 }

@@ -50,6 +50,7 @@ const APPLICATION_TABLES = [
   'ga_events',
   'categories',
   'email_templates',
+  'past_decisions',
   'app_configurations',
   'media_files',
   'sessions',

@@ -65,6 +65,15 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone has room for six places and a laptop for seven. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.
 
+## Register of decisions
+
+- `/decisions` lists what every assembly decided, for everybody who is signed in. `features/decisions/register.ts` puts it together on each request, so nothing is stored twice.
+- It has every ballot with published results (`features/voting/decisions.ts`, which `app.ts` passes to it), every published proposal with a decision, and what the team entered or imported (`past_decisions`). This is the same rule as for the draft minutes.
+- A ballot and a proposal become one entry when the ballot has the name of the proposal, or when both are the only one in that vote. Otherwise the register does not guess and links to the whole vote.
+- Only totals: it never has who voted what, not even for a public vote. The page of the vote has that.
+- Somebody with `decisions.manage` can leave out a ballot, such as a test vote, and say what kind of decision it was. These are two columns of `voting_ballots`. They do not change the vote.
+- An import is all or nothing. A decision with the same day, assembly and title is skipped.
+
 ## Live updates
 
 The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
