@@ -1,5 +1,5 @@
 import type { AgendaDto } from '@ga-app/shared';
-import { Plus, Presentation } from 'lucide-react';
+import { Dices, Plus, Presentation } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { AgendaItemDialog } from './AgendaItemDialog';
@@ -100,6 +101,7 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
 function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   const { t } = useTranslation();
   const change = useChangeAgenda(eventId);
+  const { config } = usePublicConfig();
   const [adding, setAdding] = useState(false);
   const currentIndex = agenda.items.findIndex((item) => item.id === agenda.currentItemId);
   const next = agenda.items.slice(currentIndex + 1).find((item) => !item.isDone);
@@ -146,6 +148,15 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
           <Presentation className="h-4 w-4" aria-hidden="true" />
           {t('agenda.projector')}
         </Link>
+        {!config?.hideVoting && (
+          <Link
+            to={`/voting/starting-country?event=${eventId}`}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            <Dices className="h-4 w-4" aria-hidden="true" />
+            {t('startingCountry.title')}
+          </Link>
+        )}
       </div>
       {adding && (
         <AgendaItemDialog eventId={eventId} item={null} onClose={() => setAdding(false)} />

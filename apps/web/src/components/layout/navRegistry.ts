@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ExternalLink,
   FileText,
+  Gavel,
   LayoutDashboard,
   ListOrdered,
   type LucideIcon,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export interface NavItem {
-  key: ModuleKey | 'news' | 'calendar' | 'links';
+  key: ModuleKey | 'news' | 'calendar' | 'links' | 'decisions';
   path: string;
   labelKey: string;
   /** For the bar on a phone, where six long names do not fit. */
@@ -29,7 +30,9 @@ export interface NavItem {
 export const SETTINGS_PERMISSIONS = [
   'emails.manage',
   'categories.manage',
+  'organisations.manage',
   'badges.manage',
+  'activity.view',
 ] as const satisfies readonly Permission[];
 
 /** The profile is not here: it has its own link at the top right, on every screen size. */
@@ -99,6 +102,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: Vote,
     priority: 5,
     isVisible: (config) => !config.hideVoting,
+  },
+  {
+    key: 'decisions',
+    path: '/decisions',
+    labelKey: 'nav.decisions',
+    icon: Gavel,
+    priority: 9,
+    isVisible: () => true,
   },
   {
     key: 'links',

@@ -40,11 +40,30 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 - A **session** has ballots (questions) and **tickets** (seats). A ticket belongs to a user or a guest and has a weight.
 - Casting a vote is one database transaction. It marks the ticket as used only if it was not used yet, then adds the weight to the totals. Fifty identical requests at once still count once, and a retry gets the same receipt.
-- For a secret session only the totals are stored. There is no record of who chose what, so nobody can look it up later, including us.
+- For a secret session only the totals are stored, never who chose what.
+- PostgreSQL itself stamps each row with the transaction that wrote it, which links a seat to the totals it changed. `features/voting/jobs.ts` erases that within about a minute after a secret vote ends. Until then, somebody with access to the database could find out who chose what, so keep that access to as few people as possible. Copies of the whole disk made during a vote keep the trace; `backup.sh` does not.
 - A session is open or ended by the server clock on each request. No job has to close it.
 - Majorities are calculated with exact fractions in `packages/shared/src/voting`.
 - The **quorum** comes from the roll call of the same event in which somebody was checked in last (`features/voting/quorum.ts`). Seats are matched by their voter identifier. The app warns but never blocks, because the chair decides. What it was when voting started is stored with the results.
 - Guests sign in with a one-time code. Only a hash of it is stored.
+
+## National Organisations
+
+- The list is under **Configurations > National Organisations** and has the two values that a voting weight depends on: the number of Sections and the right to vote.
+- `code` is what section codes start with, such as `BE`. `findOwnOrganisation` in `packages/shared` finds the organisation of a member with it.
+- Everybody signed in can read the list. Changing it needs the permission `organisations.manage`.
+
+## Starting country
+
+- For each event, one National Organisation with the right to vote is picked at random. Quorum checks, and shows of hands that are counted per seat, list the seats by name from there (`callingOrder` in `packages/shared`). Statutes 38.7(a) ask for this when votes are called out; for the quorum check it is a choice of the GA team. The order never changes a count.
+- The server picks (`features/starting-organisation`), and the wheel on `/voting/starting-country` only shows the result. Everybody signed in can watch; `agenda.manage` or `voting.run` is needed to pick.
+- A new pick is a new row with a reason. The newest counts, and all of them stay visible, each with the list it was picked from.
+
+## Voting weights
+
+- `calculateVotingWeights` in `packages/shared/src/voting/weights.ts` turns the list into weights (Statutes 38.2). The weights are whole numbers with exactly the right proportions, so nothing is rounded before or during a vote. Only percentages on the screen are.
+- Publishing stores a copy for one event in `published_voting_weights`. Later changes of the list do not change it. The dates of Statutes 38.3 are settings in `ga_rules`.
+- The voter list of a vote is filled from the published weights of its event. Those seats have the code of the organisation as `voter_identifier`. Filling again updates the weights and keeps the holders, until voting starts. It never removes a seat that is not in the published weights, such as a seat added by hand or of an organisation deleted from the list; the Voters tab warns about those.
 
 ## Agenda
 
@@ -80,9 +99,38 @@ The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone
 - Members do not get the name of a linked draft. Only people with `calendar.manage` see that it is linked.
 - `calendar.manage` is enough to change entries. `dashboard.manage` includes it.
 
+## Register of decisions
+
+- `/decisions` lists what every assembly decided, for everybody who is signed in. `features/decisions/register.ts` puts it together on each request, so nothing is stored twice.
+- It has every ballot with published results (`features/voting/decisions.ts`, which `app.ts` passes to it), every published proposal with a decision, and what the team entered or imported (`past_decisions`). This is the same rule as for the draft minutes.
+- A ballot and a proposal become one entry when the ballot has the name of the proposal, or when both are the only one in that vote. Otherwise the register does not guess and links to the whole vote.
+- Only totals: it never has who voted what, not even for a public vote. The page of the vote has that.
+- Somebody with `decisions.manage` can leave out a ballot, such as a test vote, and say what kind of decision it was. These are two columns of `voting_ballots`. They do not change the vote.
+- An import is all or nothing. A decision with the same day, assembly and title is skipped.
+
+## Delegates and proxies
+
+- The vote belongs to a National Organisation. For each event it registers its delegates and who casts its vote: its own Voting Delegate, another organisation, or one person (`features/delegations`, Statutes 34.1 and 38.4).
+- Status: `SUBMITTED`, then `CONFIRMED` or `RETURNED`. Only what is confirmed counts. A change by the organisation has to be checked again; what the team enters is confirmed at once.
+- `packages/shared/src/delegations/voters.ts` works out who casts each vote, and counts proxies per person, also when they come by way of an organisation. Every change locks the row of the event, so two organisations cannot take the last free proxy together.
+- A proxy cannot be passed on. Then nobody can cast that vote, and the app says so.
+- Voter lists do not change by themselves. On the Voters tab of a vote or roll call, somebody with `voting.seats` gives the seats to who is confirmed. Seats are matched by the code of the organisation, and each change is in the history of the seat.
+- The numbers (3 delegates, 2 proxies, the last day, whether a signed letter is needed) are in `ga_rules`.
+
+## Activity log
+
+- `core/activity/middleware.ts` runs around every API route. It looks at the thing before and after, and writes one entry when the request succeeded: who, as what (administrator, with a role, member), what, and which fields changed.
+- **For a new route that changes something:** add a line to `ACTIVITY_RULES` in `core/activity/rules.ts`, the action to `packages/shared/src/schemas/activity.ts` and its text to the translation file. If it must not be logged, add it to `NOT_LOGGED` with the reason. A test fails until you did one of the two. A forgotten route that needs extra rights is still logged, without a description.
+- **Never logged:** casting a vote and checking in (the vote has its own list), anything about an anonymous message that could point to its author, reactions, drafts and what members read. Opening or exporting applications, voter lists and unpublished results is logged.
+- `snapshots.ts` names every field the log may read, so that a secret does not get in by accident. The settings are the exception: they are logged whole.
+- Each entry holds a hash of itself and of the one before it. A trigger in the database refuses changes. Somebody with full access to the server can get around the trigger, but then the check under **Configurations > Activity Log** fails, or a fingerprint that was saved earlier is no longer found.
+- Personal data can still be taken out: the hash covers a salted hash of the name and of the details, so the chain stays valid without them.
+- The entry is written after the action. If that fails, the action stands and the next entry says that something is missing.
+- Not covered: changes made in the database by hand.
+
 ## Live updates
 
-The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session or an agenda. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
+The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session, an agenda or the starting country of an event. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
 
 ## Background jobs
 
@@ -94,10 +142,10 @@ Visits are stored with a keyed hash instead of a user id. Without `STATS_HMAC_SE
 
 ## Tests
 
-| Kind        | Where                                   | What for                                                   |
-| ----------- | --------------------------------------- | ---------------------------------------------------------- |
-| Unit        | next to the code, `apps/api/tests/unit` | rules and calculations                                     |
-| Integration | `apps/api/tests/integration`            | API with a real PostgreSQL                                 |
-| Invariants  | `apps/api/tests/invariants`             | every route has a policy; every role gets the right answer |
-| Browser     | `e2e`                                   | complete flows, accessibility, no third-party requests     |
-| Load        | `load-tests`                            | 1,000 voters at once                                       |
+| Kind        | Where                                   | What for                                                                                   |
+| ----------- | --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Unit        | next to the code, `apps/api/tests/unit` | rules and calculations                                                                     |
+| Integration | `apps/api/tests/integration`            | API with a real PostgreSQL                                                                 |
+| Invariants  | `apps/api/tests/invariants`             | every route has a policy and a line for the activity log; every role gets the right answer |
+| Browser     | `e2e`                                   | complete flows, accessibility, no third-party requests                                     |
+| Load        | `load-tests`                            | 1,000 voters at once                                                                       |

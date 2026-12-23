@@ -59,6 +59,7 @@ describe('getVisibleNavItems', () => {
       'topics',
       'opportunities',
       'voting',
+      'decisions',
       'links',
     ]);
   });
@@ -83,7 +84,7 @@ describe('getVisibleNavItems', () => {
       },
       baseUser,
     ).map((i) => i.key);
-    expect(keys).toEqual(['dashboard', 'news', 'calendar', 'links']);
+    expect(keys).toEqual(['dashboard', 'news', 'calendar', 'decisions', 'links']);
   });
 });
 

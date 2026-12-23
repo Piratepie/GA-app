@@ -1,0 +1,117 @@
+import { z } from 'zod';
+import { UserSummarySchema } from './users.js';
+
+/** What the GA CT did with it. A change by the organisation has to be checked again. */
+export const DelegationStatusSchema = z.enum(['SUBMITTED', 'RETURNED', 'CONFIRMED']);
+export type DelegationStatus = z.infer<typeof DelegationStatusSchema>;
+
+/** Why nobody can cast the vote of an organisation, although it registered. */
+export const DelegationProblemSchema = z.enum([
+  /** The account of the person was deleted. */
+  'NO_VOTER',
+  /** The organisation that holds the proxy has not registered its own Voting Delegate. */
+  'HOLDER_NOT_REGISTERED',
+  /** The organisation that holds the proxy is represented by somebody else itself. */
+  'HOLDER_GAVE_PROXY',
+]);
+export type DelegationProblem = z.infer<typeof DelegationProblemSchema>;
+
+const OrganisationRefSchema = z.object({ id: z.string(), code: z.string(), name: z.string() });
+export type OrganisationRef = z.infer<typeof OrganisationRefSchema>;
+
+export const DelegationSchema = z.object({
+  id: z.string(),
+  organisation: OrganisationRefSchema,
+  status: DelegationStatusSchema,
+  delegates: z.array(UserSummarySchema),
+  votingDelegate: UserSummarySchema.nullable(),
+  proxyOrganisation: OrganisationRefSchema.nullable(),
+  proxyPerson: UserSummarySchema.nullable(),
+  /** Who casts the vote in the end, for example the Voting Delegate of the proxy holder. */
+  voter: UserSummarySchema.nullable(),
+  problem: DelegationProblemSchema.nullable(),
+  /** The signed letter, for the team and the organisation. No address for who may not open it. */
+  document: z.object({ id: z.string(), name: z.string(), url: z.string().nullable() }).nullable(),
+  reviewNote: z.string().nullable(),
+  submittedBy: UserSummarySchema.nullable(),
+  submittedAt: z.string(),
+  updatedAt: z.string(),
+  canEdit: z.boolean(),
+});
+export type DelegationDto = z.infer<typeof DelegationSchema>;
+
+export const DelegationListSchema = z.object({
+  event: z
+    .object({ id: z.string(), name: z.string(), startsOn: z.iso.date().nullable() })
+    .nullable(),
+  /** The last day on which organisations can register. Null while the first day is not known. */
+  submitBy: z.iso.date().nullable(),
+  isOpen: z.boolean(),
+  canManage: z.boolean(),
+  /** The organisation the user can register for, or null. */
+  ownOrganisation: OrganisationRefSchema.nullable(),
+  maxDelegates: z.number().int(),
+  maxProxies: z.number().int(),
+  isDocumentRequired: z.boolean(),
+  /** All organisations with the right to vote. */
+  organisations: z.array(OrganisationRefSchema),
+  /** Everything for the GA CT; for others only what they have a part in. */
+  delegations: z.array(DelegationSchema),
+});
+export type DelegationListDto = z.infer<typeof DelegationListSchema>;
+
+const id = z.string().trim().min(1).max(140);
+
+export const SaveDelegationSchema = z
+  .object({
+    delegateIds: z.array(id).max(100),
+    /** Exactly one of these three says who casts the vote. */
+    votingDelegateId: id.nullable().default(null),
+    proxyOrganisationId: id.nullable().default(null),
+    proxyUserId: id.nullable().default(null),
+    documentId: id.nullable().default(null),
+    /** Of the registration that is changed; null for a new one. */
+    updatedAt: z.string().nullable().default(null),
+  })
+  .refine(
+    (input) =>
+      [input.votingDelegateId, input.proxyOrganisationId, input.proxyUserId].filter(Boolean)
+        .length === 1,
+    { message: 'Choose a Voting Delegate or one proxy holder', path: ['votingDelegateId'] },
+  )
+  .refine(
+    (input) => !input.votingDelegateId || input.delegateIds.includes(input.votingDelegateId),
+    { message: 'The Voting Delegate has to be one of the delegates', path: ['votingDelegateId'] },
+  );
+export type SaveDelegationInput = z.infer<typeof SaveDelegationSchema>;
+export type SaveDelegationPayload = z.input<typeof SaveDelegationSchema>;
+
+export const ReviewDelegationSchema = z
+  .object({
+    decision: z.enum(['CONFIRM', 'RETURN']),
+    note: z.string().trim().max(5_000).default(''),
+    updatedAt: z.string(),
+  })
+  .refine((input) => input.decision === 'CONFIRM' || input.note !== '', {
+    message: 'Say what has to change',
+    path: ['note'],
+  });
+export type ReviewDelegationInput = z.infer<typeof ReviewDelegationSchema>;
+
+/** What the registrations of the event would change on the voter list of a vote or roll call. */
+export const RegisteredVotersSchema = z.object({
+  changes: z.array(
+    z.object({
+      ticketId: z.string(),
+      label: z.string(),
+      currentHolder: z.string().nullable(),
+      newHolder: z.string(),
+      newHolderUserId: z.string(),
+      /** The organisation or person that holds the proxy. Null for their own Voting Delegate. */
+      proxyHolder: z.string().nullable(),
+    }),
+  ),
+  /** Seats of organisations without a confirmed registration, or that nobody can vote for. */
+  missing: z.array(z.string()),
+});
+export type RegisteredVotersDto = z.infer<typeof RegisteredVotersSchema>;

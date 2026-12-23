@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
+import { ActivityLog } from './core/activity/index.js';
 import { CasProvider } from './core/auth/cas-provider.js';
 import { DevProvider } from './core/auth/dev-provider.js';
 import { BadgeAwarder } from './core/badges/awarder.js';
@@ -18,6 +19,7 @@ import { registerDashboardJobs } from './features/dashboard/notifications.js';
 import { registerOpportunityJobs } from './features/opportunities/jobs.js';
 import { registerRetentionJob } from './features/statistics/jobs.js';
 import { registerTopicJobs } from './features/topics/jobs.js';
+import { registerVotingJobs } from './features/voting/jobs.js';
 import type { AppDeps } from './types.js';
 
 async function main(): Promise<void> {
@@ -57,12 +59,14 @@ async function main(): Promise<void> {
     devProvider,
     badges,
     statistics,
+    activity: new ActivityLog(prismaHandle.prisma, logger),
   };
   await registerTopicJobs(deps);
   await registerOpportunityJobs(deps);
   await registerDashboardJobs(deps);
   await registerCalendarJobs(deps);
   await registerRetentionJob(deps);
+  await registerVotingJobs(deps);
 
   const { app } = createApp(deps);
 

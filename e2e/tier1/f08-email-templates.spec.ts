@@ -20,7 +20,7 @@ interface EmailTemplateDto {
 
 test.describe
   .serial('Tier 1 — F08: Editable MJML Email Templates', () => {
-    test('T1-F08-01: Admin lists all 9 seeded default MJML email templates for locale en @m1', async ({
+    test('T1-F08-01: Admin lists all 10 seeded default MJML email templates for locale en @m1', async ({
       adminClient,
     }) => {
       const res = await adminClient.get<{ templates: EmailTemplateDto[] }>(
@@ -28,7 +28,7 @@ test.describe
       );
       expect(res.status).toBe(200);
       expect(Array.isArray(res.body.templates)).toBe(true);
-      expect(res.body.templates).toHaveLength(9);
+      expect(res.body.templates).toHaveLength(10);
 
       const keys = res.body.templates.map((t) => t.key);
       for (const expectedKey of ALL_EMAIL_TEMPLATE_KEYS) {
