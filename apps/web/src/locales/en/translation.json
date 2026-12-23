@@ -698,6 +698,8 @@
       "fillHint": "Adds a seat for every National Organisation with the right to vote, with the weights published for this event.",
       "fillHintUnweighted": "Adds a seat with one vote for every National Organisation with the right to vote. This session does not use weights.",
       "weightsUpToDate": "The seats of the National Organisations match the published voting weights.",
+      "seatsNotInWeights_one": "One seat is not in the published voting weights: {{seats}}. Remove it below if it should not vote.",
+      "seatsNotInWeights_other": "{{count}} seats are not in the published voting weights: {{seats}}. Remove them below if they should not vote.",
       "weightsDiffer": "The seats do not match the voting weights published for this event. Updating keeps the holders, and removes National Organisations without the right to vote.",
       "weightsNoEvent": "To add all National Organisations with their voting weight, first choose the event of this session with “Edit details”.",
       "weightsNotPublished": "To add all National Organisations with their voting weight, publish the weights of this event first:"

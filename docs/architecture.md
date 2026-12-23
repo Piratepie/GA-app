@@ -56,7 +56,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 - `calculateVotingWeights` in `packages/shared/src/voting/weights.ts` turns the list into weights (Statutes 38.2). The weights are whole numbers with exactly the right proportions, so nothing is rounded before or during a vote. Only percentages on the screen are.
 - Publishing stores a copy for one event in `published_voting_weights`. Later changes of the list do not change it. The dates of Statutes 38.3 are settings in `ga_rules`.
-- The voter list of a vote is filled from the published weights of its event. Those seats have the code of the organisation as `voter_identifier`. Filling again updates the weights and keeps the holders, until voting starts.
+- The voter list of a vote is filled from the published weights of its event. Those seats have the code of the organisation as `voter_identifier`. Filling again updates the weights and keeps the holders, until voting starts. It never removes a seat that is not in the published weights, such as a seat added by hand or of an organisation deleted from the list; the Voters tab warns about those.
 
 ## Agenda
 

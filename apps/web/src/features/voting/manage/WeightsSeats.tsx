@@ -38,8 +38,20 @@ export function WeightsSeats({ session }: { session: VotingSessionDto }) {
     (row) =>
       seats.get(row.code) === (row.weight === 0 ? undefined : session.isWeighted ? row.weight : 1),
   );
+  // Added by hand, or of a National Organisation that is no longer on the list. Only a person can
+  // tell which, so filling again leaves them alone.
+  const codes = new Set(published.rows.map((row) => row.code));
+  const otherSeats = session.tickets.filter((seat) => !codes.has(seat.voterIdentifier));
   return (
     <div className="space-y-2">
+      {otherSeats.length > 0 && (
+        <Alert variant="warning">
+          {t('voting.voters.seatsNotInWeights', {
+            count: otherSeats.length,
+            seats: otherSeats.map((seat) => seat.label).join(', '),
+          })}
+        </Alert>
+      )}
       {isStarted && !isUpToDate && (
         <Alert variant="warning">{t('voting.voters.weightsDiffer')}</Alert>
       )}
