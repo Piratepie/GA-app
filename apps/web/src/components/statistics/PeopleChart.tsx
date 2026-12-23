@@ -39,7 +39,8 @@ export function PeopleChart({
       <figcaption className="text-sm font-medium">
         {t(`statistics.chartTitle.${granularity}`)}
       </figcaption>
-      <div className="h-56 w-full text-xs" aria-hidden="true">
+      {/* The chart follows a smaller screen a moment later. Until then it must not make the page wider. */}
+      <div className="h-56 w-full overflow-hidden text-xs" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={[...points]}
