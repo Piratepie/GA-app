@@ -228,7 +228,7 @@ scripts/image-smoke.sh <image>   # the container image with the files in deploy/
 
 ## Production Deployment Overview
 
-To install the app for your organisation, follow [`docs/install.md`](./docs/install.md).
+To install the app for your organisation, follow [`docs/install.md`](./docs/install.md). Your organisation is then responsible for the personal data in it: [`docs/data-protection.md`](./docs/data-protection.md) says what to do.
 
 The production setup is deliberately simple and self-hostable by any ESN National Organisation on a single modest VPS:
 
@@ -242,9 +242,11 @@ The production setup is deliberately simple and self-hostable by any ESN Nationa
 ## Contributing & Documentation
 
 - **Questions and ideas**: Ask or share them in [Discussions](https://github.com/Piratepie/GA-app/discussions). You need a free GitHub account, but no technical knowledge.
+- **Code of Conduct**: [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) says how we treat each other here, and how to report a problem.
 - **Contributor Guide**: Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) for branching conventions, coding standards, architecture rules, accessibility/i18n expectations, and our clean-room EUPL-1.2 policy.
 - **Architecture**: [`docs/architecture.md`](./docs/architecture.md)
 - **Installing and updating a server**: [`docs/install.md`](./docs/install.md)
+- **Data protection and GDPR**, for everybody who runs a copy: [`docs/data-protection.md`](./docs/data-protection.md)
 - **Handing over to new maintainers**: [`docs/handover.md`](./docs/handover.md)
 - **Decisions and status**: [`docs/HANDOFF.md`](./docs/HANDOFF.md)
 

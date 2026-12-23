@@ -62,7 +62,7 @@ export function createProposalsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       request: { params },
       responses,
     }),
-    async (c) => c.json(await service.get(c.req.valid('param').id, currentUser(c)), 200),
+    async (c) => c.json(await service.read(c.req.valid('param').id, currentUser(c)), 200),
   );
 
   // The service checks that it is their own proposal.

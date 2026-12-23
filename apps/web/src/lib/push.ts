@@ -1,10 +1,13 @@
 import type { PushKeyDto, PushStatusDto } from '@ga-app/shared';
 import { apiGet, apiPost, apiPut } from './api';
+import { IS_REHEARSAL } from './basePath';
 
 /** `needs-home-screen`: an iPhone or iPad only allows it for apps on the home screen. */
 export type PushSupport = 'supported' | 'needs-home-screen' | 'unsupported';
 
 export function pushSupport(): PushSupport {
+  // The browser has one address for the whole site, and that one belongs to the real app
+  if (IS_REHEARSAL) return 'unsupported';
   if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
     return 'supported';
   }

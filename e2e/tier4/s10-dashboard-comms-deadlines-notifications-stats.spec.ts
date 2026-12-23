@@ -98,8 +98,10 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
 
       await loginViaCasUI(adminPage, PERSONAS.admin.id);
       await adminPage.goto(`${e2eEnv.baseUrl}/dashboard`);
-      await expect(adminPage.locator('.recharts-wrapper').first()).toBeVisible();
       await assertWcagAA(adminPage, 'S10 Dashboard Desktop Admin');
+      await adminPage.getByRole('link', { name: 'Open the statistics' }).click();
+      await expect(adminPage.locator('.recharts-wrapper').first()).toBeVisible();
+      await assertWcagAA(adminPage, 'S10 Statistics Desktop Admin');
 
       nlGuard.assertNoThirdPartyRequests();
       adminGuard.assertNoThirdPartyRequests();

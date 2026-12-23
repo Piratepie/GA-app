@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiUrl } from '@/lib/basePath';
 import { formatDate } from '@/lib/dates';
 import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -200,7 +201,7 @@ function ImportCard() {
           <div className="flex flex-wrap gap-2">
             <a
               className={buttonVariants({ variant: 'outline' })}
-              href="/api/v1/decisions/import/template"
+              href={apiUrl('/decisions/import/template')}
               download
             >
               {t('decisions.import.template')}

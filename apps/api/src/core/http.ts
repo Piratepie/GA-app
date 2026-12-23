@@ -1,4 +1,5 @@
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 /** RFC 6266 attachment header with an ASCII fallback and a UTF-8 file name. */
 export function buildAttachmentContentDisposition(name: string): string {
@@ -32,10 +33,22 @@ export function buildAttachmentContentDisposition(name: string): string {
 }
 
 export function xlsxResponse(buffer: Buffer, fileName: string): Response {
+  return downloadResponse(buffer, fileName, XLSX_MIME);
+}
+
+export function docxResponse(buffer: Buffer, fileName: string): Response {
+  return downloadResponse(buffer, fileName, DOCX_MIME);
+}
+
+export function markdownResponse(text: string, fileName: string): Response {
+  return downloadResponse(Buffer.from(text), fileName, 'text/markdown; charset=utf-8');
+}
+
+function downloadResponse(buffer: Buffer, fileName: string, mimeType: string): Response {
   return new Response(new Uint8Array(buffer), {
     status: 200,
     headers: {
-      'Content-Type': XLSX_MIME,
+      'Content-Type': mimeType,
       'Content-Disposition': buildAttachmentContentDisposition(fileName),
       'Cache-Control': 'no-store',
     },

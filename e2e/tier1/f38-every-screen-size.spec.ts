@@ -265,8 +265,12 @@ async function createContent(admin: ApiClient) {
   });
   expect(decision.status).toBe(201);
 
+  const rehearsal = await admin.post('/api/v1/rehearsal');
+  expect(rehearsal.status).toBe(200);
+
   return {
     paths: [
+      '/rehearsal/',
       '/dashboard',
       '/links',
       `/now?event=${event.id}`,
@@ -313,6 +317,8 @@ async function createContent(admin: ApiClient) {
       `/voting/${votes[0]}/manage?tab=voters`,
       `/voting/${votes[1]}/manage`,
       `/voting/${votes[1]}`,
+      '/statistics?period=year',
+      '/statistics?period=custom&from=2026-01-01&until=2027-12-31',
       '/notifications',
       '/profile',
       ...[
@@ -327,10 +333,12 @@ async function createContent(admin: ApiClient) {
         'organisations',
         'badges',
         'privacy',
+        'rehearsal',
         'activity',
       ].map((tab) => `/configurations?tab=${tab}`),
     ],
     remove: async () => {
+      await admin.delete('/api/v1/rehearsal');
       await admin.delete(`/api/v1/legal-documents/${legal.body.id}`);
       await admin.delete(`/api/v1/calendar/${entry.body.id}`);
       await admin.delete(`/api/v1/communications/${article.body.id}`);

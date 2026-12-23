@@ -1,1 +1,2 @@
-Read [AGENTS.md](./AGENTS.md) first. It holds the rules for this repository.
+<!-- Claude Code does not read AGENTS.md by itself. This line loads it. -->
+@AGENTS.md
