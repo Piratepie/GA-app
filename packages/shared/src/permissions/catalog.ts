@@ -23,6 +23,7 @@ export const PERMISSIONS = [
   'emails.manage',
   'badges.manage',
   'statistics.view',
+  'activity.view',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
+import { ActivityLog } from './core/activity/index.js';
 import { CasProvider } from './core/auth/cas-provider.js';
 import { DevProvider } from './core/auth/dev-provider.js';
 import { BadgeAwarder } from './core/badges/awarder.js';
@@ -56,6 +57,7 @@ async function main(): Promise<void> {
     devProvider,
     badges,
     statistics,
+    activity: new ActivityLog(prismaHandle.prisma, logger),
   };
   await registerTopicJobs(deps);
   await registerOpportunityJobs(deps);

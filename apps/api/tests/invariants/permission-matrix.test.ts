@@ -14,7 +14,7 @@ import { AGENDA_MATRIX } from './matrix/agenda.js';
 import { type AgendaFixtures, createAgendaFixtures } from './matrix/agenda-fixtures.js';
 import { DASHBOARD_MATRIX } from './matrix/dashboard.js';
 import { createDashboardFixtures, type DashboardFixtures } from './matrix/dashboard-fixtures.js';
-import { PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
+import { ACTIVITY_MATRIX, PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
 import { PROPOSALS_MATRIX } from './matrix/proposals.js';
 import { createProposalsFixtures, type ProposalsFixtures } from './matrix/proposals-fixtures.js';
 import { TOPICS_MATRIX } from './matrix/topics.js';
@@ -730,6 +730,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       },
     },
     ...ROLES_MATRIX,
+    ...ACTIVITY_MATRIX,
     ...AGENDA_MATRIX,
     ...PROPOSALS_MATRIX,
     ...VOTING_MATRIX,

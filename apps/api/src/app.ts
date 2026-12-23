@@ -5,6 +5,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
+import { activityMiddleware } from './core/activity/index.js';
 import { createAuthRoutes } from './core/auth/routes.js';
 import { handleAppError } from './core/errors.js';
 import { requestLoggerMiddleware } from './core/logger.js';
@@ -16,6 +17,7 @@ import {
   webCacheHeaders,
 } from './core/web-security.js';
 import { assertSafeProductionConfig } from './env.js';
+import { createActivityRoutes } from './features/activity/routes.js';
 import { createAgendaRoutes } from './features/agenda/routes.js';
 import { createBadgesRoutes, createUserBadgesRoutes } from './features/badges/routes.js';
 import { createCategoriesRoutes } from './features/categories/routes.js';
@@ -92,6 +94,9 @@ export function createApp(deps: AppDeps) {
   // Live DB session loader on all routes
   app.use('*', sessionLoaderMiddleware(deps.prisma, deps.env));
 
+  // Writes down who changes what; needs the user from the line above
+  app.use('/api/*', activityMiddleware(deps));
+
   // Root health probe
   const healthRoute = defineRoute({
     method: 'get',
@@ -155,7 +160,8 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/users', createUserBadgesRoutes(deps))
     .route('/api/v1/badges', createBadgesRoutes(deps))
     .route('/api/v1/permission-roles', createRolesRoutes(deps))
-    .route('/api/v1/statistics', createStatisticsRoutes(deps));
+    .route('/api/v1/statistics', createStatisticsRoutes(deps))
+    .route('/api/v1/activity', createActivityRoutes(deps));
 
   // OpenAPI 3.1 document endpoint (explicitly publicRoute)
   const openApiRoute = defineRoute({

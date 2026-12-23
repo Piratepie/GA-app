@@ -25,6 +25,7 @@ export const SETTINGS_PERMISSIONS = [
   'emails.manage',
   'categories.manage',
   'badges.manage',
+  'activity.view',
 ] as const satisfies readonly Permission[];
 
 /** The profile is not here: it has its own link at the top right, on every screen size. */

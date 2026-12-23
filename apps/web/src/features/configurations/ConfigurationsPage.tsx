@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ActivityLogPanel } from '@/features/activity';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useAdminConfig } from './api';
@@ -29,6 +30,7 @@ const TABS = [
   'events',
   'badges',
   'privacy',
+  'activity',
 ] as const;
 type ConfigTabKey = (typeof TABS)[number];
 
@@ -37,6 +39,7 @@ const PERMISSION_OF: Partial<Record<ConfigTabKey, Permission>> = {
   categories: 'categories.manage',
   events: 'categories.manage',
   badges: 'badges.manage',
+  activity: 'activity.view',
 };
 
 /** Administrators see everything; others only the parts their roles are for. */
@@ -97,6 +100,8 @@ function TabBody({ tab }: { tab: ConfigTabKey }) {
       return <BadgesTab />;
     case 'roles':
       return <PermissionRolesTab />;
+    case 'activity':
+      return <ActivityLogPanel />;
     default:
       return <AdminTab tab={tab} />;
   }
