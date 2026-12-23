@@ -10,6 +10,8 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { inspectAppRoutePolicies } from '../../src/core/permissions/policies.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+import { AGENDA_MATRIX } from './matrix/agenda.js';
+import { type AgendaFixtures, createAgendaFixtures } from './matrix/agenda-fixtures.js';
 import { DASHBOARD_MATRIX } from './matrix/dashboard.js';
 import { createDashboardFixtures, type DashboardFixtures } from './matrix/dashboard-fixtures.js';
 import { PERMISSION_ROUTES, ROLES_MATRIX } from './matrix/permissions.js';
@@ -98,6 +100,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     expect(attRes.status).toBe(201);
     const attJson = (await attRes.json()) as { id: string };
 
+    let agenda: Promise<AgendaFixtures> | undefined;
     let voting: Promise<VotingFixtures> | undefined;
     let topics: Promise<TopicsFixtures> | undefined;
     let dashboard: Promise<DashboardFixtures> | undefined;
@@ -107,6 +110,10 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       imageId: imgJson.id,
       privateAttachmentId: attJson.id,
       pngBuffer,
+      agenda: () => {
+        agenda ??= createAgendaFixtures(bundle, ev.id);
+        return agenda;
+      },
       voting: () => {
         voting ??= createVotingFixtures(bundle);
         return voting;
@@ -133,6 +140,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     hideQATopics: false,
     hideOpportunities: false,
     hideVoting: false,
+    hideAgenda: false,
     hideBadges: false,
     enabledLanguages: ['en'],
     defaultLanguage: 'en',
@@ -714,6 +722,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       },
     },
     ...ROLES_MATRIX,
+    ...AGENDA_MATRIX,
     ...VOTING_MATRIX,
     ...TOPICS_MATRIX,
     ...DASHBOARD_MATRIX,

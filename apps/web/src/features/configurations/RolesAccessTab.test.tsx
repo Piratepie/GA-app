@@ -24,6 +24,7 @@ function makeAdminConfig(): AdminConfiguration {
     hideQATopics: false,
     hideOpportunities: false,
     hideVoting: false,
+    hideAgenda: false,
     hideBadges: false,
     enabledLanguages: ['en'],
     defaultLanguage: 'en',

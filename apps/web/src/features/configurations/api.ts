@@ -32,6 +32,7 @@ export function toUpdateConfigurationPayload(
     hideQATopics: config.hideQATopics,
     hideOpportunities: config.hideOpportunities,
     hideVoting: config.hideVoting,
+    hideAgenda: config.hideAgenda,
     hideBadges: config.hideBadges,
     enabledLanguages: config.enabledLanguages,
     defaultLanguage: config.defaultLanguage,

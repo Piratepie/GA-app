@@ -47,7 +47,9 @@
     "configurations": "Configurations",
     "primaryNavLabel": "Primary navigation",
     "mobileNavLabel": "Mobile bottom navigation",
-    "configurationsShort": "Settings"
+    "configurationsShort": "Settings",
+    "agenda": "Agenda",
+    "opportunitiesShort": "Calls"
   },
   "auth": {
     "signInWithCas": "Sign in with ESN Accounts (CAS)",
@@ -140,7 +142,9 @@
       "hideVotingDesc": "Disables statutory voting sessions and roll-call attendance.",
       "hideBadges": "Hide Badges",
       "hideBadgesDesc": "Disables gamification badges on user profiles.",
-      "saveModules": "Save module settings"
+      "saveModules": "Save module settings",
+      "hideAgenda": "Hide Agenda",
+      "hideAgendaDesc": "Disables the live agenda with the speakers' list."
     },
     "access": {
       "rolesCardTitle": "Global Roles & Banned Users",
@@ -254,8 +258,8 @@
       "months_other": "{{count}} months",
       "retentionConfirmTitle": "Change automatic deletion?",
       "retentionConfirmKeep": "Applications and their documents are kept until somebody deletes them by hand.",
-      "retentionConfirmDelete_one": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} month ago, and the IP addresses of votes that ended more than {{count}} month ago. This also applies to what is there already, and cannot be undone.",
-      "retentionConfirmDelete_other": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} months ago, and the IP addresses of votes that ended more than {{count}} months ago. This also applies to what is there already, and cannot be undone.",
+      "retentionConfirmDelete_one": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} month ago, the speakers' lists that are older than {{count}} month, and the IP addresses of votes that ended more than {{count}} month ago. This also applies to what is there already, and cannot be undone.",
+      "retentionConfirmDelete_other": "Every night, the app deletes the applications to opportunities that were archived more than {{count}} months ago, the speakers' lists that are older than {{count}} months, and the IP addresses of votes that ended more than {{count}} months ago. This also applies to what is there already, and cannot be undone.",
       "removeTitle": "Remove a member's data",
       "removeDescription": "For somebody who asks you to delete their personal data.",
       "remove": "Remove data",
@@ -334,7 +338,13 @@
     "BADGE_NOT_FOUND": "This badge does not exist any more.",
     "BUILT_IN_BADGE": "Built-in badges cannot be changed or deleted.",
     "ROLE_NAME_TAKEN": "There is already a role with this name.",
-    "ROLE_NOT_FOUND": "This role does not exist any more."
+    "ROLE_NOT_FOUND": "This role does not exist any more.",
+    "SPEAKERS_LIST_CLOSED": "The speakers' list is closed for this item.",
+    "ALREADY_WAITING": "You are already on the speakers' list.",
+    "NO_CURRENT_ITEM": "No item of the agenda is being discussed now.",
+    "SPEAKER_NOT_FOUND": "This person is not waiting for the floor any more.",
+    "AGENDA_CHANGED": "Somebody else changed the agenda in the meantime. Look at the new version and try again.",
+    "AGENDA_ITEM_NOT_FOUND": "This item is not on the agenda any more."
   },
   "voting": {
     "title": "Voting",
@@ -1074,6 +1084,81 @@
         "label": "See statistics",
         "hint": "How many people use which part of the app. Never who."
       }
+    },
+    "agenda": {
+      "manage": {
+        "label": "Lead the agenda",
+        "hint": "Prepare the agenda, choose the current item, and run the speakers' list."
+      }
+    }
+  },
+  "agenda": {
+    "title": "Agenda",
+    "titleOf": "Agenda of {{event}}",
+    "event": "Event",
+    "noEvent": "There are no events yet. An administrator can add one in the settings.",
+    "notPublished": "The agenda of this event has not been published yet.",
+    "items": "All items",
+    "empty": "There are no items yet.",
+    "now": "Now",
+    "done": "Done",
+    "published": "Everybody can see this agenda",
+    "startWith": "Start with: {{title}}",
+    "nextItem": "Next item: {{title}}",
+    "finishItem": "Finish item and take a break",
+    "newItem": "New item",
+    "editItem": "Edit item",
+    "projector": "Projector",
+    "exitProjector": "Back to the agenda",
+    "break": "Break",
+    "upNext": "Next: {{title}}",
+    "itemTitle": "Title",
+    "itemDescription": "Description",
+    "itemStart": "Planned start",
+    "itemMinutes": "Planned minutes",
+    "itemTopic": "Topic with the documents",
+    "itemVote": "Vote",
+    "noLink": "None",
+    "unknownLink": "Something you cannot see",
+    "toTopic": "Topic: {{name}}",
+    "toVote": "Vote: {{name}}",
+    "discuss": "Discuss now",
+    "discussItem": "Discuss now: {{title}}",
+    "moveUp": "Move up: {{title}}",
+    "moveDown": "Move down: {{title}}",
+    "deleteTitle": "Delete {{title}}?",
+    "deleteText": "The item and its speakers' list are removed. A linked topic or vote stays.",
+    "speakingNow": "Speaking now",
+    "nobodySpeaking": "Nobody",
+    "speakingFor": "{{time}} so far",
+    "timeLeft": "{{time}} left",
+    "overTime": "{{time}} over time",
+    "waiting_zero": "Nobody is waiting",
+    "waiting_one": "{{count}} person waiting",
+    "waiting_other": "{{count}} people waiting",
+    "listClosed": "list closed",
+    "listOpen": "People can still join the speakers' list",
+    "askFloor": "Ask for the floor",
+    "yourPlace": "You are number {{place}} on the speakers' list.",
+    "withdraw": "Take back my request",
+    "remove": "Remove",
+    "removeSpeaker": "Remove {{name}}",
+    "giveFloor": "Give the floor",
+    "giveFloorTo": "Give the floor to {{name}}",
+    "nextSpeaker": "Give the floor to {{name}}",
+    "endSpeech": "End this speech",
+    "speakingTime": "Speaking time",
+    "noLimit": "No limit",
+    "limit": "{{time}} minutes",
+    "addByName": "Add somebody by name",
+    "priority": "Speak before the others",
+    "types": {
+      "RESPONSE": "I was named and want to respond",
+      "PROCEDURAL": "I have a procedural proposal"
+    },
+    "typeHints": {
+      "RESPONSE": "For somebody who was mentioned by name in the discussion.",
+      "PROCEDURAL": "To propose a vote, a secret vote, a change of the agenda, closing the speakers' list, or excluding somebody."
     }
   }
 }

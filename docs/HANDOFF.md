@@ -133,7 +133,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Verified: `85/85` unit/integration/invariant tests passing, `6/6` Playwright M1 smoke tests passing (`0` critical/serious WCAG 2.1 AA axe violations, `0` third-party browser requests), `dependency-cruiser` 0 violations, Biome 0 errors, CLEAN forensic audit.
 - [x] **Docs — `docs/HANDOFF.md`, `README.md`, `CONTRIBUTING.md`**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 105 spec files / 419 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - 106 spec files / 420 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request. Moved forward from M6.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -173,12 +173,12 @@ Every pull request and milestone gate must preserve all 8 invariants:
   - Added: a Content-Security-Policy that only allows our own server, refusal of changes sent from other websites (`core/web-security.ts`), and cache headers for the web app.
   - Zod runs with `jitless` in the browser because of that policy (`apps/web/src/lib/zod.ts`).
 - [x] **After the milestones**
-  - Personal data (**Configurations > Privacy**): `personalDataRetentionMonths` is empty by default, which keeps everything. With a period set, the nightly clean-up deletes applications of opportunities archived longer ago, and the IP addresses of voters of votes that ended longer ago. "Remove a member's data" keeps their posts and votes under a former member without a name. E-mails already queued are not covered; pg-boss removes those itself.
+  - Personal data (**Configurations > Privacy**): `personalDataRetentionMonths` is empty by default, which keeps everything. With a period set, the nightly clean-up deletes applications of opportunities archived longer ago, the speakers' lists that are older, and the IP addresses of voters of votes that ended longer ago. "Remove a member's data" keeps their posts and votes under a former member without a name. E-mails already queued are not covered; pg-boss removes those itself.
   - A show of hands can be written down per seat. The totals are then derived from the seats (`voting_public_choices`).
   - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
 - [x] **Permission roles**
-  - 17 permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
+  - 18 permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
   - Choices worth knowing:
     - The ready-made International Board role has no access to votes, and the Audit Commission can look but not change. Both can be edited in the app.
     - Nobody has a ready-made role until an administrator adds members.
@@ -188,6 +188,10 @@ Every pull request and milestone gate must preserve all 8 invariants:
 - [x] **Quorum check**
   - Rules per vote, from the ESN Statutes of July 2026: more than half of the votes (33.6 with 38.5, the default), more than half of the members to amend the Statutes or Internal Rules (70.3, 71.1), four fifths of the members to dissolve (73.2), or none for a second meeting.
   - A proxy counts as present, because a check-in marks every seat somebody holds.
+- [x] **Live agenda**
+  - Everybody sees the current item and the speakers' list, delegates ask for the floor on their phone, and `/agenda/projector` shows it all on the big screen. See [architecture.md](./architecture.md#agenda).
+  - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and so does a response by somebody who was named (art. 3.6). The chair can set a speaking time (art. 3.5).
+  - The app orders the list, but the chair can give the floor to anybody on it.
 - [ ] **Left for people**
   - Decide how long applications and their files are kept, then set it in **Configurations > Privacy**. Until somebody does, the app keeps everything.
   - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.

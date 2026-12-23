@@ -1,0 +1,95 @@
+import type { AgendaDto } from '@ga-app/shared';
+import { ArrowLeft } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Link, useSearchParams } from 'react-router';
+import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useAgenda } from './api';
+import { SpeakerName } from './SpeakerName';
+import { SpeakingClock } from './SpeakingClock';
+
+const SHOWN_WAITING = 6;
+
+/** For the big screen in the room: the item, the speaker with the clock, and who is next. */
+export function AgendaProjectorPage() {
+  const { t } = useTranslation();
+  const errorMessage = useErrorMessage();
+  const [params] = useSearchParams();
+  const eventId = params.get('event') ?? '';
+  const agenda = useAgenda(eventId);
+
+  return (
+    <main className="flex min-h-screen flex-col gap-8 bg-slate-950 p-6 text-white lg:p-10">
+      {agenda.data ? (
+        <Screen agenda={agenda.data} />
+      ) : (
+        <h1 className="m-auto text-3xl font-bold">
+          {agenda.error ? errorMessage(agenda.error) : t('common.loading')}
+        </h1>
+      )}
+      <Link
+        to={eventId ? `/agenda?event=${eventId}` : '/agenda'}
+        className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-slate-400 px-4 text-sm font-semibold hover:bg-slate-800"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {t('agenda.exitProjector')}
+      </Link>
+    </main>
+  );
+}
+
+function Screen({ agenda }: { agenda: AgendaDto }) {
+  const { t } = useTranslation();
+  const index = agenda.items.findIndex((item) => item.id === agenda.currentItemId);
+  const current = agenda.items[index];
+  const next = agenda.items.slice(index + 1).find((item) => !item.isDone);
+  const { speaking, waiting } = agenda;
+
+  return (
+    <div className="flex flex-1 flex-col gap-10">
+      <header className="space-y-3">
+        <p className="text-xl text-sky-300 lg:text-3xl">{agenda.event?.name}</p>
+        <h1 className="text-4xl font-bold break-words lg:text-6xl">
+          {current ? `${index + 1}. ${current.title}` : t('agenda.break')}
+        </h1>
+        {next && (
+          <p className="text-lg text-slate-300 lg:text-2xl">
+            {t('agenda.upNext', { title: next.title })}
+          </p>
+        )}
+      </header>
+      {current && (
+        <div className="grid flex-1 items-start gap-10 lg:grid-cols-2">
+          <section className="space-y-4">
+            <h2 className="text-2xl font-semibold text-sky-300">{t('agenda.speakingNow')}</h2>
+            <div className="text-3xl lg:text-5xl">
+              {speaking ? <SpeakerName speaker={speaking} /> : t('agenda.nobodySpeaking')}
+            </div>
+            {speaking?.calledAt && (
+              <SpeakingClock
+                calledAt={speaking.calledAt}
+                serverNow={agenda.now}
+                limitSeconds={agenda.speakingSeconds}
+                className="text-4xl font-bold lg:text-6xl"
+                lateClassName="text-red-300"
+              />
+            )}
+          </section>
+          <section className="space-y-4">
+            <h2 className="text-2xl font-semibold text-sky-300">
+              {t('agenda.waiting', { count: waiting.length })}
+              {!agenda.isListOpen && ` (${t('agenda.listClosed')})`}
+            </h2>
+            <ol className="space-y-4 text-2xl lg:text-3xl">
+              {waiting.slice(0, SHOWN_WAITING).map((speaker, place) => (
+                <li key={speaker.id} className="flex gap-4">
+                  <span className="tabular-nums">{place + 1}.</span>
+                  <SpeakerName speaker={speaker} />
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

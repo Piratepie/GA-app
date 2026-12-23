@@ -38,6 +38,11 @@ const VotingSessionPage = lazyPage(
   'VotingSessionPage',
 );
 
+const AgendaPage = lazyPage(() => import('@/features/agenda/AgendaPage'), 'AgendaPage');
+const AgendaProjectorPage = lazyPage(
+  () => import('@/features/agenda/AgendaProjectorPage'),
+  'AgendaProjectorPage',
+);
 const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
 const TopicRedirectPage = lazyPage(
   () => import('@/features/topics/TopicRedirectPage'),
@@ -122,6 +127,16 @@ function AppRoutes() {
             }
           />
           <Route
+            path="/agenda/projector"
+            element={
+              <RequireAuth>
+                <RequireModuleEnabled moduleKey="agenda">
+                  <AgendaProjectorPage />
+                </RequireModuleEnabled>
+              </RequireAuth>
+            }
+          />
+          <Route
             element={
               <RequireAuth>
                 <AppShell />
@@ -130,6 +145,14 @@ function AppRoutes() {
           >
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/agenda"
+              element={
+                <RequireModuleEnabled moduleKey="agenda">
+                  <AgendaPage />
+                </RequireModuleEnabled>
+              }
+            />
             <Route path="/communications/new" element={<NewCommunicationPage />} />
             <Route path="/communications/:id" element={<CommunicationPage />} />
             <Route path="/communications/:id/edit" element={<EditCommunicationPage />} />

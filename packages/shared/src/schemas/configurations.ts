@@ -67,6 +67,7 @@ export const PublicConfigurationSchema = z.object({
   hideQATopics: z.boolean(),
   hideOpportunities: z.boolean(),
   hideVoting: z.boolean(),
+  hideAgenda: z.boolean(),
   hideBadges: z.boolean(),
   enabledLanguages: z.array(z.string().min(1)),
   defaultLanguage: z.string().min(1),
@@ -115,6 +116,7 @@ export const UpdateConfigurationSchema = z
     hideQATopics: z.boolean(),
     hideOpportunities: z.boolean(),
     hideVoting: z.boolean(),
+    hideAgenda: z.boolean(),
     hideBadges: z.boolean(),
     enabledLanguages: z
       .array(z.string().regex(LOCALE_CODE_REGEX, 'Must be a valid locale code'))

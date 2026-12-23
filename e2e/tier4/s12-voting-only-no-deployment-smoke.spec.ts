@@ -76,7 +76,7 @@ test.describe
           const mobileNav = page.getByRole('navigation', { name: 'Mobile bottom navigation' });
           await expect(mobileNav.getByRole('link', { name: 'Dashboard' })).toBeVisible();
           await expect(mobileNav.getByRole('link', { name: 'Voting' })).toBeVisible();
-          await expect(mobileNav.getByRole('link', { name: 'Profile' })).toBeVisible();
+          await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible();
           await expect(mobileNav.getByRole('link', { name: 'Topics' })).toHaveCount(0);
           await expect(mobileNav.getByRole('link', { name: 'Opportunities' })).toHaveCount(0);
 

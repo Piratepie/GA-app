@@ -142,6 +142,19 @@ describe('Personal data (PostgreSQL 18)', () => {
     });
     await prisma.votingSession.update({ where: { id: session.id }, data: { endsAt: longAgo } });
     await prisma.votingTicket.updateMany({ data: { ipAddress: '192.0.2.1', userAgent: 'Phone' } });
+    const event = await prisma.gaEvent.create({
+      data: { name: 'Old GA', agendaItems: { create: { title: 'Budget', sortOrder: 1 } } },
+      include: { agendaItems: true },
+    });
+    const itemId = event.agendaItems[0]?.id ?? '';
+    await prisma.speakerRequest.createMany({
+      data: [longAgo, new Date()].map((requestedAt) => ({
+        itemId,
+        type: 'SPEAK' as const,
+        guestName: 'Guest',
+        requestedAt,
+      })),
+    });
     const cleanUp = async () =>
       (await expectOk(admin<CleanupResultDto>('POST', '/statistics/cleanup'))).applications;
 
@@ -154,6 +167,7 @@ describe('Personal data (PostgreSQL 18)', () => {
     });
     expect(await cleanUp()).toBe(1);
     expect(await prisma.application.count()).toBe(1);
+    expect(await prisma.speakerRequest.count()).toBe(1);
     expect(await prisma.votingTicket.count({ where: { ipAddress: null, userAgent: null } })).toBe(
       1,
     );

@@ -1,0 +1,111 @@
+import type {
+  AgendaDto,
+  RequestFloorInput,
+  SaveAgendaItemInput,
+  UpdateAgendaInput,
+  VotingSessionSummaryDto,
+} from '@ga-app/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/components/ui/toast';
+import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
+import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useEventSource } from '@/lib/useEventSource';
+
+const KEY = ['agenda'];
+/** Live updates do the work. This catches a chair who publishes the agenda of another event. */
+const REFRESH_MS = 60_000;
+/** Spreads the requests of a full room over half a second. */
+const MAX_DELAY_MS = 500;
+
+/** The agenda of an event, or without one the agenda that was used last. Stays current by itself. */
+export function useAgenda(eventId: string) {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: [...KEY, eventId],
+    queryFn: () =>
+      apiGet<AgendaDto>(`/agenda${eventId ? `?${new URLSearchParams({ eventId })}` : ''}`),
+    refetchInterval: REFRESH_MS,
+  });
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
+  const shownEventId = query.data?.event?.id;
+  useEventSource(
+    shownEventId ? `/api/v1/sse/agenda/${shownEventId}` : null,
+    { 'agenda.updated': () => setTimeout(refresh, Math.random() * MAX_DELAY_MS) },
+    refresh,
+  );
+  return query;
+}
+
+type AgendaChange =
+  | { action: 'settings'; input: UpdateAgendaInput }
+  | { action: 'current'; itemId: string | null }
+  | { action: 'order'; itemIds: string[] }
+  | { action: 'deleteItem'; id: string }
+  | { action: 'requestFloor'; input: RequestFloorInput }
+  | { action: 'removeSpeaker'; id: string }
+  | { action: 'giveFloor'; id: string }
+  | { action: 'endSpeech' };
+
+function send(eventId: string, change: AgendaChange): Promise<AgendaDto> {
+  const base = `/agenda/${eventId}`;
+  switch (change.action) {
+    case 'settings':
+      return apiPut(base, change.input);
+    case 'current':
+      return apiPut(`${base}/current`, { itemId: change.itemId });
+    case 'order':
+      return apiPut(`${base}/order`, { itemIds: change.itemIds });
+    case 'deleteItem':
+      return apiDelete(`/agenda/items/${change.id}`);
+    case 'requestFloor':
+      return apiPost(`${base}/speakers`, change.input);
+    case 'removeSpeaker':
+      return apiDelete(`${base}/speakers/${change.id}`);
+    case 'giveFloor':
+      return apiPost(`${base}/speakers/${change.id}/call`);
+    case 'endSpeech':
+      return apiPost(`${base}/speakers/finish`);
+  }
+}
+
+/** Everything that is done with one tap. A refusal is shown, and the screen is then refreshed. */
+export function useChangeAgenda(eventId: string) {
+  const queryClient = useQueryClient();
+  const { notify } = useToast();
+  const errorMessage = useErrorMessage();
+  return useMutation<AgendaDto, Error, AgendaChange>({
+    mutationFn: (change) => send(eventId, change),
+    onError: (err) => notify(errorMessage(err), 'error'),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+export function useSaveAgendaItem(eventId: string, itemId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation<AgendaDto, Error, SaveAgendaItemInput>({
+    mutationFn: (input) =>
+      itemId
+        ? apiPut(`/agenda/items/${itemId}`, input)
+        : apiPost(`/agenda/${eventId}/items`, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+export interface LinkOption {
+  id: string;
+  name: string;
+}
+
+/** Topics and votes of the event that an item can point to. */
+export function useLinkOptions(eventId: string) {
+  const search = new URLSearchParams({ eventId });
+  const topics = useQuery({
+    queryKey: [...KEY, 'topic-options', eventId],
+    queryFn: () => apiGet<{ topics: LinkOption[] }>(`/topics?${search}&pageSize=100`),
+  });
+  const votes = useQuery({
+    queryKey: [...KEY, 'vote-options', eventId],
+    queryFn: () => apiGet<{ sessions: VotingSessionSummaryDto[] }>(`/voting-sessions?${search}`),
+  });
+  return { topics: topics.data?.topics ?? [], votes: votes.data?.sessions ?? [] };
+}

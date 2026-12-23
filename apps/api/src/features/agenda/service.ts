@@ -1,0 +1,259 @@
+import type {
+  AgendaDto,
+  AgendaItemDto,
+  RequestFloorInput,
+  SaveAgendaItemInput,
+  SetCurrentAgendaItemInput,
+  SpeakerDto,
+  SpeakerRequestType,
+  UpdateAgendaInput,
+} from '@ga-app/shared';
+import { iso } from '../../core/dates.js';
+import { toUserSummary } from '../../core/db/users.js';
+import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import type { CurrentUser } from '../../core/permissions/index.js';
+import { realtimeChannels } from '../../core/realtime/hub.js';
+import type { Agenda } from '../../generated/prisma/client.js';
+import type { AppDeps } from '../../types.js';
+import type { AgendaItemRow, AgendaRepository, SpeakerRow, Tx } from './repository.js';
+
+/** Low numbers first: both exceptions suspend the ordinary list. */
+const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 1, SPEAK: 2 };
+
+export class AgendaService {
+  constructor(
+    private readonly repo: AgendaRepository,
+    private readonly deps: Pick<AppDeps, 'realtime'>,
+  ) {}
+
+  async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
+    const canManage = actor.permissions.has('agenda.manage');
+    const event = eventId
+      ? await this.repo.findEvent(eventId)
+      : await this.repo.findDefaultEvent(canManage);
+    if (!event && eventId) throw this.eventNotFound();
+
+    const agenda = event ? await this.repo.findAgenda(event.id) : null;
+    const isVisible = canManage || agenda?.isPublished === true;
+    const items = event && isVisible ? await this.repo.listItems(event.id) : [];
+    const currentItemId = isVisible ? (agenda?.currentItemId ?? null) : null;
+    const speakers = currentItemId ? await this.repo.listSpeakers(currentItemId) : [];
+    const now = new Date();
+    return {
+      event: event ? { id: event.id, name: event.name } : null,
+      canManage,
+      isPublished: agenda?.isPublished ?? false,
+      isListOpen: agenda?.isListOpen ?? true,
+      speakingSeconds: agenda?.speakingSeconds ?? null,
+      currentItemId,
+      items: items.map((item) => toItemDto(item, actor, now)),
+      speaking:
+        speakers.filter((row) => row.calledAt).map((row) => toSpeakerDto(row, actor))[0] ?? null,
+      waiting: speakers
+        .filter((row) => !row.calledAt)
+        // The sort is stable, so within a type it stays first come, first served.
+        .sort((a, b) => PRIORITY[a.type] - PRIORITY[b.type])
+        .map((row) => toSpeakerDto(row, actor)),
+      now: now.toISOString(),
+    };
+  }
+
+  // --- Items -----------------------------------------------------------------------------------
+
+  async addItem(
+    eventId: string,
+    input: SaveAgendaItemInput,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    await this.assertLinksExist(input);
+    return this.change(eventId, actor, (tx) => this.repo.addItem(tx, eventId, input));
+  }
+
+  async updateItem(
+    itemId: string,
+    input: SaveAgendaItemInput,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    await this.assertLinksExist(input);
+    const eventId = await this.requireItemEvent(itemId);
+    return this.change(eventId, actor, (tx) => this.repo.updateItem(tx, itemId, input));
+  }
+
+  async deleteItem(itemId: string, actor: CurrentUser): Promise<AgendaDto> {
+    const eventId = await this.requireItemEvent(itemId);
+    return this.change(eventId, actor, (tx) => this.repo.deleteItem(tx, itemId));
+  }
+
+  order(eventId: string, itemIds: readonly string[], actor: CurrentUser): Promise<AgendaDto> {
+    return this.change(eventId, actor, async (tx) => {
+      const existing = await this.repo.itemIds(tx, eventId);
+      if ([...existing].sort().join() !== [...itemIds].sort().join()) {
+        throw conflict('AGENDA_CHANGED', 'Somebody else changed the agenda in the meantime');
+      }
+      await this.repo.orderItems(tx, itemIds);
+    });
+  }
+
+  // --- Leading the plenary ---------------------------------------------------------------------
+
+  update(eventId: string, input: UpdateAgendaInput, actor: CurrentUser): Promise<AgendaDto> {
+    return this.change(eventId, actor, (tx) => this.repo.updateAgenda(tx, eventId, input));
+  }
+
+  /** Every item has its own speakers' list, which starts open. */
+  setCurrent(
+    eventId: string,
+    { itemId, completePrevious }: SetCurrentAgendaItemInput,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    return this.change(eventId, actor, async (tx, agenda) => {
+      if (itemId && !(await this.repo.itemIds(tx, eventId)).includes(itemId)) {
+        throw this.itemNotFound();
+      }
+      const now = new Date();
+      const previous = agenda.currentItemId;
+      if (previous === itemId) return;
+      if (previous) {
+        await this.repo.finishSpeaking(tx, previous, now);
+        if (completePrevious) await this.repo.setItemDone(tx, previous, now);
+      }
+      if (itemId) await this.repo.setItemDone(tx, itemId, null);
+      await this.repo.updateAgenda(tx, eventId, { currentItemId: itemId, isListOpen: true });
+    });
+  }
+
+  // --- Speakers' list --------------------------------------------------------------------------
+
+  requestFloor(eventId: string, input: RequestFloorInput, actor: CurrentUser): Promise<AgendaDto> {
+    const canManage = actor.permissions.has('agenda.manage');
+    if (input.name && !canManage) {
+      throw forbidden('FORBIDDEN', 'Only the chair can add somebody else');
+    }
+    return this.change(eventId, actor, async (tx, agenda) => {
+      const itemId = this.requireCurrentItem(agenda, canManage);
+      // A closed list takes no new speakers, but the two exceptions can come up at any time.
+      if (!agenda.isListOpen && input.type === 'SPEAK' && !canManage) {
+        throw conflict('SPEAKERS_LIST_CLOSED', "The speakers' list is closed");
+      }
+      if (input.name) {
+        await this.repo.addSpeaker(tx, { itemId, type: input.type, guestName: input.name });
+        return;
+      }
+      if (await this.repo.isWaiting(tx, itemId, actor.id)) {
+        throw conflict('ALREADY_WAITING', "You are already on the speakers' list");
+      }
+      await this.repo.addSpeaker(tx, { itemId, type: input.type, userId: actor.id });
+    });
+  }
+
+  removeSpeaker(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
+    const canManage = actor.permissions.has('agenda.manage');
+    return this.change(eventId, actor, async (tx, agenda) => {
+      const request = await this.requireWaiting(tx, agenda, requestId, canManage);
+      if (request.userId !== actor.id && !canManage) {
+        throw forbidden('FORBIDDEN', 'You can only take back your own request');
+      }
+      await this.repo.removeSpeaker(tx, requestId);
+    });
+  }
+
+  giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
+    return this.change(eventId, actor, async (tx, agenda) => {
+      const { itemId } = await this.requireWaiting(tx, agenda, requestId, true);
+      const now = new Date();
+      await this.repo.finishSpeaking(tx, itemId, now);
+      await this.repo.giveFloor(tx, requestId, now);
+    });
+  }
+
+  endSpeech(eventId: string, actor: CurrentUser): Promise<AgendaDto> {
+    return this.change(eventId, actor, (tx, agenda) =>
+      this.repo.finishSpeaking(tx, this.requireCurrentItem(agenda, true), new Date()),
+    );
+  }
+
+  // --- Helpers ---------------------------------------------------------------------------------
+
+  private async change(
+    eventId: string,
+    actor: CurrentUser,
+    fn: (tx: Tx, agenda: Agenda) => Promise<unknown>,
+  ): Promise<AgendaDto> {
+    if (!(await this.repo.findEvent(eventId))) throw this.eventNotFound();
+    await this.repo.withLockedAgenda(eventId, fn);
+    this.deps.realtime.publish(realtimeChannels.agenda(eventId), 'agenda.updated', { eventId });
+    return this.get(eventId, actor);
+  }
+
+  private requireCurrentItem(agenda: Agenda, canManage: boolean): string {
+    if (!agenda.currentItemId || (!agenda.isPublished && !canManage)) {
+      throw conflict('NO_CURRENT_ITEM', 'No item of the agenda is being discussed now');
+    }
+    return agenda.currentItemId;
+  }
+
+  private async requireWaiting(tx: Tx, agenda: Agenda, requestId: string, canManage: boolean) {
+    const itemId = this.requireCurrentItem(agenda, canManage);
+    const request = await this.repo.findWaiting(tx, itemId, requestId);
+    if (!request) {
+      throw notFound('SPEAKER_NOT_FOUND', 'This person is not waiting for the floor any more');
+    }
+    return request;
+  }
+
+  private async requireItemEvent(itemId: string): Promise<string> {
+    const eventId = await this.repo.findItemEvent(itemId);
+    if (!eventId) throw this.itemNotFound();
+    return eventId;
+  }
+
+  private async assertLinksExist(input: SaveAgendaItemInput): Promise<void> {
+    if (!(await this.repo.linksExist(input))) {
+      throw badRequest('LINK_NOT_FOUND', 'The linked topic or vote does not exist any more');
+    }
+  }
+
+  private eventNotFound() {
+    return notFound('EVENT_NOT_FOUND', 'Event not found');
+  }
+
+  private itemNotFound() {
+    return notFound('AGENDA_ITEM_NOT_FOUND', 'Agenda item not found');
+  }
+}
+
+/** The names of drafts are only for those who can see drafts. */
+function toLink(
+  entity: { id: string; name: string; publishedSince: Date | null } | null,
+  canSeeDrafts: boolean,
+  now: Date,
+): AgendaItemDto['topic'] {
+  if (!entity) return null;
+  const isPublished = entity.publishedSince !== null && entity.publishedSince <= now;
+  return { id: entity.id, name: canSeeDrafts || isPublished ? entity.name : null };
+}
+
+function toItemDto(item: AgendaItemRow, actor: CurrentUser, now: Date): AgendaItemDto {
+  return {
+    id: item.id,
+    title: item.title,
+    description: item.description,
+    startsAt: iso(item.startsAt),
+    minutes: item.minutes,
+    isDone: item.doneAt !== null,
+    topic: toLink(item.topic, actor.permissions.has('topics.manage'), now),
+    votingSession: toLink(item.votingSession, actor.permissions.has('voting.view'), now),
+  };
+}
+
+function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
+  const user = row.user ? toUserSummary(row.user) : null;
+  return {
+    id: row.id,
+    type: row.type,
+    user,
+    name: user?.name ?? row.guestName ?? '',
+    isOwn: row.userId === actor.id,
+    calledAt: iso(row.calledAt),
+  };
+}

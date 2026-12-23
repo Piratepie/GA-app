@@ -59,8 +59,8 @@ export class StatisticsRepository {
   }
 
   /**
-   * Deletes the applications to opportunities archived before `cutoff`, and forgets from which
-   * address and device people voted before it. The files follow with the unused files.
+   * Deletes the applications to opportunities archived before `cutoff` and who asked for the floor
+   * before it, and forgets from which address and device people voted before it. The files follow with the unused files.
    */
   async deletePersonalData(cutoff: Date): Promise<number> {
     const [applications] = await this.prisma.$transaction([
@@ -71,6 +71,7 @@ export class StatisticsRepository {
         where: { session: { endsAt: { lt: cutoff } } },
         data: { ipAddress: null, userAgent: null },
       }),
+      this.prisma.speakerRequest.deleteMany({ where: { requestedAt: { lt: cutoff } } }),
     ]);
     return applications.count;
   }

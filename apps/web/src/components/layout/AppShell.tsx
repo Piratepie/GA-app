@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { Alert } from '@/components/ui/alert';
+import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { EsnBrandMark } from '@/components/ui/EsnBrandMark';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -41,7 +42,7 @@ export function AppShell() {
 
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
         <div className="h-1 w-full bg-esn-cyan" aria-hidden="true" />
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2">
           <Link
             to="/dashboard"
             className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg pr-2"
@@ -60,7 +61,7 @@ export function AppShell() {
             </span>
           </Link>
 
-          <nav aria-label={t('nav.primaryNavLabel')} className="hidden items-center gap-1 md:flex">
+          <nav aria-label={t('nav.primaryNavLabel')} className="hidden items-center gap-1 lg:flex">
             {visibleNav.map((item) => {
               const Icon = item.icon;
               return (
@@ -76,7 +77,7 @@ export function AppShell() {
                     )
                   }
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Icon className="hidden h-4 w-4 shrink-0 xl:block" aria-hidden="true" />
                   <span>{t(item.labelKey)}</span>
                 </NavLink>
               );
@@ -84,16 +85,24 @@ export function AppShell() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <div className="hidden text-right lg:block">
-              <p className="text-xs font-semibold text-foreground leading-tight">
-                {user.firstName} {user.lastName}
-              </p>
-            </div>
+            <NavLink
+              to="/profile"
+              title={t('nav.profile')}
+              className={({ isActive }) =>
+                cn(
+                  'flex h-11 w-11 items-center justify-center rounded-lg hover:bg-surface',
+                  isActive && 'ring-2 ring-primary ring-inset',
+                )
+              }
+            >
+              <Avatar name={`${user.firstName} ${user.lastName}`} />
+              <span className="sr-only">{t('nav.profile')}</span>
+            </NavLink>
             <Button
               variant="outline"
               size="sm"
               onClick={() => void handleLogout()}
-              className="min-h-11"
+              className="min-h-11 whitespace-nowrap"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="sr-only sm:not-sr-only">{t('common.signOut')}</span>
@@ -111,7 +120,7 @@ export function AppShell() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 md:pb-10"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 lg:pb-10"
       >
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           <Outlet />
@@ -120,7 +129,7 @@ export function AppShell() {
 
       <nav
         aria-label={t('nav.mobileNavLabel')}
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-background px-1 py-1 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-background px-1 py-1 lg:hidden"
       >
         {visibleNav.map((item) => {
           const Icon = item.icon;

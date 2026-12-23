@@ -54,6 +54,7 @@ export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 
 export const MODULE_KEYS = [
   'dashboard',
+  'agenda',
   'topics',
   'live',
   'opportunities',

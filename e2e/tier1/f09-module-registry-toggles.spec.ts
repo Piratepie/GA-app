@@ -68,7 +68,7 @@ test.describe
           const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
           await expect(primaryNav.getByRole('link', { name: 'Topics' })).toHaveCount(0);
           await expect(primaryNav.getByRole('link', { name: 'Dashboard' })).toBeVisible();
-          await expect(primaryNav.getByRole('link', { name: 'Profile' })).toBeVisible();
+          await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible();
 
           await page.goto(`${e2eEnv.baseUrl}/topics`);
           await expect(page.getByRole('heading', { name: 'Module Disabled' })).toBeVisible();

@@ -12,6 +12,7 @@ export function buildDefaultAppConfigurationRow(): Prisma.AppConfigurationCreate
     hideQATopics: false,
     hideOpportunities: false,
     hideVoting: false,
+    hideAgenda: false,
     hideBadges: false,
     enabledLanguages: ['en'],
     defaultLanguage: 'en',

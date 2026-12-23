@@ -16,6 +16,7 @@ import {
   webCacheHeaders,
 } from './core/web-security.js';
 import { assertSafeProductionConfig } from './env.js';
+import { createAgendaRoutes } from './features/agenda/routes.js';
 import { createBadgesRoutes, createUserBadgesRoutes } from './features/badges/routes.js';
 import { createCategoriesRoutes } from './features/categories/routes.js';
 import { createConfigurationsRoutes } from './features/configurations/routes.js';
@@ -139,6 +140,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/categories', createCategoriesRoutes(deps))
     .route('/api/v1/events', createEventsRoutes(deps))
     .route('/api/v1/media', createMediaRoutes(deps))
+    .route('/api/v1/agenda', createAgendaRoutes(deps))
     .route('/api/v1/topics', createTopicsRoutes(deps))
     .route('/api/v1/drafts', createDraftsRoutes(deps))
     .route('/api/v1/opportunities', createOpportunitiesRoutes(deps))
