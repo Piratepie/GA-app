@@ -11,7 +11,7 @@ We aim for level AA of the [Web Content Accessibility Guidelines (WCAG) 2.1](htt
 - **No GitHub account?** Tell the organisation that runs the app for your assembly, and ask them to pass it on to us.
 - **Is the assembly going on right now?** Tell the people who run it first. They can help you take part at once, for example by checking you in by hand.
 
-This is a community project that volunteers work on in their free time. We try to answer within a week. We deal first with what stops somebody from voting or taking part, then with the rest. We cannot promise a date for a fix, but we will say so if we cannot solve something soon, and look for a way around it with you.
+This is a community project that volunteers work on in their free time. We answer as soon as we can, but without a fixed deadline. We deal first with what stops somebody from voting or taking part, then with the rest. We cannot promise a date for a fix, but we will say so if we cannot solve something soon, and look for a way around it with you.
 
 ## What is checked
 
