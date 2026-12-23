@@ -101,7 +101,9 @@ function GuestBallot({ session, code }: { session: GuestVotingSessionDto; code: 
           {session.name}
         </h1>
         {session.description && (
-          <p className="text-sm whitespace-pre-wrap text-muted-foreground">{session.description}</p>
+          <p className="text-base whitespace-pre-wrap text-muted-foreground">
+            {session.description}
+          </p>
         )}
         <p className="text-sm text-foreground">
           {t('voting.guest.seat', { seat: session.seatLabel })}

@@ -27,7 +27,7 @@ export function MoreMenu({ items, variant }: { items: NavItem[]; variant: 'phone
         className={cn(
           'cursor-pointer rounded-lg font-medium transition-colors',
           isPhone
-            ? 'flex min-h-11 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 px-1 py-1 text-[11px]'
+            ? 'flex min-h-11 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 px-1 py-1 text-[13px]'
             : 'inline-flex min-h-11 items-center gap-2 px-2.5 py-2 text-sm xl:px-3',
           isHere
             ? 'bg-primary font-semibold text-primary-foreground'

@@ -95,7 +95,7 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
       />
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">{t('proposals.rationale')}</h2>
-        <p className="text-sm break-words whitespace-pre-wrap">{proposal.rationale}</p>
+        <p className="text-base break-words whitespace-pre-wrap">{proposal.rationale}</p>
       </section>
       <Card className="space-y-1 p-4 text-sm">
         <p>

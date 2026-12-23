@@ -52,12 +52,12 @@ function Decision({ decision }: { decision: DecisionDto }) {
       {decision.text && (
         <Section title={t('decisions.text')}>
           {hasAdoptedAmendment && <Alert variant="info">{t('decisions.wasAmended')}</Alert>}
-          <p className="text-sm break-words whitespace-pre-wrap">{decision.text}</p>
+          <p className="text-base break-words whitespace-pre-wrap">{decision.text}</p>
         </Section>
       )}
       {decision.previousText && (
         <Section title={t('decisions.previousText')}>
-          <p className="text-sm break-words whitespace-pre-wrap">{decision.previousText}</p>
+          <p className="text-base break-words whitespace-pre-wrap">{decision.previousText}</p>
         </Section>
       )}
       {amendments.length > 0 && (

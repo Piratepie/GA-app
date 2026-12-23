@@ -85,6 +85,16 @@ async function findProblems(page: Page): Promise<string[]> {
         problems.push(`${name(element)} is too small to tap`);
       }
     }
+    for (const element of Array.from(document.querySelectorAll('body *'))) {
+      const hasText = Array.from(element.childNodes).some(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+      );
+      const box = element.getBoundingClientRect();
+      // The bar at the bottom of a phone has no room for more, and drawings scale with the screen.
+      if (!hasText || box.width <= 1 || box.height <= 1 || element.closest('nav, svg')) continue;
+      const fontSize = Number.parseFloat(getComputedStyle(element).fontSize);
+      if (fontSize < 14) problems.push(`the letters of ${name(element)} are small (${fontSize})`);
+    }
     for (const field of Array.from(
       document.querySelectorAll('input, select, textarea, [contenteditable="true"]'),
     )) {
