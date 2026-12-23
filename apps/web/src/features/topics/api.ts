@@ -6,6 +6,7 @@ import type {
   DraftType,
   LiveMessageDto,
   LiveMessageEventDto,
+  QaOverviewDto,
   QuestionDto,
   QuestionInput,
   QuestionSort,
@@ -135,6 +136,14 @@ export function useQuestion(topicId: string, id: string) {
   return useQuery({
     queryKey: [...topicKeys.questions(topicId), 'one', id],
     queryFn: () => apiGet<QuestionDto>(questionPath(topicId, id)),
+  });
+}
+
+export function useQaOverview(filter: { eventId: string; archived: string }) {
+  return useQuery({
+    queryKey: [...topicKeys.all, 'overview', filter],
+    queryFn: () => apiGet<QaOverviewDto>(`/topics/overview?${toQuery(filter)}`),
+    placeholderData: (previous) => previous,
   });
 }
 

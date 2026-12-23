@@ -896,6 +896,31 @@
       "copied": "Link copied. Only people who can open this topic can see it.",
       "failed": "Your browser does not allow copying. Here is the link: {{url}}",
       "messageGone": "The message this link points at was deleted."
+    },
+    "overview": {
+      "title": "All questions and answers",
+      "intro": "Everything that was asked and answered in writing before the meeting, on one page.",
+      "print": "Print or save as PDF",
+      "printHint": "Both contain what you see below, with your filters. To get a PDF, choose “Save as PDF” as the printer; on an iPhone or iPad, use the share button in the print preview. Google Docs can open the Markdown file.",
+      "search": "Search questions and answers",
+      "status": "Show",
+      "statuses": {
+        "all": "All questions",
+        "answered": "Answered questions",
+        "open": "Questions without an answer"
+      },
+      "count": "{{questions}} in {{topics}}. {{answered}} answered.",
+      "topicCount_one": "{{count}} topic",
+      "topicCount_other": "{{count}} topics",
+      "asOf": "As of {{time}}",
+      "contents": "Topics on this page",
+      "empty": "No questions match.",
+      "askedBy": "Asked by {{name}}",
+      "answeredBy": "Answer by {{name}}",
+      "upvotes_one": "{{count}} upvote",
+      "upvotes_other": "{{count}} upvotes",
+      "unanswered": "Not answered yet.",
+      "markdown": "Download as Markdown"
     }
   },
   "opportunities": {

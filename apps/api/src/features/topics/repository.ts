@@ -40,6 +40,31 @@ const messageInclude = (viewerId: string) =>
     _count: { select: { upvotes: true } },
   }) satisfies Prisma.LiveMessageInclude;
 
+const OVERVIEW_SELECT = {
+  id: true,
+  name: true,
+  categoryId: true,
+  category: { select: { name: true, color: true } },
+  event: { select: { name: true } },
+  subjects: { select: { name: true }, orderBy: { sortOrder: 'asc' } },
+  questions: {
+    select: {
+      id: true,
+      author: authorSelect,
+      summary: true,
+      text: true,
+      createdAt: true,
+      _count: { select: { upvotes: true } },
+      answers: {
+        select: { id: true, author: authorSelect, text: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+} satisfies Prisma.TopicSelect;
+
+export type OverviewRow = Prisma.TopicGetPayload<{ select: typeof OVERVIEW_SELECT }>;
 export type TopicRow = Prisma.TopicGetPayload<{ include: typeof TOPIC_INCLUDE }>;
 export type SubjectRow = TopicRow['subjects'][number];
 export type QuestionRow = Prisma.QuestionGetPayload<{
@@ -251,6 +276,14 @@ export class TopicsRepository {
       this.prisma.question.count({ where }),
     ]);
     return { rows, total };
+  }
+
+  listOverview(where: Prisma.TopicWhereInput): Promise<OverviewRow[]> {
+    return this.prisma.topic.findMany({
+      where: { ...where, type: 'STANDARD', questions: { some: {} } },
+      select: OVERVIEW_SELECT,
+      orderBy: [{ category: { name: 'asc' } }, { name: 'asc' }, { id: 'asc' }],
+    });
   }
 
   findQuestion(topicId: string, id: string, viewerId: string): Promise<QuestionRow | null> {

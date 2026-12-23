@@ -54,6 +54,7 @@ const EditProposalPage = lazyPage(
   'EditProposalPage',
 );
 const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
+const QaOverviewPage = lazyPage(() => import('@/features/topics/QaOverviewPage'), 'QaOverviewPage');
 const TopicRedirectPage = lazyPage(
   () => import('@/features/topics/TopicRedirectPage'),
   'TopicRedirectPage',
@@ -203,6 +204,7 @@ function AppRoutes() {
                   </RequirePermission>
                 }
               />
+              <Route path="overview" element={<QaOverviewPage />} />
               <Route path=":id" element={<TopicRedirectPage />} />
               <Route path=":id/standard" element={<StandardTopicPage />} />
               <Route path=":id/live" element={<LiveTopicPage />} />
