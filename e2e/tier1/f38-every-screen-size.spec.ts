@@ -205,6 +205,7 @@ async function createContent(admin: ApiClient) {
       '/communications/new',
       '/voting',
       `/voting/${votes[0]}/manage`,
+      `/voting/${votes[0]}/manage?tab=voters`,
       `/voting/${votes[1]}/manage`,
       `/voting/${votes[1]}`,
       '/profile',

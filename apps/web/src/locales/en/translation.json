@@ -36,7 +36,12 @@
     "filters": "Filters",
     "filtersActive_one": "Filters ({{count}})",
     "filtersActive_other": "Filters ({{count}})",
-    "unsavedChanges": "You have changes that are not saved. Leave this page anyway?"
+    "unsavedChanges": "You have changes that are not saved. Leave this page anyway?",
+    "link": {
+      "copy": "Copy link",
+      "copied": "Link copied. Only people who are allowed to see this can open it.",
+      "failed": "Your browser does not allow copying. Here is the link: {{url}}"
+    }
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -895,9 +900,6 @@
       "rolesHint": "Leave everything empty to let every member ask."
     },
     "link": {
-      "copy": "Copy link",
-      "copied": "Link copied. Only people who can open this topic can see it.",
-      "failed": "Your browser does not allow copying. Here is the link: {{url}}",
       "messageGone": "The message this link points at was deleted."
     },
     "similar": {
@@ -1010,7 +1012,8 @@
     "expectedFilesHint": "For example a CV. Applicants upload one file for each.",
     "expectedFileName": "Name of requested document {{number}}",
     "required": "Required",
-    "addExpectedFile": "Ask for a document"
+    "addExpectedFile": "Ask for a document",
+    "applicationGone": "The application this link points at was withdrawn, or is not visible to you."
   },
   "badges": {
     "title": "Your badges",
@@ -1285,7 +1288,8 @@
       "PROCEDURAL": "To propose a vote, a secret vote, a change of the agenda, closing the speakers' list, or excluding somebody."
     },
     "itemProposal": "Proposal",
-    "toProposal": "Proposal: {{name}}"
+    "toProposal": "Proposal: {{name}}",
+    "itemGone": "The agenda item this link points at was deleted."
   },
   "proposals": {
     "title": "Proposals",

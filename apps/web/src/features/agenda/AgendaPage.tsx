@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
+import { useLinkedElement } from '@/lib/useLinkedElement';
 import { AgendaItemDialog } from './AgendaItemDialog';
 import { AgendaItems } from './AgendaItems';
 import { useAgenda, useChangeAgenda } from './api';
@@ -62,12 +63,15 @@ export function AgendaPage() {
 function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   const { t } = useTranslation();
   const current = agenda.items.find((item) => item.id === agenda.currentItemId);
+  const linkedId = useLinkedElement('item', true);
+  const isGone = linkedId !== null && !agenda.items.some((item) => item.id === linkedId);
 
   if (!agenda.canManage && !agenda.isPublished) {
     return <Alert variant="info">{t('agenda.notPublished')}</Alert>;
   }
   return (
     <>
+      {isGone && <Alert variant="warning">{t('agenda.itemGone')}</Alert>}
       {agenda.canManage && <ManageBar agenda={agenda} eventId={eventId} />}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         {current && (
@@ -90,7 +94,7 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
           {agenda.items.length === 0 && (
             <p className="text-sm text-muted-foreground">{t('agenda.empty')}</p>
           )}
-          <AgendaItems agenda={agenda} eventId={eventId} />
+          <AgendaItems agenda={agenda} eventId={eventId} linkedId={linkedId} />
         </section>
       </div>
     </>

@@ -2,6 +2,7 @@ import type { AgendaDto, AgendaItemDto } from '@ga-app/shared';
 import { ArrowDown, ArrowUp, Check, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CopyLinkButton } from '@/components/CopyLinkButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -13,7 +14,16 @@ import { AgendaItemDialog } from './AgendaItemDialog';
 import { useChangeAgenda } from './api';
 import { ItemLinks } from './ItemLinks';
 
-export function AgendaItems({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
+export function AgendaItems({
+  agenda,
+  eventId,
+  linkedId,
+}: {
+  agenda: AgendaDto;
+  eventId: string;
+  /** The item a link points at. */
+  linkedId: string | null;
+}) {
   const { t } = useTranslation();
   const change = useChangeAgenda(eventId);
   const [editing, setEditing] = useState<AgendaItemDto | null>(null);
@@ -31,7 +41,13 @@ export function AgendaItems({ agenda, eventId }: { agenda: AgendaDto; eventId: s
       <ol className="space-y-3">
         {agenda.items.map((item, index) => (
           <li key={item.id}>
-            <ItemCard item={item} number={index + 1} isCurrent={item.id === agenda.currentItemId}>
+            <ItemCard
+              item={item}
+              number={index + 1}
+              isCurrent={item.id === agenda.currentItemId}
+              isLinked={item.id === linkedId}
+            >
+              <CopyLinkButton path={`/agenda?event=${eventId}&item=${item.id}`} to={item.title} />
               {agenda.canManage && (
                 <div className="flex flex-wrap items-center gap-1">
                   {item.id !== agenda.currentItemId && (
@@ -112,11 +128,13 @@ function ItemCard({
   item,
   number,
   isCurrent,
+  isLinked,
   children,
 }: {
   item: AgendaItemDto;
   number: number;
   isCurrent: boolean;
+  isLinked: boolean;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
@@ -127,8 +145,14 @@ function ItemCard({
   ].filter(Boolean);
   return (
     <Card
+      id={`item-${item.id}`}
+      tabIndex={-1}
       aria-current={isCurrent ? 'step' : undefined}
-      className={cn('space-y-2 p-4', isCurrent && 'border-2 border-primary')}
+      className={cn(
+        'scroll-mt-24 space-y-2 p-4',
+        isCurrent && 'border-2 border-primary',
+        isLinked && 'ring-2 ring-primary',
+      )}
     >
       <div className="flex items-start gap-3">
         <span className="shrink-0 font-semibold tabular-nums">{number}.</span>
