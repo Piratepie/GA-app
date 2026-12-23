@@ -84,6 +84,8 @@ Before opening or updating a pull request, run the full verification gate:
 pnpm check
 ```
 
+`pnpm check:fast` leaves out the tests that need a database and takes about a minute. On a fresh machine, `scripts/check.sh` first installs what is missing and then runs `check:fast`; `scripts/check.sh --all` runs everything, as CI does.
+
 What `pnpm check` runs:
 
 | Command            | Tool                                      | Purpose                                                                                      |
