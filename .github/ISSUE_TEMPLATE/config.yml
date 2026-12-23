@@ -1,0 +1,10 @@
+# What people see after "New issue", next to the forms in this folder.
+# GitHub adds the link for security problems itself.
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/Piratepie/GA-app/discussions/new?category=q-a
+    about: You want to know how something works, or you are not sure that it is broken.
+  - name: Share an idea
+    url: https://github.com/Piratepie/GA-app/discussions/new?category=ideas
+    about: Something could be better, or you miss something.

@@ -27,7 +27,7 @@ export class AgendaService {
 
   constructor(
     private readonly repo: AgendaRepository,
-    private readonly deps: Pick<AppDeps, 'badges' | 'realtime' | 'notifier'>,
+    private readonly deps: Pick<AppDeps, 'badges' | 'realtime' | 'notifier' | 'statistics'>,
   ) {
     this.motions = new AgendaMotions(repo, (...args) => this.change(...args));
   }
@@ -65,6 +65,15 @@ export class AgendaService {
       motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
       now: now.toISOString(),
     };
+  }
+
+  /** For somebody who opens the agenda, and not for the answer to a change. */
+  async read(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
+    const agenda = await this.get(eventId, actor);
+    if (agenda.event && agenda.isPublished) {
+      await this.deps.statistics.recordRead('AGENDA', null, actor);
+    }
+    return agenda;
   }
 
   // --- Items -----------------------------------------------------------------------------------

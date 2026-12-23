@@ -90,5 +90,12 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
     undefined,
     '?entityType=TOPICS&since=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z&granularity=DAILY',
   ),
+  entry(
+    'GET /statistics/overview',
+    adminOnly(200),
+    undefined,
+    undefined,
+    '?since=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z&granularity=DAILY',
+  ),
   entry('POST /statistics/cleanup', adminOnly(200)),
 ];
