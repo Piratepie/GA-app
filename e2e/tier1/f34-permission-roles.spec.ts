@@ -206,7 +206,8 @@ test.describe('Tier 1 — F34: Permission roles', () => {
     try {
       await loginViaCasUI(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations`);
-      await expect(page.getByRole('tab')).toHaveText(['Email Templates']);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('E-mail Texts');
+      await expect(page.getByRole('link', { name: 'All configurations' })).toHaveCount(0);
       await page.goto(`${e2eEnv.baseUrl}/profile`);
       await expect(page.getByText('Edit e-mail texts')).toBeVisible();
     } finally {

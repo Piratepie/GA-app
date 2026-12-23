@@ -8,14 +8,13 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
+import { SettingGroup, SettingRow } from '../SettingRows';
 
 const DAYS = [
   'boardSubmitDays',
@@ -69,7 +68,7 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
 
   return (
     <form onSubmit={save} className="space-y-8">
-      <RuleGroup
+      <SettingGroup
         title={t('configurations.assembly.deadlines')}
         text={t('configurations.assembly.deadlinesHint')}
       >
@@ -86,9 +85,9 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
             />
           </RuleRow>
         ))}
-      </RuleGroup>
+      </SettingGroup>
 
-      <RuleGroup title={t('configurations.assembly.majorities')}>
+      <SettingGroup title={t('configurations.assembly.majorities')}>
         {MAJORITIES.map((key) => (
           <RuleRow key={key} name={key} isWide>
             <Select
@@ -104,9 +103,9 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
             </Select>
           </RuleRow>
         ))}
-      </RuleGroup>
+      </SettingGroup>
 
-      <RuleGroup
+      <SettingGroup
         title={t('configurations.assembly.counting')}
         text={t('configurations.assembly.countingHint')}
       >
@@ -115,15 +114,13 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
             <Switch
               id={key}
               checked={votingRules[key]}
-              onCheckedChange={(checked) =>
-                setVotingRules((prev) => ({ ...prev, [key]: checked }))
-              }
+              onCheckedChange={(checked) => setVotingRules((prev) => ({ ...prev, [key]: checked }))}
             />
           </RuleRow>
         ))}
-      </RuleGroup>
+      </SettingGroup>
 
-      <RuleGroup title={t('delegations.title')}>
+      <SettingGroup title={t('delegations.title')}>
         {NUMBERS.map(([key, min, max]) => (
           <RuleRow key={key} name={key}>
             <Input
@@ -144,9 +141,9 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
             onCheckedChange={(checked) => change({ delegationDocumentRequired: checked })}
           />
         </RuleRow>
-      </RuleGroup>
+      </SettingGroup>
 
-      <RuleGroup title={t('configurations.assembly.speakingAndMinutes')}>
+      <SettingGroup title={t('configurations.assembly.speakingAndMinutes')}>
         <RuleRow name="speakingSeconds">
           <Input
             id="speakingSeconds"
@@ -168,7 +165,7 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
             onChange={(event) => change({ minutesDays: event.target.valueAsNumber || 0 })}
           />
         </RuleRow>
-      </RuleGroup>
+      </SettingGroup>
 
       {updateConfig.error && <Alert variant="error">{errorMessage(updateConfig.error)}</Alert>}
       <Button type="submit" disabled={updateConfig.isPending}>
@@ -178,28 +175,9 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
   );
 }
 
-function RuleGroup({
-  title,
-  text,
-  children,
-}: {
-  title: string;
-  text?: string;
-  children: ReactNode;
-}) {
-  return (
-    <fieldset>
-      <legend className="text-lg font-semibold">{title}</legend>
-      {text && <p className="text-sm text-muted-foreground">{text}</p>}
-      <Card className="mt-3 divide-y divide-border">{children}</Card>
-    </fieldset>
-  );
-}
-
-/** What the rule is and where it comes from, with its value on the right. */
 function RuleRow({
   name,
-  isWide = false,
+  isWide,
   children,
 }: {
   name: string;
@@ -208,22 +186,13 @@ function RuleRow({
 }) {
   const { t } = useTranslation();
   return (
-    <div
-      className={
-        isWide
-          ? 'flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4'
-          : 'flex items-center justify-between gap-4 px-4 py-3'
-      }
+    <SettingRow
+      id={name}
+      label={t(`configurations.assembly.${name}`)}
+      hint={t(`configurations.assembly.sources.${name}`)}
+      isWide={isWide ?? false}
     >
-      <div className="min-w-0 space-y-0.5">
-        <Label htmlFor={name}>{t(`configurations.assembly.${name}`)}</Label>
-        <p className="text-sm text-muted-foreground">
-          {t(`configurations.assembly.sources.${name}`)}
-        </p>
-      </div>
-      <div className={isWide ? 'shrink-0 sm:w-56' : 'flex w-20 shrink-0 justify-end'}>
-        {children}
-      </div>
-    </div>
+      {children}
+    </SettingRow>
   );
 }

@@ -21,11 +21,7 @@ export const SECTION_GROUPS = [
   },
   {
     key: 'people',
-    sections: [
-      { key: 'access' },
-      { key: 'roles' },
-      { key: 'badges', permission: 'badges.manage' },
-    ],
+    sections: [{ key: 'access' }, { key: 'roles' }, { key: 'badges', permission: 'badges.manage' }],
   },
   {
     key: 'app',

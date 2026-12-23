@@ -331,6 +331,7 @@ async function createContent(admin: ApiClient) {
       '/statistics?period=custom&from=2026-01-01&until=2027-12-31',
       '/notifications',
       '/profile',
+      '/configurations',
       ...[
         'general',
         'modules',

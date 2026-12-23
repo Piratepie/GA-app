@@ -9,14 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -114,11 +107,7 @@ export function OrganisationsTab() {
 
   return (
     <Card>
-      <CardHeader className="flex-col justify-between gap-4 lg:flex-row lg:items-start">
-        <div className="space-y-1">
-          <CardTitle>{t('configurations.organisations.title')}</CardTitle>
-          <CardDescription>{t('configurations.organisations.description')}</CardDescription>
-        </div>
+      <CardHeader>
         <div className="flex shrink-0 flex-wrap gap-2">
           <input
             ref={fileInput}

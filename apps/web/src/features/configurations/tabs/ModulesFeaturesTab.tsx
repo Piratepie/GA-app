@@ -3,11 +3,12 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
+import { SettingRow } from '../SettingRows';
 
 /** The settings say what is hidden; the switches show what is there, because that reads easier. */
 const PARTS = [
@@ -38,38 +39,30 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
   };
 
   return (
-    <Card>
-      <form onSubmit={save}>
-        <CardContent className="pt-5">
-          <p className="text-sm text-muted-foreground">{t('configurations.modules.description')}</p>
-          <ul className="mt-2 divide-y divide-border">
-            {PARTS.map(([part, field]) => (
-              <li key={part} className="flex items-center justify-between gap-4 py-3">
-                <div>
-                  <label htmlFor={`part-${part}`} className="block cursor-pointer font-semibold">
-                    {t(`configurations.modules.${part}`)}
-                  </label>
-                  <p id={`part-${part}-text`} className="text-sm text-muted-foreground">
-                    {t(`configurations.modules.${part}Text`)}
-                  </p>
-                </div>
-                <Switch
-                  id={`part-${part}`}
-                  checked={!hidden[field]}
-                  onCheckedChange={(isOn) => setChanges({ ...changes, [field]: !isOn })}
-                  aria-label={t(`configurations.modules.${part}`)}
-                />
-              </li>
-            ))}
-          </ul>
-          {updateConfig.error && <Alert variant="error">{errorMessage(updateConfig.error)}</Alert>}
-        </CardContent>
-        <CardFooter>
-          <Button type="submit" disabled={updateConfig.isPending}>
-            {updateConfig.isPending ? t('common.saving') : t('common.save')}
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
+    <form onSubmit={save} className="space-y-6">
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        {t('configurations.modules.description')}
+      </p>
+      <Card className="divide-y divide-border">
+        {PARTS.map(([part, field]) => (
+          <SettingRow
+            key={part}
+            id={`part-${part}`}
+            label={t(`configurations.modules.${part}`)}
+            hint={t(`configurations.modules.${part}Text`)}
+          >
+            <Switch
+              id={`part-${part}`}
+              checked={!hidden[field]}
+              onCheckedChange={(isOn) => setChanges({ ...changes, [field]: !isOn })}
+            />
+          </SettingRow>
+        ))}
+      </Card>
+      {updateConfig.error && <Alert variant="error">{errorMessage(updateConfig.error)}</Alert>}
+      <Button type="submit" disabled={updateConfig.isPending}>
+        {updateConfig.isPending ? t('common.saving') : t('common.save')}
+      </Button>
+    </form>
   );
 }

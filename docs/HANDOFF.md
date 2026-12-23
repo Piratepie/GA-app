@@ -244,7 +244,7 @@ Every pull request and milestone gate must preserve all 8 invariants:
     - Voting pages are not counted.
 - [x] **Style of the Visual Identity Manual**
   - Colours, fonts, star and section bands follow ESN's manual; [visual-style.md](./visual-style.md) lists where we depart from it and why.
-  - The new look of the e-mails only reaches new installations by itself, because the app never overwrites stored templates. In an existing one, reset them under **Configurations > Email Templates**.
+  - The new look of the e-mails only reaches new installations by itself, because the app never overwrites stored templates. In an existing one, reset them under **Configurations > E-mail Texts**.
 - [x] **Links to questions, answers and live messages**
   - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/links.ts`, and `qa-service.ts` uses the same in e-mails.
   - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.

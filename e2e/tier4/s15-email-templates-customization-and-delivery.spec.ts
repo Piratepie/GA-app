@@ -49,8 +49,10 @@ test.describe
           try {
             // Admin verifies Email Templates UI & WCAG 2.1 AA
             await loginViaCasUI(adminPage, PERSONAS.admin.id);
-            await adminPage.goto(`${e2eEnv.baseUrl}/configurations/email-templates`);
-            await expect(adminPage.getByText(/email templates/i).first()).toBeVisible();
+            await adminPage.goto(`${e2eEnv.baseUrl}/configurations?tab=emails`);
+            await expect(
+              adminPage.getByRole('heading', { level: 1, name: 'E-mail Texts' }),
+            ).toBeVisible();
             await assertWcagAA(adminPage, 'S15 Admin Email Templates');
 
             // Customize MJML templates with unique runId markers

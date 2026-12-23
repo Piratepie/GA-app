@@ -126,7 +126,7 @@ test.describe
           });
           await countryInput.fill('Netherlands');
           await page.getByRole('button', { name: 'Add to Allowed countries' }).click();
-          await page.getByRole('button', { name: 'Save access & rules' }).click();
+          await page.getByRole('button', { name: 'Save changes' }).click();
 
           await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
 

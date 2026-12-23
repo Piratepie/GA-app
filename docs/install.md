@@ -60,7 +60,7 @@ Try this once before you need it.
 
 ## Before an assembly
 
-- Give the people who help their role under **Configurations > Permission Roles**, such as Scrutineer or Audit Commission. Add the hosts to Organising Committee: that role allows nothing by itself, but it gives them their badge.
+- Give the people who help their role under **Configurations > Team Roles**, such as Scrutineer or Audit Commission. Add the hosts to Organising Committee: that role allows nothing by itself, but it gives them their badge.
 - Fill in the first day of the event under **Configurations > Events**. The deadlines for proposals count back from it.
 - Check the deadlines and majorities under **Configurations > Assembly Rules**, for when the Statutes have changed.
 - Check who can submit proposals. The ready-made Proposers role gives it to national boards and the International Board.
