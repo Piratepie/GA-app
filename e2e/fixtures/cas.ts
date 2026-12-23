@@ -44,7 +44,7 @@ export async function loginViaCasUI(
     : '/auth';
   await page.goto(`${e2eEnv.baseUrl}${authPath}`);
 
-  const casLink = page.getByRole('link', { name: /sign in with esn accounts/i });
+  const casLink = page.locator('a[href*="/auth/cas/login"]');
   await expect(casLink).toBeVisible();
   await casLink.click();
 

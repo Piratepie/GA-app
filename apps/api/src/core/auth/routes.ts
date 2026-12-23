@@ -3,55 +3,18 @@ import {
   AuthProvidersSchema,
   AuthUserSchema,
   DevLoginRequestSchema,
-  MEMBERSHIP_BADGE_IDS,
   UsersListResponseSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { isDevAuthEnabled } from '../../env.js';
 import type { AppDeps, AppEnv } from '../../types.js';
-import { actorKindOf } from '../activity/index.js';
-import { getClientIp } from '../client-ip.js';
 import { AppError, unauthorized } from '../errors.js';
 import { defineRoute, isSecureCookieEnv, publicRoute, requireAuth } from '../permissions/index.js';
-import { completeLogin, ensureAppConfiguration, toAuthUserDto } from './service.js';
-import {
-  clearSessionCookie,
-  RETURN_TO_COOKIE_NAME,
-  sanitizeReturnTo,
-  setSessionCookie,
-} from './session-service.js';
-
-function getCallbackServiceUrl(deps: AppDeps): string {
-  const origin = deps.env.API_ORIGIN ?? deps.env.APP_ORIGIN;
-  return `${origin.replace(/\/+$/, '')}/api/v1/auth/cas/callback`;
-}
-
-function prefersJson(acceptHeader: string | undefined): boolean {
-  if (!acceptHeader) return false;
-  return acceptHeader.toLowerCase().includes('application/json');
-}
-
-/** Only for people who can do more than an ordinary member: there is no reason to follow others. */
-async function recordSignIn(
-  { activity }: AppDeps,
-  { authUser, becameAdmin }: Awaited<ReturnType<typeof completeLogin>>,
-): Promise<void> {
-  const actorKind = actorKindOf({
-    isAdmin: authUser.isAdmin,
-    permissions: { size: authUser.permissions.length },
-  });
-  if (becameAdmin) {
-    await activity.record({
-      action: 'account.becameAdmin',
-      actorKind: 'SYSTEM',
-      details: { people: [authUser.id] },
-    });
-  }
-  if (actorKind !== 'MEMBER') {
-    await activity.record({ action: 'account.signedIn', actorKind, actorId: authUser.id });
-  }
-}
+import { createOAuthRoutes } from './oauth-routes.js';
+import { ensureAppConfiguration, toAuthUserDto } from './service.js';
+import { clearSessionCookie, RETURN_TO_COOKIE_NAME, sanitizeReturnTo } from './session-service.js';
+import { getCallbackUrl, prefersJson, signIn } from './sign-in.js';
 
 export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
@@ -73,12 +36,17 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     return c.json(
       {
         casEnabled: true,
+        oauthEnabled: deps.oauthProvider !== null,
         devEnabled: isDevAuthEnabled(deps.env),
         casLoginUrl: '/api/v1/auth/cas/login',
       },
       200,
     );
   });
+
+  if (deps.oauthProvider) {
+    router.route('/oauth', createOAuthRoutes(deps, deps.oauthProvider));
+  }
 
   const casLoginRoute = defineRoute({
     method: 'get',
@@ -99,7 +67,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       secure: isSecureCookieEnv(deps.env),
       maxAge: 600,
     });
-    const serviceUrl = getCallbackServiceUrl(deps);
+    const serviceUrl = getCallbackUrl(deps, 'cas');
     return c.redirect(deps.casProvider.getLoginUrl(serviceUrl), 302);
   });
 
@@ -123,8 +91,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
   router.openapi(casCallbackRoute, async (c) => {
     const url = new URL(c.req.url);
-    const serviceUrl = getCallbackServiceUrl(deps);
-    const accept = c.req.header('accept');
+    const serviceUrl = getCallbackUrl(deps, 'cas');
     const appOrigin = deps.env.APP_ORIGIN.replace(/\/+$/, '');
     const returnTo = sanitizeReturnTo(
       getCookie(c, RETURN_TO_COOKIE_NAME) ?? c.req.query('returnTo'),
@@ -139,18 +106,11 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
     try {
       const profile = await deps.casProvider.validateCallback(url.searchParams, serviceUrl);
-      const login = await completeLogin(deps.prisma, deps.env, profile, {
-        ipAddress: getClientIp(c),
-        userAgent: c.req.header('user-agent') ?? null,
-      });
-
-      await deps.badges.awardIfEligible(login.user.id, ...MEMBERSHIP_BADGE_IDS);
-      await recordSignIn(deps, login);
-      setSessionCookie(c, login.rawToken, deps.env);
+      await signIn(c, deps, profile);
       return c.redirect(`${appOrigin}${returnTo}`, 302);
     } catch (err) {
       if (err instanceof AppError) {
-        if (prefersJson(accept)) {
+        if (prefersJson(c)) {
           return c.json(
             { error: { code: err.code, message: err.message } },
             err.status as 401 | 403,
@@ -287,14 +247,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     router.openapi(devLoginRoute, async (c) => {
       const { userId } = c.req.valid('json');
       const profile = await devProvider.resolveUserProfile(deps.prisma, userId);
-      const login = await completeLogin(deps.prisma, deps.env, profile, {
-        ipAddress: getClientIp(c),
-        userAgent: c.req.header('user-agent') ?? null,
-      });
-      await deps.badges.awardIfEligible(login.user.id, ...MEMBERSHIP_BADGE_IDS);
-      await recordSignIn(deps, login);
-      setSessionCookie(c, login.rawToken, deps.env);
-      return c.json(login.authUser, 200);
+      return c.json(await signIn(c, deps, profile), 200);
     });
   }
 

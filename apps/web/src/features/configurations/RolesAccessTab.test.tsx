@@ -34,7 +34,7 @@ function makeAdminConfig(): AdminConfiguration {
     votingEntityLabel: 'Section',
     privacyPolicyUrl: '',
     legalEntityName: 'ESN',
-    authProviders: { cas: true, dev: true },
+    authProviders: { cas: true, oauth: false, dev: true },
     administrators: ['admin'],
     dashboardManagers: [],
     opportunitiesManagers: [],

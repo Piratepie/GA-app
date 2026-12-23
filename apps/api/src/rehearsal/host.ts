@@ -157,6 +157,7 @@ export class RehearsalHost implements RehearsalControls {
       notifier: new Notifier(prisma, realtime, push, logger),
       push,
       casProvider,
+      oauthProvider: null,
       devProvider: null,
       badges: new BadgeAwarder(prisma, logger),
       statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),
@@ -187,6 +188,8 @@ export class RehearsalHost implements RehearsalControls {
       STORAGE_LOCAL_DIR: this.filesDir(),
       AUTH_PROVIDER: 'cas',
       DEV_AUTH_ENABLED: 'false',
+      OAUTH_CLIENT_ID: undefined,
+      OAUTH_CLIENT_SECRET: undefined,
       BOOTSTRAP_ADMIN: undefined,
       STATIC_WEB_DIR: undefined,
     };

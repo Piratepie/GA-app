@@ -38,6 +38,7 @@ function makeStaticTestDeps(staticWebDir: string): AppDeps {
     push,
     jobs: new InMemoryJobQueue(),
     casProvider: new CasProvider({ casUrl: env.CAS_URL, validatePath: env.CAS_VALIDATE_PATH }),
+    oauthProvider: null,
     devProvider: new DevProvider(env),
     badges: new BadgeAwarder(prisma, logger),
     statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),

@@ -7,7 +7,7 @@ You need:
 - a Linux server with [Docker](https://docs.docker.com/engine/install/) (2 CPU cores and 4 GB of memory is a good start), in the EU because it holds personal data;
 - a domain name that points to the server, with ports 80 and 443 open;
 - an SMTP account for sending e-mail, with SPF and DKIM set up for the sender's domain;
-- ESN Accounts to accept logins from your domain. **Ask ESN's IT team well before your assembly**: they have to add `https://<your domain>` to the allowed services.
+- ESN Accounts to accept logins from your domain. **Ask ESN's IT team well before your assembly**: they have to add `https://<your domain>` to the allowed services. You can offer [the newer OAuth login](./oauth-login.md) next to it. That one does not tell the app the section and country of new people, so it does not replace this one yet.
 
 ## Install
 
@@ -74,12 +74,13 @@ Try this once before you need it.
 
 ## When something is wrong
 
-| What you see                    | What to do                                                                                                                                      |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| The site does not open          | `docker compose ps`. All three should be running and `app` healthy.                                                                             |
-| "SECURITY VIOLATION" in the log | `.env` holds development settings. Use the values from `setup.sh`.                                                                              |
-| No HTTPS certificate            | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed.                                         |
-| No notifications on phones      | The server must be able to reach `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com` over HTTPS. |
-| Login fails after ESN Accounts  | Your domain is not on ESN Accounts' list of allowed services.                                                                                   |
-| No e-mails                      | `docker compose logs app`, then check the SMTP settings in `.env` and run `docker compose up -d`.                                               |
-| Nobody can administer the app   | Set `BOOTSTRAP_ADMIN` in `.env`, run `docker compose up -d` and sign in again.                                                                  |
+| What you see                                                 | What to do                                                                                                                                      |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| The site does not open                                       | `docker compose ps`. All three should be running and `app` healthy.                                                                             |
+| "SECURITY VIOLATION" in the log                              | `.env` holds development settings. Use the values from `setup.sh`.                                                                              |
+| No HTTPS certificate                                         | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed.                                         |
+| No notifications on phones                                   | The server must be able to reach `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com` over HTTPS. |
+| Login fails after ESN Accounts                               | Your domain is not on ESN Accounts' list of allowed services.                                                                                   |
+| The app does not start after you filled in `OAUTH_CLIENT_ID` | Fill in `OAUTH_CLIENT_SECRET` too, or leave both empty.                                                                                         |
+| No e-mails                                                   | `docker compose logs app`, then check the SMTP settings in `.env` and run `docker compose up -d`.                                               |
+| Nobody can administer the app                                | Set `BOOTSTRAP_ADMIN` in `.env`, run `docker compose up -d` and sign in again.                                                                  |

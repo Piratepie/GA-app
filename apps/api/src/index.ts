@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { ActivityLog } from './core/activity/index.js';
 import { CasProvider } from './core/auth/cas-provider.js';
 import { DevProvider } from './core/auth/dev-provider.js';
+import { createOAuthProvider } from './core/auth/oauth-provider.js';
 import { BadgeAwarder } from './core/badges/awarder.js';
 import { ensureDefaults } from './core/db/defaults.js';
 import { createPrismaHandle } from './core/db/prisma.js';
@@ -70,6 +71,7 @@ async function main(): Promise<void> {
     notifier,
     push,
     casProvider,
+    oauthProvider: createOAuthProvider(env),
     devProvider,
     badges,
     statistics,

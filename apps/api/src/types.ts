@@ -2,6 +2,7 @@ import type { Logger } from 'pino';
 import type { ActivityLog } from './core/activity/log.js';
 import type { CasProvider } from './core/auth/cas-provider.js';
 import type { DevProvider } from './core/auth/dev-provider.js';
+import type { OAuthProvider } from './core/auth/oauth-provider.js';
 import type { BadgeAwarder } from './core/badges/awarder.js';
 import type { JobQueue } from './core/jobs/queue.js';
 import type { MailService } from './core/mail/service.js';
@@ -26,6 +27,8 @@ export interface AppDeps {
   notifier: Notifier;
   push: PushSender;
   casProvider: CasProvider;
+  /** Null when no client ID and secret are filled in. */
+  oauthProvider: OAuthProvider | null;
   devProvider: DevProvider | null;
   badges: BadgeAwarder;
   statistics: StatisticsRecorder;
