@@ -35,7 +35,7 @@ Make a backup first. The app updates its own database when it starts.
 docker compose pull && docker compose up -d
 ```
 
-Do not update in the week before an assembly. To stay on one version, set `APP_VERSION` in `.env`. You cannot go back to an older version after a database change; restore the backup instead.
+Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `2.1.0`. `edge` is the newest state of `main`, for test installations only. You cannot go back to an older version after a database change; restore the backup instead.
 
 ## Back up and restore
 

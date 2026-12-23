@@ -7,6 +7,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LinkedDates } from '@/features/calendar';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -111,6 +112,8 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
           </Link>
         )}
       </Card>
+
+      <LinkedDates type="PROPOSAL" id={proposal.id} name={proposal.title} />
 
       {!isAmendment && (amendments.length > 0 || proposal.canAmend) && (
         <section className="space-y-3">

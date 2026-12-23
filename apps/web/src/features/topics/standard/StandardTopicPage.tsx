@@ -11,6 +11,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { RichText } from '@/components/ui/rich-text';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -41,6 +42,7 @@ export function StandardTopicPage() {
   return (
     <div className="space-y-6">
       <TopicOverview topic={topic.data} />
+      <LinkedDates type="TOPIC" id={id} name={topic.data.name} />
       <Questions topic={topic.data} />
     </div>
   );
