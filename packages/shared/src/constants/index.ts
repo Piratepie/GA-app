@@ -77,6 +77,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   'notify-upcoming-deadline',
   'notify-guest-voting-code',
   'notify-proposal-reviewed',
+  'notify-delegation-reviewed',
 ] as const;
 
 export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_KEYS)[number];
@@ -91,6 +92,7 @@ export const EMAIL_TEMPLATE_KEY_TO_PRISMA = {
   'notify-upcoming-deadline': 'NOTIFY_UPCOMING_DEADLINE',
   'notify-guest-voting-code': 'NOTIFY_GUEST_VOTING_CODE',
   'notify-proposal-reviewed': 'NOTIFY_PROPOSAL_REVIEWED',
+  'notify-delegation-reviewed': 'NOTIFY_DELEGATION_REVIEWED',
 } as const satisfies Record<EmailTemplateKey, string>;
 
 export type PrismaEmailTemplateKey = (typeof EMAIL_TEMPLATE_KEY_TO_PRISMA)[EmailTemplateKey];
@@ -105,6 +107,7 @@ export const PRISMA_TO_EMAIL_TEMPLATE_KEY = {
   NOTIFY_UPCOMING_DEADLINE: 'notify-upcoming-deadline',
   NOTIFY_GUEST_VOTING_CODE: 'notify-guest-voting-code',
   NOTIFY_PROPOSAL_REVIEWED: 'notify-proposal-reviewed',
+  NOTIFY_DELEGATION_REVIEWED: 'notify-delegation-reviewed',
 } as const satisfies Record<PrismaEmailTemplateKey, EmailTemplateKey>;
 
 export interface EmailTemplateMeta {
@@ -167,6 +170,12 @@ export const EMAIL_TEMPLATE_METADATA: Record<EmailTemplateKey, EmailTemplateMeta
     key: 'notify-proposal-reviewed',
     title: 'Proposal Reviewed',
     description: 'Sent to the submitter when a proposal is published or has to be changed.',
+    variables: ['user', 'title', 'detail', 'url'],
+  },
+  'notify-delegation-reviewed': {
+    key: 'notify-delegation-reviewed',
+    title: 'Registration of Delegates Checked',
+    description: 'Sent to the submitter when the GA team confirms a registration or sends it back.',
     variables: ['user', 'title', 'detail', 'url'],
   },
 };
@@ -506,3 +515,6 @@ export const ALLOWED_ATTACHMENT_EXTENSIONS = [
 ] as const;
 
 export const DRAFT_TTL_DAYS = 365;
+
+export const MAX_NATIONAL_ORGANISATIONS = 200;
+export const MAX_SECTIONS_PER_ORGANISATION = 500;

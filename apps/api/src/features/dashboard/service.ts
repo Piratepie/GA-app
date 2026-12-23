@@ -1,27 +1,24 @@
 import type {
-  CategoryColor,
   CommunicationDto,
   CommunicationSummaryDto,
   CommunicationsListDto,
-  DeadlineDto,
-  DeadlinesListDto,
+  CommunicationsQuery,
   SaveCommunicationInput,
-  SaveDeadlineInput,
   SaveUsefulLinkInput,
   UsefulLinkDto,
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
 import { badRequest, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
+import { planAnnouncement } from '../../core/mail/announcements.js';
+import { paginationMeta } from '../../core/pagination.js';
+import type { CurrentUser } from '../../core/permissions/index.js';
 import type { User } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import { NOTIFICATIONS_JOB } from './notifications.js';
-import type {
-  CommunicationRow,
-  DashboardRepository,
-  DeadlineRow,
-  UsefulLinkRow,
-} from './repository.js';
+import type { CommunicationRow, DashboardRepository, UsefulLinkRow } from './repository.js';
+
+const CLOCK_DIFFERENCE_MS = 60_000;
 
 const imageUrl = (id: string | null) => (id ? `/api/v1/media/images/${id}` : null);
 
@@ -39,6 +36,10 @@ function toCommunicationSummary(row: CommunicationRow): CommunicationSummaryDto 
     notifyScheduledAt: iso(row.notifyScheduledAt),
     notifiedAt: iso(row.notifiedAt),
     archivedAt: iso(row.archivedAt),
+    authorName: row.authorName,
+    isPinned: row.isPinned,
+    isDraft: row.isDraft,
+    isScheduled: !row.isDraft && row.date > new Date(),
   };
 }
 
@@ -47,21 +48,6 @@ function toCommunication(row: CommunicationRow): CommunicationDto {
     ...toCommunicationSummary(row),
     content: row.content,
     imageUrl: imageUrl(row.imageMediaId),
-  };
-}
-
-function toDeadline(row: DeadlineRow): DeadlineDto {
-  return {
-    id: row.id,
-    name: row.name,
-    at: iso(row.at),
-    target: row.target ?? '',
-    action: row.action ?? '',
-    actionColor: row.actionColor as CategoryColor | null,
-    eventId: row.eventId,
-    eventName: row.event?.name ?? null,
-    notifyScheduledAt: iso(row.notifyScheduledAt),
-    notifiedAt: iso(row.notifiedAt),
   };
 }
 
@@ -81,31 +67,42 @@ export class DashboardService {
     private readonly deps: AppDeps,
   ) {}
 
-  async listCommunications(user: User, year?: number): Promise<CommunicationsListDto> {
-    const [rows, years] = await Promise.all([
-      this.repo.listCommunications(year),
-      this.repo.communicationYears(),
+  async listCommunications(
+    user: CurrentUser,
+    { page, pageSize, ...filter }: CommunicationsQuery,
+  ): Promise<CommunicationsListDto> {
+    const publishedAt = user.permissions.has('news.manage') ? undefined : new Date();
+    const [{ rows, total }, years] = await Promise.all([
+      this.repo.listCommunications({ ...filter, publishedAt }, { page, pageSize }),
+      this.repo.communicationYears(publishedAt),
       this.deps.statistics.recordRead('COMMUNICATIONS', null, user),
     ]);
-    return { communications: rows.map(toCommunicationSummary), years };
+    return {
+      communications: rows.map(toCommunicationSummary),
+      years,
+      ...paginationMeta({ page, pageSize }, total),
+    };
   }
 
-  async viewCommunication(id: string, user: User): Promise<CommunicationDto> {
+  /** To members, a draft or a scheduled article looks like it does not exist. */
+  async viewCommunication(id: string, user: CurrentUser): Promise<CommunicationDto> {
     const row = await this.repo.findCommunication(id);
-    if (!row) throw notFound('COMMUNICATION_NOT_FOUND', 'Communication not found');
+    const isPublished = row && !row.isDraft && row.date <= new Date();
+    if (!row || (!isPublished && !user.permissions.has('news.manage')))
+      throw notFound('COMMUNICATION_NOT_FOUND', 'Communication not found');
     await this.deps.statistics.recordRead('COMMUNICATIONS', id, user);
     return toCommunication(row);
   }
 
   async createCommunication(input: SaveCommunicationInput): Promise<CommunicationDto> {
-    const row = await this.repo.createCommunication(await this.cleaned(input), new Date());
-    await this.planNotification(row.notifyScheduledAt);
+    const row = await this.repo.createCommunication(await this.cleaned(input));
+    await planAnnouncement(this.deps, NOTIFICATIONS_JOB, row.notifyScheduledAt);
     return toCommunication(row);
   }
 
   async updateCommunication(id: string, input: SaveCommunicationInput): Promise<CommunicationDto> {
-    const row = await this.repo.updateCommunication(id, await this.cleaned(input), new Date());
-    await this.planNotification(row.notifyScheduledAt);
+    const row = await this.repo.updateCommunication(id, await this.cleaned(input));
+    await planAnnouncement(this.deps, NOTIFICATIONS_JOB, row.notifyScheduledAt);
     return toCommunication(row);
   }
 
@@ -117,31 +114,6 @@ export class DashboardService {
 
   deleteCommunication(id: string): Promise<void> {
     return this.repo.deleteCommunication(id);
-  }
-
-  async listDeadlines(user: User, year?: number): Promise<DeadlinesListDto> {
-    const [rows, years] = await Promise.all([
-      this.repo.listDeadlines(new Date(), year),
-      this.repo.deadlineYears(),
-      this.deps.statistics.recordRead('DEADLINES', null, user),
-    ]);
-    return { deadlines: rows.map(toDeadline), years };
-  }
-
-  async createDeadline(input: SaveDeadlineInput): Promise<DeadlineDto> {
-    const row = await this.repo.createDeadline(input, new Date());
-    await this.planNotification(row.notifyScheduledAt);
-    return toDeadline(row);
-  }
-
-  async updateDeadline(id: string, input: SaveDeadlineInput): Promise<DeadlineDto> {
-    const row = await this.repo.updateDeadline(id, input, new Date());
-    await this.planNotification(row.notifyScheduledAt);
-    return toDeadline(row);
-  }
-
-  deleteDeadline(id: string): Promise<void> {
-    return this.repo.deleteDeadline(id);
   }
 
   async listLinks(user: User): Promise<UsefulLinkDto[]> {
@@ -176,16 +148,13 @@ export class DashboardService {
     if (input.imageMediaId && !(await this.repo.isImage(input.imageMediaId))) {
       throw badRequest('INVALID_IMAGE', 'The image does not exist');
     }
-    return { ...input, content: sanitizeRichText(input.content) };
-  }
-
-  /** The sweep runs every minute anyway. This makes it run at the chosen moment as well. */
-  private async planNotification(at: Date | null): Promise<void> {
-    if (!at || at < new Date()) return;
-    try {
-      await this.deps.jobs.runAt(NOTIFICATIONS_JOB, at);
-    } catch (err) {
-      this.deps.logger.warn({ err }, 'Could not plan a notification; the next sweep sends it');
-    }
+    // A clock that runs a little ahead must not turn "publish now" into "publish later"
+    const now = Date.now();
+    const isNow = Date.parse(input.date) - now < CLOCK_DIFFERENCE_MS;
+    return {
+      ...input,
+      date: isNow ? new Date(Math.min(Date.parse(input.date), now)).toISOString() : input.date,
+      content: sanitizeRichText(input.content),
+    };
   }
 }

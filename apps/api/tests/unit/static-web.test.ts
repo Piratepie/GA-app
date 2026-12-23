@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { ActivityLog } from '../../src/core/activity/index.js';
 import { CasProvider } from '../../src/core/auth/cas-provider.js';
 import { DevProvider } from '../../src/core/auth/dev-provider.js';
 import { BadgeAwarder } from '../../src/core/badges/awarder.js';
@@ -10,6 +11,8 @@ import { InMemoryJobQueue } from '../../src/core/jobs/queue.js';
 import { createLogger } from '../../src/core/logger.js';
 import { MailService } from '../../src/core/mail/service.js';
 import { InMemoryMailTransport } from '../../src/core/mail/transport.js';
+import { Notifier } from '../../src/core/notifications/notifier.js';
+import { PushSender } from '../../src/core/push/sender.js';
 import { RealtimeHub } from '../../src/core/realtime/hub.js';
 import { StatisticsRecorder } from '../../src/core/statistics/recorder.js';
 import { LocalStorageAdapter } from '../../src/core/storage/local-adapter.js';
@@ -22,18 +25,23 @@ function makeStaticTestDeps(staticWebDir: string): AppDeps {
   const logger = createLogger('silent');
   const prisma = {} as unknown as PrismaClient;
   const mail = new MailService(prisma, new InMemoryMailTransport(), env, logger);
+  const realtime = new RealtimeHub();
+  const push = new PushSender(prisma, env, logger);
   return {
     env,
     logger,
     prisma,
     storage: new LocalStorageAdapter(path.join(staticWebDir, '_storage')),
     mail,
-    realtime: new RealtimeHub(),
+    realtime,
+    notifier: new Notifier(prisma, realtime, push, logger),
+    push,
     jobs: new InMemoryJobQueue(),
     casProvider: new CasProvider({ casUrl: env.CAS_URL, validatePath: env.CAS_VALIDATE_PATH }),
     devProvider: new DevProvider(env),
     badges: new BadgeAwarder(prisma, logger),
     statistics: new StatisticsRecorder(prisma, env.STATS_HMAC_SECRET, logger),
+    activity: new ActivityLog(prisma, logger),
   };
 }
 

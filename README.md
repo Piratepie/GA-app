@@ -48,10 +48,17 @@ GA-app/
 ├── docs/                    # Architecture, installation, handover and decisions
 ├── Dockerfile               # The image that serves API and web app
 ├── compose.dev.yml          # Local PostgreSQL 18, Mailpit, and Fake CAS stack
+├── compose.local.yml        # The whole app on your own computer, to try it out
 ├── biome.json               # Formatter & linter configuration
 ├── .dependency-cruiser.cjs  # Strict module boundary rules
 └── LICENSE                  # European Union Public Licence v1.2 (EUPL-1.2)
 ```
+
+---
+
+## Try It on Your Own Computer
+
+With only Docker installed, `docker compose -f compose.local.yml up --build` starts the whole app with example accounts on <http://localhost:3000>. [`docs/try-locally.md`](./docs/try-locally.md) has the steps for Windows and a tour of the features.
 
 ---
 
@@ -84,7 +91,7 @@ This starts the services defined in `compose.dev.yml`:
 
 ### 3. Configure Environment Variables
 
-Export the required environment variables (or load them via your shell / `.env` runner — note that `apps/api/src/index.ts` reads directly from `process.env` and does not auto-load `.env` files):
+Export the required environment variables in Bash (on Windows, use WSL or Git Bash; or load them via your shell / `.env` runner — note that `apps/api/src/index.ts` reads directly from `process.env` and does not auto-load `.env` files):
 
 ```bash
 export DATABASE_URL="postgresql://assembly:assembly@localhost:5432/assembly"
