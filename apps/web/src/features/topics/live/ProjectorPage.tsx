@@ -94,11 +94,13 @@ function Projector({ topic }: { topic: TopicDto }) {
           <div className="rounded-xl bg-white p-3" data-testid="projector-qr">
             <QRCodeSVG
               value={`${window.location.origin}${BASE_PATH}/topics/${topic.id}/live`}
-              size={176}
+              size={208}
               title={t('topics.live.qrTitle')}
             />
           </div>
-          <figcaption className="text-sm text-muted-foreground">{t('topics.live.scan')}</figcaption>
+          <figcaption className="text-lg text-muted-foreground lg:text-2xl">
+            {t('topics.live.scan')}
+          </figcaption>
         </figure>
       </header>
       <div className={cn('grid flex-1 items-start gap-8', withAppreciations && 'grid-cols-2')}>
@@ -150,11 +152,11 @@ function Column({ title, messages }: { title: string; messages: LiveMessageDto[]
                 {message.summary ?? message.text}
               </p>
               {message.summary && message.text && (
-                <p className="line-clamp-4 break-words text-muted-foreground lg:text-xl">
+                <p className="line-clamp-4 break-words text-muted-foreground lg:text-2xl">
                   {message.text}
                 </p>
               )}
-              <p className="text-sm text-muted-foreground lg:text-lg">
+              <p className="text-base text-muted-foreground lg:text-2xl">
                 {message.author
                   ? `${message.author.name}, ${message.author.section}`
                   : t('topics.live.anonymousAuthor')}

@@ -25,6 +25,7 @@
     "backToLogin": "Back to sign in",
     "backToDashboard": "Back to dashboard",
     "choose": "Choose...",
+    "moreActions": "More actions",
     "previous": "Previous",
     "next": "Next",
     "pages": "Pages",
@@ -656,6 +657,7 @@
     },
     "manage": {
       "open": "Manage",
+      "actions": "Manage this vote",
       "memberView": "Member view",
       "editDetails": "Edit details",
       "duplicate": "Duplicate",
@@ -987,7 +989,7 @@
       "close": "Close topic",
       "duplicate": "Duplicate",
       "export": "Export to Excel",
-      "related": "Related topics...",
+      "related": "Related topics",
       "deleteTitle": "Delete this topic?",
       "deleteText": "All its questions, answers and messages are deleted too. This cannot be undone. Archive it instead to keep them."
     },
@@ -1532,6 +1534,7 @@
   },
   "agenda": {
     "title": "Agenda",
+    "manage": "Manage the agenda",
     "titleOf": "Agenda of {{event}}",
     "event": "Event",
     "noEvent": "There are no events yet. An administrator can add one in the settings.",

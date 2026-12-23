@@ -90,7 +90,7 @@ function ReviewCard({ application, isLinked }: { application: ApplicationDto; is
       </div>
       <ApplicationContent application={application} />
       {application.reviewMessage && (
-        <p className="text-sm whitespace-pre-wrap text-muted-foreground">
+        <p className="text-base whitespace-pre-wrap text-muted-foreground">
           {t('opportunities.reviewed', { message: application.reviewMessage })}
         </p>
       )}

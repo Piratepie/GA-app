@@ -4,7 +4,7 @@ import { FileText } from 'lucide-react';
 export function ApplicationContent({ application }: { application: ApplicationDto }) {
   return (
     <div className="space-y-3">
-      <p className="text-sm break-words whitespace-pre-wrap">{application.motivation}</p>
+      <p className="text-base break-words whitespace-pre-wrap">{application.motivation}</p>
       {application.attachments.length > 0 && (
         <ul className="space-y-1">
           {application.attachments.map((file) => (

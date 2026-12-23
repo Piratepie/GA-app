@@ -119,7 +119,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
         await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
         await expect(page.getByRole('heading', { name: session.name })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Publish session' })).toHaveCount(0);
-        for (const name of ['Edit details', 'Duplicate', 'Archive', 'Delete']) {
+        for (const name of ['Edit details', 'More actions']) {
           await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
         }
         await page.getByRole('tab', { name: 'Ballots' }).click();

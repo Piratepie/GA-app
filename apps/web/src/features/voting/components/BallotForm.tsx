@@ -82,7 +82,7 @@ export function BallotForm({
                 <label
                   key={option.id}
                   className={cn(
-                    'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 text-sm',
+                    'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 text-base',
                     answers[ballot.id] === option.id
                       ? 'border-primary bg-surface font-semibold'
                       : 'border-border hover:bg-surface',
