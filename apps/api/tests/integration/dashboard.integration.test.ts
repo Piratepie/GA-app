@@ -272,6 +272,11 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
       statistics: 0,
       notifications: 1,
       applications: 0,
+      delegations: 0,
+      motions: 0,
+      speakerRequests: 0,
+      voterAddresses: 0,
+      voterEmails: 0,
       privateFiles: 1,
     });
     const files = await prisma.mediaFile.findMany({ orderBy: { id: 'asc' } });
