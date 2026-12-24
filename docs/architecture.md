@@ -84,6 +84,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - The order of the speakers' list is worked out when it is read: responses first, then the others, each in the order of asking.
 - The speaking time counts from the clock of the server, so every screen shows the same.
 - A **procedural proposal** (point of order) is a `Motion` in the code, because "proposal" already means something else. It goes `WAITING`, `OPEN` (people can object), `VOTING` if needed, then `ADOPTED` or `REJECTED`. The chair can also dismiss it, and its author can withdraw it. The rules are in `features/agenda/motions.ts`.
+- Who may make one or object depends on the event: its confirmed delegates (`isConfirmedDelegate` in `core/delegations.ts`) and whoever has `agenda.propose`. The route cannot know that, so `AgendaMotions` checks it.
 - One motion is open at a time. It suspends the speakers' list, and whoever was speaking gets that time back.
 - A proposal to exclude somebody names a person. Until the chair takes it up only the chair and its author see it. The projector never shows the name.
 - The **live stream** is made elsewhere; the app only shows it. The chair pastes its address (`agendas.stream_url`). `packages/shared/src/stream/player.ts` turns a YouTube or Vimeo address into its player, and any other address becomes a button that opens it. To allow another player, add it there; the content policy follows.

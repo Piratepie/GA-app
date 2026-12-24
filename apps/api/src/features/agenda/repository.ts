@@ -1,5 +1,6 @@
 import type { SaveAgendaItemInput } from '@ga-app/shared';
 import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
+import { isConfirmedDelegate } from '../../core/delegations.js';
 import type {
   Agenda,
   GaEvent,
@@ -181,6 +182,10 @@ export class AgendaRepository {
   }
 
   // --- Procedural proposals --------------------------------------------------------------------
+
+  isConfirmedDelegate(eventId: string, userId: string): Promise<boolean> {
+    return isConfirmedDelegate(this.prisma, eventId, userId);
+  }
 
   /** What still has to be dealt with, and what was decided during this item. */
   listMotions(eventId: string, itemId: string): Promise<MotionRow[]> {
