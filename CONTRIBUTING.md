@@ -1,6 +1,13 @@
-# Contributing to ESN Assembly v2 (`GA-app`)
+# Contributing
 
-Thank you for helping build ESN Assembly v2! This guide covers local setup, Git workflow, verification commands, architectural rules, accessibility and localization standards, and our clean-room **EUPL-1.2** contribution policy.
+Thank you for helping! You do not have to be a developer: testing the app and telling us what is unclear helps as much as code. [Try it online](./docs/online-demo.md) first.
+
+**Your first change**, in short:
+
+1. [Set up your computer](#1-prerequisites--local-setup), or let a GitHub Codespace do it for you.
+2. Read [how the app works](./docs/architecture.md).
+3. Make a branch and your change, with a test.
+4. Run `pnpm check` and open a pull request. The [checklist](#7-pull-request-checklist) says what we look at.
 
 ---
 
@@ -21,6 +28,10 @@ Thank you for helping build ESN Assembly v2! This guide covers local setup, Git 
 - **pnpm 10+** (`>=10.0.0`)
 - **Docker** & **Docker Compose** (for PostgreSQL 18, Mailpit, Fake CAS, and Testcontainers integration tests)
 - **Git 2.36+** (this repository uses the **SHA-256** Git object format)
+
+On Windows, use WSL or Git Bash.
+
+**No wish to install all this?** On GitHub, choose **Code > Codespaces > New with options** and the configuration **GA-app**. It installs everything and fills the database. Then run `pnpm dev`. This is another one than the online demo, which cannot change the code.
 
 ### Bootstrap Your Local Environment
 
@@ -50,10 +61,25 @@ pnpm db:seed
 pnpm dev
 ```
 
+The app does not read a `.env` file by itself, so export the variables in each new terminal. [All settings](./docs/environment-variables.md) explains them.
+
 - **Web UI**: `http://localhost:5173`
 - **API**: `http://localhost:3000` (`GET /health`, `/api/v1/*`)
 - **Mailpit UI**: `http://localhost:8025` (inspect all rendered MJML emails locally)
 - **Fake CAS**: `http://localhost:8080` (test full CAS 2/3 login flows with the 8 seeded personas)
+
+**Signing in.** **Development Login** lets you choose a person and works only outside production. **Sign in with ESN Accounts** goes through the fake ESN Accounts, like the real login does. To try the OAuth login too, set `OAUTH_URL=http://localhost:8080/oauth`, `OAUTH_CLIENT_ID=practice-client` and `OAUTH_CLIENT_SECRET=practice-secret`.
+
+| Username          | Who                                    | From                       |
+| ----------------- | -------------------------------------- | -------------------------- |
+| `admin`           | Administrator                          | Belgium, ESN International |
+| `dashboard_mgr`   | Dashboard manager, on a national board | Netherlands, ESN Amsterdam |
+| `opp_mgr`         | Opportunities manager                  | Italy, ESN Milano          |
+| `scrutineer`      | Scrutineer                             | Netherlands, ESN Utrecht   |
+| `delegate_nl`     | Delegate                               | Netherlands, ESN Leiden    |
+| `delegate_it`     | Delegate                               | Italy, ESN Roma            |
+| `banned_user`     | Banned member                          | Spain, ESN Madrid          |
+| `restricted_user` | Delegate, to test filters by country   | Germany, ESN Berlin        |
 
 Stop local Docker services when finished:
 
@@ -66,12 +92,12 @@ pnpm dev:infra:down
 ## 2. Git Workflow & Branching Conventions
 
 - **Never commit directly to `main`.** Create a clearly named branch for every change:
-  - Feature milestones / features: `feat/<short-name>` (e.g., `feat/m2-voting`, `feat/m3-live-wall`)
-  - Tests / E2E / hardening: `test/<short-name>` (e.g., `test/e2e-phase-b`, `test/final-e2e-hardening`)
-  - Documentation: `docs/<short-name>` (e.g., `docs/handoff-readme-contributing`)
+  - Features: `feat/<short-name>` (e.g., `feat/speakers-list`)
+  - Tests: `test/<short-name>`
+  - Documentation: `docs/<short-name>`
   - Bug fixes / chores: `fix/<short-name>`, `chore/<short-name>`
 - **Commit style**: Use concise Conventional Commits (`feat(voting): ...`, `fix(auth): ...`, `test(e2e): ...`, `docs: ...`, `chore: ...`). Keep commits scoped and reviewable.
-- **Merging to `main`**: Merge verified branches with `git merge --no-ff` so milestone and feature branch history remains visible in Git.
+- **Merging to `main`**: Merge verified branches with `git merge --no-ff` so the history of each branch remains visible in Git.
 - **Preserve SHA-256 Git format**: Do not re-initialize or convert the repository away from `extensions.objectformat = sha256`.
 - **Never commit secrets or local metadata**: Never commit `.env`, `.env.*` (only `.env.example` is allowed), `.agents/` folders, database dumps, local `data/` files, or test artifacts.
 
@@ -104,12 +130,12 @@ pnpm format            # Apply Biome formatting fixes
 pnpm build             # Build @ga-app/shared, @ga-app/api, and @ga-app/web
 pnpm test:unit         # Fast unit + Route-Policy Walker tests
 pnpm test:integration  # Integration + Permission Matrix (uses Testcontainers PG 18, maxWorkers: 1)
-pnpm smoke             # Playwright M1 smoke suite (WCAG 2.1 AA + zero 3P requests)
+pnpm smoke             # Quick browser test of the main pages, with an app that already runs
 ```
 
 ### Running the Opaque-Box E2E Suite
 
-`pnpm e2e` builds the app, starts it with the local Docker services and runs the tests for every milestone. Pass Playwright arguments through the script, for example `scripts/e2e.sh --grep @m2`; add `SKIP_BUILD=1` to reuse the last build.
+`pnpm e2e` builds the app, starts it with the local Docker services and runs all browser tests, about 20 minutes. Pass Playwright arguments through the script, for example `scripts/e2e.sh --grep F25` for one part ([the numbers](./docs/history.md#numbers-of-the-features)) or `--grep @m2` for one milestone; add `SKIP_BUILD=1` to reuse the last build.
 
 Keep Playwright concurrency low on resource-constrained machines (`E2E_WORKERS=1` is the default):
 
@@ -125,6 +151,23 @@ E2E_WORKERS=1 pnpm --filter e2e test:all
 ---
 
 ## 4. Architecture & Coding Standards
+
+### Where Everything Is
+
+```text
+apps/api/            the API and background jobs: Hono, Prisma, pg-boss
+apps/web/            the web app: React, Vite, Tailwind CSS, TanStack Query
+packages/shared/     used by both: Zod schemas, permissions, vote maths
+packages/test-utils/ helpers for tests
+fake-cas/            a fake ESN Accounts to sign in with
+e2e/                 browser tests (Playwright)
+load-tests/          1,000 voters at once (k6)
+deploy/              what a server needs: Docker Compose, Caddy, setup and backup scripts
+.devcontainer/       GitHub Codespaces: for development, and the online demo in demo/
+docs/                see "Find your way" in README.md
+compose.dev.yml      PostgreSQL, Mailpit and the fake ESN Accounts, for development
+compose.local.yml    the whole app, to try it out
+```
 
 ### TypeScript & Biome Rules
 
@@ -154,30 +197,16 @@ Enforced automatically by `.dependency-cruiser.cjs` (`pnpm lint:deps`):
 ### Mandatory Explicit Route Policies & Module Toggles
 
 - **Every API route** must be registered via `defineRoute({ ..., policy, module? })` from `apps/api/src/core/permissions/`.
-- Available tagged policies:
-  - `publicRoute`
-  - `requireAuth`
-  - `requireAdmin`
-  - `requireDashboardManager`
-  - `requireOpportunitiesManager`
-  - `requireSessionManager(paramName?)`
-  - `requireNotBanned`
-  - `requireGuestCode`
-- Feature-flagged modules (`topics`, `live`, `opportunities`, `voting`, `badges`) must pass `module: '<key>'` to `defineRoute(...)` (which wires `requireModuleEnabled` and returns `404 MODULE_DISABLED` when hidden in `AppConfiguration`).
+- The policies are in `core/permissions/middleware.ts`:
+  - `publicRoute`, `requireAuth`, `requireAdmin`, `requireNotBanned` and `requireGuestCode`
+  - `requirePermission(...)` for a [permission](./docs/architecture.md#permissions), and `requireSessionPermission(...)` for a permission in one vote
+  - `requireOpportunityEditor()` for the managers of one opportunity
+- A feature that can be switched off passes `module: '<key>'` to `defineRoute(...)`. When it is off, the API answers `404 MODULE_DISABLED`. The keys are in `core/modules/registry.ts`.
 - **Canonical Error Envelope**: All non-2xx API responses must return `{ "error": { "code": "...", "message": "...", "details"?: ... } }` via helpers in `apps/api/src/core/errors.ts`.
 
-### The 8 Mandatory CI Invariants
+### The Rules That Tests Guard
 
-All contributions must preserve all 8 invariants (detailed in [`docs/HANDOFF.md`](./docs/HANDOFF.md#2-architectural-invariants--operational-constraints)):
-
-1. **Route Policy Walker** — zero unprotected `/health` or `/api/*` routes.
-2. **Permission Matrix** — every new route must be covered in the role × route matrix test (`apps/api/tests/invariants/permission-matrix.test.ts`).
-3. **One Person, One Vote** — atomic single-use voting ticket + idempotency key guarantees.
-4. **Secret Means Secret** — zero voter/ticket/timestamp attribution in `voting_results`, zero rows in `voting_public_choices` for `FORM_SECRET`, zero vote-body logging.
-5. **Weights Add Up** — exact BigInt fraction math (`packages/shared/src/voting/`) verified with `fast-check`.
-6. **Ticket Reassignment Safe** — used tickets cannot be reassigned (`409`), old holder immediately blocked (`403`), immutable `ticket_holder_changes` audit row.
-7. **Closed Means Closed** — request-time `willCloseAt` checks + `POST .../open` clearing past `willCloseAt`.
-8. **Banned & Roles Enforced + Zero Anonymous Leak** — banned users blocked from interactive writes while keeping read & statutory voting seat access; ESN role restrictions enforced; `authorUserId` strictly stripped from anonymous live messages for non-admins.
+Eight rules hold for every change, such as "one person, one vote" and "secret means secret". They are in [Decisions and status](./docs/HANDOFF.md#the-8-rules-every-change-must-keep).
 
 ---
 
@@ -192,7 +221,7 @@ All contributions must preserve all 8 invariants (detailed in [`docs/HANDOFF.md`
 
 ## 6. Clean-Room EUPL-1.2 Contribution Policy
 
-ESN Assembly v2 (`GA-app`) is licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**.
+This app is licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**.
 
 The legacy v1 codebase (`Piratepie/esn-assembly`) is licensed under **CC BY-NC-SA 4.0**, which is incompatible with EUPL-1.2. Therefore:
 
@@ -212,7 +241,7 @@ Before requesting review, confirm every item:
 - [ ] New API routes use `defineRoute(...)` with explicit permission policy, canonical error envelope, and updated Permission Matrix coverage.
 - [ ] Behavioral unit/integration tests added for new logic and edge cases (no skipped or dummy tests).
 - [ ] UI changes verified on mobile & desktop with zero `@axe-core/playwright` critical/serious violations, zero third-party network requests, and `i18next` translation keys added.
-- [ ] `docs/HANDOFF.md` (and `README.md` if commands/env/features changed) updated where applicable.
+- [ ] The documentation still tells the truth: `docs/HANDOFF.md` for a new feature or decision, `docs/environment-variables.md` for a new setting, `README.md` only when the app can do something new.
 - [ ] No `.env`, secrets, `.agents/`, or legacy `esn-assembly` code/assets included (`git diff --check` is clean).
 
 ---
