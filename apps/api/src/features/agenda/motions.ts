@@ -51,7 +51,18 @@ export class AgendaMotions {
     };
   }
 
-  propose(eventId: string, input: ProposeMotionInput, actor: CurrentUser): Promise<AgendaDto> {
+  /** The delegates of this event, and whoever has the permission (Statutes 34.4). */
+  async canPropose(eventId: string, actor: CurrentUser): Promise<boolean> {
+    if (actor.permissions.has('agenda.propose')) return true;
+    return !actor.isBanned && (await this.repo.isConfirmedDelegate(eventId, actor.id));
+  }
+
+  async propose(
+    eventId: string,
+    input: ProposeMotionInput,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    await this.assertMayPropose(eventId, actor);
     const canManage = actor.permissions.has('agenda.manage');
     if (input.name && !canManage) {
       throw forbidden('FORBIDDEN', 'Only the chair can enter a proposal of somebody else');
@@ -91,12 +102,13 @@ export class AgendaMotions {
     });
   }
 
-  object(
+  async object(
     eventId: string,
     id: string,
     isObjecting: boolean,
     actor: CurrentUser,
   ): Promise<AgendaDto> {
+    await this.assertMayPropose(eventId, actor);
     return this.change(eventId, actor, async (tx) => {
       const motion = await this.requireMotion(tx, eventId, id, actor);
       if (motion.status !== 'OPEN') throw motionChanged();
@@ -145,6 +157,12 @@ export class AgendaMotions {
   }
 
   // --- Helpers ---------------------------------------------------------------------------------
+
+  private async assertMayPropose(eventId: string, actor: CurrentUser): Promise<void> {
+    if (!(await this.canPropose(eventId, actor))) {
+      throw forbidden('NO_RIGHT_TO_PROPOSE', 'You do not have the right to propose at this event');
+    }
+  }
 
   private async open(tx: Tx, agenda: Agenda, motion: MotionRow): Promise<void> {
     if (motion.status !== 'WAITING') throw motionChanged();

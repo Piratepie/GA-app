@@ -538,6 +538,7 @@
     "DELEGATION_CHANGED": "Somebody else changed this registration in the meantime. Open it again to see the change.",
     "DELEGATION_NOT_FOUND": "This registration does not exist any more.",
     "REGISTRATION_CLOSED": "Registration is closed. Contact the GA team.",
+    "NO_RIGHT_TO_PROPOSE": "Only confirmed delegates, the International Board and the GA team can make or object to procedural proposals.",
     "NO_VOTING_RIGHT": "This National Organisation does not have the right to vote.",
     "TOO_MANY_DELEGATES": "There are more delegates than spots.",
     "TOO_MANY_PROXIES": "The holder would have too many proxies. Choose another holder.",
@@ -609,6 +610,11 @@
       "immediate": "This vote takes place in the room by a show of hands. The results will appear here.",
       "notStarted": "Voting has not started yet. This page updates by itself when it does.",
       "notStartedNoSeat": "Voting has not started yet. You do not hold a seat in this session."
+    },
+    "countryVoter": {
+      "votes": "{{name}} casts the vote of {{seat}}.",
+      "checksIn": "{{name}} checks in for {{seat}}.",
+      "free": "Nobody holds the seat of {{seat}} yet. Ask the GA team to give it to your Voting Delegate."
     },
     "review": {
       "title": "Check your vote",
@@ -834,6 +840,7 @@
     },
     "toCast_one": "{{count}} vote to cast",
     "toCast_other": "{{count}} votes to cast",
+    "toCastFor": "You are voting for {{seats}}.",
     "weight_one": "{{count}} vote",
     "weight_other": "{{count}} votes",
     "quorum": {
@@ -1496,7 +1503,7 @@
       },
       "propose": {
         "label": "Make procedural proposals",
-        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal."
+        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal. Confirmed delegates can always do this at their own assembly."
       }
     },
     "proposals": {
@@ -1512,7 +1519,7 @@
     "rehearsal": {
       "join": {
         "label": "Take part in rehearsals",
-        "hint": "Join a practice GA that somebody started. It has no real sections, votes or members."
+        "hint": "Join a practice GA that somebody started. It has no real countries, votes or members."
       },
       "manage": {
         "label": "Manage rehearsals",
@@ -2436,7 +2443,7 @@
   },
   "rehearsal": {
     "title": "Rehearsal",
-    "intro": "Practise a GA with made-up sections, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
+    "intro": "Practise a GA with made-up countries, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
     "off": "There is no rehearsal at the moment.",
     "running": "Running since {{date}}",
     "start": "Start a rehearsal",
@@ -2472,14 +2479,15 @@
     "backToApp": "Back to the real app",
     "kinds": {
       "CHAIR": "Practice team",
-      "DELEGATE": "Delegates and observer"
+      "DELEGATE": "National Organisations and an observer"
     },
     "about": {
       "CHAIR": "Can do everything: lead the agenda, run votes and change settings.",
       "SCRUTINEER": "Runs the votes and the roll call.",
-      "DELEGATE": "Votes for {{section}}.",
-      "DELEGATE_PROXY": "Votes for {{section}}, and for ESN Neverland as a proxy.",
-      "OBSERVER": "Watches without a vote."
+      "DELEGATE": "Votes for {{country}}.",
+      "DELEGATE_PROXY": "Votes for {{country}}, and for Neverland as a proxy.",
+      "REPRESENTATIVE": "Also represents {{country}}, but does not have its vote. Can speak and propose.",
+      "OBSERVER": "Is from a local section in {{country}}. Can speak, but not propose or vote."
     },
     "actions": {
       "vote": "Let the others vote",

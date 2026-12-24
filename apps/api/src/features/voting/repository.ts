@@ -494,6 +494,10 @@ export class VotingRepository {
     });
   }
 
+  listOrganisations() {
+    return this.prisma.nationalOrganisation.findMany({ select: { code: true, name: true } });
+  }
+
   async userExists(id: string): Promise<boolean> {
     return (await this.prisma.user.count({ where: { id } })) > 0;
   }
