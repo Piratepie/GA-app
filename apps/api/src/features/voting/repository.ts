@@ -485,9 +485,10 @@ export class VotingRepository {
           { firstName: contains },
           { lastName: contains },
           { section: contains },
+          { country: contains },
         ],
       },
-      select: { id: true, firstName: true, lastName: true, section: true },
+      select: { id: true, firstName: true, lastName: true, section: true, country: true },
       orderBy: { id: 'asc' },
       take: limit,
     });
