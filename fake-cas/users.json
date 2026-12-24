@@ -88,5 +88,38 @@
     "section": "ESN Berlin",
     "country": "Germany",
     "picture": ""
+  },
+  {
+    "username": "voter_nl",
+    "email": "voter@esn.nl",
+    "sc": "NL-GRON-ESN",
+    "first": "Vera",
+    "last": "Voter",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Groningen",
+    "country": "Netherlands",
+    "picture": ""
+  },
+  {
+    "username": "rep_nl",
+    "email": "representative@esn.nl",
+    "sc": "NL-MAAS-ESN",
+    "first": "Ruben",
+    "last": "Representative",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Maastricht",
+    "country": "Netherlands",
+    "picture": ""
+  },
+  {
+    "username": "voter_it",
+    "email": "voter@esn.it",
+    "sc": "IT-BOLO-ESN",
+    "first": "Vito",
+    "last": "Voter",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Bologna",
+    "country": "Italy",
+    "picture": ""
   }
 ]
