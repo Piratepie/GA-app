@@ -29,16 +29,14 @@ export function AgendaItems({
   const [editing, setEditing] = useState<AgendaItemDto | null>(null);
   const [deleting, setDeleting] = useState<AgendaItemDto | null>(null);
 
-  // Follows the order of the agenda, so an item without a time stays with the one before it.
-  const days: { day: string; items: AgendaItemDto[] }[] = [];
-  for (const item of agenda.items) {
-    const day = item.startsAt
-      ? formatDate(item.startsAt, config.timezone)
-      : (days.at(-1)?.day ?? '');
-    const last = days.at(-1);
-    if (last?.day === day) last.items.push(item);
-    else days.push({ day, items: [item] });
-  }
+  // An item without a time belongs to the day of the one before it.
+  let day = '';
+  const rows = agenda.items.map((item) => {
+    const itemDay = item.startsAt ? formatDate(item.startsAt, config.timezone) : day;
+    const isNewDay = itemDay !== day;
+    day = itemDay;
+    return { item, newDay: isNewDay ? day : null };
+  });
 
   const move = (index: number, by: -1 | 1) => {
     const itemIds = agenda.items.map((item) => item.id);
@@ -49,63 +47,58 @@ export function AgendaItems({
 
   return (
     <>
-      {days.map(({ day, items }) => (
-        <section key={day} aria-label={day || undefined} className="space-y-2">
-          {day && (
-            <h2 className="font-sans text-base font-semibold text-muted-foreground">{day}</h2>
-          )}
-          <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
-            {items.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                number={agenda.items.indexOf(item) + 1}
-                isCurrent={item.id === agenda.currentItemId}
-                isLinked={item.id === linkedId}
-              >
-                {agenda.canManage && (
-                  <div className="flex flex-wrap items-center gap-1">
-                    {item.id !== agenda.currentItemId && (
-                      <Button
-                        variant="outline"
-                        disabled={change.isPending}
-                        aria-label={t('agenda.discussItem', { title: item.title })}
-                        onClick={() => change.mutate({ action: 'current', itemId: item.id })}
-                      >
-                        {t('agenda.discuss')}
-                      </Button>
-                    )}
-                    <IconButton
-                      label={t('agenda.moveUp', { title: item.title })}
-                      icon={ArrowUp}
-                      disabled={item === agenda.items[0] || change.isPending}
-                      onClick={() => move(agenda.items.indexOf(item), -1)}
-                    />
-                    <IconButton
-                      label={t('agenda.moveDown', { title: item.title })}
-                      icon={ArrowDown}
-                      disabled={item === agenda.items.at(-1) || change.isPending}
-                      onClick={() => move(agenda.items.indexOf(item), 1)}
-                    />
-                    <IconButton
-                      label={`${t('common.edit')}: ${item.title}`}
-                      icon={Pencil}
-                      onClick={() => setEditing(item)}
-                    />
-                    <IconButton
-                      label={`${t('common.delete')}: ${item.title}`}
-                      icon={Trash2}
-                      onClick={() => setDeleting(item)}
-                    />
-                  </div>
+      {/* One list for all days, so that an item stays open when it moves to another day. */}
+      <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
+        {rows.map(({ item, newDay }, index) => (
+          <ItemRow
+            key={item.id}
+            item={item}
+            number={index + 1}
+            newDay={newDay}
+            isCurrent={item.id === agenda.currentItemId}
+            isLinked={item.id === linkedId}
+          >
+            {agenda.canManage && (
+              <div className="flex flex-wrap items-center gap-1">
+                {item.id !== agenda.currentItemId && (
+                  <Button
+                    variant="outline"
+                    disabled={change.isPending}
+                    aria-label={t('agenda.discussItem', { title: item.title })}
+                    onClick={() => change.mutate({ action: 'current', itemId: item.id })}
+                  >
+                    {t('agenda.discuss')}
+                  </Button>
                 )}
-                {item.canEditContext && <EditContextButton item={item} />}
-                <CopyLinkButton path={`/agenda?event=${eventId}&item=${item.id}`} to={item.title} />
-              </ItemRow>
-            ))}
-          </ol>
-        </section>
-      ))}
+                <IconButton
+                  label={t('agenda.moveUp', { title: item.title })}
+                  icon={ArrowUp}
+                  disabled={index === 0 || change.isPending}
+                  onClick={() => move(index, -1)}
+                />
+                <IconButton
+                  label={t('agenda.moveDown', { title: item.title })}
+                  icon={ArrowDown}
+                  disabled={index === rows.length - 1 || change.isPending}
+                  onClick={() => move(index, 1)}
+                />
+                <IconButton
+                  label={`${t('common.edit')}: ${item.title}`}
+                  icon={Pencil}
+                  onClick={() => setEditing(item)}
+                />
+                <IconButton
+                  label={`${t('common.delete')}: ${item.title}`}
+                  icon={Trash2}
+                  onClick={() => setDeleting(item)}
+                />
+              </div>
+            )}
+            {item.canEditContext && <EditContextButton item={item} />}
+            <CopyLinkButton path={`/agenda?event=${eventId}&item=${item.id}`} to={item.title} />
+          </ItemRow>
+        ))}
+      </ol>
       {editing && (
         <AgendaItemDialog eventId={eventId} item={editing} onClose={() => setEditing(null)} />
       )}
@@ -145,12 +138,15 @@ function IconButton({
 function ItemRow({
   item,
   number,
+  newDay,
   isCurrent,
   isLinked,
   children,
 }: {
   item: AgendaItemDto;
   number: number;
+  /** The day, for the first item of it. */
+  newDay: string | null;
   isCurrent: boolean;
   isLinked: boolean;
   children: React.ReactNode;
@@ -171,14 +167,19 @@ function ItemRow({
       id={`item-${item.id}`}
       tabIndex={-1}
       aria-current={isCurrent ? 'step' : undefined}
-      className={cn(
-        'scroll-mt-24',
-        isCurrent && 'bg-surface',
-        isLinked && 'ring-2 ring-primary ring-inset',
-      )}
+      className="scroll-mt-24"
     >
-      <details open={isOpen} onToggle={(event) => setToggled(event.currentTarget.open)}>
-        <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-surface">
+      {newDay && (
+        <h2 className="border-b border-border px-4 pt-4 pb-2 font-sans text-sm font-semibold text-muted-foreground">
+          {newDay}
+        </h2>
+      )}
+      <details
+        open={isOpen}
+        onToggle={(event) => setToggled(event.currentTarget.open)}
+        className={cn(isCurrent && 'bg-surface', isLinked && 'ring-2 ring-primary ring-inset')}
+      >
+        <summary className="-outline-offset-2 flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-surface">
           <span
             className={cn(
               'w-6 shrink-0 self-start pt-0.5 text-right tabular-nums',

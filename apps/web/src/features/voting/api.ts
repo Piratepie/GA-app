@@ -39,14 +39,25 @@ export const votingKeys = {
 
 const base = (id: string) => `/voting-sessions/${id}`;
 
-export function useVotingSessions(filter: { archived: boolean; eventId: string }, enabled = true) {
+type VotingListDto = { sessions: VotingSessionSummaryDto[] };
+
+export function useVotingSessions(
+  filter: { archived: boolean; eventId: string },
+  options: {
+    enabled?: boolean;
+    /** Ask again every few seconds while this is true, for when the live connection is blocked. */
+    pollWhile?: (sessions: VotingListDto['sessions']) => boolean;
+  } = {},
+) {
   const params = new URLSearchParams();
   if (filter.archived) params.set('archived', 'true');
   if (filter.eventId) params.set('eventId', filter.eventId);
   return useQuery({
     queryKey: ['voting', 'list', filter],
-    queryFn: () => apiGet<{ sessions: VotingSessionSummaryDto[] }>(`/voting-sessions?${params}`),
-    enabled,
+    queryFn: () => apiGet<VotingListDto>(`/voting-sessions?${params}`),
+    enabled: options.enabled,
+    refetchInterval: (query) =>
+      options.pollWhile?.(query.state.data?.sessions ?? []) ? POLL_INTERVAL_MS : false,
   });
 }
 

@@ -1,11 +1,9 @@
 import type { AgendaDto, SpeakerDto } from '@ga-app/shared';
 import { Hand, Mic, X } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import type { useChangeAgenda } from './api';
-import { RequestFloorDialog } from './RequestFloorDialog';
 import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
 import { SpeakerRow } from './SpeakerRow';
@@ -17,8 +15,13 @@ interface Props {
   change: ReturnType<typeof useChangeAgenda>;
 }
 
+interface AskProps extends Props {
+  /** Opens the dialog, which the page keeps, so that it stays when the floor moves to a row. */
+  onAsk: () => void;
+}
+
 /** Who speaks and for how long, and the next step: for the chair, or for somebody who wants to speak. */
-export function Floor({ agenda, change }: Props) {
+export function Floor({ agenda, change, onAsk }: AskProps) {
   const { t } = useTranslation();
   const { speaking, canManage, motions } = agenda;
   return (
@@ -50,7 +53,7 @@ export function Floor({ agenda, change }: Props) {
       {canManage ? (
         <ChairSteps agenda={agenda} change={change} />
       ) : (
-        <AskForFloor agenda={agenda} change={change} />
+        <AskForFloor agenda={agenda} change={change} onAsk={onAsk} />
       )}
     </div>
   );
@@ -132,24 +135,16 @@ function RowButton({
   onClick: () => void;
 }) {
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="-my-2"
-      aria-label={label}
-      title={label}
-      {...props}
-    >
+    <Button variant="ghost" size="icon" aria-label={label} title={label} {...props}>
       <Icon className="h-4 w-4" aria-hidden="true" />
     </Button>
   );
 }
 
 /** Somebody's places on the list, and the button to join it. */
-export function AskForFloor({ agenda, change }: Props) {
+export function AskForFloor({ agenda, change, onAsk }: AskProps) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
-  const [isAsking, setIsAsking] = useState(false);
   const own = agenda.waiting.filter((speaker) => speaker.isOwn);
   const places = own.map((speaker) => String(agenda.waiting.indexOf(speaker) + 1));
   if (user?.isBanned) return null;
@@ -185,18 +180,11 @@ export function AskForFloor({ agenda, change }: Props) {
         size="lg"
         variant={agenda.canManage || own.length > 0 ? 'outline' : 'default'}
         disabled={change.isPending || (!agenda.isListOpen && !agenda.canManage)}
-        onClick={() => setIsAsking(true)}
+        onClick={onAsk}
       >
         <Hand className="h-5 w-5" aria-hidden="true" />
         {t(own.length > 0 ? 'agenda.askFloorAgain' : 'agenda.askFloor')}
       </Button>
-      {isAsking && (
-        <RequestFloorDialog
-          itemId={agenda.currentItemId}
-          change={change}
-          onClose={() => setIsAsking(false)}
-        />
-      )}
     </div>
   );
 }

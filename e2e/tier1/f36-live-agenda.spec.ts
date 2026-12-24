@@ -162,10 +162,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
     const event = await createEvent(adminClient);
     const agenda = `/api/v1/agenda/${event.id}`;
     const url = `${e2eEnv.baseUrl}/agenda?event=${event.id}`;
-    const { body } = await adminClient.post<{ items: { id: string }[] }>(`${agenda}/items`, {
-      title: 'Budget 2027',
-    });
-    const itemId = body.items[0]?.id;
+    await adminClient.post(`${agenda}/items`, { title: 'Budget 2027' });
     await adminClient.put(agenda, { isPublished: true });
     const phoneContext = await browser.newContext({ viewport: PHONE });
     try {
@@ -200,9 +197,27 @@ test.describe('Tier 1 — F36: Live agenda', () => {
         'https://example.org/budget',
       );
       await assertWcagAA(phone, 'An opened agenda item on a phone');
+
+      // An opened item stays open when it moves to another day, and each day has a heading.
+      for (const [title, day] of [
+        ['Second day', '02'],
+        ['First day again', '01'],
+      ])
+        await adminClient.post(`${agenda}/items`, {
+          title,
+          startsAt: `2027-05-${day}T09:00:00.000Z`,
+        });
+      await expect(page.getByRole('heading', { name: /2027$/, level: 2 })).toHaveCount(2);
+      const moved = page.getByRole('listitem').filter({ hasText: 'Budget 2027' });
+      await page.getByRole('button', { name: 'Move down: Budget 2027' }).click();
+      await expect(page.getByRole('main').getByRole('listitem').nth(1)).toContainText('Budget');
+      await expect(moved.locator('details')).toHaveAttribute('open');
     } finally {
       await phoneContext.close();
-      await adminClient.delete(`/api/v1/agenda/items/${itemId}`);
+      const { body: left } = await adminClient.get<{ items: { id: string }[] }>(
+        `/api/v1/agenda?eventId=${event.id}`,
+      );
+      for (const { id } of left.items) await adminClient.delete(`/api/v1/agenda/items/${id}`);
       await adminClient.delete(`/api/v1/events/${event.id}`);
     }
   });

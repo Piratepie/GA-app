@@ -90,7 +90,7 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       await expect(phone.getByText('You are number 1')).toBeVisible();
       await expect(observer.getByText('1 request to speak')).toBeVisible();
       // With a vote or without, the rest is one tap away and stays open.
-      await phone.getByText("Speakers' list").click();
+      await phone.getByText("Speakers' list", { exact: true }).click();
       const { body } = await adminClient.get<{ waiting: { id: string }[] }>(
         `/api/v1/agenda?eventId=${event.id}`,
       );
@@ -103,6 +103,11 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       await phone.getByText('Vote on the budget').click();
       await expect(phone.getByText('Voting has not started')).toBeVisible();
 
+      // Somebody is writing a request when the vote opens.
+      await observer.getByRole('button', { name: 'Ask for the floor' }).click();
+      const subject = observer.getByLabel('What do you want to speak about?');
+      await subject.fill('Half a question');
+
       const start = await adminClient.post(`/api/v1/voting-sessions/${voteId}/start`, {
         endsAt: futureIso(30),
         timezone: 'Europe/Brussels',
@@ -110,7 +115,10 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       });
       expect(start.status).toBe(200);
       const observerVote = observer.getByRole('region', { name: 'Vote on the budget' });
-      await expect(observerVote.getByText('Open for voting')).toBeVisible({ timeout: 5_000 });
+      await expect(observer.getByText('Open for voting')).toBeVisible({ timeout: 5_000 });
+      await expect(subject).toHaveValue('Half a question');
+      await observer.getByRole('button', { name: 'Cancel' }).click();
+      await expect(observerVote.getByText('Open for voting')).toBeVisible();
       await expect(observer.getByRole('radio')).toHaveCount(0);
       // The vote takes the place of the speaker, so it is the first thing people see.
       const phoneVote = phone.getByRole('region', { name: 'Vote on the budget' });
@@ -135,6 +143,18 @@ test.describe('Tier 1 — F45: "Now" page', () => {
         await expect(screen.getByText(/In favour/).first()).toBeVisible();
         await expect(screen.getByRole('heading', { name: 'Results' })).toBeVisible();
       }
+
+      // The result keeps its place, and whoever gets the floor meanwhile still sees that.
+      const { body: list } = await phone.request
+        .post(`${e2eEnv.baseUrl}${agendaPath}/speakers`, {
+          data: { type: 'RESPONSE' },
+          headers: { Origin: e2eEnv.baseUrl },
+        })
+        .then(async (response) => ({ body: (await response.json()) as typeof body }));
+      await adminClient.post(`${agendaPath}/speakers/${list.waiting[0]?.id}/call`);
+      await expect(
+        phone.locator('[aria-live]').getByText('You have the floor.').first(),
+      ).toBeVisible();
 
       await setCurrent(null);
       await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toHaveCount(0);

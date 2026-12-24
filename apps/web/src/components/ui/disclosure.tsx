@@ -25,7 +25,7 @@ export function Disclosure({
   const [isOpen, setIsOpen] = useState(isOpenAtFirst);
   return (
     <details open={isOpen} onToggle={(event) => setIsOpen(event.currentTarget.open)}>
-      <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2 hover:bg-surface">
+      <summary className="-outline-offset-2 flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2 hover:bg-surface">
         <span className="min-w-0 flex-1 font-semibold break-words">{title}</span>
         {fact && <span className="text-right text-sm text-muted-foreground">{fact}</span>}
       </summary>

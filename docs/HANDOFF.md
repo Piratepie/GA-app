@@ -161,7 +161,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - The majorities are settings under **Configurations > Assembly Rules**.
     - Adopting "close the speakers' list" closes it. For the other kinds the chair does what was decided.
 - [x] **"Now" page**
-  - `/now` is the page to keep open during a plenary: one thing at a time: an open vote, a procedural proposal, or who speaks, with the rest in rows that open. The chair leads from it too. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Configurations hides it. See [architecture.md](./architecture.md#agenda).
+  - `/now` is the page to keep open during a plenary: it shows one thing at a time (an open vote, a procedural proposal, or who speaks), with the rest in rows that open. The chair leads from it too. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Configurations hides it. See [architecture.md](./architecture.md#agenda).
   - It follows the event whose agenda changed last, or the one in `?event=`.
 - [x] **Proposals and amendments**
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).

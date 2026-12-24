@@ -131,7 +131,7 @@ export function OpenMotion({
   const isVoting = motion.status === 'VOTING';
   const { votingSession } = motion;
   return (
-    <div className={FRAME} aria-live="polite">
+    <div className={FRAME}>
       <p className="text-sm font-semibold">
         {t(isVoting ? 'agenda.motions.votingNow' : 'agenda.motions.openNow')}
       </p>

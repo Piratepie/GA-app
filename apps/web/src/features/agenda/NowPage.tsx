@@ -17,6 +17,7 @@ import { AskForFloor, Floor, WaitingList } from './Floor';
 import { ItemDetails } from './ItemContext';
 import { LiveStream } from './LiveStream';
 import { OpenMotion, OtherWaysRow, WaitingMotion } from './Motions';
+import { RequestFloorDialog } from './RequestFloorDialog';
 
 type Change = ReturnType<typeof useChangeAgenda>;
 
@@ -56,6 +57,7 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   const change = useChangeAgenda(eventId);
   const limitText = useLimitText();
   const { config } = usePublicConfig();
+  const [isAsking, setIsAsking] = useState(false);
   const { canManage, waiting, motions } = agenda;
   const current = agenda.items.find((item) => item.id === agenda.currentItemId);
   const votes = useCurrentVotes(eventId, current?.votingSession?.id ?? null, !config.hideVoting);
@@ -73,29 +75,37 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   return (
     <>
       <Header agenda={agenda} eventId={eventId} change={change} />
-      {current &&
-        motions.waiting
-          .filter((motion) => canManage || motion.isOwn)
-          .map((motion) => (
-            <WaitingMotion key={motion.id} motion={motion} agenda={agenda} change={change} />
-          ))}
+      {/* Always there, because a screen reader only announces what changes inside it. */}
+      <div aria-live="polite" className="space-y-5">
+        {current && !isFloorMain && agenda.speaking?.isOwn && (
+          <Alert variant="success">{t('now.youSpeak')}</Alert>
+        )}
+        {current &&
+          motions.waiting
+            .filter((motion) => canManage || motion.isOwn)
+            .map((motion) => (
+              <WaitingMotion key={motion.id} motion={motion} agenda={agenda} change={change} />
+            ))}
+      </div>
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         {shownVotes.map((vote) => (
           <CurrentVote key={vote.id} summary={vote} />
         ))}
       </Suspense>
-      {current && motions.open && (
-        <OpenMotion
-          eventId={eventId}
-          motion={motions.open}
-          canManage={canManage}
-          canPropose={agenda.canPropose}
-          change={change}
-        />
-      )}
+      <div aria-live="polite">
+        {current && motions.open && (
+          <OpenMotion
+            eventId={eventId}
+            motion={motions.open}
+            canManage={canManage}
+            canPropose={agenda.canPropose}
+            change={change}
+          />
+        )}
+      </div>
       {current && isFloorMain && (
         <Card className="space-y-5 border-2 border-primary p-4 sm:p-5">
-          <Floor agenda={agenda} change={change} />
+          <Floor agenda={agenda} change={change} onAsk={() => setIsAsking(true)} />
           {canManage && (
             <div>
               <h2 className="font-sans text-sm font-semibold text-muted-foreground">
@@ -109,7 +119,9 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
       <DisclosureList>
         {current && !(isFloorMain && canManage) && (
           <Disclosure title={t('agenda.speakersList')} fact={waitingText}>
-            {!isFloorMain && <Floor agenda={agenda} change={change} />}
+            {!isFloorMain && (
+              <Floor agenda={agenda} change={change} onAsk={() => setIsAsking(true)} />
+            )}
             <WaitingList agenda={agenda} change={change} />
           </Disclosure>
         )}
@@ -122,7 +134,7 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
           >
             <div className="space-y-4">
               <ChairControls agenda={agenda} change={change} />
-              <AskForFloor agenda={agenda} change={change} />
+              <AskForFloor agenda={agenda} change={change} onAsk={() => setIsAsking(true)} />
             </div>
           </Disclosure>
         )}
@@ -136,6 +148,14 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
         ))}
         <LiveStream key="stream" url={agenda.streamUrl} />
       </DisclosureList>
+      {/* Here, so that the text stays when a vote or a proposal takes the place of the floor. */}
+      {isAsking && (
+        <RequestFloorDialog
+          itemId={agenda.currentItemId}
+          change={change}
+          onClose={() => setIsAsking(false)}
+        />
+      )}
     </>
   );
 }
