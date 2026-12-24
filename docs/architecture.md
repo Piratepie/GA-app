@@ -32,7 +32,7 @@ People sign in through ESN Accounts. There are two ways, and `core/auth/sign-in.
 
 `oauth-account.ts` decides which account belongs to somebody who comes in with OAuth. The permanent ID of ESN Accounts (`users.oauth_subject`) goes first. Only the first time does it look at the username, and an account with personal data must then also have the same confirmed e-mail address. **Do not make this looser:** whoever is matched to an account gets its permissions and voting seats.
 
-OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `NATIONAL_ORGANISATION:president`. The app stores them as they are and never translates them, so a new name gives no permissions until an administrator adds it under **Configurations > Roles & Access**.
+OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `NATIONAL_ORGANISATION:president`. The app stores them as they are and never translates them, so a new name gives no permissions until an administrator adds it under **Configurations > Sign-in & Administrators**.
 
 ## Permissions
 
