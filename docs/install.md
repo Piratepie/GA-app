@@ -1,5 +1,8 @@
 # Installing the app for your organisation
 
+> [!WARNING]
+> **Not yet, please.** There is no release yet, and until then these steps install a very early version, without later fixes that keep secret votes secret. To look around, use the [online demo](./online-demo.md) or [your own computer](./try-locally.md).
+
 The app holds personal data, and your organisation is responsible for it. Read [Data protection](./data-protection.md) and go through its checklist before you let people in.
 
 You need:
@@ -28,8 +31,6 @@ Then go to **Configurations** to set the title and logo, who may log in, which p
 
 In the menu, open **Privacy and legal** and add your own privacy policy and data protection information, or link to them. People can read these before they sign in. The app comes with empty drafts only.
 
-If the image is not public yet, log in first with `docker login ghcr.io`, or build it on the server with `docker build -t ghcr.io/piratepie/ga-app:latest GA-app`.
-
 ## Update
 
 Make a backup first. The app updates its own database when it starts.
@@ -39,7 +40,7 @@ Make a backup first. The app updates its own database when it starts.
 docker compose pull && docker compose up -d
 ```
 
-The dashboard tells administrators when the installed version is more than six months old. Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `2.1.0`. `edge` is the newest state of `main`, for test installations only. You cannot go back to an older version after a database change; restore the backup instead.
+The dashboard tells administrators when the installed version is more than six months old. Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `2.1.0`. `edge` is the newest state of `main`, for test installations only. [All settings](./environment-variables.md) lists what else you can change. You cannot go back to an older version after a database change; restore the backup instead.
 
 ## Back up and restore
 
