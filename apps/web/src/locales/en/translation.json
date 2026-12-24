@@ -1513,7 +1513,7 @@
     "rehearsal": {
       "join": {
         "label": "Take part in rehearsals",
-        "hint": "Join a practice GA that somebody started. It has no real sections, votes or members."
+        "hint": "Join a practice GA that somebody started. It has no real countries, votes or members."
       },
       "manage": {
         "label": "Manage rehearsals",
@@ -2437,7 +2437,7 @@
   },
   "rehearsal": {
     "title": "Rehearsal",
-    "intro": "Practise a GA with made-up sections, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
+    "intro": "Practise a GA with made-up countries, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
     "off": "There is no rehearsal at the moment.",
     "running": "Running since {{date}}",
     "start": "Start a rehearsal",
@@ -2473,14 +2473,15 @@
     "backToApp": "Back to the real app",
     "kinds": {
       "CHAIR": "Practice team",
-      "DELEGATE": "Delegates and observer"
+      "DELEGATE": "National Organisations and an observer"
     },
     "about": {
       "CHAIR": "Can do everything: lead the agenda, run votes and change settings.",
       "SCRUTINEER": "Runs the votes and the roll call.",
-      "DELEGATE": "Votes for {{section}}.",
-      "DELEGATE_PROXY": "Votes for {{section}}, and for ESN Neverland as a proxy.",
-      "OBSERVER": "Watches without a vote."
+      "DELEGATE": "Votes for {{country}}.",
+      "DELEGATE_PROXY": "Votes for {{country}}, and for Neverland as a proxy.",
+      "REPRESENTATIVE": "Also represents {{country}}, but does not have its vote. Can speak and propose.",
+      "OBSERVER": "Is from a local section in {{country}}. Can speak, but not propose or vote."
     },
     "actions": {
       "vote": "Let the others vote",

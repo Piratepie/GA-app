@@ -15,18 +15,20 @@ Leave the tab with the technical panels open while you look around.
 
 ## Who you can be
 
-| Person         | What they can do                                               |
-| -------------- | -------------------------------------------------------------- |
-| Ada Admin      | Everything: lead the assembly, start votes and change settings |
-| Nora Delegate  | Vote for ESN Leiden, ask questions and ask for the floor       |
-| Marco Delegate | The same for ESN Roma. Marco is also a candidate               |
-| Daan Dashboard | Is on a national board, and sent in a proposal                 |
+| Person               | What they can do                                               |
+| -------------------- | -------------------------------------------------------------- |
+| Ada Admin            | Everything: lead the assembly, start votes and change settings |
+| Vera Voter           | Vote for the Netherlands, ask questions and ask for the floor  |
+| Ruben Representative | Also represents the Netherlands, but without the vote          |
+| Vito Voter           | Vote for Italy                                                 |
+| Marco Delegate       | Is from a local section and has no vote. Marco is a candidate  |
+| Daan Dashboard       | Is on a national board, and sent in a proposal                 |
 
 To become somebody else, choose **Sign out** and sign in again. To be two people at once, open the address of the app in a private window too. GitHub then asks you to sign in there as well.
 
 ## What to try
 
-1. As Nora, open **Now** and vote on the budget.
+1. As Vera, open **Now** and vote on the budget. As Ruben, see what the other people of the same country see.
 2. As Ada, open **Voting**, choose **Manage** next to **Budget for next year** and look at the turnout. You cannot see who chose what. Stop the vote and publish the result.
 3. As Ada, open **Now** and give the floor to somebody who is waiting.
 4. Open **Topics > Questions about the budget** and ask a question, with or without your name.
