@@ -12,6 +12,22 @@ minimumReleaseAgeExclude:
   - nodemailer@10.6.6
   - react-router@8.5.4
 
+# Safe versions of packages that come in through another package, where that one still asks for a
+# version with a known security problem. To see if a line is still needed, for example after an
+# update of the parent: remove it, run `pnpm install`, and put it back if `pnpm audit` names the package.
+overrides:
+  # Through mjml, which makes the e-mails
+  "css-what@<8.1.0": "^8.1.0"
+  "glob@>=13.0.5 <14.0.6": "^14.0.6"
+  "minimatch@>=7 <11.0.8": "^11.0.8"
+  "parse5@>=7 <8.1.1": "^8.1.1"
+  # Through exceljs, which reads and writes Excel files
+  "unzipper@<0.12.5": "^0.12.5"
+  "uuid@<11.1.1": "^11.1.1"
+  # Through the command line tool of Prisma. Versions 7 of Prisma ask for exact versions
+  "effect@<3.22.1": "^3.22.1"
+  "mysql2@<3.25.0": "^3.25.0"
+
 allowBuilds:
   "@prisma/engines": true
   esbuild: true

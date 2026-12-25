@@ -57,6 +57,27 @@ describe('mail renderer & all default MJML templates', () => {
     expect(text).toContain(url);
   });
 
+  it('puts the styles and attributes from the head of a custom template on the matching elements', async () => {
+    const { html } = await renderEmailTemplate(
+      'Vote',
+      `<mjml>
+        <mj-head>
+          <mj-html-attributes>
+            <mj-selector path=".note div"><mj-html-attribute name="data-id">42</mj-html-attribute></mj-selector>
+          </mj-html-attributes>
+          <mj-style inline="inline">.note a:first-child { color: #ec008c }</mj-style>
+        </mj-head>
+        <mj-body><mj-section><mj-column>
+          <mj-text css-class="note"><a href="{{url}}">Hi {{user}}</a></mj-text>
+        </mj-column></mj-section></mj-body>
+      </mjml>`,
+      { user: 'Zoë', url: 'https://ga.example.org' },
+      { strict: true },
+    );
+    expect(html).toMatch(/<div[^>]* data-id="42"/);
+    expect(html).toContain('<a href="https://ga.example.org" style="color: #ec008c;">Hi Zoë</a>');
+  });
+
   it('rejects invalid MJML and invalid Handlebars syntax with 400 INVALID_EMAIL_TEMPLATE', async () => {
     await expect(
       renderEmailTemplate(

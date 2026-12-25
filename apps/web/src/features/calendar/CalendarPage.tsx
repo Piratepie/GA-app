@@ -6,6 +6,7 @@ import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { FilterPanel } from '@/components/ui/filter-panel';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
@@ -86,17 +87,23 @@ export function CalendarPage() {
 
       {can('calendar.manage') && !IS_REHEARSAL && <GoogleCalendarWarning />}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <Field id="calendar-view" label={t('calendar.view')}>
-          <Select
-            id="calendar-view"
-            value={filter.view}
-            onChange={(event) => setFilter({ view: event.target.value })}
-          >
-            <option value="month">{t('calendar.month')}</option>
-            <option value="list">{t('calendar.list')}</option>
-          </Select>
-        </Field>
+      <FilterPanel
+        alwaysFolds
+        className="lg:grid-cols-3"
+        activeCount={[filter.type, filter.eventId].filter(Boolean).length}
+        search={
+          <Field id="calendar-view" label={t('calendar.view')}>
+            <Select
+              id="calendar-view"
+              value={filter.view}
+              onChange={(event) => setFilter({ view: event.target.value })}
+            >
+              <option value="month">{t('calendar.month')}</option>
+              <option value="list">{t('calendar.list')}</option>
+            </Select>
+          </Field>
+        }
+      >
         <Field id="calendar-type" label={t('calendar.type')}>
           <Select
             id="calendar-type"
@@ -111,23 +118,21 @@ export function CalendarPage() {
             ))}
           </Select>
         </Field>
-        <div className="col-span-2 lg:col-span-1">
-          <Field id="calendar-event" label={t('calendar.assembly')}>
-            <Select
-              id="calendar-event"
-              value={filter.eventId}
-              onChange={(event) => setFilter({ eventId: event.target.value })}
-            >
-              <option value="">{t('calendar.allAssemblies')}</option>
-              {events.map((event) => (
-                <option key={event.id} value={event.id}>
-                  {event.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
-      </div>
+        <Field id="calendar-event" label={t('calendar.assembly')}>
+          <Select
+            id="calendar-event"
+            value={filter.eventId}
+            onChange={(event) => setFilter({ eventId: event.target.value })}
+          >
+            <option value="">{t('calendar.allAssemblies')}</option>
+            {events.map((event) => (
+              <option key={event.id} value={event.id}>
+                {event.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </FilterPanel>
 
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {isLoading && <Skeleton className="h-96 w-full" />}

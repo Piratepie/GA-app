@@ -71,9 +71,11 @@ export const PRACTICE_PEOPLE: readonly PracticePerson[] = [
   national('DELEGATE', 'rainbow', 'Riley', 'Prism', 'Rainbow Valley'),
   national('DELEGATE', 'shangrila', 'Jules', 'Summit', 'Shangri-La'),
   national('DELEGATE', 'southpole', 'Toni', 'Penguin', 'South Pole'),
-  // Colleagues of two of them, who take part without the vote
+  // Colleagues of some of them, who take part without the vote
   national('REPRESENTATIVE', 'atlantis_2', 'Kit', 'Coral', 'Atlantis'),
   national('REPRESENTATIVE', 'lilliput_2', 'Max', 'Mini', 'Lilliput'),
+  national('REPRESENTATIVE', 'moonbase_2', 'Luca', 'Lander', 'Moonbase'),
+  national('REPRESENTATIVE', 'moonbase_3', 'Mika', 'Orbit', 'Moonbase'),
   {
     id: 'practice_observer',
     firstName: 'Oli',
@@ -98,15 +100,29 @@ export const PRACTICE_ORGANISATIONS = [
   { code: 'RV', name: 'Rainbow Valley', votes: 1 },
   { code: 'SL', name: 'Shangri-La', votes: 1 },
   { code: 'SP', name: 'South Pole', votes: 1 },
+  { code: 'UT', name: 'Utopia', votes: 1 },
   { code: 'WO', name: 'Wonderland', votes: 1 },
+  { code: 'XA', name: 'Xanadu', votes: 2 },
 ] as const;
 
-/** One seat for each organisation, with the two cases a team has to practise: a proxy and a guest. */
+/** Who votes for an organisation that sent nobody. Two proxies is the most that one person may hold. */
+const PROXY_HOLDERS: Partial<Record<string, string>> = {
+  Neverland: 'practice_atlantis',
+  Utopia: 'practice_moonbase',
+  Xanadu: 'practice_moonbase',
+};
+
+/** The organisations that somebody votes for as a proxy, next to their own. */
+export const proxiesOf = (personId: string): string[] =>
+  Object.keys(PROXY_HOLDERS).filter((name) => PROXY_HOLDERS[name] === personId);
+
+/** One seat for each organisation, with the two cases a team has to practise: proxies and a guest. */
 export const PRACTICE_SEATS: readonly PracticeSeat[] = PRACTICE_ORGANISATIONS.map(
   ({ code, name, votes }) => {
     const seat = { voterIdentifier: code, weight: votes };
-    if (name === 'Neverland') {
-      return { ...seat, label: `${name} (proxy)`, holderUserId: 'practice_atlantis' };
+    const proxyHolder = PROXY_HOLDERS[name];
+    if (proxyHolder) {
+      return { ...seat, label: `${name} (proxy)`, holderUserId: proxyHolder };
     }
     if (name === 'Wonderland') {
       return { ...seat, label: `${name} (guest)`, holderUserId: null, isGuest: true };

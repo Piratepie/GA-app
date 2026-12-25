@@ -1,7 +1,8 @@
-// Fills the online demo with a made-up assembly. Runs inside the container of the app and uses the
-// ordinary API as the test accounts, so the same rules apply as for people.
+// Fills the online demo with a made-up assembly, and the local version if somebody asks for it (see
+// docs/try-locally.md). Runs inside the container of the app and uses the ordinary API as the test
+// accounts, so the same rules apply as for people.
 const APP = 'http://localhost:3000';
-const ACCOUNTS = 'http://fake-accounts:8080';
+const ACCOUNTS = process.env.CAS_URL;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -67,20 +68,23 @@ async function upload(person, kind, name, lines) {
 
 const ada = await signIn('admin');
 
-// The Codespace was stopped and opened again: keep what the visitor did
-const { events } = await ada('GET', '/events');
-if (events.length > 0) process.exit();
+// Keep what somebody did, for example when a Codespace was stopped and opened again
+const { organisations } = await ada('GET', '/national-organisations');
+if (organisations.length > 0) {
+  console.log('Nothing added: this app already has National Organisations.');
+  process.exit();
+}
 
 // Everybody has to sign in once before they can get a seat in a vote
 const daan = await signIn('dashboard_mgr');
 const vera = await signIn('voter_nl');
-await signIn('rep_nl');
-await signIn('voter_it');
 const nora = await signIn('delegate_nl');
 const marco = await signIn('delegate_it');
 const rolf = await signIn('restricted_user');
-await signIn('opp_mgr');
-await signIn('scrutineer');
+const others = ['opp_mgr', 'scrutineer', 'rep_nl', 'voter_it', 'rep_it', 'proxy_es', 'rep_es'];
+for (const username of [...others, 'voter_de', 'rep_de', 'voter_fr', 'voter_pl']) {
+  await signIn(username);
+}
 
 const published = inFuture(-MINUTE);
 
@@ -97,24 +101,31 @@ const people = await ada('POST', '/categories', { name: 'Candidates', color: 'ES
 
 // --- Votes ---------------------------------------------------------------------------------------
 
+// The first delegate has the vote; the others can speak and propose. Portugal and Estonia sent
+// nobody, so Paula of Spain votes three times. More than two proxies is not allowed (Statutes 38.4).
 const countries = [
   { code: 'NL', name: 'Netherlands', sectionCount: 16, delegates: ['voter_nl', 'rep_nl'] },
-  { code: 'IT', name: 'Italy', sectionCount: 50, delegates: ['voter_it'] },
-  { code: 'DE', name: 'Germany', sectionCount: 40, delegates: ['restricted_user'] },
+  { code: 'IT', name: 'Italy', sectionCount: 50, delegates: ['voter_it', 'rep_it'] },
+  { code: 'DE', name: 'Germany', sectionCount: 40, delegates: ['voter_de', 'rep_de'] },
+  { code: 'ES', name: 'Spain', sectionCount: 38, delegates: ['proxy_es', 'rep_es'] },
+  { code: 'FR', name: 'France', sectionCount: 35, delegates: ['voter_fr'] },
+  { code: 'PL', name: 'Poland', sectionCount: 30, delegates: ['voter_pl'] },
+  { code: 'PT', name: 'Portugal', sectionCount: 14, proxyTo: 'ES' },
+  { code: 'EE', name: 'Estonia', sectionCount: 3, proxyTo: 'ES' },
 ];
-for (const { delegates, ...country } of countries) {
-  const { id } = await ada('POST', '/national-organisations', { ...country, hasVotingRight: true });
-  // The first of them has the vote; the others can speak and propose
-  await ada('PUT', `/delegations/${assembly.id}/${id}`, {
+const organisationIds = {};
+for (const { code, name, sectionCount } of countries) {
+  const organisation = { code, name, sectionCount, hasVotingRight: true };
+  organisationIds[code] = (await ada('POST', '/national-organisations', organisation)).id;
+}
+for (const { code, delegates = [], proxyTo } of countries) {
+  await ada('PUT', `/delegations/${assembly.id}/${organisationIds[code]}`, {
     delegateIds: delegates,
-    votingDelegateId: delegates[0],
+    votingDelegateId: delegates[0] ?? null,
+    proxyOrganisationId: organisationIds[proxyTo] ?? null,
   });
 }
-const seats = countries.map(({ code, name, delegates }) => ({
-  voterIdentifier: code,
-  label: name,
-  holderUserId: delegates[0],
-}));
+const seats = countries.map(({ code, name }) => ({ voterIdentifier: code, label: name }));
 
 async function addVote(vote, ballots) {
   const { id } = await ada('POST', '/voting-sessions', {
@@ -125,6 +136,8 @@ async function addVote(vote, ballots) {
   });
   if (ballots) await ada('PUT', `/voting-sessions/${id}/ballots`, { ballots });
   await ada('POST', `/voting-sessions/${id}/voters`, { voters: seats });
+  // Gives each seat to who was registered above, also the proxies
+  await ada('POST', `/voting-sessions/${id}/registered-voters`);
   return id;
 }
 
@@ -346,7 +359,7 @@ await ada('POST', '/communications', {
   name: 'Welcome to the demo',
   brief: 'Everything here is made up. Click on anything you like: you cannot break something real.',
   content:
-    '<p>The assembly has started, a vote is open and people are asking questions. Sign out and choose another person to see it from their side: Ada leads the assembly, Vera votes for the Netherlands, and Ruben represents it without the vote.</p>',
+    '<p>The assembly has started, a vote is open and people are asking questions. Sign out and choose another person to see it from their side: Ada leads the assembly, Vera votes for the Netherlands, Ruben represents it without the vote, and Paula votes for Spain and for two countries that gave a proxy.</p>',
   date: published,
   authorName: 'Ada',
   isPinned: true,

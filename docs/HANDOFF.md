@@ -209,6 +209,8 @@ Tests check them on every pull request, and changing those tests needs a review 
   - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/links.ts`, and `qa-service.ts` uses the same in e-mails.
   - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.
 - [x] **Overview of the Q&A**
+  - `/topics` shows only the topics of the current assembly (`apps/web/src/lib/currentEvent.ts`), open ones first. Search and filters over all assemblies are on `/topics/search`.
+  - `/voting` does the same, and always shows a vote that is open or has no event (`features/voting/mattersNow.ts`). All votes are on `/voting/search`.
   - `/topics/overview` shows every written question with its answers on one page, for everybody. People filter it, download it as Markdown, and print it or save it as PDF with their own browser, so the server makes no files.
   - Drafts are left out for administrators too, because the page is meant to be shared.
   - The Markdown file is made in the browser too (`overviewMarkdown.ts`). It opens in Google Docs. Text of members is escaped, so that it stays text.
@@ -243,7 +245,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Calendar**
   - Deadlines moved from the dashboard to a full calendar (`/calendar`) with a month and a list. The dashboard shows the next four dates. Every existing deadline became an entry. See [architecture.md](./architecture.md#calendar).
   - The API `/api/v1/calendar` replaces `/api/v1/deadlines`.
-  - The team can link Google Calendars, and their events then show in the calendar. Only tested with a practice server, **so try it with a real Google Calendar**.
+  - The team can link Google Calendars, and their events then show in the calendar. Tested with public Google Calendars, **not yet with a secret address**.
   - Everybody can show the calendar in Google Calendar, Apple Calendar or Outlook (`/calendar/subscribe`). **Not tried with the real Google, Apple or Outlook**, because they need a public address.
 - [x] **Register of decisions**
   - Everybody can search what the assemblies decided, with the vote and the text. Published votes and decided proposals appear by themselves; the team adds older decisions by hand or from a spreadsheet. See [architecture.md](./architecture.md#register-of-decisions).
