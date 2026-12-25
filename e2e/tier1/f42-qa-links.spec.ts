@@ -5,7 +5,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
 } from '../fixtures/index.js';
@@ -69,7 +69,7 @@ test.describe('Tier 1 — F42: Links to questions, answers and live messages', (
       }
 
       const phone = await phoneContext.newPage();
-      await loginViaCasUI(phone, PERSONAS.delegateNL.id);
+      await loginAs(phone, PERSONAS.delegateNL.id);
       const copied = () => phone.evaluate(() => navigator.clipboard.readText());
 
       // The search is in the address too, and opening a question changes the address.

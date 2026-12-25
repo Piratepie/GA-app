@@ -3,7 +3,7 @@ import {
   e2eEnv,
   expect,
   getAdminConfig,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   patchConfig,
   test,
@@ -134,7 +134,7 @@ test.describe
         const context = await browser.newContext();
         const page = await context.newPage();
         try {
-          await loginViaCasUI(page, PERSONAS.admin.id);
+          await loginAs(page, PERSONAS.admin.id);
           await page.goto(`${e2eEnv.baseUrl}/configurations?tab=general`);
 
           await page.getByLabel('Name of the app').fill(`ESN GA UI ${runId}`);

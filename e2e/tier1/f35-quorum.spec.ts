@@ -4,7 +4,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   pastIso,
   test,
@@ -41,7 +41,7 @@ test.describe('Tier 1 — F35: Quorum', () => {
         ballots: [{ text: 'Approve?', options: ['Yes', 'No'], majorityType: 'SIMPLE' }],
       });
 
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       const voteUrl = `${e2eEnv.baseUrl}/voting/${vote.id}/manage`;
       await page.goto(voteUrl);
       await expect(page.getByText('The app cannot check the quorum yet')).toBeVisible();

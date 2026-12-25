@@ -11,7 +11,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   patchConfig,
   test,
@@ -165,7 +165,7 @@ test.describe
           );
           expect(anonMsg.status).toBe(201);
 
-          await loginViaCasUI(obsPage, PERSONAS.delegateNL.id);
+          await loginAs(obsPage, PERSONAS.delegateNL.id);
           await obsPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
           await expect(obsPage.getByText(`Disruptive Anon ${runId}`)).toBeVisible();
           const obsHtml = await obsPage.content();
@@ -221,7 +221,7 @@ test.describe
           expect(readWhileBanned.status).toBe(200);
 
           // Retains statutory voting seat access on mobile 390x844
-          await loginViaCasUI(targetPage, PERSONAS.delegateIT.id);
+          await loginAs(targetPage, PERSONAS.delegateIT.id);
           await targetPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
           await expect(targetPage.getByText(`Statutory Resolution ${runId}`)).toBeVisible();
           await assertWcagAA(targetPage, 'S16 Banned Delegate Statutory Voting Mobile');

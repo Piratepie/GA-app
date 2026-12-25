@@ -7,7 +7,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   parseXlsxBuffer,
   test,
@@ -67,7 +67,7 @@ test.describe('Tier 4 — S08: Pre-GA Candidate Written Q&A, Drafts, Search, Rel
     const nlGuard = attachZeroThirdPartyGuard(nlPage);
 
     try {
-      await loginViaCasUI(nlPage, PERSONAS.delegateNL.id);
+      await loginAs(nlPage, PERSONAS.delegateNL.id);
       await nlPage.goto(`${e2eEnv.baseUrl}/topics`);
       await assertWcagAA(nlPage, 'S08 Topics List Mobile');
       expect(
