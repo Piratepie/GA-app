@@ -4,7 +4,7 @@ import type {
   BallotChoice,
   PracticePersonDto,
   PracticePersonKind,
-  SpeakerRequestType,
+  RequestFloorPayload,
   VotingBallotDto,
   VotingSessionDto,
 } from '@ga-app/shared';
@@ -24,7 +24,15 @@ const TAKEN_FOR_MS = 2 * 60 * 60 * 1000;
 const AT_THE_SAME_TIME = 5;
 
 const SPEAKING_KINDS: readonly PracticePersonKind[] = ['DELEGATE', 'REPRESENTATIVE'];
-const SPEAKERS: readonly SpeakerRequestType[] = ['SPEAK', 'SPEAK', 'RESPONSE'];
+const SPEAKERS: readonly RequestFloorPayload[] = [
+  {
+    title: 'Costs of the practice event',
+    context:
+      'The travel costs went up by a quarter. Is that still in the budget, or do we ask for a higher fee?',
+  },
+  { title: 'Why the moon is so far away' },
+  { type: 'RESPONSE' },
+];
 const MESSAGES = [
   { type: 'QUESTION', summary: 'What will the practice budget be spent on?', anonymous: false },
   { type: 'QUESTION', summary: 'Why is the moon so far away?', anonymous: true },
@@ -123,9 +131,7 @@ export class PracticeService {
       .filter((id) => !waiting.has(id))
       .slice(0, SPEAKERS.length);
     for (const [index, id] of speakers.entries()) {
-      await this.as(id, (call) =>
-        call('POST', `/agenda/${eventId}/speakers`, { type: SPEAKERS[index] }),
-      );
+      await this.as(id, (call) => call('POST', `/agenda/${eventId}/speakers`, SPEAKERS[index]));
     }
     return speakers.length;
   }

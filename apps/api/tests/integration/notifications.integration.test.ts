@@ -208,8 +208,10 @@ describe('Following and notifications', () => {
     );
     await expectOk(admin('PUT', path, { isPublished: true }));
     await expectOk(admin('PUT', `${path}/current`, { itemId: items[0]?.id }));
-    await expectOk(nl('POST', `${path}/speakers`, {}));
-    const { waiting } = await expectOk(it_<AgendaDto>('POST', `${path}/speakers`, {}));
+    await expectOk(nl('POST', `${path}/speakers`, { title: 'A question' }));
+    const { waiting } = await expectOk(
+      it_<AgendaDto>('POST', `${path}/speakers`, { title: 'A question' }),
+    );
     expect(await events(nl)).toEqual([]);
 
     await expectOk(admin('POST', `${path}/speakers/${waiting[0]?.id}/call`));

@@ -122,6 +122,8 @@ const OWN_DATA = {
   speakerRequests: {
     select: {
       type: true,
+      title: true,
+      context: true,
       requestedAt: true,
       calledAt: true,
       finishedAt: true,

@@ -1184,6 +1184,9 @@ model SpeakerRequest {
   userId      String?            @map("user_id")
   /// Somebody the chair added by name
   guestName   String?            @map("guest_name")
+  /// What they want to speak about; empty for a response or somebody the chair added
+  title       String             @default("") @map("title")
+  context     String             @default("") @map("context")
   requestedAt DateTime           @default(now()) @map("requested_at") @db.Timestamptz(3)
   calledAt    DateTime?          @map("called_at") @db.Timestamptz(3)
   finishedAt  DateTime?          @map("finished_at") @db.Timestamptz(3)

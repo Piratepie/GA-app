@@ -11,12 +11,20 @@ const isoDate = z.iso.datetime({ offset: true });
 export const SpeakerRequestTypeSchema = z.enum(['SPEAK', 'RESPONSE', 'PROCEDURAL']);
 export type SpeakerRequestType = z.infer<typeof SpeakerRequestTypeSchema>;
 
+export const SPEAKER_TITLE_MAX = 100;
+/** Has to fit on the projector; f36-live-agenda.spec.ts checks it on a small one. */
+export const SPEAKER_CONTEXT_MAX = 600;
+
 export const SpeakerSchema = z.object({
   id: z.string(),
   type: SpeakerRequestTypeSchema,
   /** Null for somebody the chair added by name. */
   user: UserSummarySchema.nullable(),
   name: z.string(),
+  /** What they want to speak about. Empty for a response or somebody the chair added. */
+  title: z.string(),
+  /** More about it, for whoever has to answer. */
+  context: z.string(),
   isOwn: z.boolean(),
   calledAt: z.string().nullable(),
 });
@@ -103,9 +111,20 @@ export const SetCurrentAgendaItemSchema = z.object({
 });
 export type SetCurrentAgendaItemInput = z.infer<typeof SetCurrentAgendaItemSchema>;
 
-export const RequestFloorSchema = z.object({
-  type: SpeakerRequestTypeSchema.exclude(['PROCEDURAL']).default('SPEAK'),
-  /** Only for the chair, to add somebody who has no phone at hand. */
-  name: z.string().trim().min(1).max(140).optional(),
-});
+export const RequestFloorSchema = z
+  .object({
+    type: SpeakerRequestTypeSchema.exclude(['PROCEDURAL']).default('SPEAK'),
+    /** Only for the chair, to add somebody who has no phone at hand. */
+    name: z.string().trim().min(1).max(140).optional(),
+    /** What they saw as the current item, to refuse a question that comes too late. */
+    itemId: z.string().min(1).optional(),
+    title: z.string().trim().max(SPEAKER_TITLE_MAX).default(''),
+    context: z.string().trim().max(SPEAKER_CONTEXT_MAX).default(''),
+  })
+  // Somebody who was named, or who only raised a hand in the room, should not have to type first.
+  .refine((input) => input.type === 'RESPONSE' || input.name || input.title, {
+    path: ['title'],
+    message: 'Say what you want to speak about',
+  });
 export type RequestFloorInput = z.infer<typeof RequestFloorSchema>;
+export type RequestFloorPayload = z.input<typeof RequestFloorSchema>;
