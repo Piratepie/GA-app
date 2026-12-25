@@ -111,7 +111,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       await expect(page.getByLabel('Search')).toHaveValue(runId);
       await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
 
-      await page.goto(`${e2eEnv.baseUrl}/voting`);
+      await page.goto(`${e2eEnv.baseUrl}/voting/search`);
       await page.getByLabel('Search').fill(runId.toUpperCase());
       await expect(page.getByRole('heading', { level: 2 })).toHaveText([`Vote ${runId}`]);
       await page.getByLabel('Search').fill('no such vote');

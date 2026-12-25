@@ -44,10 +44,10 @@ test.describe('Tier 1 — F59: The way around the app', () => {
         [`/topics/${live.id}/live`, 'Topics', '/topics'],
         ['/topics/overview', 'Topics', '/topics'],
         ['/topics/search', 'Topics', '/topics'],
-        [`/voting/${vote.id}`, 'All votes', '/voting'],
-        [`/voting/${vote.id}/manage`, 'All votes', '/voting'],
-        [`/voting/weights?event=${event.id}`, 'All votes', '/voting'],
-        [`/voting/delegates?event=${event.id}`, 'All votes', '/voting'],
+        [`/voting/${vote.id}`, 'Voting', '/voting'],
+        [`/voting/${vote.id}/manage`, 'Voting', '/voting'],
+        [`/voting/weights?event=${event.id}`, 'Voting', '/voting'],
+        [`/voting/delegates?event=${event.id}`, 'Voting', '/voting'],
       ] as const) {
         await page.goto(`${e2eEnv.baseUrl}${path}`);
         await page.getByRole('main').getByRole('link', { name: link, exact: true }).click();
