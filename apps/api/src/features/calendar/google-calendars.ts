@@ -4,6 +4,7 @@ import type {
   GoogleCalendarDto,
   GoogleCalendarProblem,
   GoogleCalendarsDto,
+  LabelGoogleCalendarInput,
   LinkGoogleCalendarInput,
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
@@ -43,7 +44,7 @@ export class GoogleCalendars {
     return { calendars: rows.map(toDto) };
   }
 
-  async link({ name, address }: LinkGoogleCalendarInput): Promise<GoogleCalendarDto> {
+  async link({ name, address, type }: LinkGoogleCalendarInput): Promise<GoogleCalendarDto> {
     if (!this.deps.rehearsal) {
       throw forbidden('NOT_IN_REHEARSAL', 'A practice GA does not contact Google');
     }
@@ -61,12 +62,16 @@ export class GoogleCalendars {
     const id = crypto.randomUUID();
     const rows = await toRows(id, events);
     const calendar = await this.deps.prisma.$transaction(async (tx) => {
-      const data = { id, name, path, refreshedAt: new Date(), contentHash: file.hash };
+      const data = { id, name, path, type, refreshedAt: new Date(), contentHash: file.hash };
       const created = await tx.googleCalendar.create({ data });
       await tx.googleCalendarEvent.createMany({ data: rows });
       return created;
     }, STORE);
     return toDto(calendar);
+  }
+
+  async label(id: string, { type }: LabelGoogleCalendarInput): Promise<GoogleCalendarDto> {
+    return toDto(await this.deps.prisma.googleCalendar.update({ where: { id }, data: { type } }));
   }
 
   async unlink(id: string): Promise<void> {
@@ -219,10 +224,11 @@ async function toRows(calendarId: string, events: IcalEvent[]): Promise<EventRow
   return rows;
 }
 
-function toDto({ id, name, refreshedAt, problem }: GoogleCalendar): GoogleCalendarDto {
+function toDto({ id, name, type, refreshedAt, problem }: GoogleCalendar): GoogleCalendarDto {
   return {
     id,
     name,
+    type,
     refreshedAt: iso(refreshedAt),
     problem: problem as GoogleCalendarProblem | null,
   };

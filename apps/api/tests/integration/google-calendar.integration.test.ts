@@ -204,6 +204,32 @@ describe('Linked Google Calendars (PostgreSQL 18)', () => {
     expect(await attempt(INPUT.address)).toBe('GOOGLE_CALENDAR_LINKED');
   });
 
+  it('gives all events of a calendar the label that the team chooses', async () => {
+    const types = async () => (await items()).map(({ type }) => type);
+    const { id, type } = await link();
+    expect([type, ...(await types())]).toEqual(['EVENT', 'EVENT']);
+
+    const path = `/calendar/google/${id}`;
+    expect(await expectOk(admin('PUT', path, { type: 'DEADLINE' }))).toMatchObject({
+      type: 'DEADLINE',
+    });
+    const logged = await bundle.prismaHandle.prisma.activityLogEntry.findFirstOrThrow({
+      where: { action: 'dashboard.googleCalendarLabelled' },
+    });
+    expect(JSON.parse(logged.details ?? '')).toMatchObject({
+      changes: [{ field: 'type', from: 'EVENT', to: 'DEADLINE' }],
+    });
+    publish({ visit: wholeDay('Visit the venue', 3), call: wholeDay('Call', 4) });
+    await refreshAll();
+    expect(await types()).toEqual(['DEADLINE', 'DEADLINE']);
+    expect((await admin('PUT', path, { type: 'PARTY' })).status).toBe(400);
+    expect((await admin('PUT', '/calendar/google/unknown', { type: 'TASK' })).status).toBe(404);
+
+    await expectOk(admin('DELETE', path));
+    await expectOk(admin('POST', '/calendar/google', { ...INPUT, type: 'TASK' }));
+    expect(await types()).toEqual(['TASK', 'TASK']);
+  });
+
   it('removes the events of a calendar that is not linked any more', async () => {
     const { id } = await link();
     await expectOk(admin('DELETE', `/calendar/google/${id}`));
@@ -213,7 +239,9 @@ describe('Linked Google Calendars (PostgreSQL 18)', () => {
 
   it('does not contact Google from a practice GA', async () => {
     const practice = new GoogleCalendars({ ...bundle.deps, rehearsal: null });
-    await expect(practice.link(INPUT)).rejects.toMatchObject({ code: 'NOT_IN_REHEARSAL' });
+    await expect(practice.link({ ...INPUT, type: 'EVENT' })).rejects.toMatchObject({
+      code: 'NOT_IN_REHEARSAL',
+    });
     expect(requests).toEqual([]);
   });
 });

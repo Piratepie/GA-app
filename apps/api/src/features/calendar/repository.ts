@@ -31,7 +31,7 @@ const LINK_COLUMN = {
 } as const satisfies Record<CalendarLinkType, keyof Prisma.CalendarLinkUncheckedCreateInput>;
 
 const GOOGLE_EVENT = {
-  calendar: { select: { name: true } },
+  calendar: { select: { name: true, type: true } },
 } as const satisfies Prisma.GoogleCalendarEventInclude;
 
 type GoogleEventDetails = Prisma.GoogleCalendarEventGetPayload<{ include: typeof GOOGLE_EVENT }>;

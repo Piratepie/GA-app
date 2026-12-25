@@ -6,6 +6,7 @@ import type {
   CommunicationsListDto,
   GoogleCalendarDto,
   GoogleCalendarsDto,
+  LabelGoogleCalendarInput,
   LinkGoogleCalendarInput,
   OpportunitiesListDto,
   ProposalListDto,
@@ -95,6 +96,11 @@ export const useLinkGoogleCalendar = () =>
 export const useRefreshGoogleCalendar = () =>
   useGoogleMutation((id: string) =>
     apiPost<GoogleCalendarDto>(`/calendar/google/${id}/refresh`, {}),
+  );
+
+export const useLabelGoogleCalendar = () =>
+  useGoogleMutation(({ id, ...input }: LabelGoogleCalendarInput & { id: string }) =>
+    apiPut<GoogleCalendarDto>(`/calendar/google/${id}`, input),
   );
 
 export const useUnlinkGoogleCalendar = () =>

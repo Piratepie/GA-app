@@ -1070,18 +1070,20 @@ model CalendarEntry {
 
 /// A Google Calendar whose events show in the calendar of the app
 model GoogleCalendar {
-  id          String   @id @default(cuid()) @map("id")
-  name        String   @map("name")
+  id          String            @id @default(cuid()) @map("id")
+  name        String            @map("name")
   /// The address at Google without the host. A secret address opens the whole calendar, so never
   /// send, log or show this.
-  path        String   @unique @map("path")
+  path        String            @unique @map("path")
+  /// The label of all its events, because Google does not say what is a deadline
+  type        CalendarEntryType @default(EVENT) @map("type")
   /// The last time that Google answered
-  refreshedAt DateTime @map("refreshed_at") @db.Timestamptz(3)
+  refreshedAt DateTime          @map("refreshed_at") @db.Timestamptz(3)
   /// Why the last attempt failed (GoogleCalendarProblemSchema), or null
-  problem     String?  @map("problem")
+  problem     String?           @map("problem")
   /// Shows whether anything changed since the last time
-  contentHash String   @map("content_hash")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  contentHash String            @map("content_hash")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
 
   events GoogleCalendarEvent[]
 

@@ -52,6 +52,7 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
   // Tests cannot reach Google. Who gets this answer was allowed to try.
   entry('POST /calendar/google', managers(400), undefined, () => GOOGLE_CALENDAR),
   entry('POST /calendar/google/:id/refresh', managers(200), googleCalendar),
+  entry('PUT /calendar/google/:id', managers(200), googleCalendar, () => ({ type: 'DEADLINE' })),
   entry('DELETE /calendar/google/:id', managers(204), googleCalendar),
 
   entry('GET /useful-links', signedIn(200)),

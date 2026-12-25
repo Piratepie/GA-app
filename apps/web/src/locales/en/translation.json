@@ -2176,6 +2176,10 @@
       "addressHint": "Nobody can see this address in the app afterwards, because a secret address opens the whole calendar.",
       "name": "Name in the app",
       "nameHint": "Shown with every event, for example “GA team”.",
+      "label": "Label of its events",
+      "labelHint": "Google does not say what is a deadline, so everything in this calendar gets the same label. You can change it later.",
+      "labelOf": "Label of {{name}}",
+      "labelled": "The label of “{{name}}” is changed.",
       "help": {
         "title": "Where do I find the address?",
         "open": "On a computer, open the settings of Google Calendar.",
@@ -2533,6 +2537,7 @@
         "deadlineChanged": "Changed something in the calendar",
         "deadlineDeleted": "Deleted something from the calendar",
         "googleCalendarLinked": "Linked a Google Calendar",
+        "googleCalendarLabelled": "Changed the label of a Google Calendar",
         "googleCalendarUnlinked": "Unlinked a Google Calendar"
       },
       "agenda": {
