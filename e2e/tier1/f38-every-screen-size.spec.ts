@@ -309,6 +309,7 @@ async function createContent(admin: ApiClient) {
       `/topics/${live.id}/live`,
       `/topics/${live.id}/live/projector`,
       '/opportunities',
+      '/opportunities/search',
       '/opportunities/new',
       `/opportunities/${opportunity.id}`,
       '/calendar',
