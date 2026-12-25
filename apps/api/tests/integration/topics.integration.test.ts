@@ -243,6 +243,48 @@ describe('Topics, questions and the live wall (PostgreSQL 18)', () => {
       expect(saved.isClosed).toBe(true);
     });
 
+    it('announces an opening once when somebody saves or opens the topic before the job runs', async () => {
+      for (const act of [
+        (id: string) => admin('PUT', `/topics/${id}`, { willOpenAt: null }),
+        (id: string) => admin('POST', `/topics/${id}/open`),
+      ]) {
+        const topic = await createStandardTopic(admin, context, { willOpenAt: inMinutes(30) });
+        await expectOk(nl('PUT', `/notifications/follows/topic/${topic.id}`));
+        await letTimePass(topic.id);
+        await expectOk(act(topic.id));
+        await sweepTopics(bundle.deps);
+        const announced = await bundle.prismaHandle.prisma.notification.count({
+          where: { event: 'topic.opened', targetId: topic.id },
+        });
+        expect(announced).toBe(1);
+      }
+    });
+
+    it('waits with the announcement while topics are switched off', async () => {
+      const topic = await createStandardTopic(admin, context, { willOpenAt: inMinutes(30) });
+      await expectOk(nl('PUT', `/notifications/follows/topic/${topic.id}`));
+      await letTimePass(topic.id);
+      const switchTopics = (hideQATopics: boolean) =>
+        bundle.prismaHandle.prisma.appConfiguration.update({
+          where: { id: 1 },
+          data: { hideQATopics },
+        });
+      await switchTopics(true);
+      await sweepTopics(bundle.deps);
+      expect(await bundle.prismaHandle.prisma.notification.count()).toBe(0);
+      await switchTopics(false);
+      await sweepTopics(bundle.deps);
+      expect(await bundle.prismaHandle.prisma.notification.count()).toBe(1);
+    });
+
+    it('says so when a live topic cannot open by itself, because the moment has passed', async () => {
+      const live = await createStandardTopic(admin, context, { type: 'LIVE', subjects: [] });
+      const saved = await admin<ErrorBody>('PUT', `/topics/${live.id}`, {
+        willOpenAt: inMinutes(-5),
+      });
+      expect(saved.body.error.code).toBe('OPENING_IN_PAST');
+    });
+
     it('refuses to close before it opens', async () => {
       const topic = await createStandardTopic(admin, context, { willOpenAt: inMinutes(30) });
       const saved = await admin<ErrorBody>('PUT', `/topics/${topic.id}`, {

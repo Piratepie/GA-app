@@ -81,13 +81,18 @@ function TopicForm({ topic }: { topic?: TopicDto }) {
   const isLive = form.type === 'LIVE';
   const [opensAsPlanned, setOpensAsPlanned] = useState(Boolean(isLive && topic?.willOpenAt));
 
+  const [loadedOpening] = useState(topic?.willOpenAt ?? null);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const { willOpenAt: chosenOpening, ...rest } = form;
+    const willOpenAt = isLive ? (opensAsPlanned ? form.shouldBeLiveAt : null) : chosenOpening;
     const payload: CreateTopicPayload = {
-      ...form,
+      ...rest,
+      // Left out when unchanged, so that saving an old form does not undo an opening by hand
+      ...(willOpenAt === loadedOpening ? {} : { willOpenAt }),
       appreciations: isLive && form.appreciations,
       acceptAnswersUntil: isLive ? null : form.acceptAnswersUntil,
-      willOpenAt: isLive ? (opensAsPlanned ? form.shouldBeLiveAt : null) : form.willOpenAt,
       shouldBeLiveAt: isLive ? form.shouldBeLiveAt : null,
       subjects: isLive ? [] : toSubjectInputs(subjects),
     };
