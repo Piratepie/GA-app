@@ -15,10 +15,13 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 COPY packages/test-utils/package.json packages/test-utils/
-RUN pnpm install --frozen-lockfile --filter @ga-app/api... --filter @ga-app/web...
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+  pnpm install --frozen-lockfile --filter @ga-app/api... --filter @ga-app/web...
 COPY . .
-RUN pnpm db:generate \
-  && pnpm --filter @ga-app/shared --filter @ga-app/api --filter @ga-app/web build \
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+  pnpm db:generate \
+  && pnpm --filter @ga-app/shared build \
+  && pnpm --parallel --filter @ga-app/api --filter @ga-app/web build \
   && pnpm --filter @ga-app/api deploy --prod --legacy /out \
   && find apps/web/dist -name '*.map' -delete
 
