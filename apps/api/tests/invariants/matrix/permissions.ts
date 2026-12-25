@@ -234,6 +234,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'GET /calendar/google',
     'POST /calendar/google',
     'POST /calendar/google/:id/refresh',
+    'PUT /calendar/google/:id',
     'DELETE /calendar/google/:id',
     'POST /useful-links',
     'PUT /useful-links/:id',
@@ -256,6 +257,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'GET /calendar/google',
     'POST /calendar/google',
     'POST /calendar/google/:id/refresh',
+    'PUT /calendar/google/:id',
     'DELETE /calendar/google/:id',
   ],
   'categories.manage': ['/categories', '/events'].flatMap((path) => [

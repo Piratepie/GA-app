@@ -129,7 +129,7 @@ function fromGoogle(row: GoogleEventRow): CalendarItemDto {
   return {
     id: row.id,
     source: 'GOOGLE',
-    type: 'EVENT',
+    type: row.calendar.type,
     name: row.name,
     startsAt: iso(row.startsAt),
     endsAt: iso(row.endsAt),

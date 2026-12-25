@@ -284,6 +284,7 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'PUT /calendar/:id': on('dashboard.deadlineChanged', load.calendarEntry),
   'DELETE /calendar/:id': on('dashboard.deadlineDeleted', load.calendarEntry),
   'POST /calendar/google': created('dashboard.googleCalendarLinked', load.googleCalendar),
+  'PUT /calendar/google/:id': on('dashboard.googleCalendarLabelled', load.googleCalendar),
   'DELETE /calendar/google/:id': on('dashboard.googleCalendarUnlinked', load.googleCalendar),
 
   'POST /legal-documents': created('legal.added', load.legalDocument),

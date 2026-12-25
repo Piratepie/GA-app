@@ -46,6 +46,7 @@ export const ACTIVITY_ACTIONS = [
   'dashboard.deadlineChanged',
   'dashboard.deadlineDeleted',
   'dashboard.googleCalendarLinked',
+  'dashboard.googleCalendarLabelled',
   'dashboard.googleCalendarUnlinked',
   'dashboard.linkCreated',
   'dashboard.linkChanged',

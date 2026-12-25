@@ -1,5 +1,10 @@
-import type { GoogleCalendarDto } from '@ga-app/shared';
-import { type FormEvent, useState } from 'react';
+import {
+  type CalendarEntryType,
+  CalendarEntryTypeSchema,
+  type GoogleCalendarDto,
+  type LinkGoogleCalendarInput,
+} from '@ga-app/shared';
+import { type ComponentProps, type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
@@ -10,6 +15,7 @@ import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
 import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
@@ -18,6 +24,7 @@ import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import {
   useGoogleCalendars,
+  useLabelGoogleCalendar,
   useLinkGoogleCalendar,
   useRefreshGoogleCalendar,
   useUnlinkGoogleCalendar,
@@ -78,7 +85,7 @@ function LinkedCalendars() {
 }
 
 function CalendarRow({
-  calendar: { id, name, refreshedAt, problem },
+  calendar: { id, name, type, refreshedAt, problem },
   onUnlink,
 }: {
   calendar: GoogleCalendarDto;
@@ -89,6 +96,7 @@ function CalendarRow({
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
   const refresh = useRefreshGoogleCalendar();
+  const label = useLabelGoogleCalendar();
   return (
     <EntryRow
       title={name}
@@ -98,6 +106,21 @@ function CalendarRow({
       ]}
       actions={
         <>
+          <TypeSelect
+            aria-label={t('calendar.google.labelOf', { name })}
+            className="w-auto"
+            value={label.isPending ? label.variables.type : type}
+            // Not disabled while it saves, or somebody with a keyboard loses their place
+            onChange={(chosen) =>
+              label.mutate(
+                { id, type: chosen },
+                {
+                  onSuccess: () => notify(t('calendar.google.labelled', { name })),
+                  onError: (err) => notify(errorMessage(err), 'error'),
+                },
+              )
+            }
+          />
           <Button
             size="sm"
             variant="outline"
@@ -130,7 +153,28 @@ function CalendarRow({
   );
 }
 
-const EMPTY = { name: '', address: '' };
+function TypeSelect({
+  onChange,
+  ...props
+}: Omit<ComponentProps<typeof Select>, 'onChange'> & {
+  onChange: (type: CalendarEntryType) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Select
+      onChange={(event) => onChange(CalendarEntryTypeSchema.parse(event.target.value))}
+      {...props}
+    >
+      {CalendarEntryTypeSchema.options.map((type) => (
+        <option key={type} value={type}>
+          {t(`calendar.types.${type}`)}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+const EMPTY: LinkGoogleCalendarInput = { name: '', address: '', type: 'EVENT' };
 
 function LinkForm() {
   const { t } = useTranslation();
@@ -203,6 +247,17 @@ function LinkForm() {
               onChange={(event) => setForm({ ...form, name: event.target.value })}
               required
               maxLength={80}
+            />
+          </Field>
+          <Field
+            id="google-type"
+            label={t('calendar.google.label')}
+            hint={t('calendar.google.labelHint')}
+          >
+            <TypeSelect
+              id="google-type"
+              value={form.type}
+              onChange={(type) => setForm({ ...form, type })}
             />
           </Field>
           {link.error && <Alert variant="error">{errorMessage(link.error)}</Alert>}

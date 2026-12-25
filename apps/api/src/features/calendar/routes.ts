@@ -4,6 +4,7 @@ import {
   CalendarQuerySchema,
   GoogleCalendarSchema,
   GoogleCalendarsResponseSchema,
+  LabelGoogleCalendarSchema,
   LinkedCalendarQuerySchema,
   LinkGoogleCalendarSchema,
   SaveCalendarEntrySchema,
@@ -111,6 +112,19 @@ export function createCalendarRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       responses: { 200: json('What Google has now', GoogleCalendarSchema), ...errors },
     }),
     async (c) => c.json(await google.refresh(c.req.valid('param').id), 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'put',
+      path: '/google/{id}',
+      tags,
+      policy: manager,
+      module,
+      request: { params, body: body(LabelGoogleCalendarSchema) },
+      responses: { 200: json('With its new label', GoogleCalendarSchema), ...errors },
+    }),
+    async (c) => c.json(await google.label(c.req.valid('param').id, c.req.valid('json')), 200),
   );
 
   router.openapi(

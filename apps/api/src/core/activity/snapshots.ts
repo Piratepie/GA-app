@@ -617,7 +617,10 @@ export const calendarEntry: Loader = async (prisma, id) => {
 
 /** Without the address: whoever has a secret one can read the whole calendar. */
 export const googleCalendar: Loader = async (prisma, id) => {
-  const row = await prisma.googleCalendar.findUnique({ where: { id }, select: { name: true } });
+  const row = await prisma.googleCalendar.findUnique({
+    where: { id },
+    select: { name: true, type: true },
+  });
   return row && { label: row.name, values: row };
 };
 
