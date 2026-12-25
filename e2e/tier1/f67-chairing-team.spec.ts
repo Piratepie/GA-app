@@ -18,7 +18,7 @@ test.describe('Tier 1 — F67: The GA Chairing Team administers the app', () => 
     await expect(
       page.getByRole('switch', { name: 'The GA Chairing Team administers the app' }),
     ).toBeChecked();
-    await expect(page.getByText(PERSONAS.gaSecretary.id, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(`Now through the team: ${PERSONAS.gaSecretary.id}`)).toBeVisible();
     await assertWcagAA(page, 'Sign-in & Administrators');
   });
 
