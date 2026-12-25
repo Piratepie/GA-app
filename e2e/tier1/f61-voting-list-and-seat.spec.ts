@@ -4,7 +4,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -49,7 +49,7 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       ];
       expect(prepared.map(({ status }) => status)).toEqual([200, 201, 200]);
 
-      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/voting`);
       await expect(page.getByRole('link', { name: `Vote now: Budget ${runId}` })).toBeVisible();
       await page.getByRole('link', { name: `Budget ${runId}`, exact: true }).click();
@@ -64,7 +64,7 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       await page.waitForURL('**/auth');
 
       // Who holds two seats still has to choose
-      await loginViaCasUI(page, PERSONAS.delegateIT.id);
+      await loginAs(page, PERSONAS.delegateIT.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
       for (const label of ['Italy', 'Malta']) {
         await expect(page.getByRole('button', { name: `${label} ${runId}` })).toBeVisible();

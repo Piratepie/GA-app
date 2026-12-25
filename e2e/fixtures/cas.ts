@@ -70,6 +70,44 @@ export async function loginViaCasUI(
 }
 
 /**
+ * Fast browser login for non-auth E2E specs: authenticates via DevProvider HTTP API and injects
+ * the `ga_session` cookie directly into the browser context, avoiding 3-hop CAS UI redirects.
+ */
+export async function loginAs(
+  page: Page,
+  username: string,
+  options?: { navigateTo?: string },
+): Promise<void> {
+  const res = await fetch(`${e2eEnv.apiUrl}/api/v1/auth/dev/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: username.toLowerCase() }),
+  });
+  if (res.status !== 200) {
+    const text = await res.text();
+    throw new Error(`Dev login failed for "${username}" (HTTP ${res.status}): ${text}`);
+  }
+  const setCookies = res.headers.getSetCookie();
+  const sessionHeader = setCookies.find((h) => h.startsWith('ga_session='));
+  const value = sessionHeader?.split(';')[0]?.slice('ga_session='.length);
+  if (!value) {
+    throw new Error(`Dev login for "${username}" did not return a ga_session cookie`);
+  }
+  await page.context().addCookies([
+    {
+      name: 'ga_session',
+      value,
+      url: e2eEnv.baseUrl,
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
+  if (options?.navigateTo) {
+    await page.goto(`${e2eEnv.baseUrl}${options.navigateTo}`);
+  }
+}
+
+/**
  * Obtains a single-use Fake CAS service ticket for a given username and service callback URL.
  */
 export async function issueFakeCasTicket(

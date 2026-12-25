@@ -1,4 +1,4 @@
-import { assertWcagAA, e2eEnv, expect, loginViaCasUI, PERSONAS, test } from '../fixtures/index.js';
+import { assertWcagAA, e2eEnv, expect, loginAs, PERSONAS, test } from '../fixtures/index.js';
 
 test.describe('Tier 1 — F42: Badges for the teams that run the assembly', () => {
   test('T1-F42-01: An administrator adds a host to the Organising Committee, who finds the badge on a phone @m6 @ui @wcag', async ({
@@ -24,7 +24,7 @@ test.describe('Tier 1 — F42: Badges for the teams that run the assembly', () =
       await adminClient.delete(badgePath);
 
       const phone = await phoneContext.newPage();
-      await loginViaCasUI(phone, host.id);
+      await loginAs(phone, host.id);
       await phone.goto(`${e2eEnv.baseUrl}/profile`);
       const badge = phone.getByText('Be in the Organising Committee of an assembly.');
       await expect(badge).toBeHidden();
@@ -36,7 +36,7 @@ test.describe('Tier 1 — F42: Badges for the teams that run the assembly', () =
       );
       expect(overflow).toBeLessThanOrEqual(0);
 
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=badges`);
       await expect(
         page.getByRole('heading', { name: 'For the teams that run the assembly' }),

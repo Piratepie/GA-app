@@ -7,7 +7,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   patchConfig,
   test,
@@ -50,7 +50,7 @@ test.describe
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         try {
-          await loginViaCasUI(page, PERSONAS.delegateNL.id);
+          await loginAs(page, PERSONAS.delegateNL.id);
           await page.goto(`${e2eEnv.baseUrl}/profile`);
           await expect(page.getByText('Netherlands - ESN Leiden')).toBeVisible();
           await expect(page.getByRole('link', { name: /send feedback/i })).toHaveAttribute(
@@ -361,7 +361,7 @@ test.describe
       const page = await ctx.newPage();
       const guard = attachZeroThirdPartyGuard(page);
       try {
-        await loginViaCasUI(page, PERSONAS.delegateNL.id);
+        await loginAs(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/profile`);
         await page.getByText('Joker').first().click();
         await expect(page.getByText(/sovereign of the spam chats/i)).toBeVisible();

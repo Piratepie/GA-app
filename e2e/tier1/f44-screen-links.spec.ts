@@ -6,7 +6,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -67,8 +67,8 @@ test.describe('Tier 1 — F44: Links to agenda items, applications and voting ta
 
       const [admin, delegate] = await Promise.all([chair.newPage(), member.newPage()]);
       await Promise.all([
-        loginViaCasUI(admin, PERSONAS.admin.id),
-        loginViaCasUI(delegate, PERSONAS.delegateIT.id),
+        loginAs(admin, PERSONAS.admin.id),
+        loginAs(delegate, PERSONAS.delegateIT.id),
       ]);
 
       await admin.goto(`${e2eEnv.baseUrl}/agenda?event=${event.id}`);
