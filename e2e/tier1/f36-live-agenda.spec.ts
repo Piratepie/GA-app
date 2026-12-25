@@ -48,7 +48,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       // The delegate gets in line behind somebody who was added by the chair.
       await page.getByLabel('Add somebody by name').fill('Guest speaker');
       await page.getByRole('button', { name: 'Add', exact: true }).click();
-      await expect(phone.getByText('1 person waiting')).toBeVisible();
+      await expect(phone.getByText('1 request to speak')).toBeVisible();
       await phone.getByRole('button', { name: 'Ask for the floor' }).click();
       const subject = phone.getByLabel('What do you want to speak about?');
       await expect(phone.getByRole('button', { name: 'Join the list' })).toBeDisabled();
@@ -77,7 +77,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await projector.goto(`${e2eEnv.baseUrl}/agenda/projector?event=${event.id}`);
       await expect(projector.getByRole('heading', { name: '2. Budget 2027' })).toBeVisible();
       await expect(projector.getByText('Guest speaker')).toBeVisible();
-      await expect(projector.getByText('1 person waiting')).toBeVisible();
+      await expect(projector.getByText('1 request to speak')).toBeVisible();
       await expect(projector.getByText('Is the amount still enough?')).toBeHidden();
       await assertWcagAA(projector, 'Agenda on the projector');
 
@@ -111,6 +111,16 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await subject.fill('One more thing');
       await phone.getByRole('button', { name: 'Join the list' }).click();
       await expect(phone.getByText('You are number 1')).toBeVisible();
+
+      // One question per turn: a second one gets its own place, and can be taken back alone.
+      await phone.getByRole('button', { name: 'Ask for the floor again' }).click();
+      await phone.getByRole('radio', { name: 'Ask a question' }).check();
+      await subject.fill('A second question');
+      await phone.getByRole('button', { name: 'Join the list' }).click();
+      await expect(phone.getByText('You are number 1 and 2')).toBeVisible();
+      await assertWcagAA(phone, 'Two requests of one person on a phone');
+      await phone.getByRole('button', { name: 'Take back my request: A second question' }).click();
+      await expect(phone.getByText('You are number 1 on')).toBeVisible();
 
       // A closed list stops new speakers, but not somebody who was named.
       await phone.getByRole('button', { name: 'Take back my request' }).click();

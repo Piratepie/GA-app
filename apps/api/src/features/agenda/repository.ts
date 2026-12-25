@@ -150,9 +150,11 @@ export class AgendaRepository {
     return tx.agendaItem.update({ where: { id: itemId }, data: { doneAt } });
   }
 
-  async isWaiting(tx: Tx, itemId: string, userId: string): Promise<boolean> {
-    const where = { itemId, userId, calledAt: null, finishedAt: null };
-    return (await tx.speakerRequest.count({ where })) > 0;
+  listWaitingOf(tx: Tx, itemId: string, userId: string) {
+    return tx.speakerRequest.findMany({
+      where: { itemId, userId, calledAt: null, finishedAt: null },
+      select: { type: true, title: true },
+    });
   }
 
   addSpeaker(tx: Tx, data: Prisma.SpeakerRequestUncheckedCreateInput): Promise<unknown> {

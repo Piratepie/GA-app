@@ -1,4 +1,4 @@
-import type { AgendaDto } from '@ga-app/shared';
+import type { AgendaDto, SpeakerDto } from '@ga-app/shared';
 import { Hand } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -60,7 +60,7 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
                   variant="outline"
                   size="sm"
                   disabled={change.isPending}
-                  aria-label={t('agenda.giveFloorTo', { name: speaker.name })}
+                  aria-label={t('agenda.giveFloorTo', { name: nameWithTitle(speaker) })}
                   onClick={() => change.mutate({ action: 'giveFloor', id: speaker.id })}
                 >
                   {t('agenda.giveFloor')}
@@ -73,8 +73,8 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
                   disabled={change.isPending}
                   aria-label={
                     speaker.isOwn
-                      ? t('agenda.withdraw')
-                      : t('agenda.removeSpeaker', { name: speaker.name })
+                      ? [t('agenda.withdraw'), speaker.title].filter(Boolean).join(': ')
+                      : t('agenda.removeSpeaker', { name: nameWithTitle(speaker) })
                   }
                   onClick={() => change.mutate({ action: 'removeSpeaker', id: speaker.id })}
                 >
@@ -90,6 +90,11 @@ export function FloorCard({ agenda, eventId }: { agenda: AgendaDto; eventId: str
   );
 }
 
+/** Tells apart several requests of the same person, for somebody who only hears the buttons. */
+function nameWithTitle({ name, title }: SpeakerDto): string {
+  return [name, title].filter(Boolean).join(': ');
+}
+
 function AskForFloor({
   agenda,
   change,
@@ -97,18 +102,20 @@ function AskForFloor({
   agenda: AgendaDto;
   change: ReturnType<typeof useChangeAgenda>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isAsking, setIsAsking] = useState(false);
-  const place = agenda.waiting.findIndex((speaker) => speaker.isOwn);
-  if (place >= 0) {
-    return (
-      <p role="status" className="rounded-lg bg-surface px-4 py-3 font-semibold">
-        {t('agenda.yourPlace', { place: place + 1 })}
-      </p>
-    );
-  }
+  const { waiting } = agenda;
+  const places = waiting.flatMap(({ isOwn }, index) => (isOwn ? [String(index + 1)] : []));
+  const isResponding = waiting.some(({ isOwn, type }) => isOwn && type === 'RESPONSE');
   return (
     <div className="space-y-2">
+      {places.length > 0 && (
+        <p role="status" className="rounded-lg bg-surface px-4 py-3 font-semibold">
+          {t('agenda.yourPlace', {
+            place: new Intl.ListFormat(i18n.language).format(places),
+          })}
+        </p>
+      )}
       <Button
         className="w-full"
         size="lg"
@@ -117,7 +124,7 @@ function AskForFloor({
         onClick={() => setIsAsking(true)}
       >
         <Hand className="h-5 w-5" aria-hidden="true" />
-        {t('agenda.askFloor')}
+        {t(places.length > 0 ? 'agenda.askFloorAgain' : 'agenda.askFloor')}
       </Button>
       {isAsking && (
         <RequestFloorDialog
@@ -126,17 +133,19 @@ function AskForFloor({
           onClose={() => setIsAsking(false)}
         />
       )}
-      <div className="space-y-1">
-        <Button
-          variant="outline"
-          className="w-full"
-          disabled={change.isPending}
-          onClick={() => change.mutate({ action: 'requestFloor', input: { type: 'RESPONSE' } })}
-        >
-          {t('agenda.types.RESPONSE')}
-        </Button>
-        <p className="text-xs text-muted-foreground">{t('agenda.typeHints.RESPONSE')}</p>
-      </div>
+      {!isResponding && (
+        <div className="space-y-1">
+          <Button
+            variant="outline"
+            className="w-full"
+            disabled={change.isPending}
+            onClick={() => change.mutate({ action: 'requestFloor', input: { type: 'RESPONSE' } })}
+          >
+            {t('agenda.types.RESPONSE')}
+          </Button>
+          <p className="text-xs text-muted-foreground">{t('agenda.typeHints.RESPONSE')}</p>
+        </div>
+      )}
     </div>
   );
 }
