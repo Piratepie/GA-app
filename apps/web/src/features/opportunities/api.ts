@@ -31,10 +31,21 @@ export function useOpportunities(filter: OpportunityFilter) {
   });
 }
 
+const MINUTE_MS = 60_000;
+
+/** A check now and then: often enough around the opening, and never for something that is open. */
+function untilOpening(opportunity: OpportunityDto | undefined): number | false {
+  if (!opportunity?.willOpenAt) return false;
+  const remaining = Date.parse(opportunity.willOpenAt) - Date.now();
+  return Math.min(Math.max(remaining, 5_000), 10 * MINUTE_MS);
+}
+
 export function useOpportunity(id: string) {
   return useQuery({
     queryKey: detailKey(id),
     queryFn: () => apiGet<OpportunityDto>(base(id)),
+    // Shows the Apply button when the planned moment comes; the server says whether it is open
+    refetchInterval: ({ state }) => untilOpening(state.data),
   });
 }
 

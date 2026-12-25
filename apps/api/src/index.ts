@@ -24,6 +24,7 @@ import { registerRetentionJob } from './features/statistics/jobs.js';
 import { registerTopicJobs } from './features/topics/jobs.js';
 import { registerUserJobs } from './features/users/unused-accounts.js';
 import { registerVotingJobs } from './features/voting/jobs.js';
+import { openPlannedVotes } from './features/voting/planned-opening.js';
 import { RehearsalHost } from './rehearsal/host.js';
 import type { AppDeps } from './types.js';
 
@@ -56,7 +57,11 @@ async function main(): Promise<void> {
   const statistics = new StatisticsRecorder(prismaHandle.prisma, env.STATS_HMAC_SECRET, logger);
 
   const { prisma } = prismaHandle;
-  const rehearsal = new RehearsalHost({ env, logger, prisma, casProvider }, createApp);
+  const rehearsal = new RehearsalHost(
+    { env, logger, prisma, casProvider },
+    createApp,
+    openPlannedVotes,
+  );
 
   await jobs.start();
 

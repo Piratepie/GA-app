@@ -3,7 +3,7 @@ import type { AppDeps } from '../types.js';
 import { fullName } from './db/users.js';
 import { conflict } from './errors.js';
 import { queueEmails, webUrl } from './mail/notifications.js';
-import { findTeamAdministrators } from './permissions/administrators.js';
+import { findAdministrators } from './permissions/administrators.js';
 
 const DAY_MS = 24 * 60 * 60_000;
 const NOTICE_DAYS = 30;
@@ -128,10 +128,7 @@ export class PersonalDataKeeper {
     if (!detail) return;
 
     const administrators = await prisma.user.findMany({
-      where: {
-        OR: [{ isAdmin: true }, { id: { in: await findTeamAdministrators(prisma) } }],
-        isBanned: false,
-      },
+      where: { id: { in: await findAdministrators(prisma) } },
       select: { id: true, email: true, firstName: true, lastName: true, preferredLocale: true },
     });
     const title = new Intl.DateTimeFormat('en-GB', {

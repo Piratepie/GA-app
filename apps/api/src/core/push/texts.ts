@@ -6,6 +6,7 @@ import type { NotificationEvent } from '@ga-app/shared';
  */
 export const PUSH_TEXTS: Record<NotificationEvent, string> = {
   'voting.opened': 'Voting is open',
+  'voting.notOpened': 'A planned vote could not open',
   'speaking.next': 'You are next to speak',
   'speaking.floor': 'You have the floor',
   'proposal.amended': 'An amendment was published',

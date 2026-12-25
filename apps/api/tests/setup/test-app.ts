@@ -18,6 +18,7 @@ import { RealtimeHub } from '../../src/core/realtime/hub.js';
 import { StatisticsRecorder } from '../../src/core/statistics/recorder.js';
 import { LocalStorageAdapter } from '../../src/core/storage/local-adapter.js';
 import { type Env, isDevAuthEnabled, parseEnv } from '../../src/env.js';
+import { openPlannedVotes } from '../../src/features/voting/planned-opening.js';
 import { RehearsalHost } from '../../src/rehearsal/host.js';
 import type { AppDeps } from '../../src/types.js';
 
@@ -92,7 +93,11 @@ export async function createTestAppBundle(
   const statistics = new StatisticsRecorder(prismaHandle.prisma, env.STATS_HMAC_SECRET, logger);
 
   const { prisma } = prismaHandle;
-  const rehearsal = new RehearsalHost({ env, logger, prisma, casProvider }, createApp);
+  const rehearsal = new RehearsalHost(
+    { env, logger, prisma, casProvider },
+    createApp,
+    openPlannedVotes,
+  );
 
   const deps: AppDeps = {
     env,

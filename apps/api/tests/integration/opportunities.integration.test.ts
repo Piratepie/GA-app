@@ -81,6 +81,38 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     expect((await apply(it_, id, { attachments })).status).toBe(201);
   });
 
+  it('shows the call before people can apply, and opens by the server clock', async () => {
+    const willOpenAt = inMinutes(30);
+    const { id } = await create({ willOpenAt, willCloseAt: inMinutes(60) });
+    const seen = async () => expectOk(nl<OpportunityDto>('GET', `/opportunities/${id}`));
+    expect(await seen()).toMatchObject({ isDraft: false, isClosed: true, willOpenAt });
+    expect((await apply(nl, id)).body.error.code).toBe('OPPORTUNITY_CLOSED');
+
+    await bundle.prismaHandle.prisma.opportunity.update({
+      where: { id },
+      data: { willOpenAt: new Date(Date.now() - 1000) },
+    });
+    expect(await seen()).toMatchObject({ isClosed: false, willOpenAt: null });
+    expect((await apply(nl, id)).status).toBe(201);
+  });
+
+  it('forgets a planned opening when somebody opens or closes by hand, and refuses to close first', async () => {
+    const plan = { willOpenAt: inMinutes(30) };
+    const opened = await create(plan);
+    await expectOk(manager('POST', `/opportunities/${opened.id}/open`));
+    expect((await apply(nl, opened.id)).status).toBe(201);
+
+    const closed = await create(plan);
+    const { body } = await manager<OpportunityDto>('POST', `/opportunities/${closed.id}/close`);
+    expect(body).toMatchObject({ isClosed: true, willOpenAt: null });
+
+    const { id } = await create(plan);
+    const wrong = await manager<ErrorBody>('PUT', `/opportunities/${id}`, {
+      willCloseAt: inMinutes(20),
+    });
+    expect(wrong.body.error.code).toBe('OPENS_AFTER_CLOSING');
+  });
+
   it('keeps applications and files private to the applicant and the managers', async () => {
     const { id } = await create({ additionalManagersIds: ['scrutineer'] });
     const cv = await upload(nl);
@@ -156,6 +188,12 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     }
     const approve = `/opportunities/${own.id}/applications/${applicationId}/approve`;
     expect((await board('POST', approve, {})).status).toBe(200);
+    const [willOpenAt, willCloseAt] = [inMinutes(60), inMinutes(120)];
+    expect(
+      await expectOk(
+        board<OpportunityDto>('PUT', `/opportunities/${own.id}`, { willOpenAt, willCloseAt }),
+      ),
+    ).toMatchObject({ willOpenAt, willCloseAt });
 
     // Neither the calls of the GA CT, nor those of others who may open calls
     const stranger = await apiAs(bundle, 'restricted_user');

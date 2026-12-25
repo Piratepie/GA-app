@@ -25,6 +25,15 @@ export function isLoginTooOldForTeam(user: Pick<User, 'lastLoginAt'>, now: Date)
   return !user.lastLoginAt || now.getTime() - user.lastLoginAt.getTime() > LOGIN_VALID_FOR_MS;
 }
 
+/** Ids of everybody who administers the app now, by name or through the team. */
+export async function findAdministrators(prisma: PrismaClient): Promise<string[]> {
+  const byName = await prisma.user.findMany({
+    where: { isAdmin: true, isBanned: false },
+    select: { id: true },
+  });
+  return [...byName.map(({ id }) => id), ...(await findTeamAdministrators(prisma))];
+}
+
 /** Ids of the administrators who were not added by name. */
 export async function findTeamAdministrators(prisma: PrismaClient): Promise<string[]> {
   const config = await prisma.appConfiguration.findUnique({

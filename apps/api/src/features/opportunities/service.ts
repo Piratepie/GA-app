@@ -21,6 +21,7 @@ import { conflict, forbidden, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
 import { paginationMeta } from '../../core/pagination.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
+import { assertOpensBeforeClosing, planOpening } from '../../core/planned-opening.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import type { OpportunitiesRepository, OpportunityRow } from './repository.js';
@@ -47,6 +48,7 @@ function toSummaryDto(row: OpportunityRow, actor: Actor, now: Date): Opportunity
     id: row.id,
     name: row.name,
     publishedSince: iso(row.publishedSince),
+    willOpenAt: row.willOpenAt && row.willOpenAt > now ? iso(row.willOpenAt) : null,
     willCloseAt: iso(row.willCloseAt),
     closedAt: iso(row.closedAt),
     archivedAt: iso(row.archivedAt),
@@ -145,11 +147,14 @@ export class OpportunitiesService {
       : [...input.additionalManagersIds, actor.id];
     await assertPublicAttachments(this.deps.prisma, input.attachments);
     await ensureUserStubs(this.deps.prisma, managerIds);
+    const plan = planOpening(toDate(input.willOpenAt), null, { opensByHand: false });
+    assertOpensBeforeClosing(plan.willOpenAt ?? null, toDate(input.willCloseAt));
     const id = await this.repo.create({
       name: input.name,
       content: sanitizeRichText(input.content),
       contactEmail: input.contactEmail,
       publishedSince: toDate(input.publishedSince),
+      ...plan,
       willCloseAt: toDate(input.willCloseAt),
       expectedAttachments: input.expectedAttachments,
       yearOfCreation: new Date().getUTCFullYear(),
@@ -161,6 +166,15 @@ export class OpportunitiesService {
 
   async update(id: string, input: UpdateOpportunityInput, actor: Actor): Promise<OpportunityDto> {
     const current = await this.get(id, actor);
+    const plan = planOpening(
+      toDate(input.willOpenAt),
+      { willOpenAt: toDate(current.willOpenAt) },
+      { opensByHand: false },
+    );
+    assertOpensBeforeClosing(
+      plan.willOpenAt === undefined ? toDate(current.willOpenAt) : plan.willOpenAt,
+      toDate(input.willCloseAt === undefined ? current.willCloseAt : input.willCloseAt),
+    );
     const { attachments, additionalManagersIds: managers, content, ...fields } = input;
     if (attachments) await assertPublicAttachments(this.deps.prisma, attachments);
     if (managers && !canAdminister(actor)) {
@@ -175,6 +189,7 @@ export class OpportunitiesService {
       ...fields,
       ...(content === undefined ? {} : { content: sanitizeRichText(content) }),
       publishedSince: toDate(input.publishedSince),
+      ...plan,
       willCloseAt: toDate(input.willCloseAt),
       ...(attachments
         ? { attachments: { deleteMany: {}, create: buildAttachments(attachments) } }
@@ -186,7 +201,10 @@ export class OpportunitiesService {
 
   async close(id: string, actor: Actor): Promise<OpportunityDto> {
     const opportunity = await this.requireVisible(id, actor);
-    await this.repo.update(id, { closedAt: opportunity.closedAt ?? new Date() });
+    await this.repo.update(id, {
+      willOpenAt: null,
+      closedAt: opportunity.closedAt ?? new Date(),
+    });
     return this.get(id, actor);
   }
 
@@ -197,14 +215,22 @@ export class OpportunitiesService {
       throw conflict('OPPORTUNITY_ARCHIVED', 'Unarchive the opportunity before opening it');
     }
     const isPast = willCloseAt !== null && willCloseAt <= new Date();
-    await this.repo.update(id, { closedAt: null, ...(isPast ? { willCloseAt: null } : {}) });
+    await this.repo.update(id, {
+      willOpenAt: null,
+      closedAt: null,
+      ...(isPast ? { willCloseAt: null } : {}),
+    });
     return this.get(id, actor);
   }
 
   async archive(id: string, actor: Actor): Promise<OpportunityDto> {
     const { archivedAt, closedAt } = await this.requireVisible(id, actor);
     const now = new Date();
-    await this.repo.update(id, { archivedAt: archivedAt ?? now, closedAt: closedAt ?? now });
+    await this.repo.update(id, {
+      archivedAt: archivedAt ?? now,
+      willOpenAt: null,
+      closedAt: closedAt ?? now,
+    });
     return this.get(id, actor);
   }
 
@@ -228,6 +254,7 @@ export class OpportunitiesService {
         content: source.content,
         contactEmail: source.contactEmail,
         publishedSince: null,
+        willOpenAt: null,
         willCloseAt: null,
         attachments: source.attachments.map(({ mediaFileId, label }) => ({ mediaFileId, label })),
         expectedAttachments: source.expectedAttachments,

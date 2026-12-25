@@ -53,6 +53,7 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
     content: opportunity?.content ?? '',
     contactEmail: opportunity?.contactEmail ?? '',
     publishedSince: opportunity?.publishedSince ?? null,
+    willOpenAt: opportunity?.willOpenAt ?? null,
     willCloseAt: opportunity?.willCloseAt ?? null,
     attachments:
       opportunity?.attachments.map(({ mediaFileId, label }) => ({ mediaFileId, label })) ?? [],
@@ -68,10 +69,22 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
   const { can } = useAuth();
   const canChooseManagers = opportunity?.canAdminister ?? true;
 
+  const preview = (at: string | null) =>
+    at &&
+    t('opportunities.timePreview', {
+      time: formatDeadline(at, config.timezone),
+      zone: config.timezone,
+    });
+
+  const [loadedOpening] = useState(opportunity?.willOpenAt ?? null);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const { willOpenAt, ...rest } = form;
     const payload: CreateOpportunityPayload = {
-      ...form,
+      ...rest,
+      // Left out when unchanged, so that saving an old form does not undo an opening by hand
+      ...(willOpenAt === loadedOpening ? {} : { willOpenAt }),
       expectedAttachments: expected.map(({ name, required }, sortOrder) => ({
         name,
         required,
@@ -132,20 +145,24 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
           value={form.publishedSince}
           onChange={(publishedSince) => change({ publishedSince })}
         />
-        <DateTimeField
-          id="opportunity-close-at"
-          label={t('opportunities.willCloseAt')}
-          hint={
-            form.willCloseAt
-              ? t('opportunities.willCloseAtPreview', {
-                  time: formatDeadline(form.willCloseAt, config.timezone),
-                  zone: config.timezone,
-                })
-              : t('topics.form.willCloseAtHint')
-          }
-          value={form.willCloseAt}
-          onChange={(willCloseAt) => change({ willCloseAt })}
-        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <DateTimeField
+            id="opportunity-open-at"
+            label={t('opportunities.willOpenAt')}
+            hint={preview(form.willOpenAt) ?? t('topics.form.willOpenAtHint')}
+            hintHasZone={form.willOpenAt !== null}
+            value={form.willOpenAt}
+            onChange={(willOpenAt) => change({ willOpenAt })}
+          />
+          <DateTimeField
+            id="opportunity-close-at"
+            label={t('opportunities.willCloseAt')}
+            hint={preview(form.willCloseAt) ?? t('topics.form.willCloseAtHint')}
+            hintHasZone={form.willCloseAt !== null}
+            value={form.willCloseAt}
+            onChange={(willCloseAt) => change({ willCloseAt })}
+          />
+        </div>
         {canChooseManagers && (
           <Field
             id="opportunity-managers"

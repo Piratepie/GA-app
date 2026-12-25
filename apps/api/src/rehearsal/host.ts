@@ -44,7 +44,10 @@ interface RunningRehearsal {
 /** Nobody gets an e-mail from a practice GA, also not when somebody types a real address. */
 const noMail: MailTransport = { send: async () => ({ messageId: 'rehearsal' }) };
 
-/** Deadlines are also checked on each request, so a practice GA works without background jobs. */
+/**
+ * Deadlines are also checked on each request, so a practice GA works without background jobs. Only
+ * a planned vote needs somebody to open it: see `openPlannedVotes`.
+ */
 const noJobs: JobQueue = {
   start: async () => undefined,
   stop: async () => undefined,
@@ -52,6 +55,8 @@ const noJobs: JobQueue = {
   schedule: async () => undefined,
   runAt: async () => undefined,
 };
+
+const PLANNED_VOTES_INTERVAL_MS = 10_000;
 
 /**
  * Runs the practice GA: the same app a second time, with a database, files, live updates and
@@ -64,6 +69,7 @@ export class RehearsalHost implements RehearsalControls {
   constructor(
     private readonly real: Pick<AppDeps, 'env' | 'logger' | 'prisma' | 'casProvider'>,
     private readonly createApp: (deps: AppDeps) => { app: PracticeApp },
+    private readonly openPlannedVotes: (deps: AppDeps) => Promise<void>,
   ) {}
 
   status(): RehearsalStatusDto {
@@ -166,10 +172,17 @@ export class RehearsalHost implements RehearsalControls {
     };
     const { app } = this.createApp(deps);
     app.route('/api/v1/practice', createPracticeRoutes(deps, app.request));
+    const timer = setInterval(() => {
+      this.openPlannedVotes(deps).catch((err) =>
+        logger.error({ err }, 'Could not open the planned votes of the practice GA'),
+      );
+    }, PLANNED_VOTES_INTERVAL_MS);
+    timer.unref();
     const running: RunningRehearsal = {
       app,
       startedAt,
       close: async () => {
+        clearInterval(timer);
         realtime.closeAll();
         await handle.disconnect();
       },
