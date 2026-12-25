@@ -2641,7 +2641,7 @@
       "CHAIR": "Can do everything: lead the agenda, run votes and change settings.",
       "SCRUTINEER": "Runs the votes and the roll call.",
       "DELEGATE": "Votes for {{country}}.",
-      "DELEGATE_PROXY": "Votes for {{country}}, and for Neverland as a proxy.",
+      "DELEGATE_PROXY": "Votes for {{country}}, and as a proxy for {{proxies}}.",
       "REPRESENTATIVE": "Also represents {{country}}, but does not have its vote. Can speak and propose.",
       "OBSERVER": "Is from a local section in {{country}}. Can speak, but not propose or vote."
     },

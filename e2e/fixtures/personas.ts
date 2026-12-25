@@ -133,6 +133,30 @@ const BOARD_MEMBER: Persona = {
   expectedAppRoles: ['INTERNATIONAL_BOARD', 'INTERNATIONAL_LEVEL'],
 };
 
+const PROXY_ES: Persona = {
+  id: 'proxy_es',
+  email: 'proxy@esn.es',
+  firstName: 'Paula',
+  lastName: 'Proxy',
+  sectionCode: 'ES-VALE-ESN',
+  section: 'ESN Valencia',
+  country: 'Spain',
+  roles: ['national.regularboardmember'],
+  expectedAppRoles: ['NATIONAL_BOARD', 'NATIONAL_LEVEL'],
+};
+
+const REP_ES: Persona = {
+  id: 'rep_es',
+  email: 'representative@esn.es',
+  firstName: 'Sergio',
+  lastName: 'Representative',
+  sectionCode: 'ES-SEVI-ESN',
+  section: 'ESN Sevilla',
+  country: 'Spain',
+  roles: ['national.regularboardmember'],
+  expectedAppRoles: ['NATIONAL_BOARD', 'NATIONAL_LEVEL'],
+};
+
 export const PERSONAS = {
   // Seeded & Fake CAS users
   admin: ADMIN,
@@ -146,6 +170,10 @@ export const PERSONAS = {
 
   gaSecretary: GA_SECRETARY,
   boardMember: BOARD_MEMBER,
+
+  // Two people of one country: the first votes, also for the countries that gave a proxy
+  proxyES: PROXY_ES,
+  repES: REP_ES,
 
   // Semantic aliases mapped cleanly to the real seeded/Fake CAS users
   dashMgr: DASHBOARD_MGR,
@@ -179,4 +207,11 @@ export const SEEDED_PERSONA_IDS = [
   'voter_it',
   'ga_secretary',
   'board_member',
+  'rep_it',
+  'proxy_es',
+  'rep_es',
+  'voter_de',
+  'rep_de',
+  'voter_fr',
+  'voter_pl',
 ] as const;

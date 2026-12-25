@@ -143,5 +143,82 @@
     "section": "ESN International",
     "country": "Belgium",
     "picture": ""
+  },
+  {
+    "username": "rep_it",
+    "email": "representative@esn.it",
+    "sc": "IT-TORI-ESN",
+    "first": "Ilaria",
+    "last": "Representative",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Torino",
+    "country": "Italy",
+    "picture": ""
+  },
+  {
+    "username": "proxy_es",
+    "email": "proxy@esn.es",
+    "sc": "ES-VALE-ESN",
+    "first": "Paula",
+    "last": "Proxy",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Valencia",
+    "country": "Spain",
+    "picture": ""
+  },
+  {
+    "username": "rep_es",
+    "email": "representative@esn.es",
+    "sc": "ES-SEVI-ESN",
+    "first": "Sergio",
+    "last": "Representative",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Sevilla",
+    "country": "Spain",
+    "picture": ""
+  },
+  {
+    "username": "voter_de",
+    "email": "voter@esn.de",
+    "sc": "DE-HAMB-ESN",
+    "first": "Greta",
+    "last": "Voter",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Hamburg",
+    "country": "Germany",
+    "picture": ""
+  },
+  {
+    "username": "rep_de",
+    "email": "representative@esn.de",
+    "sc": "DE-KOLN-ESN",
+    "first": "Dieter",
+    "last": "Representative",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Köln",
+    "country": "Germany",
+    "picture": ""
+  },
+  {
+    "username": "voter_fr",
+    "email": "voter@esn.fr",
+    "sc": "FR-LYON-ESN",
+    "first": "Felix",
+    "last": "Voter",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Lyon",
+    "country": "France",
+    "picture": ""
+  },
+  {
+    "username": "voter_pl",
+    "email": "voter@esn.pl",
+    "sc": "PL-KRAK-ESN",
+    "first": "Pola",
+    "last": "Voter",
+    "roles": ["national.regularboardmember"],
+    "section": "ESN Kraków",
+    "country": "Poland",
+    "picture": ""
   }
 ]
