@@ -52,6 +52,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await phone.getByRole('button', { name: 'Ask for the floor' }).click();
       const subject = phone.getByLabel('What do you want to speak about?');
       await expect(phone.getByRole('button', { name: 'Join the list' })).toBeDisabled();
+      await phone.getByRole('radio', { name: 'Ask a question' }).check();
       await subject.fill('Travel costs');
       await phone.getByLabel('More context (optional)').fill('Is the amount still enough?');
       await assertWcagAA(phone, 'Joining the list on a phone');
@@ -61,7 +62,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
 
       // Everybody sees the title; the context is folded until somebody opens it.
       const context = page.getByText('Is the amount still enough?');
-      await expect(page.getByText('Travel costs', { exact: true })).toBeVisible();
+      await expect(page.getByText('Question: Travel costs')).toBeVisible();
       await expect(context).toBeHidden();
       await page.getByText('More context: Travel costs').click();
       await expect(context).toBeVisible();
@@ -106,6 +107,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       expect(await projector.evaluate(tooWide)).toBeLessThanOrEqual(0);
 
       await phone.getByRole('button', { name: 'Ask for the floor' }).click();
+      await phone.getByRole('radio', { name: 'Start a discussion' }).check();
       await subject.fill('One more thing');
       await phone.getByRole('button', { name: 'Join the list' }).click();
       await expect(phone.getByText('You are number 1')).toBeVisible();
