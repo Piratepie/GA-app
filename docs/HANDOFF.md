@@ -180,7 +180,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Questions on the live wall do not count for Question Master, so that nobody fills the wall for a badge.
     - Who enters a proposal for somebody else gets Lawmaker and Change maker for it, because the app only knows who submitted it.
     - Ten badges are for the teams that run the assembly. Who is in a team comes from ESN Accounts at login, or from the members of the ready-made permission role. ESN Accounts has no role for the Organising Committee, so an administrator adds its members to that role.
-    - The badges for GA Chair, Administrator and Secretary depend on the names `international.agmchair`, `cnradmin` and `cnrsecretary` in ESN Accounts. They were never checked against the real login.
+    - The badges for GA Chair, Administrator and Secretary depend on the names `international.agmchair`, `cnradmin` and `cnrsecretary` in ESN Accounts. The real login gives `International.agmchair`, with a capital, so capitals make no difference. The other two names were never checked against it.
     - Whoever creates a vote is its scrutineer, so the chairing team also gets the badges for scrutineers.
 - [x] **Delegates and proxies**
   - National boards register who represents their organisation at an event and who casts its vote, the GA CT confirms it, and the voter lists and roll calls can take it over. See [architecture.md](./architecture.md#delegates-and-proxies).

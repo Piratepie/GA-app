@@ -188,7 +188,7 @@
       "bannedUsers": "Blocked members",
       "addUserPlaceholder": "ESN username, or search by name",
       "allowedCountries": "Allowed countries",
-      "allowedCountriesPlaceholder": "e.g. Netherlands",
+      "allowedCountriesPlaceholder": "e.g. ESN the Netherlands",
       "allowedSections": "Allowed sections",
       "allowedSectionsPlaceholder": "e.g. ESN Amsterdam or its code",
       "roleMappingTitle": "Advanced: which roles in ESN Accounts count as which group",
@@ -196,7 +196,7 @@
       "roleMappingEmptyError": "Fill in at least one name from ESN Accounts for: {{roles}}.",
       "resetRoleMapping": "Reset to ESN defaults",
       "signInTitle": "Who can sign in",
-      "signInText": "With no country and no section filled in, everybody with an ESN account can sign in. Administrators always can.",
+      "signInText": "With no country and no section filled in, everybody with an ESN account can sign in. Administrators always can. Write names exactly as on the profile of somebody from there.",
       "managersTitle": "Administrators and managers",
       "managersText": "Administrators can do and change everything, so two or three are enough. Give others a role under Team Roles."
     },
