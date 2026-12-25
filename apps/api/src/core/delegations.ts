@@ -41,3 +41,16 @@ export async function confirmedVoters(
     }),
   );
 }
+
+/** Whether somebody represents a National Organisation at the event, as confirmed (Statutes 34.1). */
+export async function isConfirmedDelegate(
+  db: PrismaClient,
+  eventId: string,
+  userId: string,
+): Promise<boolean> {
+  const found = await db.delegation.findFirst({
+    where: { eventId, status: 'CONFIRMED', delegates: { some: { userId } } },
+    select: { id: true },
+  });
+  return found !== null;
+}

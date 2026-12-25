@@ -100,7 +100,7 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
           supportEmail: supportEmail.trim(),
           timezone,
           usersOriginDisplay,
-          votingEntityLabel: votingEntityLabel.trim() || 'Section',
+          votingEntityLabel: votingEntityLabel.trim() || 'Country',
           legalEntityName: legalEntityName.trim(),
           privacyPolicyUrl: privacyPolicyUrl.trim(),
           appLogoMediaId,

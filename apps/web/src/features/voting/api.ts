@@ -137,12 +137,7 @@ export function useUpdateSession(id: string) {
 }
 
 export type SessionAction =
-  | 'archive'
-  | 'unarchive'
-  | 'duplicate'
-  | 'stop'
-  | 'check-early-end'
-  | 'publish-results';
+  'archive' | 'unarchive' | 'duplicate' | 'stop' | 'check-early-end' | 'publish-results';
 
 export function useSessionAction(id: string) {
   return useVotingMutation((action: SessionAction) =>
