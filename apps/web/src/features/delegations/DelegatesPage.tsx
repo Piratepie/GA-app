@@ -2,6 +2,7 @@ import type { DelegationListDto } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
+import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -26,12 +27,7 @@ export function DelegatesPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <Link
-          to="/voting"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-esn-cyan-text hover:underline"
-        >
-          {t('delegations.back')}
-        </Link>
+        <BackLink to="/voting">{t('voting.back')}</BackLink>
         <h1 className="text-2xl font-bold tracking-tight">{t('delegations.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('delegations.intro')}</p>
       </div>
@@ -130,6 +126,7 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
               )}
             </Card>
           )}
+          {own.length > 0 && <h2 className="sr-only">{t('delegations.groups.own')}</h2>}
           {cards(own)}
           {others.length > 0 && (
             <Section title={t('delegations.groups.others')} entries={others}>

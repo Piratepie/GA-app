@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -21,9 +22,7 @@ export function LegalDocumentPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link to="/legal" className="inline-flex min-h-11 items-center text-sm underline">
-        {t('legal.back')}
-      </Link>
+      <BackLink to="/legal">{t('legal.back')}</BackLink>
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {!data && !error && <Skeleton className="h-64 w-full" />}
       {data && (

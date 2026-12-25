@@ -2,6 +2,7 @@ import type { VotingSessionDto, VotingTicketDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -29,6 +30,7 @@ export function VotingSessionPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="space-y-2">
+        <BackLink to="/voting">{t('voting.back')}</BackLink>
         <div className="flex flex-wrap gap-2">
           <SessionStatusBadge status={session.status} />
           <SessionTypeBadge type={session.type} />

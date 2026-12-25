@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
+import { BackLink } from '@/components/layout/BackLink';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
@@ -34,6 +35,7 @@ import { ReviewList } from './ReviewList';
 
 export function OpportunityPage() {
   const { id = '' } = useParams();
+  const { t } = useTranslation();
   const errorMessage = useErrorMessage();
   const opportunity = useOpportunity(id);
   const applications = useApplications(id);
@@ -43,6 +45,7 @@ export function OpportunityPage() {
   if (!opportunity.data || !applications.data) return <Skeleton className="h-64 w-full" />;
   return (
     <div className="space-y-6">
+      <BackLink to="/opportunities">{t('opportunities.back')}</BackLink>
       <Overview opportunity={opportunity.data} />
       <LinkedDates type="OPPORTUNITY" id={id} name={opportunity.data.name} />
       <Applications opportunity={opportunity.data} applications={applications.data.applications} />

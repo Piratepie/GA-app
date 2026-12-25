@@ -2,6 +2,7 @@ import type { CalendarEntryDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -27,12 +28,9 @@ export function CalendarEntryPage() {
   if (!data) return <Skeleton className="h-64 w-full" />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link
-        to={`/calendar?day=${daysOf(data, config.timezone).first}`}
-        className="inline-flex min-h-11 items-center text-sm underline"
-      >
+      <BackLink to={`/calendar?day=${daysOf(data, config.timezone).first}`}>
         {t('calendar.back')}
-      </Link>
+      </BackLink>
       <Card className="space-y-5 p-5 sm:p-8">
         <header className="space-y-3">
           <TypeBadge type={data.type} />
