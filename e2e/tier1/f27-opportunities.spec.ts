@@ -237,4 +237,51 @@ test.describe('Tier 1 — F27: Opportunities CRUD & Lifecycle', () => {
       await oppClient.delete(`/api/v1/opportunities/${opp.id}`);
     }
   });
+
+  test('T1-F27-07: The call shows its deadline with the time zone, and what to hand in, before somebody applies @m4 @ui @a11y', async ({
+    browser,
+    clientAs,
+  }) => {
+    const oppClient = await clientAs('oppMgr');
+    const opp = await createOpportunity(oppClient, {
+      name: `Organising Committee ${uniqueRunId('oppcall')}`,
+      content: '<p>Dear network</p>',
+      contactEmail: 'oc@esn.test',
+      publishedSince: new Date().toISOString(),
+      willCloseAt: '2099-01-13T22:59:00.000Z',
+      expectedAttachments: [
+        { name: 'Application form', required: true, sortOrder: 0 },
+        { name: 'Support letter', required: false, sortOrder: 1 },
+      ],
+    });
+
+    // Far away from the time zone of the organisation
+    const context = await browser.newContext({ timezoneId: 'Asia/Tokyo', locale: 'en-GB' });
+    const page = await context.newPage();
+    try {
+      await loginViaCasUI(page, PERSONAS.oppMgr.id);
+      await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
+      await expect(page.getByText(/13 January 2099.*23:59/)).toBeVisible();
+      await expect(page.getByText('Time zone: Europe/Brussels')).toBeVisible();
+      const items = page.getByRole('region', { name: 'What you hand in' }).getByRole('listitem');
+      await expect(items).toHaveText([
+        /motivation\s*Required/,
+        /Application form\s*Required/,
+        /Support letter\s*Optional/,
+      ]);
+      await assertWcagAA(page, 'Opportunity');
+
+      // Somebody who edits it in another time zone sees what applicants will read
+      await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}/edit`);
+      await expect(page.getByText(/13 January 2099.*23:59 \(Europe\/Brussels\)/)).toBeVisible();
+
+      await oppClient.post(`/api/v1/opportunities/${opp.id}/close`);
+      await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
+      await expect(page.getByText(/^Closed on/)).toBeVisible();
+      await expect(page.getByText('Open until')).toHaveCount(0);
+    } finally {
+      await context.close();
+      await oppClient.delete(`/api/v1/opportunities/${opp.id}`);
+    }
+  });
 });

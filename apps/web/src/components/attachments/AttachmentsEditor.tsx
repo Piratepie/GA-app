@@ -12,9 +12,11 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 export function AttachmentsEditor({
   value,
   onChange,
+  hint,
 }: {
   value: AttachmentInput[];
   onChange: (attachments: AttachmentInput[]) => void;
+  hint?: string;
 }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
@@ -43,6 +45,7 @@ export function AttachmentsEditor({
   return (
     <fieldset className="space-y-3 rounded-lg border border-border p-4">
       <legend className="px-1 text-sm font-medium">{t('attachments.title')}</legend>
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       {value.map((attachment, index) => (
         <div key={attachment.mediaFileId} className="flex gap-2">
           <Input

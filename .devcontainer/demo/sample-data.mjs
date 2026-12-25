@@ -73,6 +73,9 @@ if (events.length > 0) process.exit();
 
 // Everybody has to sign in once before they can get a seat in a vote
 const daan = await signIn('dashboard_mgr');
+const vera = await signIn('voter_nl');
+await signIn('rep_nl');
+await signIn('voter_it');
 const nora = await signIn('delegate_nl');
 const marco = await signIn('delegate_it');
 const rolf = await signIn('restricted_user');
@@ -94,11 +97,24 @@ const people = await ada('POST', '/categories', { name: 'Candidates', color: 'ES
 
 // --- Votes ---------------------------------------------------------------------------------------
 
-const seats = [
-  ['NL-LEID-ESN', 'ESN Leiden', 'delegate_nl'],
-  ['IT-ROMA-ESN', 'ESN Roma', 'delegate_it'],
-  ['DE-BERL-ESN', 'ESN Berlin', 'restricted_user'],
-].map(([voterIdentifier, label, holderUserId]) => ({ voterIdentifier, label, holderUserId }));
+const countries = [
+  { code: 'NL', name: 'Netherlands', sectionCount: 16, delegates: ['voter_nl', 'rep_nl'] },
+  { code: 'IT', name: 'Italy', sectionCount: 50, delegates: ['voter_it'] },
+  { code: 'DE', name: 'Germany', sectionCount: 40, delegates: ['restricted_user'] },
+];
+for (const { delegates, ...country } of countries) {
+  const { id } = await ada('POST', '/national-organisations', { ...country, hasVotingRight: true });
+  // The first of them has the vote; the others can speak and propose
+  await ada('PUT', `/delegations/${assembly.id}/${id}`, {
+    delegateIds: delegates,
+    votingDelegateId: delegates[0],
+  });
+}
+const seats = countries.map(({ code, name, delegates }) => ({
+  voterIdentifier: code,
+  label: name,
+  holderUserId: delegates[0],
+}));
 
 async function addVote(vote, ballots) {
   const { id } = await ada('POST', '/voting-sessions', {
@@ -146,7 +162,7 @@ const nextHost = await addVote(
   },
   [
     {
-      text: 'Which section hosts the next assembly?',
+      text: 'Which country hosts the next assembly?',
       majorityType: 'RELATIVE',
       options: ['Atlantis', 'Camelot', 'Moonbase'],
     },
@@ -166,7 +182,7 @@ const wall = await ada('POST', '/topics', {
   appreciations: true,
 });
 await ada('POST', `/topics/${wall.id}/open`);
-const travel = await nora('POST', `/topics/${wall.id}/messages`, {
+const travel = await vera('POST', `/topics/${wall.id}/messages`, {
   type: 'QUESTION',
   summary: 'Why does the travel budget go up?',
   text: 'It was much lower last year.',
@@ -321,7 +337,7 @@ await ada('POST', '/communications', {
   name: 'Welcome to the demo',
   brief: 'Everything here is made up. Click on anything you like: you cannot break something real.',
   content:
-    '<p>The assembly has started, a vote is open and people are asking questions. Sign out and choose another person to see it from their side: Ada leads the assembly, Nora votes for her section.</p>',
+    '<p>The assembly has started, a vote is open and people are asking questions. Sign out and choose another person to see it from their side: Ada leads the assembly, Vera votes for the Netherlands, and Ruben represents it without the vote.</p>',
   date: published,
   authorName: 'Ada',
   isPinned: true,
