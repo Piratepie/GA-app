@@ -368,6 +368,8 @@ export const vote: Loader = async (prisma, id) => {
       type: true,
       isWeighted: true,
       publishedSince: true,
+      willStartAt: true,
+      willEndAt: true,
       startsAt: true,
       endsAt: true,
       resultsPublished: true,

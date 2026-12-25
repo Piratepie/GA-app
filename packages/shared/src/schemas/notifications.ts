@@ -17,6 +17,7 @@ interface NotificationEventInfo {
  */
 export const NOTIFICATION_EVENTS = {
   'voting.opened': { group: 'voting', isUrgent: true },
+  'voting.notOpened': { group: null, isUrgent: true },
   'speaking.next': { group: 'speaking', isUrgent: true },
   'speaking.floor': { group: 'speaking', isUrgent: true },
   'proposal.amended': { group: 'proposals', isUrgent: false },

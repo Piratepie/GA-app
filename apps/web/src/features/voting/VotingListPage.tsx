@@ -9,6 +9,7 @@ import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { formatDateTime } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useCreateSession, usePendingVotes, useVotingSessions } from './api';
@@ -113,6 +114,7 @@ function SessionRow({
   isPending: boolean;
 }) {
   const { t } = useTranslation();
+  const { config } = usePublicConfig();
   return (
     <EntryRow
       title={session.name}
@@ -123,6 +125,10 @@ function SessionRow({
         session.status === 'OPEN' &&
           session.endsAt &&
           t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) }),
+        session.plannedOpening &&
+          t('voting.opensAt', {
+            time: formatDateTime(session.plannedOpening.startsAt, config.timezone),
+          }),
       ]}
       actions={
         (session.canManage || isPending) && (

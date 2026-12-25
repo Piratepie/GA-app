@@ -172,6 +172,8 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
   ],
   'voting.run': [
     ...ANY_IN_SESSION,
+    `PUT ${SESSION}/plan`,
+    `DELETE ${SESSION}/plan`,
     `POST ${SESSION}/start`,
     `POST ${SESSION}/extend`,
     `POST ${SESSION}/stop`,

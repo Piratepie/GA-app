@@ -15,6 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { createApp } from '../../src/app.js';
 import { inspectAppRoutePolicies } from '../../src/core/permissions/policies.js';
+import { openPlannedVotes } from '../../src/features/voting/planned-opening.js';
 import { rehearsalDatabaseOf } from '../../src/rehearsal/database.js';
 import { RehearsalHost } from '../../src/rehearsal/host.js';
 import { PRACTICE_SEATS } from '../../src/rehearsal/people.js';
@@ -336,6 +337,20 @@ describe('Rehearsal (PostgreSQL 18)', () => {
     expect(events.map((event) => event.name)).toEqual(['Practice GA']);
   });
 
+  it('opens a planned vote by itself, although a rehearsal has no background jobs', async () => {
+    await start();
+    const chair = await play('practice_chair');
+    const { id } = await findVote(chair, 'Practice budget');
+    const plan = { startsAt: inMinutes(5), endsAt: inMinutes(30) };
+    await expectOk(chair('PUT', `/voting-sessions/${id}/plan`, plan));
+    const client = new pg.Client({ connectionString: rehearsalDatabaseOf(databaseUrl).url });
+    await client.connect();
+    await client.query('UPDATE voting_sessions SET will_start_at = now() WHERE id = $1', [id]);
+    await client.end();
+    const status = async () => (await findVote(chair, 'Practice budget')).status;
+    await expect.poll(status, { timeout: 20_000, interval: 500 }).toBe('OPEN');
+  });
+
   it('refuses to start twice at the same time', async () => {
     const results = await Promise.all([admin('POST', '/rehearsal'), admin('POST', '/rehearsal')]);
     expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
@@ -344,7 +359,8 @@ describe('Rehearsal (PostgreSQL 18)', () => {
   it('is still there after a restart, unless the tables have changed since', async () => {
     const { startedAt } = await start();
     const { env, logger, prisma, casProvider } = bundle.deps;
-    const restarted = () => new RehearsalHost({ env, logger, prisma, casProvider }, createApp);
+    const restarted = () =>
+      new RehearsalHost({ env, logger, prisma, casProvider }, createApp, openPlannedVotes);
 
     const same = restarted();
     await same.resume();
@@ -376,13 +392,17 @@ describe('Rehearsal (PostgreSQL 18)', () => {
   it('checks a policy on every route of the practice GA as well', async () => {
     let inspected: ReturnType<typeof inspectAppRoutePolicies> | undefined;
     const { env, logger, prisma, casProvider } = bundle.deps;
-    const host = new RehearsalHost({ env, logger, prisma, casProvider }, (deps) => {
-      const created = createApp(deps);
-      queueMicrotask(() => {
-        inspected = inspectAppRoutePolicies(created.app);
-      });
-      return created;
-    });
+    const host = new RehearsalHost(
+      { env, logger, prisma, casProvider },
+      (deps) => {
+        const created = createApp(deps);
+        queueMicrotask(() => {
+          inspected = inspectAppRoutePolicies(created.app);
+        });
+        return created;
+      },
+      openPlannedVotes,
+    );
     await host.start();
     await host.stop();
     expect(inspected?.unprotectedRoutes).toEqual([]);

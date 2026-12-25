@@ -225,6 +225,8 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   [`POST ${SESSION}/voters/import-from-session`]: on('voting.votersImported', load.voters),
   [`DELETE ${SESSION}/voters/:ticketId`]: on('voting.voterRemoved', load.seat, seat),
   [`GET ${SESSION}/voters/export`]: exported('voting.votersExported', load.vote),
+  [`PUT ${SESSION}/plan`]: on('voting.planned', load.vote),
+  [`DELETE ${SESSION}/plan`]: on('voting.planCancelled', load.vote),
   [`POST ${SESSION}/start`]: on('voting.started', load.vote),
   [`POST ${SESSION}/extend`]: on('voting.extended', load.vote),
   [`POST ${SESSION}/stop`]: on('voting.stopped', load.vote),
