@@ -50,6 +50,7 @@ export class PromotionService {
           categoryId: input.categoryId,
           eventId: input.eventId,
           publishedSince: null,
+          willOpenAt: null,
           willCloseAt: null,
           acceptAnswersUntil: null,
           shouldBeLiveAt: null,

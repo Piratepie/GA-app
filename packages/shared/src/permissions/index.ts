@@ -8,6 +8,7 @@ import type { UsersOriginDisplay } from '../schemas/configurations.js';
 
 export interface ClosableEntity {
   publishedSince?: Date | string | null;
+  willOpenAt?: Date | string | null;
   closedAt?: Date | string | null;
   willCloseAt?: Date | string | null;
   archivedAt?: Date | string | null;
@@ -74,11 +75,16 @@ export function isEntityArchived(entity: { archivedAt?: Date | string | null }):
 }
 
 /**
- * Request-time closed check enforcing `willCloseAt <= now` even before the pg-boss sweep runs.
+ * Request-time closed check, so that `willOpenAt` and `willCloseAt` work even before the pg-boss
+ * sweep runs. Something that still has to open counts as closed.
  */
 export function isEntityClosed(entity: ClosableEntity, now: Date = new Date()): boolean {
   if (entity.archivedAt != null) return true;
   if (entity.closedAt != null) return true;
+  if (entity.willOpenAt != null) {
+    const willOpen = toDate(entity.willOpenAt);
+    if (willOpen === null || willOpen.getTime() > now.getTime()) return true;
+  }
   if (entity.willCloseAt != null) {
     const willClose = toDate(entity.willCloseAt);
     if (willClose === null || willClose.getTime() <= now.getTime()) return true;

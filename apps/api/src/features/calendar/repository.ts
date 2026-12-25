@@ -143,19 +143,39 @@ export class CalendarRepository {
     });
   }
 
-  listClosingOpportunities({ from, to }: Period, now: Date) {
+  /** Opportunities that open or close. */
+  listPlannedOpportunities({ from, to }: Period, now: Date) {
+    const inPeriod = { gte: from, lt: to };
     return this.prisma.opportunity.findMany({
       where: {
         archivedAt: null,
         publishedSince: { lte: now },
-        willCloseAt: { gte: from, lt: to },
+        OR: [{ willOpenAt: inPeriod }, { willCloseAt: inPeriod }],
       },
       orderBy: { name: 'asc' },
-      select: { id: true, name: true, willCloseAt: true, closedAt: true },
+      select: { id: true, name: true, willOpenAt: true, willCloseAt: true, closedAt: true },
     });
   }
 
-  /** Topics that close, and live sessions that start. */
+  /** Votes that open by themselves. */
+  listPlannedVotes({ from, to }: Period, now: Date) {
+    return this.prisma.votingSession.findMany({
+      where: {
+        archivedAt: null,
+        publishedSince: { lte: now },
+        willStartAt: { gte: from, lt: to },
+      },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        willStartAt: true,
+        event: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  /** Topics that open or close, and live sessions that start. */
   listPlannedTopics({ from, to }: Period, now: Date) {
     const inPeriod = { gte: from, lt: to };
     return this.prisma.topic.findMany({
@@ -163,6 +183,7 @@ export class CalendarRepository {
         archivedAt: null,
         publishedSince: { lte: now },
         OR: [
+          { type: { not: 'LIVE' }, willOpenAt: inPeriod },
           { type: { not: 'LIVE' }, willCloseAt: inPeriod },
           { type: 'LIVE', shouldBeLiveAt: inPeriod },
         ],
@@ -172,6 +193,7 @@ export class CalendarRepository {
         id: true,
         name: true,
         type: true,
+        willOpenAt: true,
         willCloseAt: true,
         closedAt: true,
         shouldBeLiveAt: true,

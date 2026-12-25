@@ -17,6 +17,8 @@ export const OpportunitySummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   publishedSince: z.string().nullable(),
+  /** Only while it still has to open; it is closed until then. */
+  willOpenAt: z.string().nullable(),
   willCloseAt: z.string().nullable(),
   closedAt: z.string().nullable(),
   archivedAt: z.string().nullable(),
@@ -64,6 +66,7 @@ const opportunityFields = {
     .nullable()
     .transform((value) => value || null),
   publishedSince: isoDate.nullable(),
+  willOpenAt: isoDate.nullable(),
   willCloseAt: isoDate.nullable(),
   attachments: z.array(AttachmentInputSchema).max(50),
   expectedAttachments: z
@@ -81,6 +84,7 @@ export const CreateOpportunitySchema = z.object({
   content: opportunityFields.content.default(''),
   contactEmail: opportunityFields.contactEmail.default(null),
   publishedSince: opportunityFields.publishedSince.default(null),
+  willOpenAt: opportunityFields.willOpenAt.default(null),
   willCloseAt: opportunityFields.willCloseAt.default(null),
   attachments: opportunityFields.attachments.default([]),
   expectedAttachments: opportunityFields.expectedAttachments.default([]),

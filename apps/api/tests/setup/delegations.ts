@@ -26,8 +26,8 @@ export async function uploadLetter(client: ApiClient): Promise<string> {
   return (await expectOk(client<{ id: string }>('POST', '/media/attachments', form))).id;
 }
 
-export const votingDelegate = (id: string): SaveDelegationPayload => ({
-  delegateIds: [id],
+export const votingDelegate = (id: string, ...colleagues: string[]): SaveDelegationPayload => ({
+  delegateIds: [id, ...colleagues],
   votingDelegateId: id,
 });
 

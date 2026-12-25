@@ -81,6 +81,8 @@ describe('entity lifecycle & interaction permissions', () => {
     expect(isEntityClosed({ willCloseAt: '2026-06-01T12:00:00Z' }, now)).toBe(true);
     expect(isEntityClosed({ willCloseAt: '2026-06-01T12:00:01Z' }, now)).toBe(false);
     expect(isEntityClosed({ closedAt: '2026-05-01T00:00:00Z' }, now)).toBe(true);
+    expect(isEntityClosed({ willOpenAt: '2026-06-01T12:00:01Z' }, now)).toBe(true);
+    expect(isEntityClosed({ willOpenAt: '2026-06-01T12:00:00Z' }, now)).toBe(false);
 
     // Invalid date strings fail closed rather than silently remaining open/published
     expect(isEntityDraft({ publishedSince: 'not-a-valid-date' }, now)).toBe(true);

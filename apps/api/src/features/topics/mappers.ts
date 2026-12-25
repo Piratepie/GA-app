@@ -54,6 +54,7 @@ export function toSummaryDto(topic: TopicRow, viewer: Actor, now: Date): TopicSu
     eventId: topic.eventId,
     event: { name: topic.event.name },
     publishedSince: iso(topic.publishedSince),
+    willOpenAt: topic.willOpenAt && topic.willOpenAt > now ? iso(topic.willOpenAt) : null,
     willCloseAt: iso(topic.willCloseAt),
     closedAt: iso(topic.closedAt),
     archivedAt: iso(topic.archivedAt),

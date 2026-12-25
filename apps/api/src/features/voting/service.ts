@@ -39,7 +39,13 @@ import {
   toTicketDto,
 } from './mappers.js';
 import { findQuorum } from './quorum.js';
-import type { SessionRow, TicketRow, Tx, VotingRepository } from './repository.js';
+import {
+  NO_PLAN,
+  type SessionRow,
+  type TicketRow,
+  type Tx,
+  type VotingRepository,
+} from './repository.js';
 import { createQrSecret } from './roll-call-qr.js';
 import { assertUniqueSeats } from './voter-roll.js';
 
@@ -62,6 +68,14 @@ export function assertFormSession(session: VotingSession): void {
   if (session.type !== 'FORM_PUBLIC' && session.type !== 'FORM_SECRET') {
     throw conflict('WRONG_SESSION_TYPE', 'This action is not available for this type of session');
   }
+}
+
+interface OpeningChoices {
+  endsAt: Date;
+  timezone?: string | undefined;
+  sendOpenEmail: boolean;
+  /** How much shorter than the minimum it may be, for the time between choosing and opening. */
+  delayMs: number;
 }
 
 export class VotingSessionsService {
@@ -226,7 +240,14 @@ export class VotingSessionsService {
       if (archived && sessionStatus(session, new Date()) === 'OPEN') {
         throw conflict('SESSION_ACTIVE', 'Stop the voting before archiving the session');
       }
-      await this.repo.updateSession(id, { archivedAt: archived ? new Date() : null }, tx);
+      await this.repo.updateSession(
+        id,
+        {
+          archivedAt: archived ? new Date() : null,
+          ...NO_PLAN,
+        },
+        tx,
+      );
     });
     return this.getDetail(id, actor);
   }
@@ -280,24 +301,37 @@ export class VotingSessionsService {
   }
 
   async start(id: string, input: StartVotingSessionInput, actor: Actor): Promise<VotingSessionDto> {
-    const now = new Date();
-    const endsAt = new Date(input.endsAt);
+    await this.openVoting(id, new Date(), (session, now) => {
+      if (!session.startsAt && !session.archivedAt && !isVisibleToMembers(session, now)) {
+        throw conflict('SESSION_NOT_PUBLISHED', 'Publish the session before starting it');
+      }
+      return { ...input, endsAt: new Date(input.endsAt), delayMs: 5_000 };
+    });
+    return this.getDetail(id, actor);
+  }
+
+  /** By hand or as planned. False when `decide` says that it should not open after all. */
+  async openVoting(
+    id: string,
+    now: Date,
+    decide: (session: VotingSession, now: Date) => OpeningChoices | null,
+  ): Promise<boolean> {
     const defaults = await this.repo.getDefaults();
-    await this.repo.withLockedSession(id, async (tx, session) => {
+    const choices = await this.repo.withLockedSession(id, async (tx, session) => {
       if (!session) throw this.sessionNotFound();
       if (session.type === 'IMMEDIATE' || session.type === 'ROLL_CALL') {
         throw badRequest('WRONG_SESSION_TYPE', 'Only form-based sessions can be started');
       }
+      const chosen = decide(session, now);
+      if (!chosen) return null;
       if (session.startsAt) {
         throw conflict('SESSION_ALREADY_STARTED', 'This session has already been started');
       }
       if (session.archivedAt) {
         throw conflict('SESSION_ARCHIVED', 'Unarchive the session before starting it');
       }
-      if (!isVisibleToMembers(session, now)) {
-        throw conflict('SESSION_NOT_PUBLISHED', 'Publish the session before starting it');
-      }
-      if (endsAt.getTime() < now.getTime() + MIN_SESSION_DURATION_MINUTES * 60_000 - 5_000) {
+      const shortest = MIN_SESSION_DURATION_MINUTES * 60_000 - chosen.delayMs;
+      if (chosen.endsAt.getTime() < now.getTime() + shortest) {
         throw badRequest(
           'SESSION_TOO_SHORT',
           `Voting must stay open for at least ${MIN_SESSION_DURATION_MINUTES} minutes`,
@@ -313,14 +347,19 @@ export class VotingSessionsService {
         id,
         {
           startsAt: now,
-          endsAt,
-          timezone: input.timezone ?? defaults?.timezone ?? 'UTC',
+          endsAt: chosen.endsAt,
+          ...NO_PLAN,
+          // Only a planned vote can still be a draft here
+          ...(isVisibleToMembers(session, now) ? {} : { publishedSince: now }),
+          timezone: chosen.timezone ?? defaults?.timezone ?? 'UTC',
           appliedMajorityRules: { ...resolveRules(session, defaults?.votingRules) },
           appliedQuorum: (await findQuorum(this.repo, session, tx)) ?? Prisma.DbNull,
         },
         tx,
       );
+      return chosen;
     });
+    if (!choices) return false;
 
     const [session, tickets] = await Promise.all([
       this.repo.findSession(id),
@@ -329,11 +368,11 @@ export class VotingSessionsService {
     if (session) {
       this.publishSession(session, tickets, 'voting.session.started');
       await this.notifyVoters(session, tickets);
-      if (input.sendOpenEmail) {
+      if (choices.sendOpenEmail) {
         await this.sendOpenEmails(session, tickets, defaults?.defaultLanguage ?? 'en');
       }
     }
-    return this.getDetail(id, actor);
+    return true;
   }
 
   async extend(id: string, endsAtIso: string, actor: Actor): Promise<VotingSessionDto> {
@@ -721,6 +760,8 @@ export class VotingSessionsService {
   }
 
   private publishToUser(userId: string, session: SessionRow, event: string): void {
+    // Somebody can have a seat in a draft already, and must not hear its name yet.
+    if (!isVisibleToMembers(session, new Date())) return;
     this.deps.realtime.publish(realtimeChannels.user(userId), event, this.sessionPayload(session));
   }
 

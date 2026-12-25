@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Save changes",
+    "inTimeZone": "That is {{time}} in the time zone of the app ({{zone}}).",
     "saving": "Saving...",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -533,6 +534,7 @@
     "QUESTION_ANSWERED": "This question has been answered and can no longer be changed.",
     "CANNOT_ANSWER": "Only the people this topic is about can answer, until answers close.",
     "SUBJECT_REQUIRED": "Add at least one person, section or country this topic is about.",
+    "OPENS_AFTER_CLOSING": "The closing time must be later than the opening time.",
     "INVALID_DATES": "Answers must be accepted at least until the topic closes for questions.",
     "MUST_BE_SIGNED": "Questions on this topic must be signed.",
     "TOO_MANY_MESSAGES": "You are posting too fast. Wait a minute and try again.",
@@ -625,6 +627,7 @@
     "empty": "There are no voting sessions here yet.",
     "voteNow": "Vote now",
     "closesAt": "Voting closes at {{time}}",
+    "opensAt": "Voting opens on {{time}}",
     "abstain": "Abstain",
     "yourSeats": "Your seats:",
     "chooseSeat": "Choose the seat you are voting for",
@@ -827,6 +830,21 @@
       "waitingText": "Somebody who may run votes can start this one.",
       "resultsHidden": "You can see the results once they are published."
     },
+    "plan": {
+      "title": "Open and close at a set time",
+      "change": "Change the opening and closing time",
+      "hint": "Voting opens and closes by itself. You can still start, extend or stop it by hand.",
+      "opensAt": "Opens at",
+      "closesAt": "Closes at",
+      "sendEmail": "Also tell voters by email when voting opens",
+      "save": "Save times",
+      "saved": "The times are saved.",
+      "summary": "Voting opens on {{start}} and closes on {{end}}.",
+      "notReady": "It can only open with at least one ballot and one voter. Add them before that time.",
+      "publishes": "Members also see it from the moment it opens, or earlier if you publish it first.",
+      "sendsEmail": "Voters then get an email as well.",
+      "cancel": "Don't open by itself"
+    },
     "immediate": {
       "noBallots": "Add a ballot first, then enter the counts here.",
       "participants": "Taking part: {{present}} of {{total}} seats ({{weight}} votes)",
@@ -1015,6 +1033,7 @@
     "now": "Published",
     "date": "Publish later",
     "at": "Publish at",
+    "from": "Will be published on {{time}}",
     "hints": {
       "draft": "Only people who can edit this see it.",
       "now": "Everybody can see it once you save.",
@@ -1039,6 +1058,7 @@
       "draft": "Draft",
       "scheduled": "Scheduled",
       "open": "Open",
+      "notOpenYet": "Not open yet",
       "closed": "Closed"
     },
     "filters": {
@@ -1056,6 +1076,7 @@
     },
     "questionCount_one": "{{count}} question",
     "questionCount_other": "{{count}} questions",
+    "opensAt": "Opens for questions on {{time}}",
     "openUntil": "Open for questions until {{time}}",
     "answersUntil": "Answers are accepted until {{time}}",
     "upvote": "Upvote",
@@ -1127,6 +1148,7 @@
       "signedHint": "Questions here show your name.",
       "anonymousAuthor": "Anonymous",
       "waiting": "You can post here once the chair opens this topic.",
+      "opensByItself": "You can post here from the planned time on.",
       "notAllowed": "You can read along, but posting is not open to you here.",
       "plannedFor": "Planned for {{time}}",
       "projector": "Show on projector",
@@ -1169,7 +1191,10 @@
       "removeSubject": "Remove subject {{number}}",
       "addSubject": "Add subject",
       "shouldBeLiveAt": "Planned for",
-      "shouldBeLiveAtHint": "Only shown to members; you still open the topic yourself.",
+      "shouldBeLiveAtHint": "Members see this time.",
+      "opensAsPlanned": "Open by itself at the planned time",
+      "willOpenAt": "Opens automatically at",
+      "willOpenAtHint": "Leave empty to open it as soon as it is published.",
       "willCloseAt": "Closes automatically at",
       "willCloseAtHint": "Leave empty to close it yourself.",
       "acceptAnswersUntil": "Accept answers until",
@@ -1249,6 +1274,8 @@
     "show": "Show",
     "current": "Current opportunities",
     "archivedFrom": "Archived, from {{year}}",
+    "applyFrom": "Apply from {{time}}",
+    "opensAt": "Opens on",
     "applyUntil": "Apply until {{time}}",
     "openUntil": "Open until",
     "timeZone": "Time zone: {{zone}}",
@@ -1303,8 +1330,9 @@
     "createDraft": "Create draft",
     "viewTopic": "View topic",
     "contactEmail": "Contact email",
+    "willOpenAt": "Applications open at",
     "willCloseAt": "Applications close at",
-    "willCloseAtPreview": "Applicants see: {{time}} ({{zone}}).",
+    "timePreview": "Applicants see: {{time}} ({{zone}}).",
     "attachmentsHint": "For example templates, or more information about the call. Everybody who sees the opportunity can open them.",
     "managers": "Additional managers (ESN usernames)",
     "managersHint": "They can edit this opportunity and review its applications.",
@@ -1520,7 +1548,7 @@
       },
       "run": {
         "label": "Run votes",
-        "hint": "Start, extend and stop the voting, and enter a show of hands."
+        "hint": "Start, plan, extend and stop the voting, and enter a show of hands."
       },
       "checkin": {
         "label": "Check people in",
@@ -1922,7 +1950,8 @@
     "followHint": "You get a notification in the app when it changes.",
     "events": {
       "voting": {
-        "opened": "Voting is open"
+        "opened": "Voting is open",
+        "notOpened": "A planned vote could not open"
       },
       "speaking": {
         "next": "You are next to speak",
@@ -2071,8 +2100,14 @@
       "PROPOSALS_AMENDMENT": "Last day to submit amendments",
       "OPPORTUNITY_one": "Applications close: {{name}}",
       "OPPORTUNITY_other": "Applications close for {{count}} opportunities",
+      "OPPORTUNITY_OPENS_one": "Applications open: {{name}}",
+      "OPPORTUNITY_OPENS_other": "Applications open for {{count}} opportunities",
       "TOPIC_one": "Questions close: {{name}}",
       "TOPIC_other": "Questions close for {{count}} topics",
+      "TOPIC_OPENS_one": "Questions open: {{name}}",
+      "TOPIC_OPENS_other": "Questions open for {{count}} topics",
+      "VOTE_OPENS_one": "Voting opens: {{name}}",
+      "VOTE_OPENS_other": "Voting opens for {{count}} votes",
       "LIVE_TOPIC_one": "Live session: {{name}}",
       "LIVE_TOPIC_other": "{{count}} live sessions"
     },
@@ -2495,7 +2530,10 @@
         "votersImported": "Imported voters",
         "voterRemoved": "Removed a voter",
         "votersExported": "Exported the voter list",
+        "planned": "Planned when a vote opens and closes",
+        "planCancelled": "Cancelled the planned opening of a vote",
         "started": "Started a vote",
+        "startedAsPlanned": "A vote opened at its planned time",
         "extended": "Extended a vote",
         "stopped": "Stopped a vote",
         "endedEarly": "Ended a vote because everybody had voted",
@@ -2595,7 +2633,7 @@
       "CHAIR": "Can do everything: lead the agenda, run votes and change settings.",
       "SCRUTINEER": "Runs the votes and the roll call.",
       "DELEGATE": "Votes for {{country}}.",
-      "DELEGATE_PROXY": "Votes for {{country}}, and for Neverland as a proxy.",
+      "DELEGATE_PROXY": "Votes for {{country}}, and as a proxy for {{proxies}}.",
       "REPRESENTATIVE": "Also represents {{country}}, but does not have its vote. Can speak and propose.",
       "OBSERVER": "Is from a local section in {{country}}. Can speak, but not propose or vote."
     },

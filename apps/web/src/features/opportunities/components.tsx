@@ -13,7 +13,7 @@ export function OpportunityStatusBadge({ opportunity }: { opportunity: Opportuni
     );
   }
   return opportunity.isClosed ? (
-    <Badge>{t('topics.status.closed')}</Badge>
+    <Badge>{t(opportunity.willOpenAt ? 'topics.status.notOpenYet' : 'topics.status.closed')}</Badge>
   ) : (
     <Badge variant="success">{t('topics.status.open')}</Badge>
   );
