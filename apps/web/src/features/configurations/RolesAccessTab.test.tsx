@@ -96,14 +96,14 @@ describe('RolesAccessTab role mapping editor', () => {
       </QueryClientProvider>,
     );
 
-    const nationalBoardInput = screen.getByLabelText('NATIONAL_BOARD') as HTMLInputElement;
+    const nationalBoardInput = screen.getByLabelText('National Boards') as HTMLInputElement;
     expect(nationalBoardInput.value).toBe('national.regularboardmember');
 
     // Type a comma + second pattern interactively — comma must NOT disappear!
     await user.type(nationalBoardInput, ', national.president');
     expect(nationalBoardInput.value).toBe('national.regularboardmember, national.president');
 
-    await user.click(screen.getByRole('button', { name: /Save access & rules/i }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => {
       expect(submittedPayloads).toHaveLength(1);
@@ -147,14 +147,14 @@ describe('RolesAccessTab role mapping editor', () => {
       </QueryClientProvider>,
     );
 
-    const nationalBoardInput = screen.getByLabelText('NATIONAL_BOARD') as HTMLInputElement;
+    const nationalBoardInput = screen.getByLabelText('National Boards') as HTMLInputElement;
     await user.clear(nationalBoardInput);
     expect(nationalBoardInput.value).toBe('');
 
-    await user.click(screen.getByRole('button', { name: /Save access & rules/i }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/NATIONAL_BOARD/);
+    expect(alert).toHaveTextContent(/National Boards/);
     expect(putSpy).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: /Reset to ESN defaults/i }));

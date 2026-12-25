@@ -36,7 +36,8 @@ test.describe('Tier 1 — F43: National Organisations', () => {
     await removeTestOrganisations(adminClient, codes);
     try {
       await loginViaCasUI(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/configurations?tab=organisations`);
+      await page.goto(`${e2eEnv.baseUrl}/configurations`);
+      await page.getByRole('main').getByRole('link', { name: 'National Organisations' }).click();
       for (const code of codes) {
         await page.getByRole('button', { name: 'New NO' }).click();
         const dialog = page.getByRole('dialog');
@@ -48,6 +49,11 @@ test.describe('Tier 1 — F43: National Organisations', () => {
       }
       await page.getByLabel('Sections Testland QA').fill('8');
       await page.getByRole('switch', { name: 'Right to vote Testland QB' }).click();
+      // Going back asks first, and staying keeps what was typed.
+      const asked = page.waitForEvent('dialog').then((dialog) => dialog.dismiss());
+      await page.goBack();
+      await asked;
+      await expect(page.getByLabel('Sections Testland QA')).toHaveValue('8');
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByText('Values saved.')).toBeVisible();
       await assertWcagAA(page, 'National Organisations');

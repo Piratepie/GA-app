@@ -5,106 +5,116 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Disclosure } from '@/components/ui/disclosure';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useChangeAgenda } from './api';
+import type { useChangeAgenda } from './api';
+import { RespondButton } from './Floor';
 import { MotionAuthor } from './MotionAuthor';
 import { MotionDialog } from './MotionDialog';
 import { MotionVoteDialog } from './MotionVoteDialog';
 
 type Change = ReturnType<typeof useChangeAgenda>;
 
-/** Procedural proposals: the one being heard, those that wait, and the button to make one. */
-export function MotionsCard({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
-  const { t } = useTranslation();
-  const change = useChangeAgenda(eventId);
-  const [proposing, setProposing] = useState(false);
-  const { canManage, canPropose } = agenda;
-  const { open, waiting, handled } = agenda.motions;
-  const mayPropose = canManage || (canPropose && !waiting.some((motion) => motion.isOwn));
+const FRAME =
+  'space-y-3 rounded-xl border-2 border-warning bg-warning-surface p-4 text-warning-text sm:p-5';
 
-  if (!mayPropose && !open && waiting.length === 0 && handled.length === 0) return null;
+/** One that waits for the chair. Only the chair and its author have something to do with it. */
+export function WaitingMotion({
+  motion,
+  agenda,
+  change,
+}: {
+  motion: MotionDto;
+  agenda: AgendaDto;
+  change: Change;
+}) {
+  const { t } = useTranslation();
   return (
-    <Card className="space-y-4 p-5">
-      <h2 className="font-semibold">{t('agenda.motions.title')}</h2>
-      <div aria-live="polite" className="space-y-4">
-        {open && (
-          <OpenMotion
-            eventId={eventId}
-            motion={open}
-            canManage={canManage}
-            canPropose={canPropose}
-            change={change}
-          />
+    <div className={FRAME}>
+      <p className="text-sm font-semibold">{t('agenda.motions.waitingNow')}</p>
+      <MotionText motion={motion} />
+      <div className="flex flex-wrap gap-2">
+        {agenda.canManage && (
+          <>
+            <Button
+              disabled={change.isPending || agenda.motions.open !== null}
+              onClick={() =>
+                change.mutate({ action: 'updateMotion', id: motion.id, input: { status: 'OPEN' } })
+              }
+            >
+              {t('agenda.motions.takeUp')}
+            </Button>
+            <DismissButton motion={motion} change={change} />
+          </>
         )}
-        {waiting.length > 0 && (
-          <div>
-            <h3 className="text-sm font-semibold text-muted-foreground">
-              {t('agenda.motions.waiting', { count: waiting.length })}
-            </h3>
-            <ul className="divide-y divide-border">
-              {waiting.map((motion) => (
-                <li key={motion.id} className="space-y-2 py-3">
-                  <MotionText motion={motion} />
-                  <div className="flex flex-wrap gap-2">
-                    {canManage && (
-                      <>
-                        <Button
-                          size="sm"
-                          disabled={change.isPending || open !== null}
-                          onClick={() =>
-                            change.mutate({
-                              action: 'updateMotion',
-                              id: motion.id,
-                              input: { status: 'OPEN' },
-                            })
-                          }
-                        >
-                          {t('agenda.motions.takeUp')}
-                        </Button>
-                        <DismissButton motion={motion} change={change} />
-                      </>
-                    )}
-                    {motion.isOwn && <WithdrawButton motion={motion} change={change} />}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {motion.isOwn && <WithdrawButton motion={motion} change={change} />}
       </div>
-      {mayPropose && (
-        <Button variant="outline" className="w-full" onClick={() => setProposing(true)}>
-          <Megaphone className="h-5 w-5" aria-hidden="true" />
-          {t('agenda.motions.propose')}
-        </Button>
-      )}
-      {handled.length > 0 && (
-        <div>
-          <h3 className="text-sm font-semibold text-muted-foreground">
-            {t('agenda.motions.handled')}
-          </h3>
-          <ul className="divide-y divide-border">
-            {handled.map((motion) => (
-              <li key={motion.id} className="flex items-start justify-between gap-3 py-2 text-sm">
-                <MotionText motion={motion} />
-                <Badge variant={motion.status === 'ADOPTED' ? 'success' : 'secondary'}>
-                  {t(`agenda.motions.status.${motion.status}`)}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {proposing && (
-        <MotionDialog agenda={agenda} change={change} onClose={() => setProposing(false)} />
-      )}
-    </Card>
+    </div>
   );
 }
 
-function OpenMotion({
+/** For what goes before the speakers' list: a response, or a procedural proposal. */
+export function OtherWaysRow({ agenda, change }: { agenda: AgendaDto; change: Change }) {
+  const { t } = useTranslation();
+  const [proposing, setProposing] = useState(false);
+  const { waiting, handled } = agenda.motions;
+  // The chair and the author have these at the top of the page.
+  const others = agenda.canManage ? [] : waiting.filter((motion) => !motion.isOwn);
+  const mayPropose =
+    agenda.canManage || (agenda.canPropose && !waiting.some((motion) => motion.isOwn));
+
+  return (
+    <Disclosure
+      title={t(mayPropose ? 'agenda.otherWays' : 'agenda.respond')}
+      fact={waiting.length > 0 && t('agenda.motions.waiting', { count: waiting.length })}
+    >
+      <div className="space-y-4">
+        <RespondButton agenda={agenda} change={change} />
+        {mayPropose && (
+          <Button variant="outline" className="w-full" onClick={() => setProposing(true)}>
+            <Megaphone className="h-5 w-5" aria-hidden="true" />
+            {t('agenda.motions.propose')}
+          </Button>
+        )}
+        {others.length > 0 && (
+          <MotionList
+            label={t('agenda.motions.waiting', { count: others.length })}
+            motions={others}
+          />
+        )}
+        {handled.length > 0 && <MotionList label={t('agenda.motions.handled')} motions={handled} />}
+      </div>
+      {proposing && (
+        <MotionDialog agenda={agenda} change={change} onClose={() => setProposing(false)} />
+      )}
+    </Disclosure>
+  );
+}
+
+function MotionList({ label, motions }: { label: string; motions: MotionDto[] }) {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-muted-foreground">{label}</h3>
+      <ul className="divide-y divide-border">
+        {motions.map((motion) => (
+          <li key={motion.id} className="flex items-start justify-between gap-3 py-2">
+            <MotionText motion={motion} />
+            {(motion.status === 'ADOPTED' || motion.status === 'REJECTED') && (
+              <Badge variant={motion.status === 'ADOPTED' ? 'success' : 'secondary'}>
+                {t(`agenda.motions.status.${motion.status}`)}
+              </Badge>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The one the assembly deals with now. */
+export function OpenMotion({
   eventId,
   motion,
   canManage,
@@ -121,7 +131,7 @@ function OpenMotion({
   const isVoting = motion.status === 'VOTING';
   const { votingSession } = motion;
   return (
-    <div className="space-y-3 rounded-lg border-2 border-warning bg-warning-surface p-4 text-warning-text">
+    <div className={FRAME}>
       <p className="text-sm font-semibold">
         {t(isVoting ? 'agenda.motions.votingNow' : 'agenda.motions.openNow')}
       </p>

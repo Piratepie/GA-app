@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Badge, CategoryBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -121,31 +121,25 @@ export function CategoriesTab() {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <CardTitle>{t('configurations.categories.title')}</CardTitle>
-            <CardDescription>{t('configurations.categories.description')}</CardDescription>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="categories-show-archived"
+              checked={showArchived}
+              onCheckedChange={setShowArchived}
+              aria-label={t('common.showArchived')}
+            />
+            <label
+              htmlFor="categories-show-archived"
+              className="cursor-pointer text-sm font-medium text-foreground"
+            >
+              {t('common.showArchived')}
+            </label>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Switch
-                id="categories-show-archived"
-                checked={showArchived}
-                onCheckedChange={setShowArchived}
-                aria-label={t('common.showArchived')}
-              />
-              <label
-                htmlFor="categories-show-archived"
-                className="cursor-pointer text-sm font-medium text-foreground"
-              >
-                {t('common.showArchived')}
-              </label>
-            </div>
-            <Button onClick={openCreate}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('configurations.categories.addCategory')}
-            </Button>
-          </div>
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('configurations.categories.addCategory')}
+          </Button>
         </CardHeader>
 
         <CardContent>
@@ -195,7 +189,7 @@ export function CategoriesTab() {
                       )}
                     </Button>
                     <Button
-                      variant="destructive"
+                      variant="ghost"
                       size="sm"
                       onClick={() => {
                         setDeleting(cat);

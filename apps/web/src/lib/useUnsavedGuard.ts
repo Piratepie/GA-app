@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useBlocker } from 'react-router';
+import { type Location, useBlocker } from 'react-router';
+
+/** The sections of Configurations have the same path and differ in `tab`. */
+const placeOf = ({ pathname, search }: Location) =>
+  `${pathname} ${new URLSearchParams(search).get('tab') ?? ''}`;
 
 /**
  * Asks before somebody leaves a page with unsaved work, by a link, the back button or closing the tab.
@@ -12,7 +16,7 @@ export function useUnsavedGuard() {
   const question = t('common.unsavedChanges');
 
   useBlocker(({ historyAction, currentLocation, nextLocation }) => {
-    const leaves = historyAction === 'POP' && currentLocation.pathname !== nextLocation.pathname;
+    const leaves = historyAction === 'POP' && placeOf(currentLocation) !== placeOf(nextLocation);
     return leaves && isChanged.current && !window.confirm(question);
   });
 

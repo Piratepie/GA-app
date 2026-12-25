@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -119,31 +119,25 @@ export function EventsTab() {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <CardTitle>{t('configurations.events.title')}</CardTitle>
-            <CardDescription>{t('configurations.events.description')}</CardDescription>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="events-show-archived"
+              checked={showArchived}
+              onCheckedChange={setShowArchived}
+              aria-label={t('common.showArchived')}
+            />
+            <label
+              htmlFor="events-show-archived"
+              className="cursor-pointer text-sm font-medium text-foreground"
+            >
+              {t('common.showArchived')}
+            </label>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Switch
-                id="events-show-archived"
-                checked={showArchived}
-                onCheckedChange={setShowArchived}
-                aria-label={t('common.showArchived')}
-              />
-              <label
-                htmlFor="events-show-archived"
-                className="cursor-pointer text-sm font-medium text-foreground"
-              >
-                {t('common.showArchived')}
-              </label>
-            </div>
-            <Button onClick={openCreate}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('configurations.events.addEvent')}
-            </Button>
-          </div>
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('configurations.events.addEvent')}
+          </Button>
         </CardHeader>
 
         <CardContent>
@@ -162,11 +156,11 @@ export function EventsTab() {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">{ev.name}</span>
-                    {ev.startsOn && (
-                      <span className="text-sm text-muted-foreground">
-                        {formatDate(ev.startsOn, 'UTC')}
-                      </span>
-                    )}
+                    <span className="text-sm text-muted-foreground">
+                      {ev.startsOn
+                        ? formatDate(ev.startsOn, 'UTC')
+                        : !ev.archivedAt && t('configurations.events.noStart')}
+                    </span>
                     {ev.archivedAt && <Badge variant="outline">{t('common.archived')}</Badge>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -198,7 +192,7 @@ export function EventsTab() {
                       )}
                     </Button>
                     <Button
-                      variant="destructive"
+                      variant="ghost"
                       size="sm"
                       onClick={() => {
                         setDeleting(ev);

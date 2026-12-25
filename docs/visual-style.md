@@ -37,7 +37,7 @@ The app follows the setting of the device. Members can choose light or dark unde
 ## The logo
 
 - Never rotate, outline, recolour, crop or animate the star, and add no shadow. Do not use it as decoration, bullet or loading sign. One per screen is enough.
-- An organisation can upload its own logo under **Configurations > General & Branding**. It replaces the star on the login page and in the header, and keeps its proportions.
+- An organisation can upload its own logo under **Configurations > Name & Logo**. It replaces the star on the login page and in the header, and keeps its proportions.
 - The ESN name and star belong to the Erasmus Student Network. The EUPL licence of the code does not cover them.
 
 ## When you build a screen

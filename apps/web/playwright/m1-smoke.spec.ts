@@ -21,15 +21,15 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
 
     await page.goto('/configurations');
     await expect(page.getByRole('heading', { level: 1, name: 'Configurations' })).toBeVisible();
-    for (const tabLabel of [
-      'General & Branding',
-      'Modules',
-      'Roles & Access',
-      'Email Templates',
-      'Categories',
+    for (const section of [
+      'Name & Logo',
+      'Parts of the App',
+      'Sign-in & Administrators',
+      'E-mail Texts',
+      'Topic Categories',
       'Events',
     ]) {
-      await expect(page.getByRole('tab', { name: tabLabel })).toBeVisible();
+      await expect(page.getByRole('link', { name: section })).toBeVisible();
     }
 
     guard.assertNoThirdPartyRequests();
@@ -45,7 +45,7 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
     await page.goto('/configurations?tab=access');
     await page.getByLabel('Allowed countries', { exact: true }).fill('Netherlands');
     await page.getByRole('button', { name: 'Add to Allowed countries' }).click();
-    await page.getByRole('button', { name: 'Save access & rules' }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
 
     const isolatedContext = await browser.newContext();
@@ -66,7 +66,7 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
       await isolatedContext.close();
       await page.goto('/configurations?tab=access');
       await page.getByRole('button', { name: 'Remove Netherlands from Allowed countries' }).click();
-      await page.getByRole('button', { name: 'Save access & rules' }).click();
+      await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
     }
   });
@@ -80,7 +80,7 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
     try {
       // Update App Title
       await page.goto('/configurations?tab=general');
-      const titleInput = page.getByLabel('Application title');
+      const titleInput = page.getByLabel('Name of the app');
       await titleInput.fill('ESN Smoke GA');
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
@@ -88,10 +88,10 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
       await expect(page.locator('header')).toContainText('ESN Smoke GA');
       await expect(page).toHaveTitle('ESN Smoke GA');
 
-      // Toggle Hide Voting ON
-      await page.getByRole('tab', { name: 'Modules' }).click();
-      await page.getByRole('switch', { name: 'Hide Voting' }).click();
-      await page.getByRole('button', { name: 'Save module settings' }).click();
+      // Switch Voting off
+      await page.getByRole('link', { name: 'Parts of the App' }).click();
+      await page.getByRole('switch', { name: 'Voting' }).click();
+      await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
 
       // Desktop nav hides Voting
@@ -114,15 +114,15 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
     } finally {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/configurations?tab=general');
-      await page.getByLabel('Application title').fill('Assembly app');
+      await page.getByLabel('Name of the app').fill('Assembly app');
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
 
-      await page.getByRole('tab', { name: 'Modules' }).click();
-      const votingSwitch = page.getByRole('switch', { name: 'Hide Voting' });
-      if ((await votingSwitch.getAttribute('aria-checked')) === 'true') {
+      await page.getByRole('link', { name: 'Parts of the App' }).click();
+      const votingSwitch = page.getByRole('switch', { name: 'Voting' });
+      if ((await votingSwitch.getAttribute('aria-checked')) === 'false') {
         await votingSwitch.click();
-        await page.getByRole('button', { name: 'Save module settings' }).click();
+        await page.getByRole('button', { name: 'Save changes' }).click();
         await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
       }
     }
@@ -158,7 +158,7 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
     await expect(page.getByText('Smoke Category Updated')).toHaveCount(0);
 
     // Events CRUD
-    await page.getByRole('tab', { name: 'Events' }).click();
+    await page.getByRole('link', { name: 'Events' }).click();
     await page.getByRole('button', { name: 'New event' }).click();
     await page.getByLabel('Event name').fill('Smoke GA 2026');
     await page.getByRole('button', { name: 'Create' }).click();
@@ -189,11 +189,11 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
     await expect(page).toHaveURL(/\/dashboard$/);
 
     await page.goto('/configurations?tab=emails');
-    await expect(page.getByText('notify-new-question')).toBeVisible();
-    await expect(page.getByText('notify-voting-open')).toBeVisible();
+    await expect(page.getByText('New Q&A Question')).toBeVisible();
+    await expect(page.getByText('Voting Session Open')).toBeVisible();
 
     // Open first template editor (notify-new-question)
-    await page.getByRole('button', { name: 'Edit' }).first().click();
+    await page.getByRole('button', { name: 'Edit: New Q&A Question' }).click();
     await page.getByRole('button', { name: 'Preview HTML' }).click();
 
     const iframe = page.locator('iframe[title="Email HTML preview"]');
@@ -239,7 +239,7 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
 
     for (const tab of ['general', 'modules', 'access', 'emails', 'categories', 'events']) {
       await page.goto(`/configurations?tab=${tab}`);
-      await expect(page.getByRole('heading', { level: 1, name: 'Configurations' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await assertWcagAA(page, `/configurations?tab=${tab} (desktop)`);
     }
 

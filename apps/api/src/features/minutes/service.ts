@@ -95,6 +95,9 @@ function toSpeaker(
     name: user?.name ?? row.guestName ?? '',
     origin: origins.filter(Boolean).join(', '),
     type: row.type,
+    kind: row.kind,
+    title: row.title,
+    context: row.context,
   };
 }
 

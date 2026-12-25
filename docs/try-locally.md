@@ -29,23 +29,32 @@ Under **Development Login**, click the person you want to be. Leave the terminal
 
 ## Be several people at once
 
-Each browser holds one login. Use a normal window for Ada (`admin`), who can do everything, and a private window for Nora (`delegate_nl`), a delegate from ESN Leiden. Keep them side by side to see changes arrive live. For a third person, such as Marco (`delegate_it`), use another browser.
+Each browser holds one login. Use a normal window for Ada (`admin`), who can do everything, and a private window for Vera (`voter_nl`), who votes for the Netherlands. Keep them side by side to see changes arrive live. For a third person, use another browser.
+
+A National Organisation sends a few people to an assembly, and one of them has its vote:
+
+| Person               | Who it is                                                           |
+| -------------------- | ------------------------------------------------------------------- |
+| Vera (`voter_nl`)    | Votes for the Netherlands                                           |
+| Ruben (`rep_nl`)     | Also represents the Netherlands: can speak and propose, not vote    |
+| Vito (`voter_it`)    | Votes for Italy                                                     |
+| Nora (`delegate_nl`) | Is from a local section, ESN Leiden: can speak, not propose or vote |
 
 ## A small General Assembly in half an hour
 
-Ada does everything, unless it says Nora. Use the event **Spring General Assembly 2026** each time.
+Ada does everything, unless it says somebody else. Use the event **Spring General Assembly 2026** each time. First sign in once as Vera, Ruben and Vito, because the app can only find people who signed in before.
 
-1. **Roll call.** Voting > New voting session, type **Roll call**, with the event. Under **Voters**, add two seats: `NL-LEID-ESN` with holder `delegate_nl` and `IT-ROMA-ESN` with holder `delegate_it`. Publish it under **Attendance**. A list of seats appears there; mark only ESN Leiden as present.
-2. **Quorum.** Make another session, type **Secret vote**, with the same event. Under **Ballots**, add one and choose **Approve or reject**. Under **Voters**, copy the seats from the roll call. Then choose **Publish session** under **Control**. It now says that the quorum is not reached, because one of two votes is not more than half. Mark ESN Roma as present in the roll call and look again.
-3. **Vote.** Start the voting. Nora sees it on her dashboard and votes. Ada sees the turnout, but not who voted what. Stop the vote and publish the results; Nora sees them appear.
-4. **Agenda.** Agenda > New item, twice. Switch on **Everybody can see this agenda** and start with the first item. Nora clicks **Ask for the floor**; Ada gives her the floor with a speaking time. Open **Projector** to see the screen for the room.
+1. **Countries and delegates.** Under Configurations > National Organisations, add Netherlands (code `NL`) and Italy (code `IT`), each with a number of Sections and the right to vote. Go to Voting > Delegates and proxies. Enter Netherlands with Vera and Ruben as delegates and Vera as Voting Delegate, and Italy with Vito.
+2. **Voting weights.** Under Configurations > Events, edit the event and fill in a first day about three months from now. Go to Voting > Voting weights and publish them.
+3. **Roll call and quorum.** Voting > New voting session, type **Roll call**, with the event. Under **Voters**, choose **Add all NOs with their voting weight** and then **Give them their seats**. Publish it under **Attendance** and mark only the Netherlands as present. Make another session, type **Secret vote**, with the same event and one ballot with **Approve or reject**, and fill its voters in the same way. Choose **Publish session** under **Control**: it says whether the quorum is reached. Mark Italy as present in the roll call and look again. Then start the voting: Vera sees it on her dashboard and votes, and Ruben has no ballot. Ada sees the turnout, but not who voted what. Stop the vote and publish the results.
+4. **Agenda.** Agenda > New item, twice. Click on an item and choose **Write an explanation** to add text and links. Choose **Publish the agenda**, go to **Now** and start with the first item. Ruben opens Now and clicks **Ask for the floor**; Ada gives Ruben the floor, and sets a speaking time under **List settings**. More actions > **Projector** shows the screen for the room.
 5. **Live wall.** Topics > New topic, type **Live**, visibility **Published**. Switch off **Questions must show the name of the author**, create it and choose **Open topic**. Nora posts a question, with or without her name. Try **Show on projector**.
 6. **Before the assembly.** Make a topic of type **Questions and answers** with visibility **Published** and `delegate_it` under **Who is this about?** Nora asks a question, and Marco gets an e-mail about it (see <http://localhost:8025>).
-7. **Opportunities.** Make one with visibility **Published**. Nora applies; Ada approves or rejects, and Nora gets an e-mail.
-8. **Proposals.** Under Configurations > Events, edit the event and fill in a first day about three months from now, because the deadlines count back from it. Sign in as Daan (`dashboard_mgr`), who is on a national board, and choose Proposals > New proposal. Ada publishes it, adds it to the agenda and creates the vote from there. Daan can propose an amendment.
+7. **Opportunities.** Make one with visibility **Published**. Nora applies. Ada opens the application on the same page and chooses **Make a Q&A topic**, or only approves or rejects it. Nora gets an e-mail.
+8. **Proposals.** The deadlines count back from the first day of the event, which you filled in at step 2. Sign in as Ruben and choose Proposals > New proposal. Ada publishes it, adds it to the agenda and creates the vote from there. Vera can propose an amendment.
 9. **Dashboard.** Ada sees a list of what is still missing, such as a contact address and a privacy policy. Do one and see it disappear. Then switch on **Edit mode** and add an announcement, a deadline and a link.
-10. **Settings.** Under Configurations, try the title and logo, **Modules** to switch parts off, **Permission Roles**, and the e-mail texts.
-11. **Rehearsal.** Under Configurations > Rehearsal, start a practice GA with made-up sections, open it and choose the chair. Buttons in the orange bar let the other delegates vote, check in and ask to speak. Nothing in it reaches the rest of the app.
+10. **Settings.** Under Configurations, try **Name & Logo**, **Parts of the App** to switch parts off, **Team Roles** and **E-mail Texts**.
+11. **Rehearsal.** Under Configurations > Rehearsal, start a practice GA with made-up countries, open it and choose the chair. Buttons in the orange bar let the other countries vote, check in and ask to speak. Nothing in it reaches the rest of the app.
 
 ## What you cannot test this way
 

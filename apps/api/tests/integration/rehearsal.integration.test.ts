@@ -1,5 +1,6 @@
 import type {
   AgendaDto,
+  DelegationListDto,
   LiveMessagesResponseSchema,
   PracticePersonDto,
   RehearsalStatusDto,
@@ -144,6 +145,21 @@ describe('Rehearsal (PostgreSQL 18)', () => {
     expect(agenda.isPublished).toBe(true);
     expect(agenda.items).toHaveLength(6);
     expect((await findVote(chair, 'Practice budget')).tickets).toHaveLength(PRACTICE_SEATS.length);
+
+    // Several people represent a country, and one of them votes
+    const representative = await play('practice_atlantis_2');
+    expect((await findVote(representative, 'Practice budget')).tickets).toEqual([]);
+    const { delegations } = await expectOk(
+      representative<DelegationListDto>('GET', '/delegations'),
+    );
+    expect(delegations).toMatchObject([
+      {
+        organisation: { name: 'Atlantis' },
+        status: 'CONFIRMED',
+        delegates: [{ id: 'practice_atlantis' }, { id: 'practice_atlantis_2' }],
+        votingDelegate: { id: 'practice_atlantis' },
+      },
+    ]);
 
     // Real members are not copied
     const { users } = await expectOk(

@@ -4,28 +4,19 @@ import {
   type RoleMapping,
   USER_ROLES,
   type UserRole,
-  type VotingRules,
 } from '@ga-app/shared';
 import { RotateCcw } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { toUpdateConfigurationPayload, useConfigUsers, useUpdateConfig } from '../api';
 import { ChipListEditor } from '../ChipListEditor';
+import { SettingGroup } from '../SettingRows';
 
 function toRoleMappingDraft(mapping: RoleMapping): Record<UserRole, string> {
   const draft = {} as Record<UserRole, string>;
@@ -52,7 +43,6 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
   const [roleMappingDraft, setRoleMappingDraft] = useState<Record<UserRole, string>>(() =>
     toRoleMappingDraft(config.roleMapping),
   );
-  const [votingRules, setVotingRules] = useState<VotingRules>(config.votingRules);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,7 +53,6 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
     setAllowedCountries(config.allowedCountries);
     setAllowedSections(config.allowedSections);
     setRoleMappingDraft(toRoleMappingDraft(config.roleMapping));
-    setVotingRules(config.votingRules);
   }, [config]);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -92,7 +81,7 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
     if (emptyRoles.length > 0) {
       setErrorMessage(
         t('configurations.access.roleMappingEmptyError', {
-          roles: emptyRoles.join(', '),
+          roles: emptyRoles.map((role) => t(`roles.${role}`)).join(', '),
         }),
       );
       return;
@@ -108,7 +97,6 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
           allowedCountries,
           allowedSections,
           roleMapping: parsedRoleMapping,
-          votingRules,
         }),
       );
       notify(t('configurations.savedSuccess'), 'success');
@@ -124,15 +112,40 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
   const suggestions = usersQuery.data?.users ?? [];
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
-      {errorMessage && <Alert variant="error">{errorMessage}</Alert>}
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-8">
+      <SettingGroup
+        title={t('configurations.access.signInTitle')}
+        text={t('configurations.access.signInText')}
+      >
+        <div className="grid gap-6 p-4 md:grid-cols-2">
+          <ChipListEditor
+            label={t('configurations.access.allowedCountries')}
+            placeholder={t('configurations.access.allowedCountriesPlaceholder')}
+            items={allowedCountries}
+            onChange={setAllowedCountries}
+          />
+          <ChipListEditor
+            label={t('configurations.access.allowedSections')}
+            placeholder={t('configurations.access.allowedSectionsPlaceholder')}
+            items={allowedSections}
+            onChange={setAllowedSections}
+          />
+          <ChipListEditor
+            label={t('configurations.access.bannedUsers')}
+            placeholder={t('configurations.access.addUserPlaceholder')}
+            items={bannedUsers}
+            onChange={setBannedUsers}
+            suggestions={suggestions}
+            normalizeLowercase
+          />
+        </div>
+      </SettingGroup>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('configurations.access.rolesCardTitle')}</CardTitle>
-          <CardDescription>{t('configurations.access.rolesCardDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-6 md:grid-cols-2">
+      <SettingGroup
+        title={t('configurations.access.managersTitle')}
+        text={t('configurations.access.managersText')}
+      >
+        <div className="grid gap-6 p-4 md:grid-cols-2">
           <ChipListEditor
             label={t('configurations.access.administrators')}
             placeholder={t('configurations.access.addUserPlaceholder')}
@@ -159,49 +172,34 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
             suggestions={suggestions}
             normalizeLowercase
           />
-          <ChipListEditor
-            label={t('configurations.access.bannedUsers')}
-            placeholder={t('configurations.access.addUserPlaceholder')}
-            items={bannedUsers}
-            onChange={setBannedUsers}
-            suggestions={suggestions}
-            normalizeLowercase
-          />
-        </CardContent>
-      </Card>
+        </div>
+      </SettingGroup>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('configurations.access.loginRestrictionsTitle')}</CardTitle>
-          <CardDescription>
-            {t('configurations.access.loginRestrictionsDescription')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-6 md:grid-cols-2">
-          <ChipListEditor
-            label={t('configurations.access.allowedCountries')}
-            placeholder={t('configurations.access.allowedCountriesPlaceholder')}
-            items={allowedCountries}
-            onChange={setAllowedCountries}
-          />
-          <ChipListEditor
-            label={t('configurations.access.allowedSections')}
-            placeholder={t('configurations.access.allowedSectionsPlaceholder')}
-            items={allowedSections}
-            onChange={setAllowedSections}
-          />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex-row items-start justify-between gap-4">
-          <div className="space-y-1">
-            <CardTitle>{t('configurations.access.roleMappingTitle')}</CardTitle>
-            <CardDescription>{t('configurations.access.roleMappingDescription')}</CardDescription>
+      <details className="rounded-xl border border-border px-4 py-2">
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+          {t('configurations.access.roleMappingTitle')}
+        </summary>
+        <div className="space-y-4 pt-1 pb-3">
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            {t('configurations.access.roleMappingDescription')}
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            {USER_ROLES.map((role) => (
+              <div key={role} className="space-y-1.5">
+                <Label htmlFor={`role-map-${role}`}>{t(`roles.${role}`)}</Label>
+                <Input
+                  id={`role-map-${role}`}
+                  value={roleMappingDraft[role] ?? ''}
+                  onChange={(event) => {
+                    const { value } = event.target;
+                    setRoleMappingDraft((prev) => ({ ...prev, [role]: value }));
+                  }}
+                />
+              </div>
+            ))}
           </div>
           <Button
             variant="outline"
-            size="sm"
             onClick={() => {
               setRoleMappingDraft(toRoleMappingDraft(ESN_DEFAULT_ROLE_MAP));
               setErrorMessage(null);
@@ -210,111 +208,13 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             {t('configurations.access.resetRoleMapping')}
           </Button>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          {USER_ROLES.map((roleKey) => {
-            const inputId = `role-map-${roleKey}`;
-            const rawValue = roleMappingDraft[roleKey] ?? '';
-            return (
-              <div key={roleKey} className="space-y-1.5">
-                <Label htmlFor={inputId} className="font-mono text-xs">
-                  {roleKey}
-                </Label>
-                <Input
-                  id={inputId}
-                  value={rawValue}
-                  onChange={(e) => {
-                    const nextValue = e.target.value;
-                    setRoleMappingDraft((prev) => ({
-                      ...prev,
-                      [roleKey]: nextValue,
-                    }));
-                  }}
-                />
-              </div>
-            );
-          })}
-        </CardContent>
-      </Card>
+        </div>
+      </details>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('configurations.access.votingRulesTitle')}</CardTitle>
-          <CardDescription>{t('configurations.access.votingRulesDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="divide-y divide-border">
-          <div className="flex items-center justify-between gap-4 py-3">
-            <div>
-              <label
-                htmlFor="vr-exclude-abstentions"
-                className="block cursor-pointer text-sm font-semibold text-foreground"
-              >
-                {t('configurations.access.excludeAbstentions')}
-              </label>
-              <p className="text-xs text-muted-foreground">
-                {t('configurations.access.excludeAbstentionsDesc')}
-              </p>
-            </div>
-            <Switch
-              id="vr-exclude-abstentions"
-              checked={votingRules.excludeAbstentions}
-              onCheckedChange={(checked) =>
-                setVotingRules((prev) => ({ ...prev, excludeAbstentions: checked }))
-              }
-              aria-label={t('configurations.access.excludeAbstentions')}
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-4 py-3">
-            <div>
-              <label
-                htmlFor="vr-simple-strict"
-                className="block cursor-pointer text-sm font-semibold text-foreground"
-              >
-                {t('configurations.access.simpleStrict')}
-              </label>
-              <p className="text-xs text-muted-foreground">
-                {t('configurations.access.simpleStrictDesc')}
-              </p>
-            </div>
-            <Switch
-              id="vr-simple-strict"
-              checked={votingRules.simpleStrict}
-              onCheckedChange={(checked) =>
-                setVotingRules((prev) => ({ ...prev, simpleStrict: checked }))
-              }
-              aria-label={t('configurations.access.simpleStrict')}
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-4 py-3">
-            <div>
-              <label
-                htmlFor="vr-two-thirds-inclusive"
-                className="block cursor-pointer text-sm font-semibold text-foreground"
-              >
-                {t('configurations.access.twoThirdsInclusive')}
-              </label>
-              <p className="text-xs text-muted-foreground">
-                {t('configurations.access.twoThirdsInclusiveDesc')}
-              </p>
-            </div>
-            <Switch
-              id="vr-two-thirds-inclusive"
-              checked={votingRules.twoThirdsInclusive}
-              onCheckedChange={(checked) =>
-                setVotingRules((prev) => ({ ...prev, twoThirdsInclusive: checked }))
-              }
-              aria-label={t('configurations.access.twoThirdsInclusive')}
-            />
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button type="submit" disabled={updateConfig.isPending}>
-            {updateConfig.isPending ? t('common.saving') : t('configurations.access.saveAccess')}
-          </Button>
-        </CardFooter>
-      </Card>
+      {errorMessage && <Alert variant="error">{errorMessage}</Alert>}
+      <Button type="submit" disabled={updateConfig.isPending}>
+        {updateConfig.isPending ? t('common.saving') : t('common.save')}
+      </Button>
     </form>
   );
 }

@@ -137,15 +137,15 @@ test.describe
           await loginViaCasUI(page, PERSONAS.admin.id);
           await page.goto(`${e2eEnv.baseUrl}/configurations?tab=general`);
 
-          await page.getByLabel('Application title').fill(`ESN GA UI ${runId}`);
-          await page.getByLabel('User origin display').selectOption('country');
+          await page.getByLabel('Name of the app').fill(`ESN GA UI ${runId}`);
+          await page.getByLabel('Behind the name of a person').selectOption('country');
           await page.getByRole('button', { name: 'Save changes' }).click();
 
           await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
 
           await page.reload();
-          await expect(page.getByLabel('Application title')).toHaveValue(`ESN GA UI ${runId}`);
-          await expect(page.getByLabel('User origin display')).toHaveValue('country');
+          await expect(page.getByLabel('Name of the app')).toHaveValue(`ESN GA UI ${runId}`);
+          await expect(page.getByLabel('Behind the name of a person')).toHaveValue('country');
           await expect(page.getByRole('link', { name: `ESN GA UI ${runId}` })).toBeVisible();
         } finally {
           await context.close();

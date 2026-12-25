@@ -111,7 +111,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - A deadline is checked on each request. The job that closes topics and opportunities only updates what is stored.
     - Search is PostgreSQL full-text search with English word forms (migration `0002_english_search`).
     - The app never shows who wrote an anonymous message, not even to administrators. They can ban the author without seeing the name, although a new name on the list of banned users can give it away.
-    - Promoting an application to a topic makes public copies of its files. The originals stay private.
+    - Making a Q&A topic of an application makes public copies of the files that the administrator ticks. Only the required documents are ticked at first. The originals stay private. The server accepts only approved applications, so the screen approves a pending one first.
     - Additional managers of one opportunity can edit it and review applications, but cannot appoint managers or delete it.
 - [x] **M5 — Dashboard, Profile, Badges & Statistics**
   - API in `features/{dashboard,badges,users,statistics}`, charts in `apps/web/src/components/statistics`.
@@ -149,18 +149,20 @@ Tests check them on every pull request, and changing those tests needs a review 
   - A proxy counts as present, because a check-in marks every seat somebody holds.
 - [x] **Live agenda**
   - Everybody sees the current item and the speakers' list, delegates ask for the floor on their phone, and `/agenda/projector` shows it all on the big screen. See [architecture.md](./architecture.md#agenda).
+  - An item can have an explanation with links to documents, which everybody can open. The chair writes it, or whoever submitted the proposal that the item is about.
   - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and somebody who was named may respond first (art. 3.6). The chair can set a speaking time (art. 3.5).
   - The app orders the list, but the chair can give the floor to anybody on it.
 - [x] **Procedural proposals (points of order)**
   - Delegates make them on their phone, others object, and the chair takes them up one by one. See [architecture.md](./architecture.md#agenda).
   - Choices worth knowing:
-    - Making one and objecting need the permission `agenda.propose` (Statutes 34.4). The ready-made role **Right to propose** gives it to national boards, the International Board and the chairing team. **Other delegates have to be added to that role by name before the assembly.** The chair can also enter a proposal for somebody.
+    - The confirmed delegates of the event can make one and object (Statutes 34.4), without a role. Others of the same national board cannot. The ready-made role **Right to propose** gives it to the International Board and the chairing team. The chair can also enter a proposal for somebody.
+    - Two groups cannot be registered as delegates, so add them to that role by name: everybody when voting is switched off, and the people of a National Organisation without the right to vote.
     - Without objections the chair can adopt it at once. The Statutes say so for closing the list (38.12) and for a secret vote (38.6); the app does the same for holding a vote and changing the agenda.
     - Excluding somebody always takes a secret vote with two thirds (34.5, 38.6). Only National Organisations may propose it; the app does not check that, the chair does.
     - The majorities are settings under **Configurations > Assembly Rules**.
     - Adopting "close the speakers' list" closes it. For the other kinds the chair does what was decided.
 - [x] **"Now" page**
-  - `/now` is the page to keep open during a plenary: the current item, every open vote and the speakers' list. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Configurations hides it. See [architecture.md](./architecture.md#agenda).
+  - `/now` is the page to keep open during a plenary: it shows one thing at a time (an open vote, a procedural proposal, or who speaks), with the rest in rows that open. The chair leads from it too. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Configurations hides it. See [architecture.md](./architecture.md#agenda).
   - It follows the event whose agenda changed last, or the one in `?event=`.
 - [x] **Proposals and amendments**
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
@@ -202,7 +204,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Voting pages are not counted.
 - [x] **Style of the Visual Identity Manual**
   - Colours, fonts, star and section bands follow ESN's manual; [visual-style.md](./visual-style.md) lists where we depart from it and why.
-  - The new look of the e-mails only reaches new installations by itself, because the app never overwrites stored templates. In an existing one, reset them under **Configurations > Email Templates**.
+  - The new look of the e-mails only reaches new installations by itself, because the app never overwrites stored templates. In an existing one, reset them under **Configurations > E-mail Texts**.
 - [x] **Links to questions, answers and live messages**
   - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/links.ts`, and `qa-service.ts` uses the same in e-mails.
   - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.
@@ -230,7 +232,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
   - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).
 - [x] **Live stream**
-  - The chair pastes the address of the stream on the agenda, and people watch it next to the agenda and the speakers' list. See [architecture.md](./architecture.md#agenda).
+  - The chair pastes the address of the stream on the agenda, and people watch it on the Now page. See [architecture.md](./architecture.md#agenda).
   - A stream alone does not make a semi-virtual assembly. Statutes 37.3(c) also asks for speaking to each other and checking who takes part, which needs a meeting tool. Problems that disturbed the participation belong in the minutes (37.3(d)).
 - [x] **Privacy and legal**
   - `/legal` shows the privacy policy, data protection information and other legal texts, also without signing in. Administrators write them there or link to another website.

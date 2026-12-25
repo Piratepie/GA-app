@@ -3,6 +3,7 @@ import {
   type MajorityType,
   type QuorumDto,
   type QuorumRule,
+  type SpeakerKind,
   type SpeakerRequestType,
   toPercentage,
   type VotingResultsDto,
@@ -46,7 +47,14 @@ export interface MinutesItem {
   voteId: string | null;
   topic: { name: string; url: string } | null;
   /** Everybody who had the floor, in that order. */
-  speakers: ReadonlyArray<{ name: string; origin: string; type: SpeakerRequestType }>;
+  speakers: ReadonlyArray<{
+    name: string;
+    origin: string;
+    type: SpeakerRequestType;
+    kind: SpeakerKind | null;
+    title: string;
+    context: string;
+  }>;
 }
 
 export interface MinutesInput {
@@ -85,6 +93,12 @@ const SPEAKER_NOTE: Record<SpeakerRequestType, string> = {
   SPEAK: '',
   RESPONSE: ' (response)',
   PROCEDURAL: ' (procedural proposal)',
+};
+
+const SPEAKER_KIND: Record<SpeakerKind, string> = {
+  QUESTION: ' (question)',
+  COMMENT: ' (comment)',
+  DISCUSSION: ' (discussion)',
 };
 
 const todo = (text: string): TextPart => ({ text: `[${text}]`, highlight: true });
@@ -328,13 +342,19 @@ function discussion({ speakers }: MinutesItem): Block[] {
   return [
     heading(3, 'Question round'),
     ...(speakers.length > 0
-      ? speakers.map(({ name, origin, type }) =>
+      ? speakers.flatMap(({ name, origin, type, kind, title, context }) => [
           paragraph(
-            bold([name, origin].filter(Boolean).join(' - ') + SPEAKER_NOTE[type]),
-            ': ',
+            bold(
+              [name, origin].filter(Boolean).join(' - ') +
+                (kind ? SPEAKER_KIND[kind] : SPEAKER_NOTE[type]),
+            ),
+            title ? `: ${title}. ` : ': ',
             todo('Summary'),
           ),
-        )
+          // What they wrote beforehand helps to write the summary, but is not what they said.
+          // Outside the note, because the text of a note is not escaped.
+          ...(context ? [paragraph(todo('Written beforehand'), ' ', context)] : []),
+        ])
       : [
           paragraph(
             todo(

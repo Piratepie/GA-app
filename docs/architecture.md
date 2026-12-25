@@ -32,11 +32,11 @@ People sign in through ESN Accounts. There are two ways, and `core/auth/sign-in.
 
 `oauth-account.ts` decides which account belongs to somebody who comes in with OAuth. The permanent ID of ESN Accounts (`users.oauth_subject`) goes first. Only the first time does it look at the username, and an account with personal data must then also have the same confirmed e-mail address. **Do not make this looser:** whoever is matched to an account gets its permissions and voting seats.
 
-OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `NATIONAL_ORGANISATION:president`. The app stores them as they are and never translates them, so a new name gives no permissions until an administrator adds it under **Configurations > Roles & Access**.
+OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `NATIONAL_ORGANISATION:president`. The app stores them as they are and never translates them, so a new name gives no permissions until an administrator adds it under **Configurations > Sign-in & Administrators**.
 
 ## Permissions
 
-A **permission** is one thing somebody may do, such as `voting.run`. The list is in `packages/shared/src/permissions/catalog.ts`. A **role** is a set of permissions that administrators put together under **Configurations > Permission Roles**, so a new team needs no new code.
+A **permission** is one thing somebody may do, such as `voting.run`. The list is in `packages/shared/src/permissions/catalog.ts`. A **role** is a set of permissions that administrators put together under **Configurations > Team Roles**, so a new team needs no new code.
 
 - Somebody has a role as a member, because of an ESN role, or as a **helper** in one vote only. Roles add up. Administrators have every permission.
 - Scrutineers of a vote have all permissions that exist for a single vote (`SESSION_PERMISSIONS`).
@@ -56,6 +56,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - A session is open or ended by the server clock on each request. No job has to close it.
 - Majorities are calculated with exact fractions in `packages/shared/src/voting`.
 - The **quorum** comes from the roll call of the same event in which somebody was checked in last (`features/voting/quorum.ts`). Seats are matched by their voter identifier. The app warns but never blocks, because the chair decides. What it was when voting started is stored with the results.
+- Several people represent a National Organisation, and one of them votes. The others see who (`countryVoter`), but not whether that person has voted.
 - Guests sign in with a one-time code. Only a hash of it is stored.
 
 ## National Organisations
@@ -81,13 +82,19 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - An event has one agenda with items. At most one item is the current one, and each item has its own speakers' list.
 - Every change locks the row of the agenda first (`withLockedAgenda`), so two taps or two chairs cannot get in each other's way. The answer is always the whole agenda.
 - The order of the speakers' list is worked out when it is read: responses first, then the others, each in the order of asking.
+- Whoever asks for the floor chooses a question, a comment or a discussion (`kind`, which does not change the order), and gives a title, and context if they want. Everybody can unfold the context in the list. It opens by itself for the current speaker, also on the projector, so that the presenter can read along. A response, or somebody the chair adds by name, needs neither.
+- Somebody can wait with several requests, one for each question. Each has its own place in the order of asking, so requests that follow each other also get the floor after each other. The same title twice is refused, because it is a second tap, and so is a second response. One person can have 10 requests waiting for an item (`MAX_WAITING_REQUESTS`), and can still respond when named.
 - The speaking time counts from the clock of the server, so every screen shows the same.
 - A **procedural proposal** (point of order) is a `Motion` in the code, because "proposal" already means something else. It goes `WAITING`, `OPEN` (people can object), `VOTING` if needed, then `ADOPTED` or `REJECTED`. The chair can also dismiss it, and its author can withdraw it. The rules are in `features/agenda/motions.ts`.
+- Who may make one or object depends on the event: its confirmed delegates (`isConfirmedDelegate` in `core/delegations.ts`) and whoever has `agenda.propose`. The route cannot know that, so `AgendaMotions` checks it.
 - One motion is open at a time. It suspends the speakers' list, and whoever was speaking gets that time back.
 - A proposal to exclude somebody names a person. Until the chair takes it up only the chair and its author see it. The projector never shows the name.
+- An item has a short plain `description`, which also goes into the minutes, and a `context`: rich text with an explanation and links. The chair writes it, and so can whoever submitted the proposal of the item. It has its own route, because the agenda itself is sent to everybody after every change.
 - The **live stream** is made elsewhere; the app only shows it. The chair pastes its address (`agendas.stream_url`). `packages/shared/src/stream/player.ts` turns a YouTube or Vimeo address into its player, and any other address becomes a button that opens it. To allow another player, add it there; the content policy follows.
 
-The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary. It puts existing parts together: the current item, `CurrentVotes` from the voting feature and `FloorCard`. A new part for the plenary goes there as one component. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
+The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary, and the chair leads from it. The **Agenda** page is only the programme: read an item, or prepare it. Do not show the same thing on both.
+
+On Now one thing has the frame: a vote (from when it opens until the chair goes on), else an open procedural proposal, else who speaks. Everything else is a closed `Disclosure` row under it. A new part for the plenary is a new row, unless everybody has to act on it at once. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
 
 ## Proposals
 
@@ -138,7 +145,7 @@ A rehearsal is a practice GA with made-up people, to train on. It is the same ap
   - The keys that prove who sends it are made on first use and kept in `push_keys`. Without that table (for example in a new database) everybody has to switch it on again.
   - A device belongs to one person. Signing out removes it, and so does somebody else who opens the app on it.
   - An iPhone or iPad only allows this for an app on the home screen (iOS 16.4 or newer).
-  - Administrators switch it off for everybody in **Configurations > Modules & Features**.
+  - Administrators switch it off for everybody in **Configurations > Parts of the App**.
 
 ## Navigation
 

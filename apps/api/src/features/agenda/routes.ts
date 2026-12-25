@@ -1,8 +1,10 @@
 import {
+  AgendaItemContextSchema,
   AgendaSchema,
   OrderAgendaSchema,
   ProposeMotionSchema,
   RequestFloorSchema,
+  SaveAgendaItemContextSchema,
   SaveAgendaItemSchema,
   SetCurrentAgendaItemSchema,
   UpdateAgendaSchema,
@@ -22,11 +24,16 @@ import { AgendaService } from './service.js';
 
 const tags = ['Agenda'];
 const chair = requirePermission('agenda.manage');
-const proposer = requirePermission('agenda.propose');
+/** The service checks the right to propose, because it can depend on the event. */
+const proposer = requireNotBanned;
 const EventParam = z.object({ eventId: z.string().min(1) });
 const ItemParam = z.object({ id: z.string().min(1) });
 const SpeakerParam = EventParam.extend({ id: z.string().min(1) });
 const MotionParam = SpeakerParam;
+const contextResponses = {
+  200: json('The context of the item', AgendaItemContextSchema),
+  ...errors,
+};
 /** Every change answers with the whole agenda, so that the screen is right at once. */
 const responses = { 200: json('The agenda of the event', AgendaSchema), ...errors };
 
@@ -60,6 +67,37 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     async (c) =>
       c.json(
         await service.updateItem(c.req.valid('param').id, c.req.valid('json'), currentUser(c)),
+        200,
+      ),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/items/{id}/context',
+      tags,
+      policy: requireAuth,
+      module: 'agenda',
+      request: { params: ItemParam },
+      responses: contextResponses,
+    }),
+    async (c) => c.json(await service.getContext(c.req.valid('param').id, currentUser(c)), 200),
+  );
+
+  // Also for whoever submitted the proposal of the item; the service checks that.
+  router.openapi(
+    defineRoute({
+      method: 'put',
+      path: '/items/{id}/context',
+      tags,
+      policy: requireNotBanned,
+      module: 'agenda',
+      request: { params: ItemParam, body: body(SaveAgendaItemContextSchema) },
+      responses: contextResponses,
+    }),
+    async (c) =>
+      c.json(
+        await service.updateContext(c.req.valid('param').id, c.req.valid('json'), currentUser(c)),
         200,
       ),
   );

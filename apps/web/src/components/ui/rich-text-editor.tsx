@@ -30,10 +30,13 @@ export function RichTextEditor({
   label,
   value,
   onChange,
+  allowImages = true,
 }: {
   label: string;
   value: string;
   onChange: (html: string) => void;
+  /** Set to false where people write who may not upload images. */
+  allowImages?: boolean;
 }) {
   const editor = useEditor({
     extensions: [
@@ -65,14 +68,14 @@ export function RichTextEditor({
         {label}
       </p>
       <div className="overflow-hidden rounded-lg border border-input-border bg-background focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
-        <Toolbar editor={editor} />
+        <Toolbar editor={editor} allowImages={allowImages} />
         <EditorContent editor={editor} />
       </div>
     </div>
   );
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({ editor, allowImages }: { editor: Editor; allowImages: boolean }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -160,7 +163,13 @@ function Toolbar({ editor }: { editor: Editor }) {
         pressed={active.link}
         onClick={() => setLinking(true)}
       />
-      <Tool icon={ImagePlus} label={t('editor.image')} onClick={() => fileInput.current?.click()} />
+      {allowImages && (
+        <Tool
+          icon={ImagePlus}
+          label={t('editor.image')}
+          onClick={() => fileInput.current?.click()}
+        />
+      )}
       <Tool
         icon={Undo2}
         label={t('editor.undo')}
@@ -173,17 +182,19 @@ function Toolbar({ editor }: { editor: Editor }) {
         disabled={!active.canRedo}
         onClick={() => run().redo().run()}
       />
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        aria-label={t('editor.image')}
-        className="hidden"
-        onChange={(event) => {
-          void insertImage(event.target.files?.[0]);
-          event.target.value = '';
-        }}
-      />
+      {allowImages && (
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          aria-label={t('editor.image')}
+          className="hidden"
+          onChange={(event) => {
+            void insertImage(event.target.files?.[0]);
+            event.target.value = '';
+          }}
+        />
+      )}
       {error && (
         <p role="alert" className="w-full px-2 py-1 text-xs text-destructive">
           {error}
