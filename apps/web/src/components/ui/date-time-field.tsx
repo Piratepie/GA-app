@@ -1,8 +1,13 @@
-import { toLocalInputValue } from '@/lib/dates';
+import { useTranslation } from 'react-i18next';
+import { formatDateTime, toLocalInputValue } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { Field } from './field';
 import { Input } from './input';
 
-/** Date and time in the time zone of the device, with an ISO timestamp (or `null`) as value. */
+/**
+ * Date and time in the time zone of the device, with an ISO timestamp (or `null`) as value. Somebody
+ * in another time zone than the app also reads what everybody else will see.
+ */
 export function DateTimeField({
   id,
   label,
@@ -18,8 +23,16 @@ export function DateTimeField({
   onChange: (value: string | null) => void;
   required?: boolean;
 }) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
+  const elsewhere = value && formatDateTime(value, config.timezone);
+  const inAppZone =
+    elsewhere && elsewhere !== formatDateTime(value)
+      ? t('common.inTimeZone', { time: elsewhere, zone: config.timezone })
+      : undefined;
+  const hints = [hint, inAppZone].filter(Boolean).join(' ');
   return (
-    <Field id={id} label={label} {...(hint ? { hint } : {})}>
+    <Field id={id} label={label} {...(hints ? { hint: hints } : {})}>
       <Input
         id={id}
         type="datetime-local"

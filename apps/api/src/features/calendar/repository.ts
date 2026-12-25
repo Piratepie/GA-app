@@ -155,7 +155,7 @@ export class CalendarRepository {
     });
   }
 
-  /** Topics that close, and live sessions that start. */
+  /** Topics that open or close, and live sessions that start. */
   listPlannedTopics({ from, to }: Period, now: Date) {
     const inPeriod = { gte: from, lt: to };
     return this.prisma.topic.findMany({
@@ -163,6 +163,7 @@ export class CalendarRepository {
         archivedAt: null,
         publishedSince: { lte: now },
         OR: [
+          { type: { not: 'LIVE' }, willOpenAt: inPeriod },
           { type: { not: 'LIVE' }, willCloseAt: inPeriod },
           { type: 'LIVE', shouldBeLiveAt: inPeriod },
         ],
@@ -172,6 +173,7 @@ export class CalendarRepository {
         id: true,
         name: true,
         type: true,
+        willOpenAt: true,
         willCloseAt: true,
         closedAt: true,
         shouldBeLiveAt: true,

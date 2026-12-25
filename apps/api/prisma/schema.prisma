@@ -466,6 +466,8 @@ model Topic {
   categoryId          String                   @map("category_id")
   eventId             String                   @map("event_id")
   publishedSince      DateTime?                @map("published_since") @db.Timestamptz(3)
+  /// Opens by itself at this moment; emptied once it has
+  willOpenAt          DateTime?                @map("will_open_at") @db.Timestamptz(3)
   willCloseAt         DateTime?                @map("will_close_at") @db.Timestamptz(3)
   closedAt            DateTime?                @map("closed_at") @db.Timestamptz(3)
   archivedAt          DateTime?                @map("archived_at") @db.Timestamptz(3)

@@ -16,20 +16,6 @@ export const isAnnouncementDue = (now: Date) => ({
   notifyScheduledAt: { lte: now },
 });
 
-/** The job runs every minute anyway. This makes it run at the chosen moment as well. */
-export async function planAnnouncement(
-  deps: Pick<AppDeps, 'jobs' | 'logger'>,
-  job: string,
-  at: Date | null,
-): Promise<void> {
-  if (!at || at < new Date()) return;
-  try {
-    await deps.jobs.runAt(job, at);
-  } catch (err) {
-    deps.logger.warn({ err }, 'Could not plan a notification; the next sweep sends it');
-  }
-}
-
 export interface Announcement {
   templateKey: SendEmailJob['templateKey'];
   title: string;

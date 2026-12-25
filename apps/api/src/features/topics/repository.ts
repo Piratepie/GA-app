@@ -1,4 +1,9 @@
-import type { PaginationQuery, QuestionSort, TopicSort } from '@ga-app/shared';
+import {
+  isEntityClosed,
+  type PaginationQuery,
+  type QuestionSort,
+  type TopicSort,
+} from '@ga-app/shared';
 import { ATTACHMENT_INCLUDE } from '../../core/attachments.js';
 import { searchCondition } from '../../core/db/search.js';
 import { ensureFormerMember, FORMER_MEMBER_ID, USER_SUMMARY_SELECT } from '../../core/db/users.js';
@@ -174,6 +179,15 @@ export class TopicsRepository {
       });
       await tx.topic.delete({ where: { id } });
     });
+  }
+
+  /** Returns the topics that opened and are still open. A second run does not find them again. */
+  async openPlanned(now: Date) {
+    const opened = await this.prisma.topic.updateManyAndReturn({
+      where: { willOpenAt: { lte: now } },
+      data: { willOpenAt: null },
+    });
+    return opened.filter((topic) => !isEntityClosed(topic, now));
   }
 
   async closeExpired(now: Date): Promise<string[]> {

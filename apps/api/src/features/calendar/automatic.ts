@@ -51,11 +51,23 @@ export async function automaticItems(
     const link = { type: 'OPPORTUNITY', id, name } as const;
     moments.push({ source: 'OPPORTUNITY', name, startsAt: willCloseAt, link });
   }
-  for (const { id, name, event, type, willCloseAt, closedAt, shouldBeLiveAt } of topics) {
+  for (const {
+    id,
+    name,
+    event,
+    type,
+    willOpenAt,
+    willCloseAt,
+    closedAt,
+    shouldBeLiveAt,
+  } of topics) {
     const isLive = type === 'LIVE';
+    const link = { type: 'TOPIC', id, name } as const;
+    if (willOpenAt && !isLive) {
+      moments.push({ source: 'TOPIC_OPENS', name, startsAt: willOpenAt, event, link });
+    }
     const startsAt = isLive ? shouldBeLiveAt : willCloseAt;
     if (!startsAt || isClosedBefore(closedAt, startsAt)) continue;
-    const link = { type: 'TOPIC', id, name } as const;
     moments.push({ source: isLive ? 'LIVE_TOPIC' : 'TOPIC', name, startsAt, event, link });
   }
   return grouped(moments.filter(({ startsAt }) => startsAt >= period.from && startsAt < period.to));
@@ -63,6 +75,9 @@ export async function automaticItems(
 
 const isClosedBefore = (closedAt: Date | null, planned: Date) =>
   closedAt !== null && closedAt < planned;
+
+/** The other automatic items are deadlines. */
+const STARTS: ReadonlySet<Moment['source']> = new Set(['ASSEMBLY', 'LIVE_TOPIC', 'TOPIC_OPENS']);
 
 /** Ten positions that close at the same moment are one item with ten links. */
 function grouped(moments: Moment[]): CalendarItemDto[] {
@@ -77,7 +92,7 @@ function grouped(moments: Moment[]): CalendarItemDto[] {
     items.set(id, {
       id,
       source,
-      type: source === 'ASSEMBLY' || source === 'LIVE_TOPIC' ? 'EVENT' : 'DEADLINE',
+      type: STARTS.has(source) ? 'EVENT' : 'DEADLINE',
       name,
       startsAt: startsAt.toISOString(),
       endsAt: null,

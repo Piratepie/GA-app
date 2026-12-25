@@ -1,6 +1,7 @@
 {
   "common": {
     "save": "Save changes",
+    "inTimeZone": "That is {{time}} in the time zone of the app ({{zone}}).",
     "saving": "Saving...",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -533,6 +534,7 @@
     "QUESTION_ANSWERED": "This question has been answered and can no longer be changed.",
     "CANNOT_ANSWER": "Only the people this topic is about can answer, until answers close.",
     "SUBJECT_REQUIRED": "Add at least one person, section or country this topic is about.",
+    "OPENS_AFTER_CLOSING": "The closing time must be later than the opening time.",
     "INVALID_DATES": "Answers must be accepted at least until the topic closes for questions.",
     "MUST_BE_SIGNED": "Questions on this topic must be signed.",
     "TOO_MANY_MESSAGES": "You are posting too fast. Wait a minute and try again.",
@@ -1016,6 +1018,7 @@
     "now": "Published",
     "date": "Publish later",
     "at": "Publish at",
+    "from": "Will be published on {{time}}",
     "hints": {
       "draft": "Only people who can edit this see it.",
       "now": "Everybody can see it once you save.",
@@ -1040,6 +1043,7 @@
       "draft": "Draft",
       "scheduled": "Scheduled",
       "open": "Open",
+      "notOpenYet": "Not open yet",
       "closed": "Closed"
     },
     "filters": {
@@ -1057,6 +1061,7 @@
     },
     "questionCount_one": "{{count}} question",
     "questionCount_other": "{{count}} questions",
+    "opensAt": "Opens for questions on {{time}}",
     "openUntil": "Open for questions until {{time}}",
     "answersUntil": "Answers are accepted until {{time}}",
     "upvote": "Upvote",
@@ -1128,6 +1133,7 @@
       "signedHint": "Questions here show your name.",
       "anonymousAuthor": "Anonymous",
       "waiting": "You can post here once the chair opens this topic.",
+      "opensByItself": "You can post here from the planned time on.",
       "notAllowed": "You can read along, but posting is not open to you here.",
       "plannedFor": "Planned for {{time}}",
       "projector": "Show on projector",
@@ -1170,7 +1176,10 @@
       "removeSubject": "Remove subject {{number}}",
       "addSubject": "Add subject",
       "shouldBeLiveAt": "Planned for",
-      "shouldBeLiveAtHint": "Only shown to members; you still open the topic yourself.",
+      "shouldBeLiveAtHint": "Members see this time.",
+      "opensAsPlanned": "Open by itself at the planned time",
+      "willOpenAt": "Opens automatically at",
+      "willOpenAtHint": "Leave empty to open it as soon as it is published.",
       "willCloseAt": "Closes automatically at",
       "willCloseAtHint": "Leave empty to close it yourself.",
       "acceptAnswersUntil": "Accept answers until",
@@ -2074,6 +2083,8 @@
       "OPPORTUNITY_other": "Applications close for {{count}} opportunities",
       "TOPIC_one": "Questions close: {{name}}",
       "TOPIC_other": "Questions close for {{count}} topics",
+      "TOPIC_OPENS_one": "Questions open: {{name}}",
+      "TOPIC_OPENS_other": "Questions open for {{count}} topics",
       "LIVE_TOPIC_one": "Live session: {{name}}",
       "LIVE_TOPIC_other": "{{count}} live sessions"
     },

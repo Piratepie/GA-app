@@ -1,15 +1,21 @@
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { AppDeps } from '../../types.js';
 import { TopicsRepository } from './repository.js';
+import { TOPICS_SWEEP_JOB, TopicsService } from './service.js';
 
 const PUBLISHED_LOOKBACK_MS = 5 * 60_000;
 
 /**
- * Runs every minute. Topics already behave as closed from `willCloseAt` on; this only records it
- * and tells open screens. It also awards the badge of topics that were scheduled for publication.
+ * Runs every minute. Topics already behave as open from `willOpenAt` and as closed from
+ * `willCloseAt` on; this only records it, tells open screens and, for an opening, the followers. It also awards the badge of topics that were scheduled for publication.
  */
 export async function sweepTopics(deps: AppDeps, now = new Date()): Promise<void> {
   const repo = new TopicsRepository(deps.prisma);
+  const service = new TopicsService(repo, deps);
+  for (const topic of await repo.openPlanned(now)) {
+    service.publish(topic.id, 'topic.updated');
+    await service.notifyFollowers(topic, 'topic.opened');
+  }
   for (const topicId of await repo.closeExpired(now)) {
     deps.realtime.publish(realtimeChannels.topic(topicId), 'topic.updated', { topicId });
   }
@@ -33,7 +39,7 @@ export async function forgetAnonymousAuthors(deps: AppDeps, now = new Date()): P
 }
 
 export async function registerTopicJobs(deps: AppDeps): Promise<void> {
-  await deps.jobs.schedule('topics-sweep', '* * * * *', () => sweepTopics(deps));
+  await deps.jobs.schedule(TOPICS_SWEEP_JOB, '* * * * *', () => sweepTopics(deps));
   await deps.jobs.schedule('topics-forget-authors', '45 3 * * *', () =>
     forgetAnonymousAuthors(deps),
   );

@@ -153,6 +153,106 @@ describe('Topics, questions and the live wall (PostgreSQL 18)', () => {
     });
   });
 
+  describe('planned opening', () => {
+    /** As if the chosen moment has come, before the job had a chance to run. */
+    const letTimePass = (id: string) =>
+      bundle.prismaHandle.prisma.topic.update({
+        where: { id },
+        data: { willOpenAt: new Date(Date.now() - 1000) },
+      });
+    const get = async (client: ApiClient, id: string) =>
+      expectOk(client<TopicDto>('GET', `/topics/${id}`));
+
+    it('shows the topic but refuses questions until the server clock says it is open', async () => {
+      const willOpenAt = inMinutes(30);
+      const topic = await createStandardTopic(admin, context, { willOpenAt });
+      expect(await get(nl, topic.id)).toMatchObject({ isClosed: true, canPost: false, willOpenAt });
+      expect((await ask(nl, topic.id)).status).toBe(403);
+
+      await letTimePass(topic.id);
+      expect(await get(nl, topic.id)).toMatchObject({
+        isClosed: false,
+        canPost: true,
+        willOpenAt: null,
+      });
+      expect((await ask(nl, topic.id)).status).toBe(201);
+    });
+
+    it('opens a live topic by itself and tells its followers once, also after a long pause', async () => {
+      const topic = await createStandardTopic(admin, context, {
+        type: 'LIVE',
+        subjects: [],
+        willOpenAt: inMinutes(30),
+      });
+      await expectOk(nl('PUT', `/notifications/follows/topic/${topic.id}`));
+      const count = () =>
+        bundle.prismaHandle.prisma.notification.count({ where: { event: 'topic.opened' } });
+
+      await sweepTopics(bundle.deps);
+      expect(await count()).toBe(0);
+      const muchLater = new Date(Date.now() + 24 * 60 * 60_000);
+      await sweepTopics(bundle.deps, muchLater);
+      await sweepTopics(bundle.deps, muchLater);
+      expect(await count()).toBe(1);
+      expect(await get(nl, topic.id)).toMatchObject({ isClosed: false, canPost: true });
+    });
+
+    it('closes a topic that should have opened and closed while the server was down', async () => {
+      const topic = await createStandardTopic(admin, context, {
+        willOpenAt: inMinutes(10),
+        willCloseAt: inMinutes(20),
+      });
+      await expectOk(nl('PUT', `/notifications/follows/topic/${topic.id}`));
+      await sweepTopics(bundle.deps, new Date(Date.now() + 60 * 60_000));
+      expect(await get(nl, topic.id)).toMatchObject({ isClosed: true, willOpenAt: null });
+      expect(await bundle.prismaHandle.prisma.notification.count()).toBe(0);
+    });
+
+    it('forgets the plan when somebody opens, closes or archives the topic by hand', async () => {
+      for (const [action, isClosed] of [
+        ['open', false],
+        ['close', true],
+        ['archive', true],
+      ] as const) {
+        const topic = await createStandardTopic(admin, context, { willOpenAt: inMinutes(30) });
+        await expectOk(admin('POST', `/topics/${topic.id}/${action}`));
+        await sweepTopics(bundle.deps, new Date(Date.now() + 60 * 60_000));
+        expect(await get(admin, topic.id)).toMatchObject({ isClosed, willOpenAt: null });
+      }
+    });
+
+    it('leaves a live topic to the chair again when the plan is taken away', async () => {
+      const live = await createStandardTopic(admin, context, {
+        type: 'LIVE',
+        subjects: [],
+        willOpenAt: inMinutes(30),
+      });
+      const standard = await createStandardTopic(admin, context, { willOpenAt: inMinutes(30) });
+      const cancel = (id: string) =>
+        expectOk(admin<TopicDto>('PUT', `/topics/${id}`, { willOpenAt: null }));
+      expect((await cancel(live.id)).isClosed).toBe(true);
+      expect((await cancel(standard.id)).isClosed).toBe(false);
+    });
+
+    it('does not reopen a topic from a form that was open while the moment passed', async () => {
+      const topic = await createStandardTopic(admin, context);
+      await expectOk(admin('POST', `/topics/${topic.id}/close`));
+      const saved = await expectOk(
+        admin<TopicDto>('PUT', `/topics/${topic.id}`, { willOpenAt: inMinutes(-1) }),
+      );
+      expect(saved.isClosed).toBe(true);
+    });
+
+    it('refuses to close before it opens', async () => {
+      const topic = await createStandardTopic(admin, context, { willOpenAt: inMinutes(30) });
+      const saved = await admin<ErrorBody>('PUT', `/topics/${topic.id}`, {
+        willCloseAt: inMinutes(20),
+      });
+      expect(saved.status).toBe(400);
+      expect(saved.body.error.code).toBe('OPENS_AFTER_CLOSING');
+    });
+  });
+
   describe('questions and answers', () => {
     it('e-mails the subjects about a question and the author about the answer', async () => {
       const topic = await createStandardTopic(admin, context, {
