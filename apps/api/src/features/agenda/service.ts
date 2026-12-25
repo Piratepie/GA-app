@@ -1,7 +1,9 @@
 import type {
   AgendaDto,
+  AgendaItemContextDto,
   AgendaItemDto,
   RequestFloorInput,
+  SaveAgendaItemContextInput,
   SaveAgendaItemInput,
   SetCurrentAgendaItemInput,
   SpeakerDto,
@@ -12,6 +14,7 @@ import { iso } from '../../core/dates.js';
 import { toLink } from '../../core/db/links.js';
 import { toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import { sanitizeRichText } from '../../core/html.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Agenda } from '../../generated/prisma/client.js';
@@ -20,6 +23,8 @@ import { AgendaMotions } from './motions.js';
 import type { AgendaItemRow, AgendaRepository, SpeakerRow, Tx } from './repository.js';
 
 /** Low numbers first. */
+/** Per person and item, so that nobody can fill the list alone. */
+const MAX_WAITING_REQUESTS = 10;
 const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 1, SPEAK: 2 };
 
 export class AgendaService {
@@ -61,7 +66,7 @@ export class AgendaService {
         // The sort is stable, so within a type it stays first come, first served.
         .sort((a, b) => PRIORITY[a.type] - PRIORITY[b.type])
         .map((row) => toSpeakerDto(row, actor)),
-      canPropose: actor.permissions.has('agenda.propose'),
+      canPropose: event ? await this.motions.canPropose(event.id, actor) : false,
       motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
       now: now.toISOString(),
     };
@@ -95,6 +100,28 @@ export class AgendaService {
     await this.assertLinksExist(input);
     const eventId = await this.requireItemEvent(itemId);
     return this.change(eventId, actor, (tx) => this.repo.updateItem(tx, itemId, input));
+  }
+
+  async getContext(itemId: string, actor: CurrentUser): Promise<AgendaItemContextDto> {
+    return { content: (await this.requireVisibleItem(itemId, actor)).context };
+  }
+
+  async updateContext(
+    itemId: string,
+    { content, previous }: SaveAgendaItemContextInput,
+    actor: CurrentUser,
+  ): Promise<AgendaItemContextDto> {
+    const item = await this.requireVisibleItem(itemId, actor);
+    if (!canEditContext(item, actor)) {
+      throw forbidden('FORBIDDEN', 'Only the chair and whoever made the proposal can change this');
+    }
+    const context = sanitizeRichText(content);
+    await this.change(item.eventId, actor, async (tx) => {
+      if (!(await this.repo.updateContext(tx, itemId, context, previous))) {
+        throw conflict('CONTEXT_CHANGED', 'Somebody else changed this text in the meantime');
+      }
+    });
+    return { content: context };
   }
 
   async deleteItem(itemId: string, actor: CurrentUser): Promise<AgendaDto> {
@@ -149,18 +176,31 @@ export class AgendaService {
     }
     return this.change(eventId, actor, async (tx, agenda) => {
       const itemId = this.requireCurrentItem(agenda, canManage);
+      const { type, kind, title, context } = input;
+      // The chair can move on while somebody writes. Their question is not about the new item.
+      if (input.itemId && input.itemId !== itemId) {
+        throw conflict('ITEM_FINISHED', 'The assembly has moved on to another item');
+      }
+      const request = { itemId, type, kind, title, context };
       // A closed list takes no new speakers, but somebody who is named may always respond.
-      if (!agenda.isListOpen && input.type === 'SPEAK' && !canManage) {
+      if (!agenda.isListOpen && type === 'SPEAK' && !canManage) {
         throw conflict('SPEAKERS_LIST_CLOSED', "The speakers' list is closed");
       }
       if (input.name) {
-        await this.repo.addSpeaker(tx, { itemId, type: input.type, guestName: input.name });
+        await this.repo.addSpeaker(tx, { ...request, guestName: input.name });
         return;
       }
-      if (await this.repo.isWaiting(tx, itemId, actor.id)) {
-        throw conflict('ALREADY_WAITING', "You are already on the speakers' list");
+      // One request per question. The same one again is a second tap, and so is a second response.
+      const own = await this.repo.listWaitingOf(tx, itemId, actor.id);
+      const isSame = own.some(
+        (other) => other.type === type && (type === 'RESPONSE' || other.title === title),
+      );
+      if (isSame) throw conflict('ALREADY_WAITING', "This is already on the speakers' list");
+      const waiting = own.filter((other) => other.type === 'SPEAK');
+      if (type === 'SPEAK' && waiting.length >= MAX_WAITING_REQUESTS) {
+        throw conflict('TOO_MANY_REQUESTS_WAITING', 'You have too many requests waiting');
       }
-      await this.repo.addSpeaker(tx, { itemId, type: input.type, userId: actor.id });
+      await this.repo.addSpeaker(tx, { ...request, userId: actor.id });
     });
   }
 
@@ -209,14 +249,17 @@ export class AgendaService {
     const news = {
       target: { type: 'agendaItem' as const, id: item.id },
       title: item.title,
-      path: `/agenda?event=${eventId}`,
+      path: `/now?event=${eventId}`,
       actorId: actor.id,
     };
     const next = waiting[0]?.user;
     if (speaking?.user) {
       await this.deps.notifier.notify({ ...news, event: 'speaking.floor' }, [speaking.user.id]);
     }
-    if (next) await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
+    // Whoever speaks now and asked for more than one turn does not need two messages at once.
+    if (next && next.id !== speaking?.user?.id) {
+      await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
+    }
   }
 
   private async change(
@@ -244,6 +287,17 @@ export class AgendaService {
       throw notFound('SPEAKER_NOT_FOUND', 'This person is not waiting for the floor any more');
     }
     return request;
+  }
+
+  /** Members only see the items of a published agenda. */
+  private async requireVisibleItem(itemId: string, actor: CurrentUser): Promise<AgendaItemRow> {
+    const item = await this.repo.findItem(itemId);
+    const isVisible =
+      item &&
+      (actor.permissions.has('agenda.manage') ||
+        (await this.repo.findAgenda(item.eventId))?.isPublished);
+    if (!isVisible) throw this.itemNotFound();
+    return item;
   }
 
   private async requireItemEvent(itemId: string): Promise<string> {
@@ -276,11 +330,25 @@ function toProposalLink(
   return { id: proposal.id, name: isVisible ? proposal.title : null };
 }
 
+/** The chair, and until the decision also whoever submitted the proposal that the item is about. */
+function canEditContext(item: AgendaItemRow, actor: CurrentUser): boolean {
+  if (actor.permissions.has('agenda.manage')) return true;
+  const { proposal } = item;
+  return (
+    proposal?.submittedById === actor.id &&
+    proposal.status === 'PUBLISHED' &&
+    proposal.outcome === null &&
+    !actor.isBanned
+  );
+}
+
 function toItemDto(item: AgendaItemRow, actor: CurrentUser, now: Date): AgendaItemDto {
   return {
     id: item.id,
     title: item.title,
     description: item.description,
+    hasContext: item.context !== '',
+    canEditContext: canEditContext(item, actor),
     startsAt: iso(item.startsAt),
     minutes: item.minutes,
     isDone: item.doneAt !== null,
@@ -297,6 +365,9 @@ function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
     type: row.type,
     user,
     name: user?.name ?? row.guestName ?? '',
+    kind: row.kind,
+    title: row.title,
+    context: row.context,
     isOwn: row.userId === actor.id,
     calledAt: iso(row.calledAt),
   };

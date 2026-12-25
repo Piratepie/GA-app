@@ -1,5 +1,6 @@
 import type { SaveAgendaItemInput } from '@ga-app/shared';
 import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
+import { isConfirmedDelegate } from '../../core/delegations.js';
 import type {
   Agenda,
   GaEvent,
@@ -9,7 +10,7 @@ import type {
 } from '../../generated/prisma/client.js';
 
 const ITEM_INCLUDE = {
-  proposal: { select: { id: true, title: true, status: true } },
+  proposal: { select: { id: true, title: true, status: true, outcome: true, submittedById: true } },
   topic: { select: { id: true, name: true, publishedSince: true } },
   votingSession: { select: { id: true, name: true, publishedSince: true } },
 } satisfies Prisma.AgendaItemInclude;
@@ -71,6 +72,10 @@ export class AgendaRepository {
     });
   }
 
+  findItem(id: string): Promise<AgendaItemRow | null> {
+    return this.prisma.agendaItem.findUnique({ where: { id }, include: ITEM_INCLUDE });
+  }
+
   /** Everybody who waits or speaks, first come first served. */
   listSpeakers(itemId: string): Promise<SpeakerRow[]> {
     return this.prisma.speakerRequest.findMany({
@@ -130,6 +135,12 @@ export class AgendaRepository {
     return tx.agendaItem.update({ where: { id: itemId }, data: toItemData(input) });
   }
 
+  /** Changes nothing and returns false when the text is not what the writer started from. */
+  async updateContext(tx: Tx, itemId: string, context: string, previous: string) {
+    const where = { id: itemId, context: previous };
+    return (await tx.agendaItem.updateMany({ where, data: { context } })).count > 0;
+  }
+
   deleteItem(tx: Tx, itemId: string): Promise<unknown> {
     return tx.agendaItem.deleteMany({ where: { id: itemId } });
   }
@@ -149,9 +160,11 @@ export class AgendaRepository {
     return tx.agendaItem.update({ where: { id: itemId }, data: { doneAt } });
   }
 
-  async isWaiting(tx: Tx, itemId: string, userId: string): Promise<boolean> {
-    const where = { itemId, userId, calledAt: null, finishedAt: null };
-    return (await tx.speakerRequest.count({ where })) > 0;
+  listWaitingOf(tx: Tx, itemId: string, userId: string) {
+    return tx.speakerRequest.findMany({
+      where: { itemId, userId, calledAt: null, finishedAt: null },
+      select: { type: true, title: true },
+    });
   }
 
   addSpeaker(tx: Tx, data: Prisma.SpeakerRequestUncheckedCreateInput): Promise<unknown> {
@@ -181,6 +194,10 @@ export class AgendaRepository {
   }
 
   // --- Procedural proposals --------------------------------------------------------------------
+
+  isConfirmedDelegate(eventId: string, userId: string): Promise<boolean> {
+    return isConfirmedDelegate(this.prisma, eventId, userId);
+  }
 
   /** What still has to be dealt with, and what was decided during this item. */
   listMotions(eventId: string, itemId: string): Promise<MotionRow[]> {

@@ -1,8 +1,9 @@
-import type { AgendaDto } from '@ga-app/shared';
+import type { AgendaDto, AgendaItemContextDto, PermissionRoleDto } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
+import { dayFromNow, publishProposal, submitProposal } from '../setup/proposals.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { createStandardTopic, createTopicContext } from '../setup/topics.js';
 
@@ -51,7 +52,7 @@ describe('Agenda (PostgreSQL 18)', () => {
   const setCurrent = (itemId: string | null) =>
     expectOk(chair<AgendaDto>('PUT', `${path}/current`, { itemId }));
   const publish = () => expectOk(chair('PUT', path, { isPublished: true }));
-  const ask = (client: ApiClient, body: object = {}) =>
+  const ask = (client: ApiClient, body: object = { kind: 'QUESTION', title: 'A question' }) =>
     client<AgendaDto & ErrorBody>('POST', `${path}/speakers`, body);
   const names = (agenda: AgendaDto) => agenda.waiting.map((speaker) => speaker.name);
 
@@ -81,6 +82,69 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(
       (await expectOk(chair<AgendaDto>('PUT', path, { streamUrl: null }))).streamUrl,
     ).toBeNull();
+  });
+
+  it('lets the chair and whoever submitted the proposal write the context of an item', async () => {
+    await expectOk(chair('PUT', `/events/${eventId}`, { name: 'GA', startsOn: dayFromNow(90) }));
+    const { roles } = await expectOk(
+      chair<{ roles: PermissionRoleDto[] }>('GET', '/permission-roles'),
+    );
+    const role = roles.find((entry) => entry.id === 'role-proposers');
+    await expectOk(
+      chair('PUT', '/permission-roles/role-proposers', {
+        name: role?.name,
+        permissions: role?.permissions,
+        members: ['delegate_nl'],
+      }),
+    );
+    const proposal = await publishProposal(chair, await submitProposal(nl, { eventId }));
+    const about = await addItem('Change of the Statutes', { proposalId: proposal.id });
+    const other = await addItem('Budget');
+    const context = (id: string) => `/agenda/items/${id}/context`;
+    const write = (client: ApiClient, id: string, content = '<p>Hello</p>', previous = '') =>
+      client<AgendaItemContextDto & ErrorBody>('PUT', context(id), { content, previous });
+
+    // Nobody but the chair knows about an agenda that is not published
+    expect((await nl('GET', context(about))).status).toBe(404);
+    expect((await write(nl, about)).status).toBe(404);
+    await publish();
+
+    const saved = await expectOk(
+      write(
+        nl,
+        about,
+        '<p>See <a href="https://example.org/budget">this</a></p><script>alert(1)</script>',
+      ),
+    );
+    expect(saved.content).toContain('href="https://example.org/budget"');
+    expect(saved.content).not.toContain('script');
+    expect(await expectOk(it_<AgendaItemContextDto>('GET', context(about)))).toEqual(saved);
+
+    expect((await write(nl, other)).status).toBe(403);
+    expect((await write(it_, about)).status).toBe(403);
+    await expectOk(write(chair, other));
+
+    const flags = ({ items }: AgendaDto) =>
+      items.map((item) => [item.hasContext, item.canEditContext]);
+    expect(flags(await get(nl))).toEqual([
+      [true, true],
+      [true, false],
+    ]);
+    expect(flags(await get(it_))).toEqual([
+      [true, false],
+      [true, false],
+    ]);
+    // The chair still had the empty text open, and must not wipe what is there now
+    const late = await write(chair, about, '<p>Late</p>');
+    expect(late.body.error.code).toBe('CONTEXT_CHANGED');
+    expect(await expectOk(it_<AgendaItemContextDto>('GET', context(about)))).toEqual(saved);
+
+    // After the decision it is up to the chair
+    await expectOk(chair('PUT', `/proposals/${proposal.id}/decision`, { outcome: 'REJECTED' }));
+    expect((await write(nl, about, '<p>But</p>', saved.content)).status).toBe(403);
+    // Changing the item itself keeps the context
+    await expectOk(chair('PUT', `/agenda/items/${other}`, { title: 'The budget' }));
+    expect((await get(chair)).items.every((item) => item.hasContext)).toBe(true);
   });
 
   it('gives the floor in the order of asking, after those who were named', async () => {
@@ -113,10 +177,81 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(again.body.error.code).toBe('SPEAKER_NOT_FOUND');
   });
 
-  it('puts somebody on the list once, also after two taps at the same time', async () => {
+  it('shows everybody what somebody wants to speak about, and asks for the kind and a title first', async () => {
     await publish();
     await setCurrent(await addItem('Budget'));
-    const answers = await Promise.all([ask(nl), ask(nl), ask(nl)]);
+    for (const body of [
+      {},
+      { kind: 'COMMENT', title: '  ' },
+      { title: 'No kind' },
+      { kind: 'SPEECH', title: 'Unknown kind' },
+    ]) {
+      expect((await ask(nl, body)).status).toBe(400);
+    }
+    const subject = {
+      kind: 'DISCUSSION',
+      title: 'Travel costs',
+      context: 'Is the amount\nstill enough?',
+    };
+    await expectOk(ask(nl, subject));
+    await expectOk(ask(it_, { type: 'RESPONSE' }));
+
+    const { waiting } = await get(it_);
+    expect(waiting).toMatchObject([{ kind: null, title: '', context: '' }, subject]);
+    const { speaking } = await expectOk(
+      chair<AgendaDto>('POST', `${path}/speakers/${waiting[1]?.id}/call`),
+    );
+    expect(speaking).toMatchObject(subject);
+  });
+
+  it('refuses a question that was written for the item before', async () => {
+    await publish();
+    const itemId = await addItem('Budget');
+    await setCurrent(itemId);
+    await expectOk(ask(it_, { itemId, kind: 'QUESTION', title: 'In time' }));
+    await setCurrent(await addItem('Elections'));
+    const late = await ask(nl, { itemId, kind: 'QUESTION', title: 'Too late' });
+    expect(late.body.error.code).toBe('ITEM_FINISHED');
+    expect((await get(nl)).waiting).toEqual([]);
+  });
+
+  it('takes several questions of one person, each with its own place', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    const question = (title: string) => ({ kind: 'QUESTION', title });
+    await expectOk(ask(nl, question('First')));
+    await expectOk(ask(it_, question('From somebody else')));
+    await expectOk(ask(nl, question('Second')));
+    await expectOk(ask(nl, question('Third')));
+    const titles = (agenda: AgendaDto) => agenda.waiting.map((speaker) => speaker.title);
+    const { waiting } = await get(nl);
+    expect(titles(await get(nl))).toEqual(['First', 'From somebody else', 'Second', 'Third']);
+
+    // Taking one back or getting the floor leaves the others where they are.
+    await expectOk(nl('DELETE', `${path}/speakers/${waiting[2]?.id}`));
+    await expectOk(chair('POST', `${path}/speakers/${waiting[0]?.id}/call`));
+    const after = await get(nl);
+    expect(titles(after)).toEqual(['From somebody else', 'Third']);
+    expect(after.speaking?.title).toBe('First');
+  });
+
+  it('refuses the same question twice, and more than ten of one person', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    const question = (title: string) => ask(nl, { kind: 'QUESTION', title });
+    const twice = await Promise.all([question('Same'), question('Same')]);
+    expect(twice.map((answer) => answer.status).sort()).toEqual([200, 409]);
+    for (let count = 2; count <= 10; count++) await expectOk(question(`Question ${count}`));
+    expect((await question('One too many')).body.error.code).toBe('TOO_MANY_REQUESTS_WAITING');
+    // Somebody who is named may still respond.
+    await expectOk(ask(nl, { type: 'RESPONSE' }));
+    await expectOk(ask(it_));
+  });
+
+  it('takes one response of a person, also after several taps at the same time', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    const answers = await Promise.all([1, 2, 3].map(() => ask(nl, { type: 'RESPONSE' })));
     expect(answers.map((answer) => answer.status).sort()).toEqual([200, 409, 409]);
     expect((await get(nl)).waiting).toHaveLength(1);
   });

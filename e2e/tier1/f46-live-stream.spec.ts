@@ -52,7 +52,9 @@ test.describe('Tier 1 — F46: Live stream', () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
 
       // It appears by itself, and nothing goes to YouTube yet.
+      const row = phone.getByText('Live stream', { exact: true });
       const watch = phone.getByRole('button', { name: 'Watch here' });
+      await row.click();
       await expect(watch).toBeVisible();
       await expect(phone.getByText('YouTube sees your IP address')).toBeVisible();
       await assertWcagAA(phone, 'Live stream on a phone');
@@ -64,13 +66,15 @@ test.describe('Tier 1 — F46: Live stream', () => {
       await expect(video).toBeVisible();
 
       // The chair goes on with the agenda, and the video does not start again.
+      await page.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);
       await page.getByRole('button', { name: 'Start with: Opening' }).click();
       await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toBeVisible();
       await expect(video).toBeVisible();
       expect(loads).toBe(1);
 
-      // Who chose to watch does not have to choose again on the page of the agenda.
+      // Who chose to watch does not have to choose again after a visit to another page.
       await phone.goto(url);
+      await phone.getByRole('link', { name: 'Go to Now' }).click();
       await expect(video).toBeVisible();
       await phone.getByRole('button', { name: 'Hide the stream' }).click();
       await expect(phone.locator('iframe')).toHaveCount(0);

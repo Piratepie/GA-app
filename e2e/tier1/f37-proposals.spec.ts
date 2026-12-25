@@ -126,6 +126,7 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await assertWcagAA(phone, 'Proposals on a phone');
 
       await page.goto(`${e2eEnv.baseUrl}/agenda?event=${event.id}`);
+      await page.getByRole('main').locator('summary').first().click();
       await expect(
         page.getByRole('link', { name: /Proposal: .*Article 37: more days/ }).first(),
       ).toBeVisible();

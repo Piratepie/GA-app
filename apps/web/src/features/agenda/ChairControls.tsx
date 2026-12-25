@@ -11,7 +11,18 @@ import type { useChangeAgenda } from './api';
 
 const LIMITS = [30, 60, 90, 120, 180, 300, 600] as const;
 
-/** What the chair needs during a discussion, with the next step as the main button. */
+/** A speaking time in words, for the chair. */
+export function useLimitText() {
+  const { t } = useTranslation();
+  return (seconds: number | null) =>
+    seconds
+      ? t('agenda.limit', {
+          time: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
+        })
+      : t('agenda.noLimit');
+}
+
+/** What the chair changes now and then: who may join the list, how long, and adding somebody. */
 export function ChairControls({
   agenda,
   change,
@@ -20,8 +31,8 @@ export function ChairControls({
   change: ReturnType<typeof useChangeAgenda>;
 }) {
   const { t } = useTranslation();
+  const limitText = useLimitText();
   const [name, setName] = useState('');
-  const next = agenda.waiting[0];
 
   const addByName = (event: FormEvent) => {
     event.preventDefault();
@@ -32,26 +43,7 @@ export function ChairControls({
   };
 
   return (
-    <div className="space-y-4 rounded-lg bg-surface p-4">
-      <div className="flex flex-wrap gap-2">
-        {next && (
-          <Button
-            disabled={change.isPending}
-            onClick={() => change.mutate({ action: 'giveFloor', id: next.id })}
-          >
-            {t('agenda.nextSpeaker', { name: next.name })}
-          </Button>
-        )}
-        {agenda.speaking && (
-          <Button
-            variant="outline"
-            disabled={change.isPending}
-            onClick={() => change.mutate({ action: 'endSpeech' })}
-          >
-            {t('agenda.endSpeech')}
-          </Button>
-        )}
-      </div>
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Switch
           id="speakers-open"
@@ -73,12 +65,10 @@ export function ChairControls({
             })
           }
         >
-          <option value="">{t('agenda.noLimit')}</option>
+          <option value="">{limitText(null)}</option>
           {LIMITS.map((seconds) => (
             <option key={seconds} value={seconds}>
-              {t('agenda.limit', {
-                time: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
-              })}
+              {limitText(seconds)}
             </option>
           ))}
         </Select>

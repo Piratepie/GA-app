@@ -485,12 +485,17 @@ export class VotingRepository {
           { firstName: contains },
           { lastName: contains },
           { section: contains },
+          { country: contains },
         ],
       },
-      select: { id: true, firstName: true, lastName: true, section: true },
+      select: { id: true, firstName: true, lastName: true, section: true, country: true },
       orderBy: { id: 'asc' },
       take: limit,
     });
+  }
+
+  listOrganisations() {
+    return this.prisma.nationalOrganisation.findMany({ select: { code: true, name: true } });
   }
 
   async userExists(id: string): Promise<boolean> {

@@ -1,5 +1,5 @@
 import type { GuestCodeDto, VotingSessionDto, VotingTicketDto } from '@ga-app/shared';
-import { MAX_TICKET_WEIGHT } from '@ga-app/shared';
+import { formatUserOrigin, MAX_TICKET_WEIGHT } from '@ga-app/shared';
 import { QRCodeSVG } from 'qrcode.react';
 import { type FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -287,7 +287,7 @@ function HolderInput({
       <datalist id={`${id}-options`}>
         {candidates.data?.users.map((user) => (
           <option key={user.id} value={user.id}>
-            {[user.name, user.section].filter(Boolean).join(', ')}
+            {[user.name, formatUserOrigin(user, 'both')].filter(Boolean).join(', ')}
           </option>
         ))}
       </datalist>

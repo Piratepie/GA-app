@@ -175,6 +175,7 @@ export const agendaItem: Loader = async (prisma, id) => {
     select: {
       title: true,
       description: true,
+      context: true,
       startsAt: true,
       minutes: true,
       proposal: { select: { title: true } },
