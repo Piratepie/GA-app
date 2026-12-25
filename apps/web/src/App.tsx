@@ -154,6 +154,10 @@ const CalendarEntryPage = lazyPage(
   () => import('@/features/calendar/CalendarEntryPage'),
   'CalendarEntryPage',
 );
+const CalendarSubscriptionPage = lazyPage(
+  () => import('@/features/calendar/CalendarSubscriptionPage'),
+  'CalendarSubscriptionPage',
+);
 const GoogleCalendarsPage = lazyPage(
   () => import('@/features/calendar/GoogleCalendarsPage'),
   'GoogleCalendarsPage',
@@ -309,6 +313,7 @@ function AppRoutes() {
             <Route path="/legal/:id/edit" element={<EditLegalDocumentPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/calendar/new" element={<NewCalendarEntryPage />} />
+            <Route path="/calendar/subscribe" element={<CalendarSubscriptionPage />} />
             <Route path="/calendar/google" element={<GoogleCalendarsPage />} />
             <Route path="/calendar/:id" element={<CalendarEntryPage />} />
             <Route path="/calendar/:id/edit" element={<EditCalendarEntryPage />} />

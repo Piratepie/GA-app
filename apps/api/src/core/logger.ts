@@ -3,6 +3,7 @@ import type { MiddlewareHandler } from 'hono';
 import pino, { type Logger } from 'pino';
 import type { Env } from '../env.js';
 import type { AppEnv } from '../types.js';
+import { loggablePath } from './loggable-path.js';
 
 export function createLogger(level: Env['LOG_LEVEL']): Logger {
   return pino({
@@ -44,7 +45,7 @@ export function requestLoggerMiddleware(logger: Logger): MiddlewareHandler<AppEn
     const payload = {
       reqId,
       method: c.req.method,
-      path: c.req.path,
+      path: loggablePath(c.req.path),
       status,
       durationMs,
     };

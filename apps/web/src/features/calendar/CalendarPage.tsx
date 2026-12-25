@@ -62,11 +62,19 @@ export function CalendarPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">{t('calendar.title')}</h1>
+        {/* A practice GA has no contact with Google or other apps */}
+        {!can('calendar.manage') && !IS_REHEARSAL && (
+          <Link to="/calendar/subscribe" className={buttonVariants({ variant: 'outline' })}>
+            {t('calendar.subscribe.title')}
+          </Link>
+        )}
         {can('calendar.manage') && (
           <ActionBar
             label={t('calendar.manageCalendar')}
-            // A practice GA does not contact Google
-            more={[!IS_REHEARSAL && { label: t('calendar.google.title'), to: '/calendar/google' }]}
+            more={[
+              !IS_REHEARSAL && { label: t('calendar.subscribe.title'), to: '/calendar/subscribe' },
+              !IS_REHEARSAL && { label: t('calendar.google.title'), to: '/calendar/google' },
+            ]}
           >
             <Link to={`/calendar/new?day=${selectedDay}`} className={buttonVariants()}>
               <Plus className="h-4 w-4" aria-hidden="true" />

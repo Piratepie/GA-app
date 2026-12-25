@@ -318,6 +318,8 @@ export const NOT_LOGGED: Record<string, string> = {
   [`DELETE ${QUESTION}/answers/:answerId/claps`]: 'A small reaction',
   [`POST ${MESSAGE}/upvotes`]: 'A small reaction',
   [`DELETE ${MESSAGE}/upvotes`]: 'A small reaction',
+  'POST /calendar/subscription': 'Somebody only shows the calendar to themselves',
+  'DELETE /calendar/subscription': 'Somebody only shows the calendar to themselves',
   'POST /calendar/google/:id/refresh': 'The app does the same by itself every 15 minutes',
   'POST /drafts': 'Private until it is posted',
   'PUT /drafts/:id': 'Private until it is posted',
