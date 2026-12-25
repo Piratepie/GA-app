@@ -6,7 +6,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -57,7 +57,7 @@ test.describe('Tier 1 — F24: Live Wall Projector Mode & QR Code', () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live/projector`);
       await expect(page.getByText(`ProjQ ${runId}`)).toBeVisible();
       await expect(page.getByText(`ProjApp ${runId}`)).toBeVisible();
@@ -94,7 +94,7 @@ test.describe('Tier 1 — F24: Live Wall Projector Mode & QR Code', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live/projector`);
       await expect(page.getByText(`ToggleA ${runId}`)).toBeVisible();
 
@@ -130,7 +130,7 @@ test.describe('Tier 1 — F24: Live Wall Projector Mode & QR Code', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live/projector`);
       await expect(page.getByText(`ActiveQ ${runId}`)).toBeVisible();
 
@@ -157,7 +157,7 @@ test.describe('Tier 1 — F24: Live Wall Projector Mode & QR Code', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live/projector`);
 
       const posted = await nlClient.post<{ id: string }>(`/api/v1/topics/${topic.id}/messages`, {
@@ -199,7 +199,7 @@ test.describe('Tier 1 — F24: Live Wall Projector Mode & QR Code', () => {
     const mobilePage = await mobileCtx.newPage();
 
     try {
-      await loginViaCasUI(desktopPage, PERSONAS.admin.id);
+      await loginAs(desktopPage, PERSONAS.admin.id);
       await desktopPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live/projector`);
 
       const qrEl = desktopPage
@@ -210,7 +210,7 @@ test.describe('Tier 1 — F24: Live Wall Projector Mode & QR Code', () => {
       expect((box?.width ?? 0) >= 120 && (box?.height ?? 0) >= 120).toBe(true);
       guard.assertNoThirdPartyRequests();
 
-      await loginViaCasUI(mobilePage, PERSONAS.delegateNL.id);
+      await loginAs(mobilePage, PERSONAS.delegateNL.id);
       await mobilePage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
       const noOverflow = await mobilePage.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth + 1,

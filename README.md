@@ -49,7 +49,8 @@ You can also [run it on your own computer](./docs/try-locally.md) with Docker. T
 
 1. [Data protection](./docs/data-protection.md): what you are responsible for. No technical knowledge needed.
 2. [Installing, updating and backups](./docs/install.md), with a checklist for before an assembly
-3. If you need them: [the newer login of ESN Accounts](./docs/oauth-login.md) and [all settings of the server](./docs/environment-variables.md)
+3. [Testing the login](./docs/test-esn-login.md) with the real ESN Accounts, on your own computer
+4. If you need them: [the newer login of ESN Accounts](./docs/oauth-login.md) and [all settings of the server](./docs/environment-variables.md)
 
 **You want to help build it**
 

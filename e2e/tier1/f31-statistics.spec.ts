@@ -7,7 +7,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -244,7 +244,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/dashboard`);
       await page.getByRole('link', { name: 'Open the statistics' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
@@ -262,7 +262,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     const ctx = await browser.newContext({ viewport: { width: 360, height: 740 } });
     const page = await ctx.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/statistics`);
       await page.getByLabel('Period').selectOption('custom');
       await expect(page.getByText('Choose a first day')).toBeVisible();
@@ -295,7 +295,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await loginAs(page, PERSONAS.delegateNL.id);
       await expect(page.getByRole('link', { name: 'Open the statistics' })).toHaveCount(0);
       await page.goto(`${e2eEnv.baseUrl}/statistics`);
       await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toHaveCount(0);
@@ -327,7 +327,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
       expect((await response).status()).toBe(200);
     };
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations/privacy`);
       await save('1');
       const { body } = await adminClient.get<{

@@ -21,14 +21,15 @@
     "lint": "biome check .",
     "lint:deps": "depcruise --config .dependency-cruiser.cjs apps packages",
     "typecheck": "pnpm build:packages && pnpm -r typecheck",
-    "build": "pnpm build:packages && pnpm --filter @ga-app/api build && pnpm --filter @ga-app/web build",
-    "test:unit": "pnpm build:packages && pnpm --filter @ga-app/shared test && pnpm --filter @ga-app/api test:unit && pnpm --filter @ga-app/web test",
+    "build": "pnpm build:packages && pnpm --parallel --filter @ga-app/api --filter @ga-app/web build",
+    "test:unit:run": "pnpm --parallel --filter @ga-app/shared --filter @ga-app/api --filter @ga-app/web test:unit",
+    "test:unit": "pnpm build:packages && pnpm test:unit:run",
     "test:integration": "pnpm build:packages && pnpm --filter @ga-app/api test:integration",
-    "test": "pnpm test:unit && pnpm test:integration",
+    "test": "pnpm test:unit && pnpm --filter @ga-app/api test:integration",
     "e2e": "scripts/e2e.sh",
     "smoke": "pnpm --filter @ga-app/web test:smoke",
-    "check": "pnpm check:fast && pnpm test:integration",
-    "check:fast": "pnpm lint && pnpm db:validate && pnpm db:generate && pnpm typecheck && pnpm lint:deps && pnpm test:unit"
+    "check": "pnpm check:fast && pnpm --filter @ga-app/api test:integration",
+    "check:fast": "pnpm lint && pnpm db:validate && pnpm db:generate && pnpm build:packages && pnpm -r typecheck && pnpm lint:deps && pnpm test:unit:run"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

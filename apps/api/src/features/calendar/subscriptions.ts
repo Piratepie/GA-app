@@ -3,6 +3,7 @@ import type { CalendarSubscriptionDto } from '@ga-app/shared';
 import { checkMayLogIn } from '../../core/auth/service.js';
 import { forbidden, notFound } from '../../core/errors.js';
 import { webUrl } from '../../core/mail/notifications.js';
+import { isAdminThroughTeam } from '../../core/permissions/index.js';
 import type { AppDeps } from '../../types.js';
 import { toIcal } from './feed.js';
 import type { CalendarService } from './service.js';
@@ -57,7 +58,8 @@ export class CalendarSubscriptions {
     if (!row) throw notFound('SUBSCRIPTION_NOT_FOUND', 'This address does not work any more');
     const config = await prisma.appConfiguration.findUniqueOrThrow({ where: { id: 1 } });
     // Nobody signs in here, so whoever left or may not sign in any more has to be stopped here
-    if (!row.user.isAdmin) checkMayLogIn(config, row.user);
+    const isAdmin = row.user.isAdmin || isAdminThroughTeam(row.user, config);
+    if (!isAdmin) checkMayLogIn(config, row.user);
     const lastLogin = row.user.lastLoginAt ?? row.createdAt;
     if (lastLogin.getTime() < Date.now() - DAYS_WITHOUT_LOGIN * DAY_MS) {
       throw forbidden('LOGIN_TOO_LONG_AGO', 'Sign in to the app to use this address again');

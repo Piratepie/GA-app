@@ -4,7 +4,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   patchConfig,
   test,
@@ -172,7 +172,7 @@ test.describe
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
       try {
-        await loginViaCasUI(page, PERSONAS.delegateNL.id);
+        await loginAs(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
         await expect(page.getByText('Apply now')).toBeVisible();
         expect(

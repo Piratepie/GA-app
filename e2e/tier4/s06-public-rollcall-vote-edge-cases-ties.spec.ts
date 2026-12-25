@@ -6,7 +6,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -117,7 +117,7 @@ test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fracti
     const nlGuard = attachZeroThirdPartyGuard(nlPage);
 
     try {
-      await loginViaCasUI(nlPage, PERSONAS.delegateNL.id);
+      await loginAs(nlPage, PERSONAS.delegateNL.id);
       await nlPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
       await expect(nlPage.getByText(`B1 RelTie ${runId}`)).toBeVisible();
       await expect(nlPage.getByText(`B3 TwoThirds ${runId}`)).toBeVisible();

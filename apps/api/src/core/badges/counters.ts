@@ -1,5 +1,6 @@
 import {
   type AutomaticBadgeId,
+  matchEsnRole,
   RoleMappingSchema,
   resolveAppRoles,
   type UserRole,
@@ -45,11 +46,13 @@ const inTeam =
     return resolveAppRoles(user?.roles ?? [], mapping).includes(appRole) ? 1 : 0;
   };
 
-/** One position in a team, by its name in ESN Accounts. */
+/** One position in a team, by its name in ESN Accounts, which writes `International.agmchair`. */
 const inPosition =
   (esnRole: string): Counter =>
-  (prisma, id) =>
-    prisma.user.count({ where: { id, roles: { has: esnRole } } });
+  async (prisma, id) => {
+    const user = await prisma.user.findUnique({ where: { id }, select: { roles: true } });
+    return user?.roles.some((role) => matchEsnRole(role, esnRole)) ? 1 : 0;
+  };
 
 /** Votes with published results in which they were scrutineer, whether named or as a helper. */
 const votesScrutinised: Counter = (prisma, userId) =>

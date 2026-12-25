@@ -131,6 +131,12 @@ describe('The calendar in other calendar apps (PostgreSQL 18)', () => {
     await setCountries(['Nowhere']);
     expect((await open(address)).status).toBe(403);
     expect((await open(ofAdmin)).status).toBe(200);
+    // The GA Chairing Team administers the app, so they may always sign in
+    await prisma.user.update({
+      where: { id: 'delegate_nl' },
+      data: { roles: ['International.agmChair'] },
+    });
+    expect((await open(address)).status).toBe(200);
     await setCountries([]);
     await setLastLogin(366);
     expect((await open(address)).status).toBe(403);

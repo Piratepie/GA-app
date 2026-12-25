@@ -86,12 +86,15 @@ export type PublicConfiguration = z.infer<typeof PublicConfigurationSchema>;
 
 export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   administrators: z.array(z.string()),
+  /** Through their role in the GA Chairing Team. Cannot be changed here. */
+  teamAdministrators: z.array(z.string()),
   dashboardManagers: z.array(z.string()),
   opportunitiesManagers: z.array(z.string()),
   bannedUsers: z.array(z.string()),
   allowedCountries: z.array(z.string()),
   allowedSections: z.array(z.string()),
   openLoginConfirmed: z.boolean(),
+  gaCtAreAdministrators: z.boolean(),
   roleMapping: RoleMappingSchema,
   votingRules: VotingRulesSchema,
   gaRules: GaRulesSchema,
@@ -158,6 +161,8 @@ export const UpdateConfigurationSchema = z
     allowedSections: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
     /** Everybody with an ESN account may sign in, on purpose. Left out: it stays as it is. */
     openLoginConfirmed: z.boolean().optional(),
+    /** Members of the GA Chairing Team are administrators. Left out: it stays as it is. */
+    gaCtAreAdministrators: z.boolean().optional(),
     roleMapping: RoleMappingSchema,
     votingRules: VotingRulesSchema,
     /** Left out: the rules stay as they are. */

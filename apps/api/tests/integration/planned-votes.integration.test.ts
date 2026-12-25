@@ -168,6 +168,17 @@ describe('Votes that open and close by themselves (PostgreSQL 18)', () => {
     expect(await notified('voting.notOpened')).toEqual(['admin', 'delegate_nl']);
   });
 
+  it('also tells the GA Chairing Team, who are administrators without being added by name', async () => {
+    await bundle.prismaHandle.prisma.user.update({
+      where: { id: 'ga_secretary' },
+      data: { lastLoginAt: new Date() },
+    });
+    const vote = await createVote(admin, { start: false });
+    await letTimePass(vote.id);
+    await openPlannedVotes(bundle.deps);
+    expect(await notified('voting.notOpened')).toEqual(['admin', 'ga_secretary']);
+  });
+
   it('opens nothing while voting is switched off', async () => {
     const vote = await createVote(admin, { seats: SEATS, start: false });
     await letTimePass(vote.id);
