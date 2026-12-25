@@ -40,6 +40,7 @@ You can also [run it on your own computer](./docs/try-locally.md) with Docker. T
 **You want to try it, or tell us something**
 
 - [Online demo](./docs/online-demo.md) and [on your own computer](./docs/try-locally.md)
+- [Join the test group](./docs/test-group.md): one hour with others, on your own phone, without an account. For whoever leads it: [organise a test session](./docs/test-session.md)
 - [Discussions](https://github.com/Piratepie/GA-app/discussions) for questions and ideas, [issues](https://github.com/Piratepie/GA-app/issues/new/choose) for something that is broken
 - [Accessibility](./ACCESSIBILITY.md): what we check, and how to report a barrier
 - [Security](./SECURITY.md): how to report a weakness privately

@@ -38,15 +38,28 @@ A National Organisation sends a few people to an assembly, and one of them has i
 | Vera (`voter_nl`)    | Votes for the Netherlands                                           |
 | Ruben (`rep_nl`)     | Also represents the Netherlands: can speak and propose, not vote    |
 | Vito (`voter_it`)    | Votes for Italy                                                     |
+| Paula (`proxy_es`)   | Votes for Spain, and for countries that give Spain a proxy          |
 | Nora (`delegate_nl`) | Is from a local section, ESN Leiden: can speak, not propose or vote |
+
+Germany, France and Poland have a voter too (`voter_de`, `voter_fr`, `voter_pl`), and Italy, Spain and Germany a second person without the vote (`rep_it`, `rep_es`, `rep_de`).
+
+## Start with a filled app
+
+The app starts empty, so that you can set up an assembly yourself with the tour below. Do you want to vote right away? Open a second terminal in the same folder while the app runs, and type:
+
+```bash
+docker compose -f compose.local.yml exec app node sample-data.mjs
+```
+
+This adds the assembly of the [online demo](./online-demo.md#what-to-try): eight countries with their delegates, an open vote, an agenda and questions. Sign in as Paula to vote for Spain, and as a proxy for Portugal and Estonia. It only works while the app has no National Organisations, so that it never mixes with your own. To get there, start over with an empty app, as described above.
 
 ## A small General Assembly in half an hour
 
-Ada does everything, unless it says somebody else. Use the event **Spring General Assembly 2026** each time. First sign in once as Vera, Ruben and Vito, because the app can only find people who signed in before.
+Ada does everything, unless it says somebody else. Use the event **Spring General Assembly 2026** each time. First sign in once as Vera, Ruben, Vito and Paula, because the app can only find people who signed in before.
 
-1. **Countries and delegates.** Under Configurations > National Organisations, add Netherlands (code `NL`) and Italy (code `IT`), each with a number of Sections and the right to vote. Go to Voting > Delegates and proxies. Enter Netherlands with Vera and Ruben as delegates and Vera as Voting Delegate, and Italy with Vito.
+1. **Countries and delegates.** Under Configurations > National Organisations, add Netherlands (code `NL`), Italy (`IT`), Spain (`ES`), Portugal (`PT`) and Estonia (`EE`), each with a number of Sections and the right to vote. Go to Voting > Delegates and proxies. Enter Netherlands with Vera and Ruben as delegates and Vera as Voting Delegate, Italy with Vito, and Spain with Paula. Portugal and Estonia send nobody: under **Who casts your vote?** choose **Another National Organisation, by proxy** and then Spain. A third proxy for Spain is refused, because the Statutes allow two.
 2. **Voting weights.** Under Configurations > Events, edit the event and fill in a first day about three months from now. Go to Voting > Voting weights and publish them.
-3. **Roll call and quorum.** Voting > New voting session, type **Roll call**, with the event. Under **Voters**, choose **Add all NOs with their voting weight** and then **Give them their seats**. Publish it under **Attendance** and mark only the Netherlands as present. Make another session, type **Secret vote**, with the same event and one ballot with **Approve or reject**, and fill its voters in the same way. Choose **Publish session** under **Control**: it says whether the quorum is reached. Mark Italy as present in the roll call and look again. Then start the voting: Vera sees it on her dashboard and votes, and Ruben has no ballot. Ada sees the turnout, but not who voted what. Stop the vote and publish the results.
+3. **Roll call and quorum.** Voting > New voting session, type **Roll call**, with the event. Under **Voters**, choose **Add all NOs with their voting weight** and then **Give them their seats**. Publish it under **Attendance** and mark only the Netherlands and Spain as present. Make another session, type **Secret vote**, with the same event and one ballot with **Approve or reject**, and fill its voters in the same way. Choose **Publish session** under **Control**: it says whether the quorum is reached. Mark Italy as present in the roll call and look again. Then start the voting: Vera sees it on her dashboard and votes, and Ruben has no ballot. Paula chooses a country and votes three times: for Spain, Portugal and Estonia. Ada sees the turnout, but not who voted what. Stop the vote and publish the results.
 4. **Agenda.** Agenda > New item, twice. Click on an item and choose **Write an explanation** to add text and links. Choose **Publish the agenda**, go to **Now** and start with the first item. Ruben opens Now and clicks **Ask for the floor**; Ada gives Ruben the floor, and sets a speaking time under **List settings**. More actions > **Projector** shows the screen for the room.
 5. **Live wall.** Topics > New topic, type **Live**, visibility **Published**. Switch off **Questions must show the name of the author**, create it and choose **Open topic**. Nora posts a question, with or without her name. Try **Show on projector**.
 6. **Before the assembly.** Make a topic of type **Questions and answers** with visibility **Published** and `delegate_it` under **Who is this about?** Nora asks a question, and Marco gets an e-mail about it (see <http://localhost:8025>).

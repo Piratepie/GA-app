@@ -31,6 +31,8 @@ services:
       LOG_LEVEL: warn
     volumes:
       - files:/data/files
+      # Only runs when somebody asks for it: a made-up assembly, the same as in the online demo
+      - ./.devcontainer/demo/sample-data.mjs:/app/sample-data.mjs:ro
     # Shares the network of the fake ESN Accounts, so that http://localhost:8080 is the same
     # server for the app as for the browser. That is why the ports of the app are listed there.
     network_mode: service:fake-cas
