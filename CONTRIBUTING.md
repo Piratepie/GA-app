@@ -177,6 +177,7 @@ deploy/              what a server needs: Docker Compose, Caddy, setup and backu
 docs/                see "Find your way" in README.md
 compose.dev.yml      PostgreSQL, Mailpit and the fake ESN Accounts, for development
 compose.local.yml    the whole app, to try it out
+compose.esn-login.yml  the whole app with the real ESN Accounts, to test the login
 ```
 
 ### TypeScript & Biome Rules

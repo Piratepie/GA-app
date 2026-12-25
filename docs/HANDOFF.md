@@ -263,7 +263,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Fill in and publish the texts under **Privacy and legal**, approved by the person responsible for data protection.
   - Mention the activity log in the privacy policy.
   - Check the periods in **Configurations > Privacy** after which the app deletes personal data, and name them in the privacy policy.
-  - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.
+  - The [login test with the real ESN Accounts](./test-esn-login.md) on the real server, also on a phone and with somebody from a national board. On 2026-12-25 it worked on `http://localhost:3000` with two people, one of them the GA chair: name, section, country and roles were right. ESN Accounts writes roles with a capital (`International.agmchair`) and the country as `ESN the Netherlands`. ESN Accounts may have to allow the app's domain first.
   - A login test with the real OAuth login of ESN Accounts, with the checks in [oauth-login.md](./oauth-login.md#test-it-before-you-tell-people). It was built from a description by ESN Hungary and only tested against `fake-cas/`.
   - A trial assembly on a real server, with the projector of the venue, an Android phone and an iPhone.
   - A security review by somebody who did not write the code, of voting and login in particular.
