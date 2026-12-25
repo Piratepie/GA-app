@@ -13,7 +13,7 @@ const DEFAULT_PUBLIC_CONFIG: PublicConfiguration = {
   appLogoDarkMediaId: null,
   appLogoDarkUrl: null,
   timezone: 'Europe/Brussels',
-  usersOriginDisplay: 'section',
+  usersOriginDisplay: 'country',
   hideQATopics: false,
   hideOpportunities: false,
   hideVoting: false,
@@ -23,7 +23,7 @@ const DEFAULT_PUBLIC_CONFIG: PublicConfiguration = {
   hidePush: false,
   enabledLanguages: ['en'],
   defaultLanguage: 'en',
-  votingEntityLabel: 'Section',
+  votingEntityLabel: 'Country',
   privacyPolicyUrl: '',
   legalEntityName: '',
   authProviders: {
