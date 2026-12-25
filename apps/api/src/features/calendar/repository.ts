@@ -143,15 +143,17 @@ export class CalendarRepository {
     });
   }
 
-  listClosingOpportunities({ from, to }: Period, now: Date) {
+  /** Opportunities that open or close. */
+  listPlannedOpportunities({ from, to }: Period, now: Date) {
+    const inPeriod = { gte: from, lt: to };
     return this.prisma.opportunity.findMany({
       where: {
         archivedAt: null,
         publishedSince: { lte: now },
-        willCloseAt: { gte: from, lt: to },
+        OR: [{ willOpenAt: inPeriod }, { willCloseAt: inPeriod }],
       },
       orderBy: { name: 'asc' },
-      select: { id: true, name: true, willCloseAt: true, closedAt: true },
+      select: { id: true, name: true, willOpenAt: true, willCloseAt: true, closedAt: true },
     });
   }
 
