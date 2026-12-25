@@ -50,9 +50,18 @@ test.describe('Tier 1 — F64: A Q&A topic that opens by itself', () => {
       await expect(nl.getByLabel('Your question in short')).toHaveCount(0);
 
       // The team can always open it earlier, and the open page follows
+      const oldForm = await page.context().newPage();
+      await oldForm.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/edit`);
+      await expect(oldForm.getByLabel('Opens automatically at')).toHaveValue(TOMORROW_NOON);
       await page.getByRole('button', { name: 'Open topic' }).click();
       await expect(nl.getByLabel('Your question in short')).toBeVisible();
       await expect(nl.getByText('Not open yet')).toHaveCount(0);
+
+      // Saving a form from before that does not close it again
+      await oldForm.getByLabel('Name', { exact: true }).fill(`Renamed ${runId}`);
+      await oldForm.getByRole('button', { name: 'Save changes' }).click();
+      await expect(oldForm.getByRole('heading', { name: `Renamed ${runId}` })).toBeVisible();
+      await expect(oldForm.getByRole('button', { name: 'Close topic' })).toBeVisible();
     } finally {
       await member.close();
       await adminClient.delete(`/api/v1/topics/${topic.id}`);

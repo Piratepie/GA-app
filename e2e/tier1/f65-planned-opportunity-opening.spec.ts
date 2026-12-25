@@ -37,4 +37,28 @@ test.describe('Tier 1 — F65: An opportunity that opens by itself', () => {
       await adminClient.delete(`/api/v1/opportunities/${opportunity.id}`);
     }
   });
+
+  test('T1-F65-02: Saving an old form does not undo an opening by hand @ui', async ({
+    adminClient,
+    page,
+  }) => {
+    const opportunity = await createOpportunity(adminClient, {
+      name: `Planned ${uniqueRunId('form')}`,
+      publishedSince: new Date().toISOString(),
+      willOpenAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+    });
+    const path = `/api/v1/opportunities/${opportunity.id}`;
+    try {
+      await loginViaCasUI(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/opportunities/${opportunity.id}/edit`);
+      await expect(page.getByLabel('Applications open at')).not.toHaveValue('');
+      expect((await adminClient.post(`${path}/open`)).status).toBe(200);
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page).toHaveURL(`${e2eEnv.baseUrl}/opportunities/${opportunity.id}`);
+      await expect(page.getByRole('button', { name: 'Apply' }).first()).toBeVisible();
+      await expect(page.getByText('Not open yet')).toHaveCount(0);
+    } finally {
+      await adminClient.delete(path);
+    }
+  });
 });

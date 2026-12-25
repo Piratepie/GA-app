@@ -74,10 +74,15 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
       zone: config.timezone,
     });
 
+  const [loadedOpening] = useState(opportunity?.willOpenAt ?? null);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const { willOpenAt, ...rest } = form;
     const payload: CreateOpportunityPayload = {
-      ...form,
+      ...rest,
+      // Left out when unchanged, so that saving an old form does not undo an opening by hand
+      ...(willOpenAt === loadedOpening ? {} : { willOpenAt }),
       expectedAttachments: expected.map(({ name, required }, sortOrder) => ({
         name,
         required,
