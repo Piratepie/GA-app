@@ -4,7 +4,7 @@ import {
   createEvent,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
 } from '../fixtures/index.js';
@@ -34,10 +34,7 @@ test.describe('Tier 1 — F46: Live stream', () => {
           body: '<html lang="en"><title>Player</title><main><h1>Fake player</h1></main></html>',
         });
       });
-      await Promise.all([
-        loginViaCasUI(page, PERSONAS.admin.id),
-        loginViaCasUI(phone, PERSONAS.delegateNL.id),
-      ]);
+      await Promise.all([loginAs(page, PERSONAS.admin.id), loginAs(phone, PERSONAS.delegateNL.id)]);
       const guard = attachZeroThirdPartyGuard(phone);
       await page.goto(url);
       await phone.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);

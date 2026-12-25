@@ -197,6 +197,7 @@ model User {
   country                   String    @default("") @map("country")
   avatarUrl                 String?   @map("avatar_url")
   isAdmin                   Boolean   @default(false) @map("is_admin")
+  /// Added by name. The GA Chairing Team is not marked here: see core/permissions/administrators.ts
   isDashboardManager        Boolean   @default(false) @map("is_dashboard_manager")
   isOpportunitiesManager    Boolean   @default(false) @map("is_opportunities_manager")
   isBanned                  Boolean   @default(false) @map("is_banned")
@@ -241,6 +242,7 @@ model User {
   follows                Follow[]
   notifications          Notification[]
   pushDevices            PushDevice[]
+  calendarSubscription   CalendarSubscription?
   startingPicks          StartingOrganisationPick[]
   delegations            DelegationMember[]
   votingDelegations      Delegation[]               @relation("VotingDelegate")
@@ -291,6 +293,8 @@ model AppConfiguration {
   allowedSections             String[]           @default([]) @map("allowed_sections")
   /// An administrator confirmed that everybody with an ESN account may sign in
   openLoginConfirmed          Boolean            @default(false) @map("open_login_confirmed")
+  /// Members of the GA Chairing Team are administrators
+  gaCtAreAdministrators       Boolean            @default(true) @map("ga_ct_are_administrators")
   roleMapping                 Json               @map("role_mapping")
   votingRules                 Json               @map("voting_rules")
   /// Deadlines, majorities and other numbers; what is missing has the default of GaRulesSchema
@@ -1104,6 +1108,19 @@ model GoogleCalendarEvent {
   @@index([startsAt(sort: Asc)])
   @@index([calendarId])
   @@map("google_calendar_events")
+}
+
+/// The personal address with which somebody sees the calendar in Google Calendar and such
+model CalendarSubscription {
+  userId    String   @id @map("user_id")
+  /// Part of the address. Kept readable, because its owner needs it again for another device, and
+  /// it only opens what this database has anyway.
+  token     String   @unique @map("token")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("calendar_subscriptions")
 }
 
 /// What a calendar entry is about; exactly one of the five is set

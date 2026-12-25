@@ -4,7 +4,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   parseXlsxBuffer,
   test,
@@ -450,7 +450,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       const context = await browser.newContext();
       const page = await context.newPage();
       try {
-        await loginViaCasUI(page, PERSONAS.delegateNL.id);
+        await loginAs(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
         await expect(page.getByText(`Motion ${runId}`)).toBeVisible();
         await expect(page.getByText(/valid votes/i)).toBeVisible();

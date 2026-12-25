@@ -5,7 +5,7 @@ import {
   createPngBuffer,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   patchConfig,
   test,
@@ -56,7 +56,7 @@ test.describe('Tier 1 — F39: The style of the ESN Visual Identity Manual', () 
       file: { name: 'logo.png', mimeType: 'image/png', buffer: createPngBuffer(500, 200) },
     });
     expect(uploaded.status).toBe(201);
-    await loginViaCasUI(page, PERSONAS.admin.id);
+    await loginAs(page, PERSONAS.admin.id);
     await withConfigBackup(adminClient, async () => {
       const update = await patchConfig(adminClient, {
         appTitle: 'ESN Havana Assembly',
@@ -97,7 +97,7 @@ test.describe('Tier 1 — F39: The style of the ESN Visual Identity Manual', () 
     expect(await background()).toBe(DARK);
     await page.unroute('**/assets/*.js');
 
-    await loginViaCasUI(page, PERSONAS.delegateNL.id);
+    await loginAs(page, PERSONAS.delegateNL.id);
     await page.goto(`${e2eEnv.baseUrl}/profile`);
     const choices = page.getByRole('group', { name: 'Light or dark' });
     await expect(choices.getByRole('radio', { name: 'Automatic' })).toBeChecked();

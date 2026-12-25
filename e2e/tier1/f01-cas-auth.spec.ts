@@ -104,7 +104,7 @@ test.describe('Tier 1 — F01: CAS 2/3 Authentication (CasProvider)', () => {
       expect(Array.isArray(multiMe.body.roles)).toBe(true);
       expect(multiMe.body.roles).toHaveLength(2);
       expect(multiMe.body.roles).toEqual(
-        expect.arrayContaining(['international.cnrsecretary', 'national.regularboardmember']),
+        expect.arrayContaining(['international.itcom', 'national.regularboardmember']),
       );
 
       const singleLogin = await loginApiViaCas(singleRoleClient, PERSONAS.delegateNL.id);

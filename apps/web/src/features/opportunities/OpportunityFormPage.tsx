@@ -13,6 +13,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/lib/AuthContext';
 import { formatDeadline } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { parseUserIds } from '@/lib/parseUserIds';
@@ -65,6 +66,7 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
     opportunity?.additionalManagers.map((manager) => manager.id).join(', ') ?? '',
   );
   const change = (patch: Partial<typeof form>) => setForm((old) => ({ ...old, ...patch }));
+  const { can } = useAuth();
   const canChooseManagers = opportunity?.canAdminister ?? true;
 
   const preview = (at: string | null) =>
@@ -165,7 +167,11 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
           <Field
             id="opportunity-managers"
             label={t('opportunities.managers')}
-            hint={t('opportunities.managersHint')}
+            hint={t(
+              can('opportunities.manage')
+                ? 'opportunities.managersHint'
+                : 'opportunities.ownManagersHint',
+            )}
           >
             <Input
               id="opportunity-managers"

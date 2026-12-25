@@ -124,4 +124,33 @@ describe('RealtimeHub broken subscriber cleanup', () => {
 
     expect(closeSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('serializes the payload once per publish and shares it with every subscriber', () => {
+    const hub = new RealtimeHub();
+    const received: Array<{ event: string; payload: unknown; serialized?: string }> = [];
+    for (let i = 0; i < 3; i += 1) {
+      hub.subscribe('topic:shared', {
+        send: (event, payload, serialized) => {
+          received.push({ event, payload, serialized });
+        },
+        close: vi.fn(),
+      });
+    }
+
+    const stringifySpy = vi.spyOn(JSON, 'stringify');
+    try {
+      const payload = { id: 'msg-1', body: 'Hello' };
+      hub.publish('topic:shared', 'message.created', payload);
+
+      expect(stringifySpy).toHaveBeenCalledTimes(1);
+      expect(received).toHaveLength(3);
+      for (const entry of received) {
+        expect(entry.event).toBe('message.created');
+        expect(entry.payload).toBe(payload);
+        expect(entry.serialized).toBe(JSON.stringify(payload));
+      }
+    } finally {
+      stringifySpy.mockRestore();
+    }
+  });
 });

@@ -125,20 +125,23 @@ export class ConfigurationsService {
   }
 
   async getAdminConfiguration(): Promise<AdminConfiguration> {
-    const [config, roles] = await Promise.all([
+    const [config, roles, teamAdministrators] = await Promise.all([
       this.repo.getOrCreateConfiguration(),
       this.repo.getRoleLists(),
+      this.repo.getTeamAdministrators(),
     ]);
 
     return {
       ...buildPublicProjection(config, this.env),
       administrators: roles.administrators,
+      teamAdministrators,
       dashboardManagers: roles.dashboardManagers,
       opportunitiesManagers: roles.opportunitiesManagers,
       bannedUsers: roles.bannedUsers,
       allowedCountries: config.allowedCountries,
       allowedSections: config.allowedSections,
       openLoginConfirmed: config.openLoginConfirmed,
+      gaCtAreAdministrators: config.gaCtAreAdministrators,
       roleMapping: parseRoleMapping(config.roleMapping),
       votingRules: parseVotingRules(config.votingRules),
       gaRules: parseGaRules(config.gaRules),
@@ -204,12 +207,14 @@ export class ConfigurationsService {
     return {
       ...buildPublicProjection(updated, this.env),
       administrators,
+      teamAdministrators: await this.repo.getTeamAdministrators(),
       dashboardManagers,
       opportunitiesManagers,
       bannedUsers,
       allowedCountries: updated.allowedCountries,
       allowedSections: updated.allowedSections,
       openLoginConfirmed: updated.openLoginConfirmed,
+      gaCtAreAdministrators: updated.gaCtAreAdministrators,
       roleMapping: parseRoleMapping(updated.roleMapping),
       votingRules: parseVotingRules(updated.votingRules),
       gaRules: parseGaRules(updated.gaRules),

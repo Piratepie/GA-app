@@ -2,7 +2,7 @@ import {
   assertWcagAA,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -24,7 +24,7 @@ test.describe('Tier 1 — F50: News', () => {
     const editor = await editorContext.newPage();
     const member = await memberContext.newPage();
     try {
-      await loginViaCasUI(editor, PERSONAS.dashboardMgr.id);
+      await loginAs(editor, PERSONAS.dashboardMgr.id);
       await editor.goto(`${e2eEnv.baseUrl}/news`);
       await editor.getByRole('link', { name: 'Write an article' }).click();
       await editor.getByLabel('Title').fill(name);
@@ -38,7 +38,7 @@ test.describe('Tier 1 — F50: News', () => {
       await expect(editor.getByRole('heading', { level: 1, name })).toBeVisible();
       await expect(editor.getByText('Draft', { exact: true })).toBeVisible();
 
-      await loginViaCasUI(member, PERSONAS.delegateNL.id);
+      await loginAs(member, PERSONAS.delegateNL.id);
       await member.goto(`${e2eEnv.baseUrl}/news`);
       await expect(member.getByRole('heading', { level: 1, name: 'News' })).toBeVisible();
       await expect(member.getByRole('link', { name })).toHaveCount(0);

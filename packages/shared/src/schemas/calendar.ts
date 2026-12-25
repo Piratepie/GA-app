@@ -82,6 +82,10 @@ export type CalendarEntryDto = z.infer<typeof CalendarEntrySchema>;
 export const CalendarItemsResponseSchema = z.object({ items: z.array(CalendarItemSchema) });
 export type CalendarItemsDto = z.infer<typeof CalendarItemsResponseSchema>;
 
+/** `address` is null as long as somebody has no subscription. */
+export const CalendarSubscriptionSchema = z.object({ address: z.string().nullable() });
+export type CalendarSubscriptionDto = z.infer<typeof CalendarSubscriptionSchema>;
+
 const MAX_RANGE_MS = 800 * 24 * 60 * 60_000;
 
 export const CalendarQuerySchema = z.object({ from: isoDate, to: isoDate }).refine(

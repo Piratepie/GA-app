@@ -182,6 +182,7 @@ describe('Accounts and own data (PostgreSQL 18)', () => {
       answer_claps: 'answerClaps',
       answers: 'answers',
       applications: 'applications',
+      calendar_subscriptions: 'calendarSubscription',
       delegation_members: 'delegations',
       delegations: 'submittedDelegations',
       follows: 'follows',

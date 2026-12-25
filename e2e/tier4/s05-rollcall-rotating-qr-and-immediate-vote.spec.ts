@@ -5,7 +5,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -85,7 +85,7 @@ test.describe('Tier 4 — S05: Plenary Roll Call (30s Rotating QR) + In-Room IMM
     const nlGuard = attachZeroThirdPartyGuard(nlPage);
 
     try {
-      await loginViaCasUI(scrutPage, PERSONAS.scrutineer.id);
+      await loginAs(scrutPage, PERSONAS.scrutineer.id);
       await scrutPage.goto(`${e2eEnv.baseUrl}/voting/${rc.id}/manage`);
       await assertWcagAA(scrutPage, 'S05 Roll Call QR');
 
@@ -145,7 +145,7 @@ test.describe('Tier 4 — S05: Plenary Roll Call (30s Rotating QR) + In-Room IMM
         ).status,
       ).toBe(200);
 
-      await loginViaCasUI(nlPage, PERSONAS.delegateNL.id);
+      await loginAs(nlPage, PERSONAS.delegateNL.id);
       await nlPage.goto(`${e2eEnv.baseUrl}/voting/${imm.id}`);
       await expect(nlPage.getByText(`HandsMotion ${runId}`)).toBeVisible();
       await assertWcagAA(nlPage, 'S05 Immediate Results Mobile');

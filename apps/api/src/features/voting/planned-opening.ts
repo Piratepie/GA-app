@@ -6,7 +6,7 @@ import {
 import { AppError, badRequest, conflict, forbidden } from '../../core/errors.js';
 import { planJob } from '../../core/jobs/plan.js';
 import { isModuleEnabled } from '../../core/modules/registry.js';
-import { sessionPermissionsOf } from '../../core/permissions/index.js';
+import { findAdministrators, sessionPermissionsOf } from '../../core/permissions/index.js';
 import type { VotingSession } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import { NO_PLAN, VotingRepository } from './repository.js';
@@ -144,7 +144,7 @@ export class PlannedVotes {
       [
         ...session.scrutineers.map(({ userId }) => userId),
         ...helpers.map(({ userId }) => userId),
-        ...(await this.repo.listAdministrators()),
+        ...(await findAdministrators(this.deps.prisma)),
         // May have the permission through a role of the organisation
         ...(plannedById ? [plannedById] : []),
       ],

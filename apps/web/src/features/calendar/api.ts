@@ -2,6 +2,7 @@ import type {
   CalendarEntryDto,
   CalendarItemsDto,
   CalendarLinkType,
+  CalendarSubscriptionDto,
   CommunicationsListDto,
   GoogleCalendarDto,
   GoogleCalendarsDto,
@@ -104,6 +105,30 @@ export const useLabelGoogleCalendar = () =>
 
 export const useUnlinkGoogleCalendar = () =>
   useGoogleMutation((id: string) => apiDelete(`/calendar/google/${id}`));
+
+const SUBSCRIPTION = [...KEY, 'subscription'] as const;
+
+export const useCalendarSubscription = () =>
+  useQuery({
+    queryKey: SUBSCRIPTION,
+    queryFn: () => apiGet<CalendarSubscriptionDto>('/calendar/subscription'),
+  });
+
+export function useStartCalendarSubscription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<CalendarSubscriptionDto>('/calendar/subscription', {}),
+    onSuccess: (subscription) => queryClient.setQueryData(SUBSCRIPTION, subscription),
+  });
+}
+
+export function useStopCalendarSubscription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiDelete('/calendar/subscription'),
+    onSuccess: () => queryClient.setQueryData(SUBSCRIPTION, { address: null }),
+  });
+}
 
 interface Option {
   id: string;

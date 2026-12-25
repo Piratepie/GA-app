@@ -5,7 +5,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   patchConfig,
   test,
@@ -72,7 +72,7 @@ test.describe
         try {
           expect((await anonClient.get('/health')).status).toBe(200);
 
-          await loginViaCasUI(page, PERSONAS.delegateNL.id);
+          await loginAs(page, PERSONAS.delegateNL.id, { navigateTo: '/dashboard' });
           const mobileNav = page.getByRole('navigation', { name: 'Mobile bottom navigation' });
           await expect(mobileNav.getByRole('link', { name: 'Home' })).toBeVisible();
           await expect(mobileNav.getByRole('link', { name: 'Voting' })).toBeVisible();

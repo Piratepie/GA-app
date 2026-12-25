@@ -9,7 +9,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -105,7 +105,7 @@ test.describe('Tier 4 — S14: Category & Event Lifecycle, Cross-Entity Filterin
       expect(sessionItems.some((s) => s.id === sessionA.id)).toBe(true);
 
       // Admin UI check on Categories & Events configuration pages
-      await loginViaCasUI(adminPage, PERSONAS.admin.id);
+      await loginAs(adminPage, PERSONAS.admin.id);
       await adminPage.goto(`${e2eEnv.baseUrl}/configurations/categories`);
       await expect(adminPage.getByText(`S14CatA ${runId}`)).toBeVisible();
       await assertWcagAA(adminPage, 'S14 Admin Categories');
@@ -115,7 +115,7 @@ test.describe('Tier 4 — S14: Category & Event Lifecycle, Cross-Entity Filterin
       await assertWcagAA(adminPage, 'S14 Admin Events');
 
       // Delegate mobile UI check on Topics list
-      await loginViaCasUI(delPage, PERSONAS.delegateNL.id);
+      await loginAs(delPage, PERSONAS.delegateNL.id);
       await delPage.goto(`${e2eEnv.baseUrl}/topics/search`);
       await expect(delPage.getByText(`TopicAlpha ${runId}`)).toBeVisible();
       await assertWcagAA(delPage, 'S14 Topics Filter Mobile');
