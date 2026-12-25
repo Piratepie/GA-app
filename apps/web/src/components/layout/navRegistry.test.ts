@@ -1,6 +1,6 @@
 import type { AuthUser, PublicConfiguration } from '@ga-app/shared';
 import { describe, expect, it } from 'vitest';
-import { getVisibleNavItems, PHONE_PLACES, splitNavItems } from './navRegistry';
+import { getVisibleNavItems, LAPTOP_PLACES, PHONE_PLACES, splitNavItems } from './navRegistry';
 
 const baseConfig: PublicConfiguration = {
   appTitle: 'Assembly app',
@@ -110,6 +110,15 @@ describe('splitNavItems', () => {
     expect(items.filter((item) => bar.includes(item) || more.includes(item))).toEqual(items);
     expect(more).toEqual(items.filter((item) => more.includes(item)));
   });
+
+  it.each([PHONE_PLACES, LAPTOP_PLACES])(
+    'has the opportunities in a bar of %i places, before the calendar',
+    (places) => {
+      const { bar, more } = splitNavItems(items, places);
+      expect(bar.map((item) => item.key)).toContain('opportunities');
+      expect(more.map((item) => item.key)).toContain('calendar');
+    },
+  );
 
   it('has no "More" when everything fits', () => {
     const few = items.slice(0, PHONE_PLACES);
