@@ -317,6 +317,7 @@ async function createContent(admin: ApiClient) {
       `/calendar/${entry.body.id}`,
       `/calendar/${entry.body.id}/edit`,
       '/news',
+      '/news/search',
       '/news/new',
       `/news/${article.body.id}`,
       `/news/${article.body.id}/edit`,

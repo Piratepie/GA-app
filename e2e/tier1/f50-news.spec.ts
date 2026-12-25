@@ -52,7 +52,15 @@ test.describe('Tier 1 — F50: News', () => {
 
       await member.goto(`${e2eEnv.baseUrl}/dashboard`);
       await member.getByRole('link', { name: 'All news' }).click();
+      await expect(member.getByRole('link', { name })).toBeVisible();
+      await expect(member.getByLabel('Search')).toHaveCount(0);
+      await member.getByRole('link', { name: 'Search all news' }).click();
       await member.getByLabel('Search').fill('ljubljana');
+      await expect(member).toHaveURL(/search=ljubljana/);
+      await assertWcagAA(member, 'Search all news on a phone');
+      // A link from when the search was on the news screen itself
+      await member.goto(`${e2eEnv.baseUrl}/news?search=ljubljana`);
+      await expect(member).toHaveURL(`${e2eEnv.baseUrl}/news/search?search=ljubljana`);
       await member.getByRole('link', { name }).click();
       await expect(member.getByText('We will meet in Ljubljana.')).toBeVisible();
       await expect(member.getByText(/, GA Team/)).toBeVisible();

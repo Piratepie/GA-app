@@ -2024,6 +2024,7 @@
   },
   "news": {
     "title": "News",
+    "searchAll": "Search all news",
     "latest": "Latest news",
     "all": "All news",
     "empty": "There is no news.",
