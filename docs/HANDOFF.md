@@ -162,7 +162,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - The majorities are settings under **Configurations > Assembly Rules**.
     - Adopting "close the speakers' list" closes it. For the other kinds the chair does what was decided.
 - [x] **"Now" page**
-  - `/now` is the page to keep open during a plenary: the current item, every open vote and the speakers' list. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Configurations hides it. See [architecture.md](./architecture.md#agenda).
+  - `/now` is the page to keep open during a plenary: it shows one thing at a time (an open vote, a procedural proposal, or who speaks), with the rest in rows that open. The chair leads from it too. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Configurations hides it. See [architecture.md](./architecture.md#agenda).
   - It follows the event whose agenda changed last, or the one in `?event=`.
 - [x] **Proposals and amendments**
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
@@ -232,7 +232,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
   - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).
 - [x] **Live stream**
-  - The chair pastes the address of the stream on the agenda, and people watch it next to the agenda and the speakers' list. See [architecture.md](./architecture.md#agenda).
+  - The chair pastes the address of the stream on the agenda, and people watch it on the Now page. See [architecture.md](./architecture.md#agenda).
   - A stream alone does not make a semi-virtual assembly. Statutes 37.3(c) also asks for speaking to each other and checking who takes part, which needs a meeting tool. Problems that disturbed the participation belong in the minutes (37.3(d)).
 - [x] **Privacy and legal**
   - `/legal` shows the privacy policy, data protection information and other legal texts, also without signing in. Administrators write them there or link to another website.

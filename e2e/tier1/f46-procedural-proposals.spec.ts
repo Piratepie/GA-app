@@ -54,8 +54,11 @@ test.describe('Tier 1 — F46: Procedural proposals', () => {
         loginViaCasUI(nl, PERSONAS.delegateNL.id),
         loginViaCasUI(it, PERSONAS.delegateIT.id),
       ]);
-      const url = `${e2eEnv.baseUrl}/agenda?event=${event.id}`;
+      const url = `${e2eEnv.baseUrl}/now?event=${event.id}`;
       await Promise.all([page.goto(url), nl.goto(url), it.goto(url)]);
+
+      const otherWays = 'Respond or make a proposal';
+      await Promise.all([nl.getByText(otherWays).click(), it.getByText(otherWays).click()]);
 
       // Only the chair sees a request to exclude somebody.
       await it.getByRole('button', { name: 'Make a procedural proposal' }).click();
@@ -70,14 +73,11 @@ test.describe('Tier 1 — F46: Procedural proposals', () => {
       await nl.getByRole('button', { name: 'Make a procedural proposal' }).click();
       await nl.getByRole('radio', { name: "Close the speakers' list" }).check();
       await nl.getByRole('button', { name: 'Send to the chair' }).click();
-      await expect(nl.getByText('1 waiting for the chair')).toBeVisible();
+      await expect(nl.getByText('1 waiting for the chair').first()).toBeVisible();
       await expect(nl.getByText('Sam, for shouting')).toHaveCount(0);
 
-      await page
-        .getByRole('listitem')
-        .filter({ hasText: "Close the speakers' list" })
-        .getByRole('button', { name: 'Take up now' })
-        .click();
+      // In the order in which they came in, the exclusion first
+      await page.getByRole('button', { name: 'Take up now' }).nth(1).click();
       await it.getByRole('button', { name: 'I object' }).click();
       await expect(page.getByText('1 objection')).toBeVisible();
       await expect(page.getByRole('button', { name: 'No objections: adopt' })).toHaveCount(0);

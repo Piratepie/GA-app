@@ -40,22 +40,27 @@ test.describe('Tier 1 — F40: Draft minutes', () => {
 
       for (const viewport of [{ width: 1280, height: 800 }, PHONE]) {
         await page.setViewportSize(viewport);
-        const markdown = page.getByRole('link', { name: 'Download as Markdown' });
+        const more = page.getByRole('button', { name: 'More actions' });
+        await more.click();
+        const markdown = page.getByRole('link', { name: 'Draft minutes (Markdown)' });
         await expect(markdown).toBeVisible();
         const width = await page.evaluate(() => document.documentElement.scrollWidth);
         expect(width).toBeLessThanOrEqual(viewport.width);
+        await assertWcagAA(page, `Agenda with draft minutes at ${viewport.width} px`);
         const text = await downloadFrom(page, markdown, `${event.name} - draft minutes.md`);
         expect(text.toString()).toContain('### Opening');
-        const word = page.getByRole('link', { name: 'Download for Word' });
+        const word = page.getByRole('link', { name: 'Draft minutes (Word)' });
+        await more.click();
         // A .docx file is a zip archive
         const file = await downloadFrom(page, word, `${event.name} - draft minutes.docx`);
         expect(file.subarray(0, 2).toString()).toBe('PK');
-        await assertWcagAA(page, `Agenda with draft minutes at ${viewport.width} px`);
       }
 
       await delegate.goto(url);
       await expect(delegate.getByRole('heading', { name: 'Opening' })).toBeVisible();
-      await expect(delegate.getByRole('heading', { name: 'Draft minutes' })).toHaveCount(0);
+      await expect(
+        delegate.getByRole('link', { name: /Draft minutes/, includeHidden: true }),
+      ).toHaveCount(0);
       const refused = await delegate.request.get(`${e2eEnv.baseUrl}/api/v1/minutes/${event.id}`);
       expect(refused.status()).toBe(403);
     } finally {

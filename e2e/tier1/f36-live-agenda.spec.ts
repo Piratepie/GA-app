@@ -35,17 +35,27 @@ test.describe('Tier 1 — F36: Live agenda', () => {
         await page.getByRole('button', { name: 'Save changes' }).click();
         await expect(page.getByRole('heading', { name: title })).toBeVisible();
       }
+      await page.getByRole('listitem').filter({ hasText: 'Opening' }).locator('summary').click();
       await page.getByRole('button', { name: 'Move up: Opening' }).click();
-      await expect(page.getByRole('button', { name: 'Start with: Opening' })).toBeVisible();
+      await expect(page.getByRole('listitem').first()).toContainText('Opening');
       await phone.goto(url);
       await expect(phone.getByText('has not been published yet')).toBeVisible();
 
-      await page.getByRole('switch', { name: 'Everybody can see this agenda' }).click();
+      await expect(page.getByText('Only you can see this agenda.')).toBeVisible();
+      await page.getByRole('button', { name: 'Publish the agenda' }).click();
       await expect(phone.getByRole('heading', { name: 'Budget 2027' })).toBeVisible();
+      await expect(page.getByText('Only you can see this agenda.')).toHaveCount(0);
+
+      // From here on both are on the page of what happens now.
+      await page.getByRole('link', { name: 'Go to Now' }).click();
       await page.getByRole('button', { name: 'Start with: Opening' }).click();
+      await expect(phone.getByText('Now: 1. Opening')).toBeVisible();
+      await phone.getByRole('link', { name: 'Go to Now' }).click();
+      await expect(phone.getByRole('heading', { name: 'Opening' })).toBeVisible();
       await page.getByRole('button', { name: 'Next item: Budget 2027' }).click();
 
       // The delegate gets in line behind somebody who was added by the chair.
+      await page.getByText('List settings').click();
       await page.getByLabel('Add somebody by name').fill('Guest speaker');
       await page.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(phone.getByText('1 request to speak')).toBeVisible();
@@ -58,7 +68,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await assertWcagAA(phone, 'Joining the list on a phone');
       await phone.getByRole('button', { name: 'Join the list' }).click();
       await expect(phone.getByText('You are number 2')).toBeVisible();
-      await assertWcagAA(phone, 'Agenda on a phone');
+      await assertWcagAA(phone, 'Now page on a phone');
 
       // Everybody sees the title; the context is folded until somebody opens it.
       const context = page.getByText('Is the amount still enough?');
@@ -68,10 +78,10 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await expect(context).toBeVisible();
 
       await page.getByLabel('Speaking time').selectOption('60');
-      await page.getByRole('button', { name: 'Give the floor to Guest speaker' }).first().click();
+      await page.getByRole('button', { name: 'Give the floor to Guest speaker' }).click();
       await expect(phone.getByText('You are number 1')).toBeVisible();
       await expect(phone.getByText(/0:\d\d left/)).toBeVisible();
-      await assertWcagAA(page, 'Agenda for the chair');
+      await assertWcagAA(page, 'Now page for the chair');
 
       const projector = await page.context().newPage();
       await projector.goto(`${e2eEnv.baseUrl}/agenda/projector?event=${event.id}`);
@@ -126,9 +136,11 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await phone.getByRole('button', { name: 'Take back my request' }).click();
       await page.getByRole('switch', { name: 'People can still join' }).click();
       await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toBeDisabled();
+      await phone.getByText('Respond to somebody').click();
       await phone.getByRole('button', { name: 'I was named and want to respond' }).click();
       await expect(phone.getByText('You are number 1')).toBeVisible();
 
+      await page.getByRole('button', { name: 'More actions' }).click();
       await page.getByRole('button', { name: 'Finish item and take a break' }).click();
       await expect(projector.getByRole('heading', { name: 'Break' })).toBeVisible();
       await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toHaveCount(0);
@@ -150,10 +162,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
     const event = await createEvent(adminClient);
     const agenda = `/api/v1/agenda/${event.id}`;
     const url = `${e2eEnv.baseUrl}/agenda?event=${event.id}`;
-    const { body } = await adminClient.post<{ items: { id: string }[] }>(`${agenda}/items`, {
-      title: 'Budget 2027',
-    });
-    const itemId = body.items[0]?.id;
+    await adminClient.post(`${agenda}/items`, { title: 'Budget 2027' });
     await adminClient.put(agenda, { isPublished: true });
     const phoneContext = await browser.newContext({ viewport: PHONE });
     try {
@@ -164,9 +173,11 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       ]);
       await Promise.all([page.goto(url), phone.goto(url)]);
       await expect(phone.getByRole('heading', { name: 'Budget 2027' })).toBeVisible();
-      await expect(phone.getByText('Explanation and links')).toHaveCount(0);
+      await phone.getByText('Budget 2027').click();
+      await expect(phone.getByRole('button', { name: 'Copy link: Budget 2027' })).toBeVisible();
       await expect(phone.getByRole('button', { name: /explanation/ })).toHaveCount(0);
 
+      await page.getByRole('main').locator('summary').click();
       await page.getByRole('button', { name: 'Write an explanation: Budget 2027' }).click();
       const editor = page.getByRole('textbox', { name: 'Explanation and links' });
       await editor.fill('The travel fund grows. ');
@@ -179,17 +190,34 @@ test.describe('Tier 1 — F36: Live agenda', () => {
         page.getByRole('button', { name: 'Change the explanation: Budget 2027' }),
       ).toBeVisible();
 
-      // Nobody reloads the phone.
-      await phone.getByText('Explanation and links').click();
+      // Nobody reloads the phone, where the item is still open.
       await expect(phone.getByText('The travel fund grows.')).toBeVisible();
       await expect(phone.getByRole('link', { name: 'https://example.org/budget' })).toHaveAttribute(
         'href',
         'https://example.org/budget',
       );
       await assertWcagAA(phone, 'An opened agenda item on a phone');
+
+      // An opened item stays open when it moves to another day, and each day has a heading.
+      for (const [title, day] of [
+        ['Second day', '02'],
+        ['First day again', '01'],
+      ])
+        await adminClient.post(`${agenda}/items`, {
+          title,
+          startsAt: `2027-05-${day}T09:00:00.000Z`,
+        });
+      await expect(page.getByRole('heading', { name: /2027$/, level: 2 })).toHaveCount(2);
+      const moved = page.getByRole('listitem').filter({ hasText: 'Budget 2027' });
+      await page.getByRole('button', { name: 'Move down: Budget 2027' }).click();
+      await expect(page.getByRole('main').getByRole('listitem').nth(1)).toContainText('Budget');
+      await expect(moved.locator('details')).toHaveAttribute('open');
     } finally {
       await phoneContext.close();
-      await adminClient.delete(`/api/v1/agenda/items/${itemId}`);
+      const { body: left } = await adminClient.get<{ items: { id: string }[] }>(
+        `/api/v1/agenda?eventId=${event.id}`,
+      );
+      for (const { id } of left.items) await adminClient.delete(`/api/v1/agenda/items/${id}`);
       await adminClient.delete(`/api/v1/events/${event.id}`);
     }
   });

@@ -30,6 +30,11 @@ export function formatDate(iso: string, timeZone?: string | null): string {
   return format(iso, { dateStyle: 'long' }, timeZone);
 }
 
+/** The time only, in the given IANA time zone. */
+export function formatTime(iso: string, timeZone?: string | null): string {
+  return format(iso, { timeStyle: 'short' }, timeZone);
+}
+
 /** Value for an <input type="datetime-local">, in the browser's time zone. */
 export function toLocalInputValue(date: Date): string {
   const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);

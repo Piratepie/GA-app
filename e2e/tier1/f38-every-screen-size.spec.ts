@@ -390,6 +390,12 @@ async function checkAll(
         }
       };
       await check(path);
+      if (/^\/(now|agenda)\?/.test(path)) {
+        // Each click leaves one closed row less
+        const closed = page.locator('main details:not([open]) > summary');
+        while ((await closed.count()) > 0) await closed.first().click();
+        await check(`${path}, everything open`);
+      }
       if (path.endsWith('/manage')) {
         for (const tab of (await page.getByRole('tab').all()).slice(1)) {
           await tab.click();

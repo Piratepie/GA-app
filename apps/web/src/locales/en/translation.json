@@ -1592,27 +1592,18 @@
   "agenda": {
     "title": "Agenda",
     "manage": "Manage the agenda",
-    "titleOf": "Agenda of {{event}}",
     "event": "Event",
     "noEvent": "There are no events yet. An administrator can add one in the settings.",
     "notPublished": "The agenda of this event has not been published yet.",
-    "items": "All items",
     "empty": "There are no items yet.",
     "now": "Now",
     "done": "Done",
-    "published": "Everybody can see this agenda",
     "startWith": "Start with: {{title}}",
     "nextItem": "Next item: {{title}}",
     "finishItem": "Finish item and take a break",
     "newItem": "New item",
     "editItem": "Edit item",
     "projector": "Projector",
-    "minutes": "Draft minutes",
-    "minutesHint": "The attendance, items, speakers, votes and decisions so far. You only add what was said.",
-    "minutesAs": {
-      "md": "Download as Markdown",
-      "docx": "Download for Word"
-    },
     "exitProjector": "Back to the agenda",
     "break": "Break",
     "upNext": "Next: {{title}}",
@@ -1668,7 +1659,6 @@
     "removeSpeaker": "Remove {{name}}",
     "giveFloor": "Give the floor",
     "giveFloorTo": "Give the floor to {{name}}",
-    "nextSpeaker": "Give the floor to {{name}}",
     "endSpeech": "End this speech",
     "speakingTime": "Speaking time",
     "noLimit": "No limit",
@@ -1685,7 +1675,6 @@
     "toProposal": "Proposal: {{name}}",
     "itemGone": "The agenda item this link points at was deleted.",
     "motions": {
-      "title": "Procedural proposals",
       "propose": "Make a procedural proposal",
       "intro": "Also called a point of order. It goes before the speakers' list, and the chair sees it at once.",
       "kind": "What do you propose?",
@@ -1738,13 +1727,30 @@
       "secretVoteText": "This prepares a secret vote, because it is about a person. Majority: {{majority}}. You check it and start it on the next screen.",
       "voteName": "Procedural vote: {{kind}}",
       "votersFrom": "Use the voters of",
-      "noVoters": "Nobody yet, I will add the voters"
+      "noVoters": "Nobody yet, I will add the voters",
+      "waitingNow": "Procedural proposal for the chair"
     },
     "explanation": "Explanation and links",
     "writeContext": "Write an explanation",
     "editContext": "Change the explanation",
     "contextFor": "Explanation of {{title}}",
-    "editContextHint": "Everybody who sees the agenda can read this. Add links to the documents people need."
+    "editContextHint": "Everybody who sees the agenda can read this. Add links to the documents people need.",
+    "openNow": "Go to Now",
+    "nowStrip": "Now: {{title}}",
+    "nothingNow": "Nothing is being discussed now",
+    "publish": "Publish the agenda",
+    "unpublish": "Hide the agenda",
+    "draftNotice": "Only you can see this agenda.",
+    "speakersList": "Speakers' list",
+    "listSettings": "List settings",
+    "listSettingsOpen": "Open, {{limit}}",
+    "listSettingsClosed": "Closed, {{limit}}",
+    "minutesMenu": {
+      "md": "Draft minutes (Markdown)",
+      "docx": "Draft minutes (Word)"
+    },
+    "otherWays": "Respond or make a proposal",
+    "respond": "Respond to somebody"
   },
   "proposals": {
     "title": "Proposals",
@@ -1922,10 +1928,10 @@
   },
   "now": {
     "title": "Now",
-    "wholeAgenda": "Whole agenda",
     "youSpeak": "You have the floor.",
     "noItem": "No item is being discussed now",
-    "aboutItem": "About this item"
+    "aboutItem": "About this item",
+    "itemOf": "Now, item {{number}} of {{total}}"
   },
   "legal": {
     "title": "Privacy and legal",

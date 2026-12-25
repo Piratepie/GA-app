@@ -217,7 +217,7 @@ describe('Following and notifications', () => {
     await expectOk(admin('POST', `${path}/speakers/${waiting[0]?.id}/call`));
     expect(await events(nl)).toEqual(['speaking.floor x1']);
     expect((await inbox(it_)).notifications).toMatchObject([
-      { event: 'speaking.next', title: 'Budget', path: `/agenda?event=${id}` },
+      { event: 'speaking.next', title: 'Budget', path: `/now?event=${id}` },
     ]);
 
     // With another question of the same person behind it, "you are next" would only be noise.
