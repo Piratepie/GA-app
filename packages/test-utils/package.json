@@ -17,12 +17,12 @@
   "dependencies": {
     "@ga-app/shared": "workspace:*",
     "@paralleldrive/cuid2": "^3.3.0",
-    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/postgresql": "^12.2.3",
     "pg": "^8.23.1",
-    "testcontainers": "^12.2.2"
+    "testcontainers": "^12.2.3"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "typescript": "^5.9.3"
   }

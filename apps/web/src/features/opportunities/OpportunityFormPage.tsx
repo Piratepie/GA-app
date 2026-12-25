@@ -13,6 +13,8 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatDeadline } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { parseUserIds } from '@/lib/parseUserIds';
 import { createRandomId } from '@/lib/randomId';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -43,6 +45,7 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
   const { markChanged } = useUnsavedGuard();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
+  const { config } = usePublicConfig();
   const save = useSaveOpportunity(opportunity?.id);
   const [form, setForm] = useState({
     name: opportunity?.name ?? '',
@@ -117,6 +120,7 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
         <AttachmentsEditor
           value={form.attachments}
           onChange={(attachments) => change({ attachments })}
+          hint={t('opportunities.attachmentsHint')}
         />
         <ExpectedFilesEditor value={expected} onChange={setExpected} />
       </Card>
@@ -129,7 +133,14 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
         <DateTimeField
           id="opportunity-close-at"
           label={t('opportunities.willCloseAt')}
-          hint={t('topics.form.willCloseAtHint')}
+          hint={
+            form.willCloseAt
+              ? t('opportunities.willCloseAtPreview', {
+                  time: formatDeadline(form.willCloseAt, config.timezone),
+                  zone: config.timezone,
+                })
+              : t('topics.form.willCloseAtHint')
+          }
           value={form.willCloseAt}
           onChange={(willCloseAt) => change({ willCloseAt })}
         />
@@ -178,7 +189,7 @@ function ExpectedFilesEditor({
   return (
     <fieldset className="space-y-3 rounded-lg border border-border p-4">
       <legend className="px-1 text-sm font-medium">{t('opportunities.expectedFiles')}</legend>
-      <p className="text-xs text-muted-foreground">{t('opportunities.expectedFilesHint')}</p>
+      <p className="text-sm text-muted-foreground">{t('opportunities.expectedFilesHint')}</p>
       {value.map((file, index) => (
         <div key={file.key} className="flex flex-wrap items-center gap-3">
           <Input
