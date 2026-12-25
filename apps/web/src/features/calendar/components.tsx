@@ -27,6 +27,7 @@ export function TypeBadge({ type }: { type: CalendarEntryType }) {
 
 /** When, where and for whom. */
 export function ItemFacts({ item }: { item: CalendarItemDto }) {
+  const { t } = useTranslation();
   const { config } = usePublicConfig();
   return (
     <div className="space-y-1 text-sm break-words">
@@ -42,6 +43,11 @@ export function ItemFacts({ item }: { item: CalendarItemDto }) {
       {(item.target || item.eventName) && (
         <p className="text-muted-foreground">
           {[item.target, item.eventName].filter(Boolean).join(', ')}
+        </p>
+      )}
+      {item.calendarName && (
+        <p className="text-muted-foreground">
+          {t('calendar.google.from', { name: item.calendarName })}
         </p>
       )}
       {item.action && (

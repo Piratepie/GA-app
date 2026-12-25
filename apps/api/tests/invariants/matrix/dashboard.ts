@@ -3,6 +3,7 @@ import {
   COMMUNICATION,
   type DashboardFixtures,
   ENTRY,
+  GOOGLE_CALENDAR,
   LEGAL,
   LINK,
 } from './dashboard-fixtures.js';
@@ -16,6 +17,7 @@ const managers = (status: number): MatrixEntry['expected'] => ({
 });
 const communication = (f: DashboardFixtures) => [f.communicationId];
 const calendarEntry = (f: DashboardFixtures) => [f.entryId];
+const googleCalendar = (f: DashboardFixtures) => [f.googleCalendarId];
 const link = (f: DashboardFixtures) => [f.linkId];
 const legal = (f: DashboardFixtures) => [f.legalId];
 const badge = (f: DashboardFixtures) => [f.badgeId];
@@ -42,6 +44,15 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
   entry('GET /calendar/:id', signedIn(200), calendarEntry),
   entry('PUT /calendar/:id', managers(200), calendarEntry, () => ENTRY),
   entry('DELETE /calendar/:id', managers(204), calendarEntry),
+  entry('GET /calendar/subscription', signedIn(200)),
+  entry('POST /calendar/subscription', signedIn(200)),
+  entry('DELETE /calendar/subscription', signedIn(204)),
+  entry('GET /calendar/subscription/:file', everyone(404), () => ['unknown.ics']),
+  entry('GET /calendar/google', managers(200)),
+  // Tests cannot reach Google. Who gets this answer was allowed to try.
+  entry('POST /calendar/google', managers(400), undefined, () => GOOGLE_CALENDAR),
+  entry('POST /calendar/google/:id/refresh', managers(200), googleCalendar),
+  entry('DELETE /calendar/google/:id', managers(204), googleCalendar),
 
   entry('GET /useful-links', signedIn(200)),
   entry('POST /useful-links', managers(201), undefined, () => LINK),

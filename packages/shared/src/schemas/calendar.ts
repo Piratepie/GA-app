@@ -25,11 +25,12 @@ export const CalendarLinkSchema = z.object({
 export type CalendarLinkDto = z.infer<typeof CalendarLinkSchema>;
 
 /**
- * MANUAL is written by the team. The others follow from what the app already knows, so they change
+ * MANUAL is written by the team, and GOOGLE comes from a linked Google Calendar. The others follow from what the app already knows, so they change
  * along with it and nobody has to enter them twice.
  */
 export const CalendarSourceSchema = z.enum([
   'MANUAL',
+  'GOOGLE',
   'ASSEMBLY',
   'PROPOSALS_BOARD',
   'PROPOSALS_GENERAL',
@@ -64,6 +65,8 @@ export const CalendarItemSchema = z.object({
   actionColor: CategoryColorSchema.nullable(),
   eventId: z.string().nullable(),
   eventName: z.string().nullable(),
+  /** The Google Calendar it comes from. */
+  calendarName: z.string().nullable(),
   links: z.array(CalendarLinkSchema),
 });
 export type CalendarItemDto = z.infer<typeof CalendarItemSchema>;
@@ -78,6 +81,10 @@ export type CalendarEntryDto = z.infer<typeof CalendarEntrySchema>;
 
 export const CalendarItemsResponseSchema = z.object({ items: z.array(CalendarItemSchema) });
 export type CalendarItemsDto = z.infer<typeof CalendarItemsResponseSchema>;
+
+/** `address` is null as long as somebody has no subscription. */
+export const CalendarSubscriptionSchema = z.object({ address: z.string().nullable() });
+export type CalendarSubscriptionDto = z.infer<typeof CalendarSubscriptionSchema>;
 
 const MAX_RANGE_MS = 800 * 24 * 60 * 60_000;
 
@@ -123,3 +130,28 @@ export const SaveCalendarEntrySchema = z
   });
 export type SaveCalendarEntryInput = z.infer<typeof SaveCalendarEntrySchema>;
 export type SaveCalendarEntryPayload = z.input<typeof SaveCalendarEntrySchema>;
+
+/** NOT_FOUND: the address is wrong, or the calendar is not shared any more. */
+export const GoogleCalendarProblemSchema = z.enum(['NOT_FOUND', 'UNREACHABLE', 'UNREADABLE']);
+export type GoogleCalendarProblem = z.infer<typeof GoogleCalendarProblemSchema>;
+
+/** Without the address: a secret one gives access to the whole calendar. */
+export const GoogleCalendarSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** The last time that Google answered. */
+  refreshedAt: z.string(),
+  problem: GoogleCalendarProblemSchema.nullable(),
+});
+export type GoogleCalendarDto = z.infer<typeof GoogleCalendarSchema>;
+
+export const GoogleCalendarsResponseSchema = z.object({
+  calendars: z.array(GoogleCalendarSchema),
+});
+export type GoogleCalendarsDto = z.infer<typeof GoogleCalendarsResponseSchema>;
+
+export const LinkGoogleCalendarSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  address: z.string().trim().min(1).max(1000),
+});
+export type LinkGoogleCalendarInput = z.infer<typeof LinkGoogleCalendarSchema>;

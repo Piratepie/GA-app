@@ -262,7 +262,8 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Calendar**
   - Deadlines moved from the dashboard to a full calendar (`/calendar`) with a month and a list. The dashboard shows the next four dates. Every existing deadline became an entry. See [architecture.md](./architecture.md#calendar).
   - The API `/api/v1/calendar` replaces `/api/v1/deadlines`.
-  - Not built: a subscription for Google or Apple Calendar.
+  - The team can link Google Calendars, and their events then show in the calendar. Tested with public Google Calendars, **not yet with a secret address**.
+  - Everybody can show the calendar in Google Calendar, Apple Calendar or Outlook (`/calendar/subscribe`). **Not tried with the real Google, Apple or Outlook**, because they need a public address.
 - [x] **Register of decisions**
   - Everybody can search what the assemblies decided, with the vote and the text. Published votes and decided proposals appear by themselves; the team adds older decisions by hand or from a spreadsheet. See [architecture.md](./architecture.md#register-of-decisions).
   - The signed minutes and their register (ESN Statutes of July 2026, 40.2) stay the official record.

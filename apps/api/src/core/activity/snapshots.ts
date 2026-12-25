@@ -615,6 +615,12 @@ export const calendarEntry: Loader = async (prisma, id) => {
   return row && { label: row.name, values: { ...row, event: row.event?.name } };
 };
 
+/** Without the address: whoever has a secret one can read the whole calendar. */
+export const googleCalendar: Loader = async (prisma, id) => {
+  const row = await prisma.googleCalendar.findUnique({ where: { id }, select: { name: true } });
+  return row && { label: row.name, values: row };
+};
+
 export const legalDocument: Loader = async (prisma, id) => {
   const row = await prisma.legalDocument.findUnique({
     where: { id },

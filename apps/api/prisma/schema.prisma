@@ -242,6 +242,7 @@ model User {
   follows                Follow[]
   notifications          Notification[]
   pushDevices            PushDevice[]
+  calendarSubscription   CalendarSubscription?
   startingPicks          StartingOrganisationPick[]
   delegations            DelegationMember[]
   votingDelegations      Delegation[]               @relation("VotingDelegate")
@@ -1065,6 +1066,59 @@ model CalendarEntry {
 
   @@index([startsAt(sort: Asc)])
   @@map("calendar_entries")
+}
+
+/// A Google Calendar whose events show in the calendar of the app
+model GoogleCalendar {
+  id          String   @id @default(cuid()) @map("id")
+  name        String   @map("name")
+  /// The address at Google without the host. A secret address opens the whole calendar, so never
+  /// send, log or show this.
+  path        String   @unique @map("path")
+  /// The last time that Google answered
+  refreshedAt DateTime @map("refreshed_at") @db.Timestamptz(3)
+  /// Why the last attempt failed (GoogleCalendarProblemSchema), or null
+  problem     String?  @map("problem")
+  /// Shows whether anything changed since the last time
+  contentHash String   @map("content_hash")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  events GoogleCalendarEvent[]
+
+  @@map("google_calendars")
+}
+
+/// A copy of one event, or of one time that a repeating event takes place
+model GoogleCalendarEvent {
+  /// Stays the same when the event changes, so that links keep working
+  id          String    @id @map("id")
+  calendarId  String    @map("calendar_id")
+  name        String    @map("name")
+  location    String    @map("location")
+  description String    @map("description")
+  /// The same rule for whole days as in CalendarEntry
+  startsAt    DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime? @map("ends_at") @db.Timestamptz(3)
+  isAllDay    Boolean   @map("is_all_day")
+
+  calendar GoogleCalendar @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+
+  @@index([startsAt(sort: Asc)])
+  @@index([calendarId])
+  @@map("google_calendar_events")
+}
+
+/// The personal address with which somebody sees the calendar in Google Calendar and such
+model CalendarSubscription {
+  userId    String   @id @map("user_id")
+  /// Part of the address. Kept readable, because its owner needs it again for another device, and
+  /// it only opens what this database has anyway.
+  token     String   @unique @map("token")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("calendar_subscriptions")
 }
 
 /// What a calendar entry is about; exactly one of the five is set

@@ -2,6 +2,7 @@ import { CalendarEntryTypeSchema, type CalendarItemDto, dayIn } from '@ga-app/sh
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -9,6 +10,7 @@ import { FilterPanel } from '@/components/ui/filter-panel';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
+import { IS_REHEARSAL } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
@@ -25,6 +27,7 @@ import {
   monthOf,
   weeksOf,
 } from './days';
+import { GoogleCalendarWarning } from './GoogleCalendarWarning';
 import { MonthGrid } from './MonthGrid';
 
 /** A little over a year, so that the next assembly is always in the list. */
@@ -60,13 +63,29 @@ export function CalendarPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">{t('calendar.title')}</h1>
-        {can('calendar.manage') && (
-          <Link to={`/calendar/new?day=${selectedDay}`} className={buttonVariants()}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('calendar.add')}
+        {/* A practice GA has no contact with Google or other apps */}
+        {!can('calendar.manage') && !IS_REHEARSAL && (
+          <Link to="/calendar/subscribe" className={buttonVariants({ variant: 'outline' })}>
+            {t('calendar.subscribe.title')}
           </Link>
         )}
+        {can('calendar.manage') && (
+          <ActionBar
+            label={t('calendar.manageCalendar')}
+            more={[
+              !IS_REHEARSAL && { label: t('calendar.subscribe.title'), to: '/calendar/subscribe' },
+              !IS_REHEARSAL && { label: t('calendar.google.title'), to: '/calendar/google' },
+            ]}
+          >
+            <Link to={`/calendar/new?day=${selectedDay}`} className={buttonVariants()}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('calendar.add')}
+            </Link>
+          </ActionBar>
+        )}
       </div>
+
+      {can('calendar.manage') && !IS_REHEARSAL && <GoogleCalendarWarning />}
 
       <FilterPanel
         alwaysFolds
