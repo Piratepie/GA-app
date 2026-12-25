@@ -1,15 +1,19 @@
 import type { CommunicationSummaryDto } from '@ga-app/shared';
-import { useTranslation } from 'react-i18next';
 import { ArticleCard } from './components';
 
 /** One large article and four rows of two or three. */
 export const ARTICLES_PER_PAGE = '13';
 
 /** The first article large, the others in rows below it. */
-export function ArticleGrid({ articles }: { articles: CommunicationSummaryDto[] }) {
-  const { t } = useTranslation();
+export function ArticleGrid({
+  articles,
+  emptyText,
+}: {
+  articles: CommunicationSummaryDto[];
+  emptyText: string;
+}) {
   const [lead, ...rest] = articles;
-  if (!lead) return <p className="py-8 text-sm text-muted-foreground">{t('news.empty')}</p>;
+  if (!lead) return <p className="py-8 text-sm text-muted-foreground">{emptyText}</p>;
   return (
     <>
       <ArticleCard article={lead} isLead />

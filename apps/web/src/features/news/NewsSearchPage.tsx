@@ -22,7 +22,7 @@ export function NewsSearchPage() {
   const errorMessage = useErrorMessage();
   const events = useEventOptions();
   const [filter, setFilter] = useUrlFilter(NO_FILTER);
-  const search = useDebounced(filter.search);
+  const search = useDebounced(filter.search.trim());
   const { data, error, isLoading } = useArticles({
     ...filter,
     search,
@@ -81,7 +81,7 @@ export function NewsSearchPage() {
       </FilterPanel>
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {isLoading && <Skeleton className="h-64 w-full" />}
-      {data && <ArticleGrid articles={data.communications} />}
+      {data && <ArticleGrid articles={data.communications} emptyText={t('common.noResults')} />}
       {data && (
         <Pagination meta={data} onPageChange={(page) => setFilter({ page: String(page) })} />
       )}

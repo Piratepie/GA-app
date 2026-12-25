@@ -55,6 +55,8 @@ test.describe('Tier 1 — F50: News', () => {
       await expect(member.getByRole('link', { name })).toBeVisible();
       await expect(member.getByLabel('Search')).toHaveCount(0);
       await member.getByRole('link', { name: 'Search all news' }).click();
+      await member.getByLabel('Search').fill('no such article');
+      await expect(member.getByText('No items found.')).toBeVisible();
       await member.getByLabel('Search').fill('ljubljana');
       await expect(member).toHaveURL(/search=ljubljana/);
       await assertWcagAA(member, 'Search all news on a phone');

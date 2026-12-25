@@ -33,7 +33,7 @@ export function NewsPage() {
       </div>
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {isLoading && <Skeleton className="h-64 w-full" />}
-      {data && <ArticleGrid articles={data.communications} />}
+      {data && <ArticleGrid articles={data.communications} emptyText={t('news.empty')} />}
       <Link to="/news/search" className={buttonVariants({ variant: 'outline' })}>
         <Search className="h-4 w-4" aria-hidden="true" />
         {t('news.searchAll')}
