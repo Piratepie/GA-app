@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { LinkedDates } from '@/features/calendar';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useSubmitVote, useVotingResults, useVotingSession } from './api';
 import { BallotForm } from './components/BallotForm';
@@ -20,6 +21,7 @@ import { VoteReceipt } from './components/VoteReceipt';
 export function VotingSessionPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
+  const { config } = usePublicConfig();
   const errorMessage = useErrorMessage();
   const query = useVotingSession(id);
 
@@ -46,6 +48,14 @@ export function VotingSessionPage() {
         {session.status === 'OPEN' && session.endsAt && (
           <p className="text-sm font-medium text-foreground">
             {t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) })}
+          </p>
+        )}
+        {session.plannedOpening && (
+          <p className="text-sm font-medium text-foreground">
+            {t('voting.plan.summary', {
+              start: formatDateTime(session.plannedOpening.startsAt, config.timezone),
+              end: formatDateTime(session.plannedOpening.endsAt, config.timezone),
+            })}
           </p>
         )}
         {session.canManage && (

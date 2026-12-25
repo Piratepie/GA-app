@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/lib/AuthContext';
 import { formatDateTime } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { useUrlFilter } from '@/lib/useUrlFilter';
@@ -143,6 +144,7 @@ function SessionRow({
   isPending: boolean;
 }) {
   const { t } = useTranslation();
+  const { config } = usePublicConfig();
   return (
     <EntryRow
       title={session.name}
@@ -153,6 +155,10 @@ function SessionRow({
         session.status === 'OPEN' &&
           session.endsAt &&
           t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) }),
+        session.plannedOpening &&
+          t('voting.opensAt', {
+            time: formatDateTime(session.plannedOpening.startsAt, config.timezone),
+          }),
       ]}
       actions={
         (session.canManage || isPending) && (

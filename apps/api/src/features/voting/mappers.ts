@@ -55,6 +55,14 @@ export function toSummaryDto(
     publishedSince: iso(session.publishedSince),
     startsAt: iso(session.startsAt),
     endsAt: iso(session.endsAt),
+    plannedOpening:
+      session.willStartAt && session.willEndAt
+        ? {
+            startsAt: iso(session.willStartAt),
+            endsAt: iso(session.willEndAt),
+            sendOpenEmail: session.willSendEmail,
+          }
+        : null,
     timezone: session.timezone,
     resultsPublished: session.resultsPublished,
     publishedAt: iso(session.publishedAt),
