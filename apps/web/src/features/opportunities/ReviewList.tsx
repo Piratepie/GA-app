@@ -1,27 +1,26 @@
 import { type ApplicationDto, formatUserOrigin, type OpportunityDto } from '@ga-app/shared';
+import { ChevronDown } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { CopyLinkButton } from '@/components/CopyLinkButton';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { EntryList } from '@/components/ui/entry-list';
 import { Field } from '@/components/ui/field';
-import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/AuthContext';
 import { apiUrl } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useCategoryOptions } from '@/lib/useCategoryOptions';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useEventOptions } from '@/lib/useEventOptions';
 import { ApplicationContent } from './ApplicationContent';
-import { useCreateTopicFromApplication, useReviewApplication } from './api';
+import { useReviewApplication } from './api';
 import { ApplicationStatusBadge } from './components';
+import { MakeTopicDialog } from './MakeTopicDialog';
 
 type Decision = 'approve' | 'reject';
 
@@ -39,7 +38,7 @@ export function ReviewList({
   return (
     <section aria-labelledby="applications" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="applications" className="text-xl font-bold">
+        <h2 id="applications" className="scroll-mt-24 text-xl font-bold">
           {t('opportunities.applicationCount', { count: applications.length })}
         </h2>
         {applications.length > 0 && (
@@ -51,48 +50,111 @@ export function ReviewList({
           </a>
         )}
       </div>
-      <ul className="space-y-4">
+      {applications.length === 0 && (
+        <p className="text-base text-muted-foreground">{t('opportunities.noApplications')}</p>
+      )}
+      <EntryList>
         {applications.map((application) => (
-          <li key={application.id}>
-            <ReviewCard application={application} isLinked={application.id === linkedId} />
-          </li>
+          <ReviewRow
+            key={application.id}
+            opportunity={opportunity}
+            application={application}
+            isLinked={application.id === linkedId}
+          />
         ))}
-      </ul>
+      </EntryList>
     </section>
   );
 }
 
-function ReviewCard({ application, isLinked }: { application: ApplicationDto; isLinked: boolean }) {
+/** One line for each application, which opens to show the rest. */
+function ReviewRow({
+  opportunity,
+  application,
+  isLinked,
+}: {
+  opportunity: OpportunityDto;
+  application: ApplicationDto;
+  isLinked: boolean;
+}) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
+  const [isOpen, setIsOpen] = useState(isLinked);
+  const { applicant, id, attachments } = application;
+  const facts = [
+    formatUserOrigin(applicant, config.usersOriginDisplay),
+    formatDateTime(application.createdAt, config.timezone),
+    attachments.length > 0 && t('opportunities.documentCount', { count: attachments.length }),
+  ];
+
+  return (
+    <li
+      id={`application-${id}`}
+      tabIndex={-1}
+      className={cn('scroll-mt-24', isLinked && 'ring-2 ring-primary ring-inset')}
+    >
+      <div className="relative flex flex-wrap items-center gap-3 p-4 transition-colors focus-within:bg-surface hover:bg-surface">
+        <Avatar name={applicant.name} />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-sans text-lg leading-snug font-semibold break-words">
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={`application-${id}-details`}
+              className="cursor-pointer text-left after:absolute after:inset-0"
+              onClick={() => setIsOpen(!isOpen)}
+            >
+              {applicant.name}
+            </button>
+          </h3>
+          <p className="text-sm break-words text-muted-foreground">
+            {facts.filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <ChevronDown
+          className={cn(
+            'h-5 w-5 shrink-0 transition-transform sm:order-last',
+            isOpen && 'rotate-180',
+          )}
+          aria-hidden="true"
+        />
+        {/* On a phone on a line of its own, so that the name has room */}
+        <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
+          <ApplicationStatusBadge status={application.status} />
+          {/* Above the button that covers the whole row */}
+          <div className="relative">
+            <CopyLinkButton
+              path={`/opportunities/${opportunity.id}?application=${id}`}
+              to={applicant.name}
+            />
+          </div>
+        </div>
+      </div>
+      <div id={`application-${id}-details`} hidden={!isOpen}>
+        {isOpen && <ReviewDetails opportunity={opportunity} application={application} />}
+      </div>
+    </li>
+  );
+}
+
+function ReviewDetails({
+  opportunity,
+  application,
+}: {
+  opportunity: OpportunityDto;
+  application: ApplicationDto;
+}) {
   const { t } = useTranslation();
   const { can } = useAuth();
   const { config } = usePublicConfig();
   const [decision, setDecision] = useState<Decision | null>(null);
-  const [promoting, setPromoting] = useState(false);
-  const { applicant, status, promotedTopicId } = application;
+  const [makingTopic, setMakingTopic] = useState(false);
+  const { status, promotedTopicId } = application;
+  const managesTopics = can('topics.manage') && !config.hideQATopics;
+  const canMakeTopic = managesTopics && !promotedTopicId && status !== 'REJECTED';
 
   return (
-    <Card
-      id={`application-${application.id}`}
-      tabIndex={-1}
-      className={cn('scroll-mt-24 space-y-4 p-5', isLinked && 'ring-2 ring-primary')}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 text-sm">
-          <Avatar name={applicant.name} />
-          <div>
-            <h3 className="font-semibold">{applicant.name}</h3>
-            <p className="text-xs text-muted-foreground">
-              {[
-                formatUserOrigin(applicant, config.usersOriginDisplay),
-                formatDateTime(application.createdAt, config.timezone),
-              ]
-                .filter(Boolean)
-                .join(', ')}
-            </p>
-          </div>
-        </div>
-        <ApplicationStatusBadge status={status} />
-      </div>
+    <div className="space-y-4 px-4 pt-4 pb-5">
       <ApplicationContent application={application} />
       {application.reviewMessage && (
         <p className="text-base whitespace-pre-wrap text-muted-foreground">
@@ -100,23 +162,23 @@ function ReviewCard({ application, isLinked }: { application: ApplicationDto; is
         </p>
       )}
       <div className="flex flex-wrap gap-2">
+        {canMakeTopic && (
+          <Button onClick={() => setMakingTopic(true)}>{t('opportunities.makeTopic')}</Button>
+        )}
         {!promotedTopicId && status !== 'APPROVED' && (
-          <Button onClick={() => setDecision('approve')}>{t('opportunities.approve')}</Button>
+          <Button
+            variant={canMakeTopic ? 'outline' : 'default'}
+            onClick={() => setDecision('approve')}
+          >
+            {t('opportunities.approve')}
+          </Button>
         )}
         {!promotedTopicId && status !== 'REJECTED' && (
           <Button variant="outline" onClick={() => setDecision('reject')}>
             {t('opportunities.reject')}
           </Button>
         )}
-        {can('topics.manage') &&
-          !config.hideQATopics &&
-          status === 'APPROVED' &&
-          !promotedTopicId && (
-            <Button variant="outline" onClick={() => setPromoting(true)}>
-              {t('opportunities.makeTopic')}
-            </Button>
-          )}
-        {promotedTopicId && can('topics.manage') && (
+        {managesTopics && promotedTopicId && (
           <Link
             to={`/topics/${promotedTopicId}`}
             className={buttonVariants({ variant: 'outline' })}
@@ -124,10 +186,6 @@ function ReviewCard({ application, isLinked }: { application: ApplicationDto; is
             {t('opportunities.viewTopic')}
           </Link>
         )}
-        <CopyLinkButton
-          path={`/opportunities/${application.opportunityId}?application=${application.id}`}
-          to={applicant.name}
-        />
       </div>
       {decision && (
         <DecisionDialog
@@ -136,8 +194,14 @@ function ReviewCard({ application, isLinked }: { application: ApplicationDto; is
           onClose={() => setDecision(null)}
         />
       )}
-      {promoting && <PromoteDialog application={application} onClose={() => setPromoting(false)} />}
-    </Card>
+      {makingTopic && (
+        <MakeTopicDialog
+          opportunity={opportunity}
+          application={application}
+          onClose={() => setMakingTopic(false)}
+        />
+      )}
+    </div>
   );
 }
 
@@ -187,80 +251,6 @@ function DecisionDialog({
               disabled={review.isPending}
             >
               {t(`opportunities.${decision}`)}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function PromoteDialog({
-  application,
-  onClose,
-}: {
-  application: ApplicationDto;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const errorMessage = useErrorMessage();
-  const categories = useCategoryOptions();
-  const events = useEventOptions();
-  const promote = useCreateTopicFromApplication();
-  const [categoryId, setCategoryId] = useState('');
-  const [eventId, setEventId] = useState('');
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    promote.mutate(
-      { applicationId: application.id, categoryId, eventId },
-      { onSuccess: (topic) => navigate(`/topics/${topic.id}/edit`) },
-    );
-  };
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogTitle>{t('opportunities.makeTopic')}</DialogTitle>
-        <DialogDescription>{t('opportunities.makeTopicText')}</DialogDescription>
-        <form className="mt-4 space-y-4" onSubmit={submit}>
-          <Field id="promote-category" label={t('topics.filters.category')}>
-            <Select
-              id="promote-category"
-              value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-              required
-            >
-              <option value="">{t('common.choose')}</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field id="promote-event" label={t('topics.filters.event')}>
-            <Select
-              id="promote-event"
-              value={eventId}
-              onChange={(event) => setEventId(event.target.value)}
-              required
-            >
-              <option value="">{t('common.choose')}</option>
-              {events.map((event) => (
-                <option key={event.id} value={event.id}>
-                  {event.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {promote.error && <Alert variant="error">{errorMessage(promote.error)}</Alert>}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={promote.isPending}>
-              {t('common.create')}
             </Button>
           </div>
         </form>

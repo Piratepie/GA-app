@@ -8,6 +8,10 @@ import type { Actor } from './mappers.js';
 import type { TopicsRepository } from './repository.js';
 import type { TopicsService } from './service.js';
 
+type ApplicationFile = NonNullable<
+  Awaited<ReturnType<TopicsRepository['findApplication']>>
+>['attachments'][number];
+
 /** Turns an approved application into a draft topic, so that members can question the candidate. */
 export class PromotionService {
   constructor(
@@ -28,7 +32,9 @@ export class PromotionService {
     if (application.promotedTopicId) throw alreadyPromoted();
 
     const { applicant, opportunity } = application;
-    const files = await this.copyFiles(application.attachments);
+    const files = await this.copyFiles(
+      choosePublicFiles(application.attachments, input.publicFileIds),
+    );
     try {
       const topic = await this.topics.create(
         {
@@ -68,11 +74,7 @@ export class PromotionService {
   }
 
   /** The original stays private; the topic gets its own public copy. */
-  private async copyFiles(
-    attachments: NonNullable<
-      Awaited<ReturnType<TopicsRepository['findApplication']>>
-    >['attachments'],
-  ) {
+  private async copyFiles(attachments: ApplicationFile[]) {
     const files = attachments.map(({ expectedAttachmentName, mediaFile }) => {
       const id = createId();
       return {
@@ -112,6 +114,19 @@ export class PromotionService {
     });
     await Promise.allSettled(files.map((file) => this.deps.storage.delete(file.storageKey)));
   }
+}
+
+/** Stops when a chosen file is not there any more, because then the administrator saw other files. */
+function choosePublicFiles(
+  files: ApplicationFile[],
+  publicFileIds: readonly string[] | undefined,
+): ApplicationFile[] {
+  if (!publicFileIds) return files;
+  const existing = new Set(files.map((file) => file.mediaFileId));
+  if (publicFileIds.some((id) => !existing.has(id))) {
+    throw badRequest('INVALID_ATTACHMENT', 'A chosen document does not belong to the application');
+  }
+  return files.filter((file) => publicFileIds.includes(file.mediaFileId));
 }
 
 function alreadyPromoted() {
