@@ -82,6 +82,8 @@ jobs:
           curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:3000/api/v1/auth/dev/users | grep -q delegate_nl \
             || { docker compose -f compose.local.yml logs; exit 1; }
           docker compose -f compose.local.yml down --volumes
+      - name: Start it the way docs/test-esn-login.md does
+        run: scripts/esn-login-smoke.sh ${{ env.IMAGE }}:test
       - name: Start the online demo of docs/online-demo.md
         run: scripts/demo-smoke.sh ${{ env.IMAGE }}:test
 

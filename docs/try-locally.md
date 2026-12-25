@@ -58,7 +58,7 @@ Ada does everything, unless it says somebody else. Use the event **Spring Genera
 
 ## What you cannot test this way
 
-- The login with the real ESN Accounts. The fake one uses the same protocols, CAS and OAuth, but only ESN Accounts itself can show that the real one works.
+- The login with the real ESN Accounts. The fake one uses the same protocols, CAS and OAuth, but only ESN Accounts itself can show that the real one works. There is [a separate test](./test-esn-login.md) for that.
 - Scanning QR codes with a phone. The codes point to `localhost`, which on a phone is the phone itself. Open the link in a second browser instead.
 - Many people at the same time. See `load-tests/` for that.
 
