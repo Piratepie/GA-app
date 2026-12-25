@@ -89,6 +89,10 @@ const EditDecisionPage = lazyPage(
   'EditDecisionPage',
 );
 const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
+const TopicSearchPage = lazyPage(
+  () => import('@/features/topics/TopicSearchPage'),
+  'TopicSearchPage',
+);
 const QaOverviewPage = lazyPage(() => import('@/features/topics/QaOverviewPage'), 'QaOverviewPage');
 const TopicRedirectPage = lazyPage(
   () => import('@/features/topics/TopicRedirectPage'),
@@ -329,6 +333,7 @@ function AppRoutes() {
                   </RequirePermission>
                 }
               />
+              <Route path="search" element={<TopicSearchPage />} />
               <Route path="overview" element={<QaOverviewPage />} />
               <Route path=":id" element={<TopicRedirectPage />} />
               <Route path=":id/standard" element={<StandardTopicPage />} />

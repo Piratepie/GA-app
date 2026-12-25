@@ -61,8 +61,9 @@ function toQuery(values: object): string {
   return params.toString();
 }
 
-export function useTopics(filter: TopicListFilter) {
+export function useTopics(filter: TopicListFilter, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...topicKeys.lists, filter],
     queryFn: () => apiGet<TopicsListDto>(`/topics?${toQuery(filter)}`),
     placeholderData: (previous) => previous,

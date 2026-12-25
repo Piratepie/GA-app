@@ -101,7 +101,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     const page = await context.newPage();
     try {
       await loginViaCasUI(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics`);
+      await page.goto(`${e2eEnv.baseUrl}/topics/search`);
       await page.getByLabel('Search').fill(runId);
       await page.getByLabel('Type').selectOption('LIVE');
       await expect(page).toHaveURL(new RegExp(`search=${runId}`));
@@ -189,7 +189,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     const page = await context.newPage();
     try {
       await loginViaCasUI(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics`);
+      await page.goto(`${e2eEnv.baseUrl}/topics/search`);
       await expect(page.getByLabel('Search')).toBeVisible();
       await expect(page.getByLabel('Type')).toBeHidden();
       await page.getByRole('button', { name: 'Filters' }).click();
