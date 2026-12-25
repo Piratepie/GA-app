@@ -43,7 +43,8 @@ export default defineConfig({
             { name: 'vendor-query', test: /node_modules\/@tanstack\// },
             { name: 'vendor-ui', test: /node_modules\/(@base-ui|lucide-react|tailwind-merge)\// },
             { name: 'vendor-i18n', test: /node_modules\/(i18next|react-i18next)\// },
-            { name: 'vendor-zod', test: /node_modules\/zod\// },
+            // With our settings for it, because those have to run before the first schema
+            { name: 'vendor-zod', test: /node_modules\/zod\/|src\/lib\/zod\.ts$/ },
           ],
         },
       },

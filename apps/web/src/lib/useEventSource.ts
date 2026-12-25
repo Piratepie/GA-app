@@ -2,6 +2,11 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 type Handlers = Record<string, (data: unknown) => void>;
 
+/** What the server sends by itself: `connected` first, then a `ping` every 25 seconds. */
+const SIGNS_OF_LIFE = ['connected', 'ping'];
+/** Two missed pings. A phone that lost its network can keep a dead stream open for minutes. */
+const MAX_SILENCE_MS = 60_000;
+
 const openCounts = new Map<string, number>();
 const listeners = new Set<() => void>();
 
@@ -24,7 +29,7 @@ function subscribeConnection(listener: () => void) {
   };
 }
 
-/** Whether at least one EventSource is currently open for `url`. */
+/** Whether events from `url` arrive now. Only then can a screen do without asking by itself. */
 export function useEventSourceConnected(url: string | null): boolean {
   return useSyncExternalStore(
     subscribeConnection,
@@ -45,7 +50,7 @@ function parseEventData(raw: unknown): unknown {
 /**
  * Subscribes to a Server-Sent Events stream while `url` is set. The browser reconnects by itself;
  * `onReconnect` runs afterwards, because events sent in between are lost.
- * Returns whether the stream is currently open.
+ * Returns whether events arrive now.
  */
 export function useEventSource(
   url: string | null,
@@ -68,13 +73,22 @@ export function useEventSource(
       setStreamOpen(url, next);
     };
 
-    const source = new EventSource(url, { withCredentials: true });
-    source.onopen = () => {
+    let silence: ReturnType<typeof setTimeout> | undefined;
+    // Not `onopen`: that also fires when a proxy on the way holds the events back
+    const handleSignOfLife = () => {
+      clearTimeout(silence);
+      silence = setTimeout(() => mark(false), MAX_SILENCE_MS);
       mark(true);
+    };
+
+    const source = new EventSource(url, { withCredentials: true });
+    for (const name of SIGNS_OF_LIFE) source.addEventListener(name, handleSignOfLife);
+    source.onopen = () => {
       if (opened) latest.current.onReconnect();
       opened = true;
     };
     source.onerror = () => {
+      clearTimeout(silence);
       mark(false);
     };
     for (const name of eventNames.split(' ')) {
@@ -87,6 +101,7 @@ export function useEventSource(
     window.addEventListener('online', handleOnline);
     return () => {
       window.removeEventListener('online', handleOnline);
+      clearTimeout(silence);
       mark(false);
       source.close();
     };
