@@ -1270,6 +1270,7 @@
   "opportunities": {
     "back": "All opportunities",
     "title": "Opportunities",
+    "searchAll": "Search all opportunities",
     "new": "New opportunity",
     "editTitle": "Edit opportunity",
     "empty": "There are no opportunities here.",

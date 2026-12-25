@@ -127,6 +127,10 @@ const OpportunityPage = lazyPage(
   () => import('@/features/opportunities/OpportunityPage'),
   'OpportunityPage',
 );
+const OpportunitySearchPage = lazyPage(
+  () => import('@/features/opportunities/OpportunitySearchPage'),
+  'OpportunitySearchPage',
+);
 const NewOpportunityPage = lazyPage(
   () => import('@/features/opportunities/OpportunityFormPage'),
   'NewOpportunityPage',
@@ -360,6 +364,7 @@ function AppRoutes() {
               }
             >
               <Route index element={<OpportunitiesListPage />} />
+              <Route path="search" element={<OpportunitySearchPage />} />
               <Route path="new" element={<NewOpportunityPage />} />
               <Route path=":id" element={<OpportunityPage />} />
               <Route path=":id/edit" element={<EditOpportunityPage />} />
