@@ -35,6 +35,23 @@ jobs:
     name: Integration tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: assembly_test
+          POSTGRES_USER: assembly
+          POSTGRES_PASSWORD: assembly
+        ports:
+          - 5432:5432
+        options: >-
+          --tmpfs /var/lib/postgresql:rw,size=1g
+          --health-cmd "pg_isready -U assembly -d assembly_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql://assembly:assembly@localhost:5432/assembly_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -52,6 +69,23 @@ jobs:
     name: Permission matrix
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: assembly_test
+          POSTGRES_USER: assembly
+          POSTGRES_PASSWORD: assembly
+        ports:
+          - 5432:5432
+        options: >-
+          --tmpfs /var/lib/postgresql:rw,size=1g
+          --health-cmd "pg_isready -U assembly -d assembly_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql://assembly:assembly@localhost:5432/assembly_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -79,13 +113,13 @@ jobs:
         run: exit 1
 
   e2e-shard:
-    name: End-to-end tests (${{ matrix.shard }}/6)
+    name: End-to-end tests (${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -98,7 +132,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Install Chromium if Chrome is not preinstalled
         run: test -x /usr/bin/google-chrome || pnpm --filter e2e exec playwright install --with-deps chromium
-      - run: scripts/e2e.sh --shard=${{ matrix.shard }}/6
+      - run: scripts/e2e.sh --shard=${{ matrix.shard }}/8
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -136,14 +170,21 @@ jobs:
           tags: ${{ env.IMAGE }}:test
           cache-from: type=gha,scope=amd64
           cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=amd64' || '' }}
-      - name: Start it the way a server does
-        run: scripts/image-smoke.sh ${{ env.IMAGE }}:test
-      - name: Start it the way docs/try-locally.md does
+      - name: Start it as a server and the way docs/try-locally.md does
         run: |
+          scripts/image-smoke.sh "${{ env.IMAGE }}:test" >/tmp/image-smoke.log 2>&1 &
+          smoke_pid=$!
+
           docker compose -f compose.local.yml up --build --detach
+          local_ok=0
           curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:3000/api/v1/auth/dev/users | grep -q delegate_nl \
-            || { docker compose -f compose.local.yml logs; exit 1; }
+            || { docker compose -f compose.local.yml logs; local_ok=1; }
           docker compose -f compose.local.yml down --volumes
+
+          smoke_ok=0
+          wait "$smoke_pid" || smoke_ok=$?
+          cat /tmp/image-smoke.log
+          [ "$local_ok" = 0 ] && [ "$smoke_ok" = 0 ]
       - name: Start the online demo of docs/online-demo.md
         run: scripts/demo-smoke.sh ${{ env.IMAGE }}:test
 
