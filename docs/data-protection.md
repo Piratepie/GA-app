@@ -8,7 +8,7 @@ This page explains what the app stores and what you have to do. You need no tech
 
 ## Who is responsible
 
-**The organisation that runs a copy is responsible for the data in it.** The GDPR calls that the controller. The makers of this app cannot see your copy or its data, and cannot answer requests, report a data leak or delete anything for you.
+**The organisation that runs a copy is responsible for the data in it.** The GDPR calls that the controller. This repository is a blueprint: a National Organisation, ESN International or anybody else can run its own copy, and then makes its own choices and writes its own texts. This page gives advice and links, but nobody here can approve those for you. The makers of this app cannot see your copy or its data, and cannot answer requests, report a data leak or delete anything for you.
 
 The app protects people where it can: it deletes old data by itself and reminds administrators of what is missing. That does not replace you. Software gets outdated, people change jobs, and only you can answer a request or publish a privacy policy. The checklists below keep the work small: a few hours before you start, and about an hour after each assembly.
 
@@ -96,6 +96,16 @@ Write for the people who use the app, in plain language. Tell them ([GDPR, artic
 Also mention two things that people do not expect: the **activity log**, and that the database remembers **who wrote an anonymous message** until 30 days after the topic closed.
 
 **Legal basis** means the reason why the law lets you use the data. There are [six](https://www.edpb.europa.eu/sme/be-compliant/process-personal-data-lawfully_en). For running an assembly, associations often look at "legitimate interests", or at a legal obligation where the law tells them to keep something. Consent fits things people can freely refuse, such as phone notifications. You have to choose, and write down why.
+
+### Where to start writing
+
+Do not start with an empty page:
+
+- **Look at what your organisation already has**, such as the privacy policy of its website. Often you only have to add this app to it.
+- **Your national data protection authority** may have examples in your own language that follow your own law. The EDPB [lists practical help for small organisations per country](https://www.edpb.europa.eu/sme/find-practical-info/practical-resources-for-smes_en).
+- **[GDPR.eu has an example text](https://gdpr.eu/privacy-notice/)** in English that you can fill in. It is written for companies and is not an official website, so take out what does not fit.
+
+Then fill it in with [what the app stores](#what-the-app-stores), [what leaves your server](#what-leaves-your-server) and [how long you keep it](#how-long-to-keep-data). Take out the parts of the app that you switched off. Have it approved by the person responsible for data protection in your organisation before you publish it.
 
 ## How long to keep data
 
