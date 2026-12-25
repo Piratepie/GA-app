@@ -179,6 +179,8 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(twice.map((answer) => answer.status).sort()).toEqual([200, 409]);
     for (let count = 2; count <= 10; count++) await expectOk(question(`Question ${count}`));
     expect((await question('One too many')).body.error.code).toBe('TOO_MANY_REQUESTS_WAITING');
+    // Somebody who is named may still respond.
+    await expectOk(ask(nl, { type: 'RESPONSE' }));
     await expectOk(ask(it_));
   });
 

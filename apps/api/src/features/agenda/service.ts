@@ -171,7 +171,8 @@ export class AgendaService {
         (other) => other.type === type && (type === 'RESPONSE' || other.title === title),
       );
       if (isSame) throw conflict('ALREADY_WAITING', "This is already on the speakers' list");
-      if (own.length >= MAX_WAITING_REQUESTS) {
+      const waiting = own.filter((other) => other.type === 'SPEAK');
+      if (type === 'SPEAK' && waiting.length >= MAX_WAITING_REQUESTS) {
         throw conflict('TOO_MANY_REQUESTS_WAITING', 'You have too many requests waiting');
       }
       await this.repo.addSpeaker(tx, { ...request, userId: actor.id });
