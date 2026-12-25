@@ -72,3 +72,24 @@ export function formatWhen({ startsAt, endsAt, isAllDay }: Dates, timeZone: stri
     ? formatter.formatRange(start, new Date(endsAt))
     : formatter.format(start);
 }
+
+/** Next to the number of the day: the weekday and time, or from when to when. */
+export function formatHours(item: Dates, timeZone: string): string {
+  const { first, last } = daysOf(item, timeZone);
+  const formatter = new Intl.DateTimeFormat(undefined, {
+    weekday: 'short',
+    ...(first === last ? {} : { day: 'numeric', month: 'short' }),
+    ...(item.isAllDay ? { timeZone: 'UTC' } : { hour: 'numeric', minute: '2-digit', timeZone }),
+  });
+  const start = new Date(item.startsAt);
+  return item.endsAt && item.endsAt > item.startsAt
+    ? formatter.formatRange(start, new Date(item.endsAt))
+    : formatter.format(start);
+}
+
+/** The month below the number of a day. With the year, unless it is soon or this year. */
+export function formatShortMonth(day: string, today: string): string {
+  const isClear =
+    day.slice(0, 4) === today.slice(0, 4) || (day > today && day < addDays(today, 300));
+  return format({ month: 'short', ...(isClear ? {} : { year: 'numeric' }) })(day);
+}

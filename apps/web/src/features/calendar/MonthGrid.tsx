@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { formatDay, formatMonth, formatWeekday, itemsOn, monthOf, weeksOf } from './days';
-import { itemPath, itemStyle, itemTitle, TYPE_ICONS } from './items';
+import { itemPath, itemTitle, TYPE_ICON_COLORS, TYPE_ICONS, TYPE_STYLES } from './items';
 
 /** More than this many items would make one week much higher than the others. */
 const MAX_PER_DAY = 3;
@@ -39,7 +39,7 @@ export function MonthGrid({
             <th
               key={day}
               scope="col"
-              className="border border-border bg-surface px-1 py-2 text-xs font-semibold"
+              className="px-1 py-2 text-xs font-semibold text-muted-foreground"
             >
               {formatWeekday(day)}
             </th>
@@ -53,13 +53,7 @@ export function MonthGrid({
               const onDay = itemsOn(items, day, config.timezone);
               const isSelected = day === selectedDay;
               return (
-                <td
-                  key={day}
-                  className={cn(
-                    'border border-border p-0 align-top md:h-28',
-                    monthOf(day) !== month && 'bg-surface',
-                  )}
-                >
+                <td key={day} className={cn('border-t border-border p-0 align-top md:h-28')}>
                   <button
                     type="button"
                     aria-pressed={isSelected}
@@ -87,7 +81,7 @@ export function MonthGrid({
                       {onDay.slice(0, MAX_PER_DAY).map((item) => (
                         <span
                           key={item.id}
-                          className={cn('h-2 w-2 rounded-full border', itemStyle(item))}
+                          className={cn('h-2 w-2 rounded-full border', TYPE_STYLES[item.type])}
                         />
                       ))}
                     </span>
@@ -122,14 +116,19 @@ function Chip({ item }: { item: CalendarItemDto }) {
   const path = itemPath(item, config);
   const title = itemTitle(item, t);
   const Icon = TYPE_ICONS[item.type];
+  // What comes from Google is lighter, so that the dates of the assembly itself stand out
+  const isLight = item.source === 'GOOGLE';
   const className = cn(
-    'flex min-h-6 items-center gap-1 rounded border px-1.5 text-xs font-medium',
-    itemStyle(item),
+    'flex min-h-6 items-start gap-1 rounded px-1 py-0.5 text-xs',
+    isLight ? 'text-foreground' : cn('border font-medium', TYPE_STYLES[item.type]),
   );
   const content = (
     <>
-      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <span className="truncate">{title}</span>
+      <Icon
+        className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', isLight && TYPE_ICON_COLORS[item.type])}
+        aria-hidden="true"
+      />
+      <span className="line-clamp-2 min-w-0 break-words">{title}</span>
     </>
   );
   return path ? (

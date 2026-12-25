@@ -2164,21 +2164,17 @@
     "manageCalendar": "Manage the calendar",
     "google": {
       "title": "Google Calendars",
-      "intro": "Show the events of a Google Calendar in the app. Everybody who can sign in sees them. You change the events in Google Calendar; the app follows within about 15 minutes.",
+      "intro": "Everybody who can sign in sees the events of these calendars. You change them in Google Calendar; the app follows within about 15 minutes.",
       "noTitle": "Event without a title",
       "from": "From the Google Calendar “{{name}}”",
-      "linked": "Linked calendars",
-      "none": "No calendar is linked yet.",
       "link": "Link a Google Calendar",
       "linkButton": "Link calendar",
       "linking": "Asking Google...",
       "address": "Address of the calendar",
-      "addressHint": "Nobody can see this address in the app afterwards, because a secret address opens the whole calendar.",
+      "addressHint": "The app never shows this address again, because a secret address opens the whole calendar.",
       "name": "Name in the app",
-      "nameHint": "Shown with every event, for example “GA team”.",
       "label": "Label of its events",
-      "labelHint": "Google does not say what is a deadline, so everything in this calendar gets the same label. You can change it later.",
-      "labelOf": "Label of {{name}}",
+      "labelHint": "Everything in this calendar gets this label, because Google does not say what is a deadline.",
       "labelled": "The label of “{{name}}” is changed.",
       "help": {
         "title": "Where do I find the address?",
@@ -2203,18 +2199,19 @@
         "UNREADABLE": "The app could not read what Google sent. The app tries again by itself."
       },
       "warning": "The app cannot update these Google Calendars, so their events may be out of date: {{names}}.",
-      "warningLink": "See what is wrong"
+      "warningLink": "See what is wrong",
+      "linkAnother": "Link another calendar",
+      "notUpdated": "Not up to date"
     },
     "subscribe": {
       "title": "Show in my own calendar",
-      "intro": "See the dates of the app in Google Calendar, Apple Calendar or Outlook, next to your own. New and changed dates follow by themselves.",
+      "intro": "See the dates of the app next to your own. New and changed dates follow by themselves.",
       "start": "Get my address",
       "starting": "One moment...",
-      "howTitle": "Choose your calendar",
       "google": "Add to Google Calendar",
       "other": "Open in Apple Calendar or Outlook",
       "address": "Your address",
-      "addressHint": "For another calendar app: copy this and look there for “Subscribe” or “Add from URL”.",
+      "addressHint": "Copy this and look in your calendar app for “Subscribe” or “Add from URL”.",
       "copy": "Copy address",
       "help": {
         "title": "Good to know",
@@ -2227,7 +2224,9 @@
       "stopText": "Your address stops working everywhere. Calendars that use it get no more changes, so remove it there too. You can get a new address afterwards.",
       "stopped": "Your address does not work any more.",
       "copied": "Address copied. Whoever has it can read the calendar, so keep it to yourself.",
-      "copyFailed": "Your browser does not allow copying. Select the address and copy it yourself."
+      "copyFailed": "Your browser does not allow copying. Select the address and copy it yourself.",
+      "another": "Another calendar app",
+      "stopButton": "Stop my address"
     }
   },
   "decisions": {

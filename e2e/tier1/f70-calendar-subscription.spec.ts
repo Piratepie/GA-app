@@ -22,6 +22,7 @@ test.describe('Tier 1 — F70: The calendar in your own calendar', () => {
       await page.goto(`${e2eEnv.baseUrl}/calendar`);
       await page.getByRole('link', { name: 'Show in my own calendar' }).click();
       await page.getByRole('button', { name: 'Get my address' }).click();
+      await page.getByText('Another calendar app').click();
       const address = await page.getByLabel('Your address').inputValue();
       const webcal = address.replace(/^https?:/, 'webcal:');
       await expect(page.getByRole('link', { name: 'Add to Google Calendar' })).toHaveAttribute(
@@ -44,7 +45,8 @@ test.describe('Tier 1 — F70: The calendar in your own calendar', () => {
       expect(file.status).toBe(200);
       expect(String(file.body)).toContain('SUMMARY:Bring your flag');
 
-      await page.getByRole('button', { name: 'Stop sharing' }).click();
+      await page.getByText('Stop sharing').click();
+      await page.getByRole('button', { name: 'Stop my address' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Stop sharing' }).click();
       await expect(page.getByRole('button', { name: 'Get my address' })).toBeVisible();
       expect((await anonClient.get(pathname)).status).toBe(404);

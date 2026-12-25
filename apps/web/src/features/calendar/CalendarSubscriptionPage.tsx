@@ -1,10 +1,9 @@
-import { CalendarPlus, Copy } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';
@@ -30,16 +29,20 @@ export function CalendarSubscriptionPage() {
         <p className="mt-1 text-muted-foreground">{t('calendar.subscribe.intro')}</p>
       </div>
       <Subscription />
-      <DisclosureList>
-        <Disclosure title={t('calendar.subscribe.help.title')}>
-          <ul className="list-disc space-y-2 pl-5 text-sm">
-            <li>{t('calendar.subscribe.help.slow')}</li>
-            <li>{t('calendar.subscribe.help.computer')}</li>
-            <li>{t('calendar.subscribe.help.personal')}</li>
-          </ul>
-        </Disclosure>
-      </DisclosureList>
     </div>
+  );
+}
+
+function GoodToKnow() {
+  const { t } = useTranslation();
+  return (
+    <Disclosure title={t('calendar.subscribe.help.title')}>
+      <ul className="list-disc space-y-2 pl-5 text-sm">
+        <li>{t('calendar.subscribe.help.slow')}</li>
+        <li>{t('calendar.subscribe.help.computer')}</li>
+        <li>{t('calendar.subscribe.help.personal')}</li>
+      </ul>
+    </Disclosure>
   );
 }
 
@@ -53,11 +56,14 @@ function Subscription() {
   if (!data) return <Skeleton className="h-24 w-full" />;
   if (data.address) return <Address address={data.address} />;
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {start.error && <Alert variant="error">{errorMessage(start.error)}</Alert>}
       <Button disabled={start.isPending} onClick={() => start.mutate()}>
         {t(start.isPending ? 'calendar.subscribe.starting' : 'calendar.subscribe.start')}
       </Button>
+      <DisclosureList>
+        <GoodToKnow />
+      </DisclosureList>
     </div>
   );
 }
@@ -80,47 +86,51 @@ function Address({ address }: { address: string }) {
   };
 
   return (
-    <section aria-labelledby="subscribe-how" className="space-y-3">
-      <h2 id="subscribe-how" className="text-xl font-bold">
-        {t('calendar.subscribe.howTitle')}
-      </h2>
-      <Card className="space-y-5 p-5">
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants()}
-          >
-            <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-            {t('calendar.subscribe.google')}
-          </a>
-          <a href={webcal} className={buttonVariants({ variant: 'outline' })}>
-            {t('calendar.subscribe.other')}
-          </a>
-        </div>
-        <Field
-          id="subscribe-address"
-          label={t('calendar.subscribe.address')}
-          hint={t('calendar.subscribe.addressHint')}
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-2">
+        <a
+          href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonVariants()}
         >
-          <Input
-            id="subscribe-address"
-            value={address}
-            readOnly
-            onFocus={(event) => event.target.select()}
-          />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => void copy()}>
-            <Copy className="h-4 w-4" aria-hidden="true" />
-            {t('calendar.subscribe.copy')}
-          </Button>
-          <Button variant="outline" onClick={() => setIsStopping(true)}>
-            {t('calendar.subscribe.stop')}
-          </Button>
-        </div>
-      </Card>
+          {t('calendar.subscribe.google')}
+        </a>
+        <a href={webcal} className={buttonVariants({ variant: 'outline' })}>
+          {t('calendar.subscribe.other')}
+        </a>
+      </div>
+      <DisclosureList>
+        <GoodToKnow />
+        <Disclosure title={t('calendar.subscribe.another')}>
+          <div className="space-y-3">
+            <Field
+              id="subscribe-address"
+              label={t('calendar.subscribe.address')}
+              hint={t('calendar.subscribe.addressHint')}
+            >
+              <Input
+                id="subscribe-address"
+                value={address}
+                readOnly
+                onFocus={(event) => event.target.select()}
+              />
+            </Field>
+            <Button variant="outline" onClick={() => void copy()}>
+              <Copy className="h-4 w-4" aria-hidden="true" />
+              {t('calendar.subscribe.copy')}
+            </Button>
+          </div>
+        </Disclosure>
+        <Disclosure title={t('calendar.subscribe.stop')}>
+          <div className="space-y-3">
+            <p className="text-sm">{t('calendar.subscribe.stopText')}</p>
+            <Button variant="outline" onClick={() => setIsStopping(true)}>
+              {t('calendar.subscribe.stopButton')}
+            </Button>
+          </div>
+        </Disclosure>
+      </DisclosureList>
       <ConfirmDialog
         open={isStopping}
         title={t('calendar.subscribe.stopTitle')}
@@ -133,6 +143,6 @@ function Address({ address }: { address: string }) {
           notify(t('calendar.subscribe.stopped'));
         }}
       />
-    </section>
+    </div>
   );
 }
