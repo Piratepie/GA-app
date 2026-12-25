@@ -7,7 +7,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -48,7 +48,7 @@ test.describe
 
           try {
             // Admin verifies Email Templates UI & WCAG 2.1 AA
-            await loginViaCasUI(adminPage, PERSONAS.admin.id);
+            await loginAs(adminPage, PERSONAS.admin.id);
             await adminPage.goto(`${e2eEnv.baseUrl}/configurations?tab=emails`);
             await expect(
               adminPage.getByRole('heading', { level: 1, name: 'E-mail Texts' }),
@@ -141,7 +141,7 @@ test.describe
             expect(appEmail.HTML).not.toContain('<mjml');
 
             // Delegate verifies both surfaces on Mobile 390x844
-            await loginViaCasUI(delPage, PERSONAS.delegateIT.id);
+            await loginAs(delPage, PERSONAS.delegateIT.id);
             await delPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/standard`);
             await expect(delPage.getByText(`CustomTplQ ${runId}`)).toBeVisible();
             await assertWcagAA(delPage, 'S15 Standard Topic Mobile');

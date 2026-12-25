@@ -2,7 +2,7 @@ import {
   assertWcagAA,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   patchConfig,
   test,
@@ -29,7 +29,7 @@ test.describe('Tier 1 — F56: What is left to set up', () => {
         expect(res.status).toBe(200);
 
         const admin = await adminContext.newPage();
-        await loginViaCasUI(admin, PERSONAS.admin.id);
+        await loginAs(admin, PERSONAS.admin.id);
         await admin.goto(`${e2eEnv.baseUrl}/dashboard`);
         const tasks = admin.getByRole('region', { name: 'Finish setting up the app' });
         const contact = tasks.getByRole('heading', { name: 'Fill in a contact address' });
@@ -53,7 +53,7 @@ test.describe('Tier 1 — F56: What is left to set up', () => {
 
         await patchConfig(client, { supportEmail: '' });
         const member = await memberContext.newPage();
-        await loginViaCasUI(member, PERSONAS.delegateNL.id);
+        await loginAs(member, PERSONAS.delegateNL.id);
         await member.goto(`${e2eEnv.baseUrl}/dashboard`);
         await expect(member.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
         await member.waitForLoadState('networkidle');

@@ -4,7 +4,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   parseXlsxBuffer,
   test,
@@ -240,7 +240,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.scrutineer.id);
+      await loginAs(page, PERSONAS.scrutineer.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
       await expect(page.getByText(`Show of Hands ${runId}`)).toBeVisible();
       await page.getByRole('button', { name: /save & publish|publish/i }).click();
@@ -261,7 +261,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.scrutineer.id);
+      await loginAs(page, PERSONAS.scrutineer.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
       await page.getByRole('switch', { name: 'Write down how each seat votes' }).click();
       const seat = (number: number) =>
