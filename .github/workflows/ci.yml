@@ -132,7 +132,10 @@ jobs:
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Install Chromium if Chrome is not preinstalled
         run: test -x /usr/bin/google-chrome || pnpm --filter e2e exec playwright install --with-deps chromium
-      - run: scripts/e2e.sh --shard=${{ matrix.shard }}/8
+      - name: Run E2E shard ${{ matrix.shard }}/8
+        run: |
+          mapfile -t specs < <(find e2e -name '*.spec.ts' | sed 's|^e2e/||' | sort | awk -v s="${{ matrix.shard }}" 'NR % 8 == s % 8')
+          scripts/e2e.sh "${specs[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
