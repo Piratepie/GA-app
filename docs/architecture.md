@@ -54,6 +54,8 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - For a secret session only the totals are stored, never who chose what.
 - PostgreSQL itself stamps each row with the transaction that wrote it, which links a seat to the totals it changed. `features/voting/jobs.ts` erases that within about a minute after a secret vote ends. Until then, somebody with access to the database could find out who chose what, so keep that access to as few people as possible. Copies of the whole disk made during a vote keep the trace; `backup.sh` does not.
 - A session is open or ended by the server clock on each request. No job has to close it.
+- A vote can also open by itself (`features/voting/planned-opening.ts`). The plan (`will_start_at`, `will_end_at`) is kept apart from `starts_at` and `ends_at`, because opening also fixes the ballots, the voters, the majority rules and the quorum. So this does need a job, which uses the same code as the start button. Starting, extending and stopping by hand always work.
+- A planned vote that cannot open (no ballots, no voters, or its end passed while the server was down) stays closed, and its scrutineers, helpers who may run votes and administrators get a notification. A missing quorum does not stop it.
 - Majorities are calculated with exact fractions in `packages/shared/src/voting`.
 - The **quorum** comes from the roll call of the same event in which somebody was checked in last (`features/voting/quorum.ts`). Seats are matched by their voter identifier. The app warns but never blocks, because the chair decides. What it was when voting started is stored with the results.
 - Several people represent a National Organisation, and one of them votes. The others see who (`countryVoter`), but not whether that person has voted.
@@ -108,7 +110,7 @@ On Now one thing has the frame: a vote (from when it opens until the chair goes 
 
 A rehearsal is a practice GA with made-up people, to train on. It is the same app a second time in the same process (`apps/api/src/rehearsal/host.ts`), with a **database of its own** next to the real one, called `<name>_rehearsal`. So no query, export or statistic of the real app can ever include a practice vote.
 
-- It also has its own files, live updates and session cookie. It has no mail server and no background jobs.
+- It also has its own files, live updates and session cookie. It has no mail server and no background jobs. Only planned votes need something to open them, which `host.ts` does every ten seconds.
 - The web app is opened below `/rehearsal` and then sends its requests to `/rehearsal/api` (`apps/web/src/lib/basePath.ts`). Use `apiUrl` or `lib/api.ts` for every address of the API; a fixed `/api/v1/...` would reach the real app.
 - The real app checks on every request whether somebody has `rehearsal.join`. After that they choose a practice person, and the permissions of that person count.
 - Starting one copies the settings and permission roles, never people. `sample-ga.ts` fills it through the ordinary API, so the example follows the same rules as a real GA.
@@ -204,12 +206,13 @@ The browser keeps one `EventSource` connection per channel: the user, a topic, a
 - **Draft or published:** `publishedSince` is empty for a draft, and in the future for something that publishes itself. Until then only people who manage it can see it.
 - **Opening:** a topic can be visible before people can ask. `willOpenAt` is the moment it opens by itself, and it counts as closed until then. Opening, closing or archiving by hand forgets the plan. For a live topic it is a choice in the form; otherwise the chair opens it.
 - **Closing:** `willCloseAt`.
-- All of these are checked on each request (`isEntityDraft` and `isEntityClosed` in `packages/shared`), so nothing depends on a job. The job only writes down what happened, once, and tells open screens and followers. After a pause it catches up.
+- **Votes** have the same `publishedSince`. A draft with a planned opening becomes public when it opens. See [Voting](#voting) for opening and closing.
+- For topics and opportunities all of these are checked on each request (`isEntityDraft` and `isEntityClosed` in `packages/shared`), so nothing depends on a job. The job only writes down what happened, once, and tells open screens and followers. After a pause it catches up.
 - `core/planned-opening.ts` has the rules for changing a planned opening.
 
 ## Background jobs
 
-`pg-boss` runs jobs from PostgreSQL inside the app process: opening and closing topics and opportunities, notification e-mails, and a nightly clean-up of old login sessions, drafts, statistics, unused files and old personal data. A deadline is also checked on each request, so a late job never lets something through.
+`pg-boss` runs jobs from PostgreSQL inside the app process: opening planned votes, opening and closing topics and opportunities, notification e-mails, and a nightly clean-up of old login sessions, drafts, statistics, unused files and old personal data. A deadline is also checked on each request, so a late job never lets something through.
 
 ## Old personal data
 

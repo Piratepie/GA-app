@@ -22,6 +22,7 @@ import {
 } from '../api';
 import { sessionRights } from '../permissions';
 import { CurrentQuorum } from './CurrentQuorum';
+import { PlannedOpening, PlanOpeningRow } from './PlannedOpening';
 import { ResultsStep } from './ResultsStep';
 import { Step } from './Step';
 
@@ -72,6 +73,7 @@ function WaitingStep({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   return (
     <Step title={t('voting.control.waitingTitle')} description={t('voting.control.waitingText')}>
+      <PlannedOpening session={session} />
       <SetupChecklist session={session} />
       <CurrentQuorum session={session} />
     </Step>
@@ -90,6 +92,7 @@ function PublishStep({ session }: { session: VotingSessionDto }) {
     );
   return (
     <Step title={t('voting.control.publishTitle')} description={t('voting.control.publishText')}>
+      <PlannedOpening session={session} />
       <SetupChecklist session={session} />
       {session.status === 'SCHEDULED' && session.publishedSince && (
         <Alert variant="info">
@@ -101,6 +104,7 @@ function PublishStep({ session }: { session: VotingSessionDto }) {
           {t('voting.control.publish')}
         </Button>
       )}
+      <PlanOpeningRow session={session} />
     </Step>
   );
 }
@@ -130,6 +134,7 @@ function StartStep({ session }: { session: VotingSessionDto }) {
 
   return (
     <Step title={t('voting.control.startTitle')} description={t('voting.control.startText')}>
+      <PlannedOpening session={session} />
       <SetupChecklist session={session} />
       <CurrentQuorum session={session} />
       <div className="max-w-xs">
@@ -190,6 +195,7 @@ function StartStep({ session }: { session: VotingSessionDto }) {
         onConfirm={start}
         onClose={() => setConfirming(false)}
       />
+      <PlanOpeningRow session={session} />
     </Step>
   );
 }

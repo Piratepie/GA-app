@@ -162,6 +162,31 @@ export class VotingRepository {
     await tx.votingSession.update({ where: { id }, data });
   }
 
+  listDueToOpen(now: Date) {
+    return this.prisma.votingSession.findMany({
+      where: { willStartAt: { lte: now }, startsAt: null },
+      select: { id: true, name: true, willStartAt: true },
+      orderBy: { willStartAt: 'asc' },
+    });
+  }
+
+  /** False when somebody changed the plan in the meantime. */
+  async dropPlan(id: string, willStartAt: Date | null): Promise<boolean> {
+    const { count } = await this.prisma.votingSession.updateMany({
+      where: { id, willStartAt, startsAt: null },
+      data: { willStartAt: null, willEndAt: null, willSendEmail: false },
+    });
+    return count > 0;
+  }
+
+  async listAdministrators(): Promise<string[]> {
+    const users = await this.prisma.user.findMany({
+      where: { isAdmin: true, isBanned: false },
+      select: { id: true },
+    });
+    return users.map(({ id }) => id);
+  }
+
   async deleteSession(id: string): Promise<void> {
     await this.prisma.votingSession.delete({ where: { id } });
   }

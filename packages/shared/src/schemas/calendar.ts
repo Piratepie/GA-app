@@ -38,6 +38,7 @@ export const CalendarSourceSchema = z.enum([
   'TOPIC',
   'TOPIC_OPENS',
   'LIVE_TOPIC',
+  'VOTE_OPENS',
 ]);
 export type CalendarSource = z.infer<typeof CalendarSourceSchema>;
 

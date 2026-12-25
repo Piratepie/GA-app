@@ -13,7 +13,7 @@ import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { createStandardTopic, createTopicContext } from '../setup/topics.js';
-import { inMinutes } from '../setup/voting.js';
+import { createVote, inMinutes } from '../setup/voting.js';
 
 describe('Calendar (PostgreSQL 18)', () => {
   let bundle: TestAppBundle;
@@ -161,6 +161,20 @@ describe('Calendar (PostgreSQL 18)', () => {
       ['TOPIC_OPENS', 'EVENT', 1],
       ['TOPIC', 'DEADLINE', 1],
     ]);
+  });
+
+  it('shows when a vote opens by itself, but not for a draft', async () => {
+    const vote = await createVote(admin, { start: false });
+    const plan = { startsAt: '2027-04-10T08:00:00Z', endsAt: '2027-04-10T09:00:00Z' };
+    await expectOk(admin('PUT', `/voting-sessions/${vote.id}/plan`, plan));
+    const seen = async () =>
+      (await itemsOf(nl, '2027-04-01', '2027-05-01')).map((item) => [
+        item.source,
+        item.links[0]?.id,
+      ]);
+    expect(await seen()).toEqual([['VOTE_OPENS', vote.id]]);
+    await expectOk(admin('PUT', `/voting-sessions/${vote.id}`, { publishedSince: null }));
+    expect(await seen()).toEqual([]);
   });
 
   it('sends a reminder once, with a link to the entry', async () => {

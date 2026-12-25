@@ -84,6 +84,11 @@ export const VOTING_MATRIX: MatrixEntry[] = [
   onSession('POST /voters/from-weights', 'ready', adminOnly(400)),
   onSession('DELETE /voters/:ticketId', 'ready', adminOnly(200)),
   onSession('GET /holder-candidates', 'ready', adminOnly(200)),
+  onSession('PUT /plan', 'ready', adminOnly(200), () => ({
+    startsAt: inMinutes(10),
+    endsAt: inMinutes(30),
+  })),
+  onSession('DELETE /plan', 'ready', adminOnly(200)),
   onSession('POST /start', 'ready', adminOnly(200), () => ({ endsAt: inMinutes(30) })),
   onSession('POST /extend', 'open', adminOnly(200), () => ({ endsAt: inMinutes(60) })),
   onSession('POST /stop', 'open', adminOnly(200)),

@@ -11,6 +11,7 @@ import {
 } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PublishField } from '@/components/publish/PublishField';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -55,6 +56,7 @@ export function SessionFormDialog({
   const canChangeTeam = !session || session.myPermissions.length === SESSION_PERMISSIONS.length;
   const [rules, setRules] = useState<VotingRules | null>(session?.majorityRulesOverride ?? null);
   const [quorumRule, setQuorumRule] = useState<QuorumRule>(session?.quorumRule ?? 'HALF_OF_VOTES');
+  const [publishedSince, setPublishedSince] = useState(session?.publishedSince ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,7 +81,7 @@ export function SessionFormDialog({
           : {}),
         majorityRulesOverride: rules,
         quorumRule,
-        ...(session ? { publishedSince: session.publishedSince } : {}),
+        publishedSince,
       });
       onClose();
     } catch (err) {
@@ -210,6 +212,8 @@ export function SessionFormDialog({
                 </div>
               ))}
           </fieldset>
+
+          <PublishField id="session-publish" value={publishedSince} onChange={setPublishedSince} />
 
           {error && <Alert variant="error">{error}</Alert>}
           <div className="flex justify-end gap-2">

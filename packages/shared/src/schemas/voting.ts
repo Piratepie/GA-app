@@ -113,6 +113,10 @@ export const VotingSessionSummarySchema = z.object({
   publishedSince: z.string().nullable(),
   startsAt: z.string().nullable(),
   endsAt: z.string().nullable(),
+  /** Opens and closes by itself; null once voting has started. */
+  plannedOpening: z
+    .object({ startsAt: z.string(), endsAt: z.string(), sendOpenEmail: z.boolean() })
+    .nullable(),
   timezone: z.string().nullable(),
   resultsPublished: z.boolean(),
   publishedAt: z.string().nullable(),
@@ -239,6 +243,13 @@ export const StartVotingSessionSchema = z.object({
   sendOpenEmail: z.boolean().default(false),
 });
 export type StartVotingSessionInput = z.infer<typeof StartVotingSessionSchema>;
+
+export const PlanVotingSchema = z.object({
+  startsAt: isoDate,
+  endsAt: isoDate,
+  sendOpenEmail: z.boolean().default(false),
+});
+export type PlanVotingInput = z.infer<typeof PlanVotingSchema>;
 
 export const ExtendVotingSessionSchema = z.object({ endsAt: isoDate });
 
