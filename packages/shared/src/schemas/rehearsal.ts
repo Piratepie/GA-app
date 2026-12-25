@@ -9,14 +9,23 @@ export const RehearsalStatusSchema = z.object({
 });
 export type RehearsalStatusDto = z.infer<typeof RehearsalStatusSchema>;
 
-/** CHAIR can do everything, SCRUTINEER runs votes, DELEGATE has seats, OBSERVER only watches. */
-export const PracticePersonKindSchema = z.enum(['CHAIR', 'SCRUTINEER', 'DELEGATE', 'OBSERVER']);
+/**
+ * CHAIR can do everything, SCRUTINEER runs votes, DELEGATE votes for a National Organisation,
+ * REPRESENTATIVE is from one without having its vote, OBSERVER is from a local section.
+ */
+export const PracticePersonKindSchema = z.enum([
+  'CHAIR',
+  'SCRUTINEER',
+  'DELEGATE',
+  'REPRESENTATIVE',
+  'OBSERVER',
+]);
 export type PracticePersonKind = z.infer<typeof PracticePersonKindSchema>;
 
 export const PracticePersonSchema = z.object({
   id: z.string(),
   name: z.string(),
-  section: z.string(),
+  country: z.string(),
   kind: PracticePersonKindSchema,
   /** Somebody used this person during the last two hours. */
   isTaken: z.boolean(),

@@ -66,20 +66,23 @@ The app does not read a `.env` file by itself, so export the variables in each n
 - **Web UI**: `http://localhost:5173`
 - **API**: `http://localhost:3000` (`GET /health`, `/api/v1/*`)
 - **Mailpit UI**: `http://localhost:8025` (inspect all rendered MJML emails locally)
-- **Fake CAS**: `http://localhost:8080` (test full CAS 2/3 login flows with the 8 seeded personas)
+- **Fake CAS**: `http://localhost:8080` (test full CAS 2/3 login flows with the seeded personas)
 
 **Signing in.** **Development Login** lets you choose a person and works only outside production. **Sign in with ESN Accounts** goes through the fake ESN Accounts, like the real login does. To try the OAuth login too, set `OAUTH_URL=http://localhost:8080/oauth`, `OAUTH_CLIENT_ID=practice-client` and `OAUTH_CLIENT_SECRET=practice-secret`.
 
-| Username          | Who                                    | From                       |
-| ----------------- | -------------------------------------- | -------------------------- |
-| `admin`           | Administrator                          | Belgium, ESN International |
-| `dashboard_mgr`   | Dashboard manager, on a national board | Netherlands, ESN Amsterdam |
-| `opp_mgr`         | Opportunities manager                  | Italy, ESN Milano          |
-| `scrutineer`      | Scrutineer                             | Netherlands, ESN Utrecht   |
-| `delegate_nl`     | Delegate                               | Netherlands, ESN Leiden    |
-| `delegate_it`     | Delegate                               | Italy, ESN Roma            |
-| `banned_user`     | Banned member                          | Spain, ESN Madrid          |
-| `restricted_user` | Delegate, to test filters by country   | Germany, ESN Berlin        |
+| Username          | Who                                                          | From                        |
+| ----------------- | ------------------------------------------------------------ | --------------------------- |
+| `admin`           | Administrator                                                | Belgium, ESN International  |
+| `dashboard_mgr`   | Dashboard manager, on a national board                       | Netherlands, ESN Amsterdam  |
+| `opp_mgr`         | Opportunities manager                                        | Italy, ESN Milano           |
+| `scrutineer`      | Scrutineer                                                   | Netherlands, ESN Utrecht    |
+| `voter_nl`        | National board, votes for the country in the guided tour     | Netherlands, ESN Groningen  |
+| `rep_nl`          | National board, represents the same country without the vote | Netherlands, ESN Maastricht |
+| `voter_it`        | National board, votes for the country in the guided tour     | Italy, ESN Bologna          |
+| `delegate_nl`     | From a local section                                         | Netherlands, ESN Leiden     |
+| `delegate_it`     | From a local section                                         | Italy, ESN Roma             |
+| `banned_user`     | Banned member                                                | Spain, ESN Madrid           |
+| `restricted_user` | Delegate, to test filters by country                         | Germany, ESN Berlin         |
 
 Stop local Docker services when finished:
 

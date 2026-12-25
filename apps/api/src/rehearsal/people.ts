@@ -1,7 +1,7 @@
 import type { PracticePersonKind } from '@ga-app/shared';
 
 /**
- * Everybody in the practice GA. The names and sections are made up so that nobody can mistake them
+ * Everybody in the practice GA. The names and countries are made up so that nobody can mistake them
  * for real ones, and their e-mail addresses end in .invalid, which never exists.
  */
 export interface PracticePerson {
@@ -23,20 +23,20 @@ export interface PracticeSeat {
   isGuest?: boolean;
 }
 
-const delegate = (
+const national = (
+  kind: 'DELEGATE' | 'REPRESENTATIVE',
   id: string,
   firstName: string,
   lastName: string,
-  section: string,
   country: string,
 ): PracticePerson => ({
   id: `practice_${id}`,
   firstName,
   lastName,
-  kind: 'DELEGATE',
-  section: `ESN ${section}`,
+  kind,
+  section: `ESN ${country}`,
   country,
-  esnRole: 'local.regularboardmember',
+  esnRole: 'national.regularboardmember',
 });
 
 export const CHAIR_ID = 'practice_chair';
@@ -61,54 +61,61 @@ export const PRACTICE_PEOPLE: readonly PracticePerson[] = [
     country: 'Practice',
     esnRole: 'international.cnrsecretary',
   },
-  delegate('atlantis', 'Alex', 'Anchor', 'Atlantis', 'Oceania'),
-  delegate('avalon', 'Robin', 'Apple', 'Avalon', 'Mistland'),
-  delegate('camelot', 'Quinn', 'Castle', 'Camelot', 'Mistland'),
-  delegate('eldorado', 'Jamie', 'Gold', 'El Dorado', 'Goldland'),
-  delegate('lilliput', 'Sam', 'Small', 'Lilliput', 'Oceania'),
-  delegate('moonbase', 'Kim', 'Crater', 'Moonbase', 'Space'),
-  delegate('northpole', 'Noa', 'Frost', 'North Pole', 'Polaria'),
-  delegate('rainbow', 'Riley', 'Prism', 'Rainbow Valley', 'Goldland'),
-  delegate('shangrila', 'Jules', 'Summit', 'Shangri-La', 'Highlands'),
-  delegate('southpole', 'Toni', 'Penguin', 'South Pole', 'Polaria'),
+  national('DELEGATE', 'atlantis', 'Alex', 'Anchor', 'Atlantis'),
+  national('DELEGATE', 'avalon', 'Robin', 'Apple', 'Avalon'),
+  national('DELEGATE', 'camelot', 'Quinn', 'Castle', 'Camelot'),
+  national('DELEGATE', 'eldorado', 'Jamie', 'Gold', 'El Dorado'),
+  national('DELEGATE', 'lilliput', 'Sam', 'Small', 'Lilliput'),
+  national('DELEGATE', 'moonbase', 'Kim', 'Crater', 'Moonbase'),
+  national('DELEGATE', 'northpole', 'Noa', 'Frost', 'North Pole'),
+  national('DELEGATE', 'rainbow', 'Riley', 'Prism', 'Rainbow Valley'),
+  national('DELEGATE', 'shangrila', 'Jules', 'Summit', 'Shangri-La'),
+  national('DELEGATE', 'southpole', 'Toni', 'Penguin', 'South Pole'),
+  // Colleagues of two of them, who take part without the vote
+  national('REPRESENTATIVE', 'atlantis_2', 'Kit', 'Coral', 'Atlantis'),
+  national('REPRESENTATIVE', 'lilliput_2', 'Max', 'Mini', 'Lilliput'),
   {
     id: 'practice_observer',
     firstName: 'Oli',
     lastName: 'Observer',
     kind: 'OBSERVER',
-    section: 'ESN Wonderland',
-    country: 'Mistland',
+    section: 'ESN Avalon Lake',
+    country: 'Avalon',
     esnRole: 'local.member',
   },
 ];
 
-const WEIGHTS: Record<string, number> = {
-  practice_atlantis: 3,
-  practice_camelot: 2,
-  practice_moonbase: 2,
-};
+/** The code, name and number of votes of each made-up National Organisation. */
+export const PRACTICE_ORGANISATIONS = [
+  { code: 'AT', name: 'Atlantis', votes: 3 },
+  { code: 'AV', name: 'Avalon', votes: 1 },
+  { code: 'CA', name: 'Camelot', votes: 2 },
+  { code: 'ED', name: 'El Dorado', votes: 1 },
+  { code: 'LI', name: 'Lilliput', votes: 1 },
+  { code: 'MO', name: 'Moonbase', votes: 2 },
+  { code: 'NE', name: 'Neverland', votes: 1 },
+  { code: 'NP', name: 'North Pole', votes: 1 },
+  { code: 'RV', name: 'Rainbow Valley', votes: 1 },
+  { code: 'SL', name: 'Shangri-La', votes: 1 },
+  { code: 'SP', name: 'South Pole', votes: 1 },
+  { code: 'WO', name: 'Wonderland', votes: 1 },
+] as const;
 
-/** One seat for each delegate, plus the two cases a team has to practise: a proxy and a guest. */
-export const PRACTICE_SEATS: readonly PracticeSeat[] = [
-  ...PRACTICE_PEOPLE.filter((person) => person.kind === 'DELEGATE').map((person) => ({
-    voterIdentifier: person.id.replace('practice_', 'PRACTICE-').toUpperCase(),
-    label: person.section,
-    weight: WEIGHTS[person.id] ?? 1,
-    holderUserId: person.id,
-  })),
-  {
-    voterIdentifier: 'PRACTICE-NEVERLAND',
-    label: 'ESN Neverland (proxy)',
-    weight: 1,
-    holderUserId: 'practice_atlantis',
+/** One seat for each organisation, with the two cases a team has to practise: a proxy and a guest. */
+export const PRACTICE_SEATS: readonly PracticeSeat[] = PRACTICE_ORGANISATIONS.map(
+  ({ code, name, votes }) => {
+    const seat = { voterIdentifier: code, weight: votes };
+    if (name === 'Neverland') {
+      return { ...seat, label: `${name} (proxy)`, holderUserId: 'practice_atlantis' };
+    }
+    if (name === 'Wonderland') {
+      return { ...seat, label: `${name} (guest)`, holderUserId: null, isGuest: true };
+    }
+    const voter = PRACTICE_PEOPLE.find(
+      ({ kind, country }) => kind === 'DELEGATE' && country === name,
+    );
+    return { ...seat, label: name, holderUserId: voter?.id ?? null };
   },
-  {
-    voterIdentifier: 'PRACTICE-WONDERLAND',
-    label: 'ESN Wonderland (guest)',
-    weight: 1,
-    holderUserId: null,
-    isGuest: true,
-  },
-];
+);
 
 export const emailOf = (person: PracticePerson): string => `${person.id}@rehearsal.invalid`;
