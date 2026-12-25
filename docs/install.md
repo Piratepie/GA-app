@@ -61,9 +61,13 @@ Try this once before you need it.
 
 ## Before an assembly
 
+This is advice. Your organisation decides how it runs its assembly.
+
 - Check who is an administrator under **Configurations > Sign-in & Administrators**. Members of the GA Chairing Team are, for as long as they have that role in ESN Accounts. The app asks them to sign in again after 30 days, so let them do that just before the assembly. If another team runs your assembly, switch that off there and take the ESN Accounts role out of the International Board role under **Team Roles**.
 - Give the people who help their role under **Configurations > Team Roles**, such as Scrutineer or Audit Commission. Add the hosts to Organising Committee: that role allows nothing by itself, but it gives them their badge.
 - Fill in the first day of the event under **Configurations > Events**. The deadlines for proposals count back from it.
+- Enter the members that vote, with their number of Sections and whether they have the right to vote, under **Configurations > National Organisations**. Then publish the **Voting weights** of the event, on the Voting page. Does everybody have one equal vote? Then you can skip the weights.
+- Ask the national boards to register who represents them and who casts their vote, also by proxy, under **Voting > Delegates and proxies**. Check and confirm what they send. Then choose **Give them their seats** under **Voters** in each roll call and vote, because voter lists do not change by themselves.
 - Check the deadlines and majorities under **Configurations > Assembly Rules**, for when the Statutes have changed.
 - Check who can submit proposals. The ready-made Proposers role gives it to national boards and the International Board.
 - Prepare the **Agenda** of the event and publish it. Administrators can lead it. Somebody who stands in for the chair needs the permission "Lead the agenda", which the ready-made Chairing Team role has. Open the projector screen from there.
@@ -73,6 +77,28 @@ Try this once before you need it.
 - Test the projector on the venue's screen and Wi-Fi.
 - Check that e-mails arrive and do not land in spam.
 - Make a backup.
+
+### Hold a practice assembly
+
+We strongly advise this before your first assembly with the app, a few weeks ahead, so that there is time to solve what you find. The people who will run it can start alone, with **Configurations > Rehearsal**. After that, invite a few of the people who will vote:
+
+- Let everybody use their own phone, with both iPhones and Android phones among them, and sign in with their own account.
+- Go through the agenda, the roll call, the speakers' list, a point of order, an open vote and a secret vote, on the projector too.
+- Let the chair lead without help from somebody technical.
+- Delete the practice votes afterwards, or keep them out of the register of decisions.
+
+[Organise a test session](./test-session.md) has a plan for one hour and questions for feedback.
+
+### Have a plan for when it fails
+
+The app, the internet or the power can fail during a vote. Decide beforehand, and write down:
+
+- who decides to stop the vote, and who tells the room;
+- how you vote then, for example with voting sheets on paper. Print them, and a list of who may vote with which weight, on the last day before;
+- when you start a vote again from the beginning, instead of going on with it;
+- who can reach the server during the assembly. That should be two people at least.
+
+Check too whether your statutes allow voting with an app, and whether the assembly has to agree with it first.
 
 ## When something is wrong
 
