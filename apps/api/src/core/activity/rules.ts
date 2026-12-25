@@ -283,6 +283,8 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'POST /calendar': created('dashboard.deadlineCreated', load.calendarEntry),
   'PUT /calendar/:id': on('dashboard.deadlineChanged', load.calendarEntry),
   'DELETE /calendar/:id': on('dashboard.deadlineDeleted', load.calendarEntry),
+  'POST /calendar/google': created('dashboard.googleCalendarLinked', load.googleCalendar),
+  'DELETE /calendar/google/:id': on('dashboard.googleCalendarUnlinked', load.googleCalendar),
 
   'POST /legal-documents': created('legal.added', load.legalDocument),
   'PUT /legal-documents/:id': on('legal.changed', load.legalDocument),
@@ -316,6 +318,7 @@ export const NOT_LOGGED: Record<string, string> = {
   [`DELETE ${QUESTION}/answers/:answerId/claps`]: 'A small reaction',
   [`POST ${MESSAGE}/upvotes`]: 'A small reaction',
   [`DELETE ${MESSAGE}/upvotes`]: 'A small reaction',
+  'POST /calendar/google/:id/refresh': 'The app does the same by itself every 15 minutes',
   'POST /drafts': 'Private until it is posted',
   'PUT /drafts/:id': 'Private until it is posted',
   'DELETE /drafts/:id': 'Private until it is posted',

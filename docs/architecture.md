@@ -168,6 +168,15 @@ The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone
 - Members do not get the name of a linked draft. Only people with `calendar.manage` see that it is linked.
 - `calendar.manage` is enough to change entries. `dashboard.manage` includes it.
 
+**Linked Google Calendars** (`google_calendars`, `/calendar/google`). Whoever has `calendar.manage` pastes the address in iCal format, and everybody sees the events. The app only reads them.
+
+- `google-address.ts` takes the calendar ID out of what somebody pasted and makes a path at Google from it. The server only calls Google and follows no redirects, so an address cannot lead to something else in its network.
+- **A secret address opens the whole calendar.** Never put `google_calendars.path` in an answer, a log, an error or the activity log. To change it, unlink the calendar and link it again.
+- A job copies the events every 15 minutes, from a year back to two years ahead, with a row for each time of a repeating event. When Google does not answer, the copy stays for two weeks, and the team gets a warning on the calendar page.
+- `ical-worker.ts` reads the file in a thread of its own. A large file would otherwise make a vote wait, and some rules for repeating events never end.
+- Private and cancelled events, guests and pictures stay out.
+- A practice GA cannot link a calendar.
+
 ## Register of decisions
 
 - `/decisions` lists what every assembly decided, for everybody who is signed in. `features/decisions/register.ts` puts it together on each request, so nothing is stored twice.

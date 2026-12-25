@@ -18,7 +18,12 @@ import type { CurrentUser } from '../../core/permissions/index.js';
 import type { AppDeps } from '../../types.js';
 import { automaticItems } from './automatic.js';
 import { CALENDAR_REMINDERS_JOB } from './notifications.js';
-import type { CalendarEntryRow, CalendarLinkRow, CalendarRepository } from './repository.js';
+import type {
+  CalendarEntryRow,
+  CalendarLinkRow,
+  CalendarRepository,
+  GoogleEventRow,
+} from './repository.js';
 
 type Settings = Awaited<ReturnType<CalendarRepository['findSettings']>>;
 
@@ -31,12 +36,17 @@ export class CalendarService {
   async list({ from, to }: CalendarQuery, user: CurrentUser): Promise<CalendarItemsDto> {
     const period = { from: new Date(from), to: new Date(to) };
     const settings = await this.repo.findSettings();
-    const [rows, automatic] = await Promise.all([
+    const [rows, googleEvents, automatic] = await Promise.all([
       this.repo.listEntries(period),
+      this.repo.listGoogleEvents(period),
       automaticItems(this.repo, settings, period, new Date()),
       this.deps.statistics.recordRead('DEADLINES', null, user),
     ]);
-    const items = [...automatic, ...rows.map((row) => toItem(row, user, settings))];
+    const items = [
+      ...automatic,
+      ...googleEvents.map(fromGoogle),
+      ...rows.map((row) => toItem(row, user, settings)),
+    ];
     return { items: items.sort((a, b) => a.startsAt.localeCompare(b.startsAt)) };
   }
 
@@ -51,6 +61,16 @@ export class CalendarService {
 
   async view(id: string, user: CurrentUser): Promise<CalendarEntryDto> {
     const row = await this.repo.findEntry(id);
+    const googleEvent = row ? null : await this.repo.findGoogleEvent(id);
+    if (googleEvent) {
+      const { description } = googleEvent;
+      return {
+        ...fromGoogle(googleEvent),
+        description,
+        notifyScheduledAt: null,
+        notifiedAt: null,
+      };
+    }
     if (!row) throw notFound('CALENDAR_ENTRY_NOT_FOUND', 'Calendar entry not found');
     await this.deps.statistics.recordRead('DEADLINES', id, user);
     return this.toEntry(row, user);
@@ -105,6 +125,26 @@ export class CalendarService {
 
 const startOfDay = (value: string) => `${new Date(value).toISOString().slice(0, 10)}T00:00:00.000Z`;
 
+function fromGoogle(row: GoogleEventRow): CalendarItemDto {
+  return {
+    id: row.id,
+    source: 'GOOGLE',
+    type: 'EVENT',
+    name: row.name,
+    startsAt: iso(row.startsAt),
+    endsAt: iso(row.endsAt),
+    isAllDay: row.isAllDay,
+    location: row.location,
+    target: '',
+    action: '',
+    actionColor: null,
+    eventId: null,
+    eventName: null,
+    calendarName: row.calendar.name,
+    links: [],
+  };
+}
+
 function toItem(row: CalendarEntryRow, user: CurrentUser, settings: Settings): CalendarItemDto {
   const now = new Date();
   const links = row.links.flatMap((link) => toCalendarLink(link, user, settings, now) ?? []);
@@ -122,6 +162,7 @@ function toItem(row: CalendarEntryRow, user: CurrentUser, settings: Settings): C
     actionColor: row.actionColor as CategoryColor | null,
     eventId: row.eventId,
     eventName: row.event?.name ?? null,
+    calendarName: null,
     // Only the team needs to know that something is linked that people cannot open yet
     links: user.permissions.has('calendar.manage') ? links : links.filter(({ name }) => name),
   };

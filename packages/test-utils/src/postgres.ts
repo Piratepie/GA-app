@@ -27,6 +27,7 @@ const APPLICATION_TABLES = [
   'useful_links',
   'legal_documents',
   'calendar_links',
+  'google_calendars',
   'calendar_entries',
   'communications',
   'voting_public_choices',

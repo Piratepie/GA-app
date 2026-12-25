@@ -616,7 +616,14 @@
     "REHEARSAL_NOT_RUNNING": "There is no rehearsal at the moment.",
     "REHEARSAL_BUSY": "The rehearsal is being started or ended right now. Try again in a moment.",
     "REHEARSAL_FAILED": "The rehearsal could not be started. Ask whoever maintains the server to look at the log.",
-    "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message."
+    "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message.",
+    "NO_GOOGLE_CALENDAR": "This is not the address of a Google Calendar. It starts with https://calendar.google.com/calendar/ical/.",
+    "GOOGLE_CALENDAR_LINKED": "This calendar is linked already.",
+    "GOOGLE_CALENDAR_NOT_FOUND": "Google does not know this calendar, or it is not public. Use the secret address.",
+    "GOOGLE_CALENDAR_UNREACHABLE": "Google did not answer. Try again in a few minutes.",
+    "GOOGLE_CALENDAR_UNREADABLE": "The app cannot read this calendar. It may be too large.",
+    "TOO_MANY_GOOGLE_CALENDARS": "You can link 10 calendars at most. Unlink one first.",
+    "NOT_IN_REHEARSAL": "This does not work in a practice GA."
   },
   "voting": {
     "back": "All votes",
@@ -2140,6 +2147,46 @@
       "PROPOSAL": "Proposal",
       "VOTE": "Vote",
       "COMMUNICATION": "News"
+    },
+    "manageCalendar": "Manage the calendar",
+    "google": {
+      "title": "Google Calendars",
+      "intro": "Show the events of a Google Calendar in the app. Everybody who can sign in sees them. You change the events in Google Calendar; the app follows within about 15 minutes.",
+      "noTitle": "Event without a title",
+      "from": "From the Google Calendar “{{name}}”",
+      "linked": "Linked calendars",
+      "none": "No calendar is linked yet.",
+      "link": "Link a Google Calendar",
+      "linkButton": "Link calendar",
+      "linking": "Asking Google...",
+      "address": "Address of the calendar",
+      "addressHint": "Nobody can see this address in the app afterwards, because a secret address opens the whole calendar.",
+      "name": "Name in the app",
+      "nameHint": "Shown with every event, for example “GA team”.",
+      "help": {
+        "title": "Where do I find the address?",
+        "open": "On a computer, open the settings of Google Calendar.",
+        "choose": "On the left, choose the calendar, and then “Integrate calendar”.",
+        "copy": "Copy the “Secret address in iCal format” and paste it here. If the calendar is public, the public address works too.",
+        "missing": "Is there no secret address? With a work or school account, the administrator of that account may have switched it off.",
+        "private": "Events that are marked as private in Google Calendar stay out of the app, and so do the names of guests."
+      },
+      "linkedNow": "“{{name}}” is linked.",
+      "refreshedAt": "Last updated {{date}}",
+      "refresh": "Update now",
+      "refreshOf": "Update now: {{name}}",
+      "refreshed": "“{{name}}” is up to date.",
+      "unlink": "Unlink",
+      "unlinkOf": "Unlink {{name}}",
+      "unlinkTitle": "Unlink “{{name}}”?",
+      "unlinkText": "Its events disappear from the app. Nothing changes in Google Calendar.",
+      "problems": {
+        "NOT_FOUND": "Google does not know this address any more. Somebody may have changed it, or stopped sharing the calendar. Unlink it and link it again with the new address. After two weeks, its events disappear from the app.",
+        "UNREACHABLE": "Google did not answer the last time. The app tries again by itself.",
+        "UNREADABLE": "The app could not read what Google sent. The app tries again by itself."
+      },
+      "warning": "The app cannot update these Google Calendars, so their events may be out of date: {{names}}.",
+      "warningLink": "See what is wrong"
     }
   },
   "decisions": {
@@ -2447,7 +2494,9 @@
         "linkDeleted": "Deleted a useful link",
         "deadlineCreated": "Added something to the calendar",
         "deadlineChanged": "Changed something in the calendar",
-        "deadlineDeleted": "Deleted something from the calendar"
+        "deadlineDeleted": "Deleted something from the calendar",
+        "googleCalendarLinked": "Linked a Google Calendar",
+        "googleCalendarUnlinked": "Unlinked a Google Calendar"
       },
       "agenda": {
         "changed": "Changed the agenda",
