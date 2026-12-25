@@ -619,8 +619,9 @@
     "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message."
   },
   "voting": {
-    "back": "All votes",
+    "back": "Voting",
     "title": "Voting",
+    "searchAll": "Search all votes",
     "newSession": "New voting session",
     "eventFilter": "Event",
     "allEvents": "All events",

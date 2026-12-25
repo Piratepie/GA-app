@@ -41,6 +41,10 @@ const StartingOrganisationPage = lazyPage(
   'StartingOrganisationPage',
 );
 const VotingListPage = lazyPage(() => import('@/features/voting/VotingListPage'), 'VotingListPage');
+const VotingSearchPage = lazyPage(
+  () => import('@/features/voting/VotingSearchPage'),
+  'VotingSearchPage',
+);
 const VotingSessionPage = lazyPage(
   () => import('@/features/voting/VotingSessionPage'),
   'VotingSessionPage',
@@ -369,6 +373,7 @@ function AppRoutes() {
               }
             >
               <Route index element={<VotingListPage />} />
+              <Route path="search" element={<VotingSearchPage />} />
               <Route path="delegates" element={<DelegatesPage />} />
               <Route
                 path="delegates/edit"
