@@ -41,6 +41,10 @@ const StartingOrganisationPage = lazyPage(
   'StartingOrganisationPage',
 );
 const VotingListPage = lazyPage(() => import('@/features/voting/VotingListPage'), 'VotingListPage');
+const VotingSearchPage = lazyPage(
+  () => import('@/features/voting/VotingSearchPage'),
+  'VotingSearchPage',
+);
 const VotingSessionPage = lazyPage(
   () => import('@/features/voting/VotingSessionPage'),
   'VotingSessionPage',
@@ -89,6 +93,10 @@ const EditDecisionPage = lazyPage(
   'EditDecisionPage',
 );
 const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
+const TopicSearchPage = lazyPage(
+  () => import('@/features/topics/TopicSearchPage'),
+  'TopicSearchPage',
+);
 const QaOverviewPage = lazyPage(() => import('@/features/topics/QaOverviewPage'), 'QaOverviewPage');
 const TopicRedirectPage = lazyPage(
   () => import('@/features/topics/TopicRedirectPage'),
@@ -118,6 +126,10 @@ const OpportunitiesListPage = lazyPage(
 const OpportunityPage = lazyPage(
   () => import('@/features/opportunities/OpportunityPage'),
   'OpportunityPage',
+);
+const OpportunitySearchPage = lazyPage(
+  () => import('@/features/opportunities/OpportunitySearchPage'),
+  'OpportunitySearchPage',
 );
 const NewOpportunityPage = lazyPage(
   () => import('@/features/opportunities/OpportunityFormPage'),
@@ -168,6 +180,7 @@ const EditCalendarEntryPage = lazyPage(
 );
 const NewsPage = lazyPage(() => import('@/features/news/NewsPage'), 'NewsPage');
 const ArticlePage = lazyPage(() => import('@/features/news/ArticlePage'), 'ArticlePage');
+const NewsSearchPage = lazyPage(() => import('@/features/news/NewsSearchPage'), 'NewsSearchPage');
 const NewArticlePage = lazyPage(() => import('@/features/news/ArticleFormPage'), 'NewArticlePage');
 const EditArticlePage = lazyPage(
   () => import('@/features/news/ArticleFormPage'),
@@ -313,6 +326,7 @@ function AppRoutes() {
             <Route path="/calendar/:id" element={<CalendarEntryPage />} />
             <Route path="/calendar/:id/edit" element={<EditCalendarEntryPage />} />
             <Route path="/news" element={<NewsPage />} />
+            <Route path="/news/search" element={<NewsSearchPage />} />
             <Route path="/news/new" element={<NewArticlePage />} />
             <Route path="/news/:id" element={<ArticlePage />} />
             <Route path="/news/:id/edit" element={<EditArticlePage />} />
@@ -334,6 +348,7 @@ function AppRoutes() {
                   </RequirePermission>
                 }
               />
+              <Route path="search" element={<TopicSearchPage />} />
               <Route path="overview" element={<QaOverviewPage />} />
               <Route path=":id" element={<TopicRedirectPage />} />
               <Route path=":id/standard" element={<StandardTopicPage />} />
@@ -356,6 +371,7 @@ function AppRoutes() {
               }
             >
               <Route index element={<OpportunitiesListPage />} />
+              <Route path="search" element={<OpportunitySearchPage />} />
               <Route path="new" element={<NewOpportunityPage />} />
               <Route path=":id" element={<OpportunityPage />} />
               <Route path=":id/edit" element={<EditOpportunityPage />} />
@@ -369,6 +385,7 @@ function AppRoutes() {
               }
             >
               <Route index element={<VotingListPage />} />
+              <Route path="search" element={<VotingSearchPage />} />
               <Route path="delegates" element={<DelegatesPage />} />
               <Route
                 path="delegates/edit"

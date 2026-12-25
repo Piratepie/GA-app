@@ -22,7 +22,7 @@ export interface NavItem {
   key: ModuleKey | 'now' | 'news' | 'calendar' | 'links' | 'legal' | 'decisions' | 'statistics';
   path: string;
   labelKey: string;
-  /** For the bar on a phone, where six long names do not fit. */
+  /** For the bar on a phone, where long names do not fit. */
   shortLabelKey?: string;
   icon: LucideIcon;
   /** Low numbers get a place in the bar first; the rest is under "More". */
@@ -65,7 +65,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/news',
     labelKey: 'nav.news',
     icon: Newspaper,
-    priority: 7,
+    priority: 8,
     isVisible: () => true,
   },
   {
@@ -73,7 +73,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/calendar',
     labelKey: 'nav.calendar',
     icon: CalendarDays,
-    priority: 6,
+    priority: 7,
     isVisible: () => true,
   },
   {
@@ -89,7 +89,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/proposals',
     labelKey: 'nav.proposals',
     icon: FileText,
-    priority: 8,
+    priority: 9,
     isVisible: (config) => !config.hideProposals,
   },
   {
@@ -106,7 +106,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.opportunities',
     shortLabelKey: 'nav.opportunitiesShort',
     icon: Briefcase,
-    priority: 9,
+    priority: 6,
     isVisible: (config) => !config.hideOpportunities,
   },
   {
@@ -122,7 +122,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/decisions',
     labelKey: 'nav.decisions',
     icon: Gavel,
-    priority: 9,
+    priority: 10,
     isVisible: () => true,
   },
   {
@@ -131,7 +131,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.links',
     shortLabelKey: 'nav.linksShort',
     icon: ExternalLink,
-    priority: 10,
+    priority: 11,
     isVisible: () => true,
   },
   {
@@ -140,7 +140,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.legal',
     shortLabelKey: 'nav.legalShort',
     icon: Scale,
-    priority: 11,
+    priority: 12,
     isVisible: () => true,
   },
   {
@@ -148,7 +148,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/statistics',
     labelKey: 'nav.statistics',
     icon: BarChart3,
-    priority: 11,
+    priority: 12,
     isVisible: (_config, user) => user.permissions.includes('statistics.view'),
   },
   {
@@ -157,7 +157,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.configurations',
     shortLabelKey: 'nav.configurationsShort',
     icon: Settings,
-    priority: 11,
+    priority: 12,
     isVisible: (_config, user) =>
       SETTINGS_PERMISSIONS.some((permission) => user.permissions.includes(permission)),
   },
@@ -168,7 +168,7 @@ export function getVisibleNavItems(config: PublicConfiguration, user: AuthUser):
 }
 
 /** How many places the bar has, "More" included. */
-export const PHONE_PLACES = 6;
+export const PHONE_PLACES = 7;
 export const LAPTOP_PLACES = 7;
 
 /**

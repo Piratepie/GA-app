@@ -12,8 +12,6 @@ import { cn } from '@/lib/cn';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEnterRehearsal, usePracticePeople } from './api';
 
-const PROXY_HOLDER = 'practice_atlantis';
-
 /** Takes the place of the sign-in page in a rehearsal: choose who to play. */
 export function PracticePeoplePage() {
   const { t } = useTranslation();
@@ -70,8 +68,8 @@ function PersonButton({
   disabled: boolean;
   onChoose: () => void;
 }) {
-  const { t } = useTranslation();
-  const about = person.id === PROXY_HOLDER ? 'DELEGATE_PROXY' : person.kind;
+  const { t, i18n } = useTranslation();
+  const about = person.proxyFor.length > 0 ? 'DELEGATE_PROXY' : person.kind;
   return (
     <button
       type="button"
@@ -85,7 +83,10 @@ function PersonButton({
       <span className="min-w-0">
         <span className="block font-semibold">{person.name}</span>
         <span className="block text-sm text-muted-foreground">
-          {t(`rehearsal.about.${about}`, { country: person.country })}
+          {t(`rehearsal.about.${about}`, {
+            country: person.country,
+            proxies: new Intl.ListFormat(i18n.language).format(person.proxyFor),
+          })}
         </span>
       </span>
       {(isMe || person.isTaken) && (
