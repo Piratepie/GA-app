@@ -284,4 +284,46 @@ test.describe('Tier 1 — F27: Opportunities CRUD & Lifecycle', () => {
       await oppClient.delete(`/api/v1/opportunities/${opp.id}`);
     }
   });
+
+  test('T1-F27-08: The screen has only current calls, and searching finds an archived one @m4 @ui @a11y', async ({
+    clientAs,
+    page,
+  }) => {
+    const runId = uniqueRunId('oppsearch');
+    const oppClient = await clientAs('oppMgr');
+    const call = {
+      content: '<p>Dear network</p>',
+      contactEmail: 'oc@esn.test',
+      publishedSince: new Date().toISOString(),
+    };
+    const current = await createOpportunity(oppClient, { ...call, name: `Current ${runId}` });
+    const archived = await createOpportunity(oppClient, { ...call, name: `Archived ${runId}` });
+    try {
+      const response = await oppClient.post(`/api/v1/opportunities/${archived.id}/archive`);
+      expect(response.status).toBe(200);
+
+      await loginViaCasUI(page, PERSONAS.oppMgr.id);
+      await page.goto(`${e2eEnv.baseUrl}/opportunities`);
+      const main = page.getByRole('main');
+      await expect(main.getByRole('link', { name: `Current ${runId}` })).toBeVisible();
+      await expect(main.getByRole('link', { name: `Archived ${runId}` })).toHaveCount(0);
+      await expect(page.getByLabel('Search')).toHaveCount(0);
+
+      await main.getByRole('link', { name: 'Search all opportunities' }).click();
+      await page.getByLabel('Search').fill(runId);
+      await expect(main.getByRole('link', { name: `Current ${runId}` })).toBeVisible();
+      await page.getByLabel('Show').selectOption(String(new Date().getUTCFullYear()));
+      await main.getByRole('link', { name: `Archived ${runId}` }).click();
+      await expect(page.getByRole('heading', { name: `Archived ${runId}` })).toBeVisible();
+
+      // A link from when the search was on the opportunities screen itself
+      await page.goto(`${e2eEnv.baseUrl}/opportunities?search=${runId}`);
+      await expect(page).toHaveURL(`${e2eEnv.baseUrl}/opportunities/search?search=${runId}`);
+      await assertWcagAA(page, 'Search all opportunities');
+    } finally {
+      for (const { id } of [current, archived]) {
+        await oppClient.delete(`/api/v1/opportunities/${id}`);
+      }
+    }
+  });
 });

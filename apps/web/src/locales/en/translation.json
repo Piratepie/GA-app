@@ -622,8 +622,9 @@
     "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message."
   },
   "voting": {
-    "back": "All votes",
+    "back": "Voting",
     "title": "Voting",
+    "searchAll": "Search all votes",
     "newSession": "New voting session",
     "eventFilter": "Event",
     "allEvents": "All events",
@@ -1047,7 +1048,8 @@
     "title": "Topics",
     "new": "New topic",
     "empty": "There are no topics here yet.",
-    "back": "All topics",
+    "back": "Topics",
+    "searchAll": "Search all topics",
     "types": {
       "STANDARD": "Questions and answers",
       "LIVE": "Live"
@@ -1271,6 +1273,7 @@
   "opportunities": {
     "back": "All opportunities",
     "title": "Opportunities",
+    "searchAll": "Search all opportunities",
     "new": "New opportunity",
     "editTitle": "Edit opportunity",
     "empty": "There are no opportunities here.",
@@ -2049,6 +2052,7 @@
   },
   "news": {
     "title": "News",
+    "searchAll": "Search all news",
     "latest": "Latest news",
     "all": "All news",
     "empty": "There is no news.",

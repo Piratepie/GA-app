@@ -85,7 +85,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - **Clean-room EUPL-1.2 rule**: Never copy code, templates, or SVGs from legacy CC BY-NC-SA 4.0 `esn-assembly`.
 - **Single-instance-per-NO tenancy**: No `tenant_id`; singleton `AppConfiguration` row (`id = 1`).
 - **Node.js 24 LTS**: Required (`>=24.0.0`, `pnpm >=10.0.0`). Production containers use `node:24-slim`.
-- **Few tests at once**: Keep `E2E_WORKERS=1` (Playwright default) and `maxWorkers: 1` (Vitest integration config). More at once runs out of memory on a small machine.
+- **Few browser tests at once**: Keep `E2E_WORKERS=1` (Playwright default), because they share one database. The database tests run four files at a time, each with a database of its own. If a small machine runs out of memory, add `--maxWorkers=1`: `pnpm --filter @ga-app/api test:integration --maxWorkers=1`.
 - **Git**: Work on a branch and merge it with `git merge --no-ff`; [CONTRIBUTING.md](../CONTRIBUTING.md#2-git-workflow--branching-conventions) has the rest.
 
 ## What is built, and choices worth knowing
@@ -93,7 +93,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **M1 — Foundation, Schema, Auth, Core Platform & Configurations**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
   - About 140 spec files and 470 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
-- [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request.
+- [x] **CI** — `.github/workflows/ci.yml` runs everything in `pnpm check` and the E2E suite on every pull request, split over parallel jobs. A step added to `pnpm check` runs there only if it is in `check:fast` or among the files of `tests/integration`; otherwise add it to the workflow too.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
   - Choices worth knowing:
@@ -210,6 +210,8 @@ Tests check them on every pull request, and changing those tests needs a review 
   - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/links.ts`, and `qa-service.ts` uses the same in e-mails.
   - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.
 - [x] **Overview of the Q&A**
+  - `/topics` shows only the topics of the current assembly (`apps/web/src/lib/currentEvent.ts`), open ones first. Search and filters over all assemblies are on `/topics/search`.
+  - `/voting` does the same, and always shows a vote that is open or has no event (`features/voting/mattersNow.ts`). All votes are on `/voting/search`.
   - `/topics/overview` shows every written question with its answers on one page, for everybody. People filter it, download it as Markdown, and print it or save it as PDF with their own browser, so the server makes no files.
   - Drafts are left out for administrators too, because the page is meant to be shared.
   - The Markdown file is made in the browser too (`overviewMarkdown.ts`). It opens in Google Docs. Text of members is escaped, so that it stays text.

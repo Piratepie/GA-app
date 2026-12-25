@@ -101,7 +101,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     const page = await context.newPage();
     try {
       await loginViaCasUI(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics`);
+      await page.goto(`${e2eEnv.baseUrl}/topics/search`);
       await page.getByLabel('Search').fill(runId);
       await page.getByLabel('Type').selectOption('LIVE');
       await expect(page).toHaveURL(new RegExp(`search=${runId}`));
@@ -111,7 +111,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       await expect(page.getByLabel('Search')).toHaveValue(runId);
       await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
 
-      await page.goto(`${e2eEnv.baseUrl}/voting`);
+      await page.goto(`${e2eEnv.baseUrl}/voting/search`);
       await page.getByLabel('Search').fill(runId.toUpperCase());
       await expect(page.getByRole('heading', { level: 2 })).toHaveText([`Vote ${runId}`]);
       await page.getByLabel('Search').fill('no such vote');
@@ -172,7 +172,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       const labels = page
         .getByRole('navigation', { name: 'Mobile bottom navigation' })
         .locator('span');
-      await expect(labels).toHaveCount(6);
+      await expect(labels).toHaveCount(7);
       const cutOff = await labels.evaluateAll((spans) =>
         spans.filter((span) => span.scrollWidth > span.clientWidth).map((span) => span.textContent),
       );
@@ -189,7 +189,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     const page = await context.newPage();
     try {
       await loginViaCasUI(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics`);
+      await page.goto(`${e2eEnv.baseUrl}/topics/search`);
       await expect(page.getByLabel('Search')).toBeVisible();
       await expect(page.getByLabel('Type')).toBeHidden();
       await page.getByRole('button', { name: 'Filters' }).click();
