@@ -1,12 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { LogOut } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { NotificationsLink } from '@/components/notifications/NotificationsLink';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
@@ -20,9 +18,8 @@ import { sectionColor } from './sectionColor';
 
 export function AppShell() {
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { config } = usePublicConfig();
-  const navigate = useNavigate();
   const color = sectionColor(useLocation().pathname);
 
   useUserSse();
@@ -34,11 +31,6 @@ export function AppShell() {
   const visibleNav = getVisibleNavItems(config, user);
   const laptop = splitNavItems(visibleNav, LAPTOP_PLACES);
   const phone = splitNavItems(visibleNav, PHONE_PLACES);
-
-  const handleLogout = async () => {
-    await logout();
-    navigate('/auth', { replace: true });
-  };
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground lg:pl-3">
@@ -105,17 +97,6 @@ export function AppShell() {
               <Avatar name={`${user.firstName} ${user.lastName}`} />
               <span className="sr-only">{t('nav.profile')}</span>
             </NavLink>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void handleLogout()}
-              className="min-h-11 whitespace-nowrap"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                {t('common.signOut')}
-              </span>
-            </Button>
           </div>
         </div>
       </header>
