@@ -79,6 +79,13 @@ The app does not read a `.env` file by itself, so export the variables in each n
 | `voter_nl`        | National board, votes for the country in the guided tour     | Netherlands, ESN Groningen  |
 | `rep_nl`          | National board, represents the same country without the vote | Netherlands, ESN Maastricht |
 | `voter_it`        | National board, votes for the country in the guided tour     | Italy, ESN Bologna          |
+| `rep_it`          | National board, represents the same country without the vote | Italy, ESN Torino           |
+| `proxy_es`        | National board, votes for the country and holds two proxies  | Spain, ESN Valencia         |
+| `rep_es`          | National board, represents the same country without the vote | Spain, ESN Sevilla          |
+| `voter_de`        | National board, votes for the country in the online demo     | Germany, ESN Hamburg        |
+| `rep_de`          | National board, represents the same country without the vote | Germany, ESN Köln           |
+| `voter_fr`        | National board, votes for the country in the online demo     | France, ESN Lyon            |
+| `voter_pl`        | National board, votes for the country in the online demo     | Poland, ESN Kraków          |
 | `delegate_nl`     | From a local section                                         | Netherlands, ESN Leiden     |
 | `delegate_it`     | From a local section                                         | Italy, ESN Roma             |
 | `banned_user`     | Banned member                                                | Spain, ESN Madrid           |
