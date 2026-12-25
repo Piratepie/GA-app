@@ -27,7 +27,6 @@ export function MakeTopicDialog({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
-  const { config } = usePublicConfig();
   const categories = useCategoryOptions();
   const events = useEventOptions();
   const review = useReviewApplication(opportunity.id, application.id);
@@ -37,6 +36,7 @@ export function MakeTopicDialog({
   const [publicFileIds, setPublicFileIds] = useState(() =>
     requiredFileIds(opportunity, application),
   );
+  const { config } = usePublicConfig();
   const { applicant, attachments } = application;
   const mustApprove = application.status !== 'APPROVED' && !review.isSuccess;
   const isBusy = review.isPending || createTopic.isPending;
