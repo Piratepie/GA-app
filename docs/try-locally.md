@@ -53,7 +53,7 @@ Ada does everything, unless it says somebody else. Use the event **Spring Genera
 7. **Opportunities.** Make one with visibility **Published**. Nora applies. Ada opens the application on the same page and chooses **Make a Q&A topic**, or only approves or rejects it. Nora gets an e-mail.
 8. **Proposals.** The deadlines count back from the first day of the event, which you filled in at step 2. Sign in as Ruben and choose Proposals > New proposal. Ada publishes it, adds it to the agenda and creates the vote from there. Vera can propose an amendment.
 9. **Dashboard.** Ada sees a list of what is still missing, such as a contact address and a privacy policy. Do one and see it disappear. Then switch on **Edit mode** and add an announcement, a deadline and a link.
-10. **Settings.** Under Configurations, try the title and logo, **Modules** to switch parts off, **Permission Roles**, and the e-mail texts.
+10. **Settings.** Under Configurations, try **Name & Logo**, **Parts of the App** to switch parts off, **Team Roles** and **E-mail Texts**.
 11. **Rehearsal.** Under Configurations > Rehearsal, start a practice GA with made-up countries, open it and choose the chair. Buttons in the orange bar let the other countries vote, check in and ask to speak. Nothing in it reaches the rest of the app.
 
 ## What you cannot test this way

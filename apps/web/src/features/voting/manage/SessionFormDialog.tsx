@@ -204,7 +204,9 @@ export function SessionFormDialog({
                     checked={rules[key]}
                     onCheckedChange={(checked) => setRules({ ...rules, [key]: checked })}
                   />
-                  <Label htmlFor={`session-rule-${key}`}>{t(`configurations.access.${key}`)}</Label>
+                  <Label htmlFor={`session-rule-${key}`}>
+                    {t(`configurations.assembly.${key}`)}
+                  </Label>
                 </div>
               ))}
           </fieldset>

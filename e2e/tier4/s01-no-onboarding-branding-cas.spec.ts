@@ -59,11 +59,11 @@ test.describe
           await adminPage.goto(`${e2eEnv.baseUrl}/configurations?tab=general`);
           await assertWcagAA(adminPage, 'S01 Configurations General');
 
-          await adminPage.getByLabel('Application title').fill(customTitle);
-          await adminPage.getByLabel('Application subtitle').fill(`Spring Assembly ${runId}`);
-          await adminPage.getByLabel('Voting entity label').fill('Section');
+          await adminPage.getByLabel('Name of the app').fill(customTitle);
+          await adminPage.getByLabel('Line below the name').fill(`Spring Assembly ${runId}`);
+          await adminPage.getByLabel('What a seat stands for').fill('Section');
 
-          await adminPage.getByLabel('Light theme logo').setInputFiles({
+          await adminPage.getByLabel('Logo on a white background', { exact: true }).setInputFiles({
             name: `logo-${runId}.png`,
             mimeType: 'image/png',
             buffer: createPngBuffer(800, 400),
@@ -93,8 +93,8 @@ test.describe
 
           // 4. Email Template preview + test email delivery to Mailpit
           await adminPage.goto(`${e2eEnv.baseUrl}/configurations?tab=emails`);
-          await expect(adminPage.getByText('notify-new-question')).toBeVisible();
-          await adminPage.getByRole('button', { name: 'Edit' }).first().click();
+          await expect(adminPage.getByText('New Q&A Question')).toBeVisible();
+          await adminPage.getByRole('button', { name: 'Edit: New Q&A Question' }).click();
           const tplDialog = adminPage.getByRole('dialog');
           await tplDialog.getByRole('button', { name: 'Preview HTML' }).click();
           await expect(tplDialog.locator('iframe[title="Email HTML preview"]')).toBeVisible();
@@ -120,7 +120,7 @@ test.describe
             .getByRole('textbox', { name: 'Allowed countries', exact: true })
             .fill('Netherlands');
           await adminPage.getByRole('button', { name: 'Add to Allowed countries' }).click();
-          await adminPage.getByRole('button', { name: 'Save access & rules' }).click();
+          await adminPage.getByRole('button', { name: 'Save changes' }).click();
           await expect(adminPage.getByText('Configuration saved successfully.')).toBeVisible();
 
           // 6. Disallowed delegateIT (Italy) on Mobile 390x844 sees Access Restricted alert

@@ -1,26 +1,19 @@
 import type { AdminConfiguration, UsersOriginDisplay } from '@ga-app/shared';
 import { RotateCcw, Upload } from 'lucide-react';
-import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { EsnBrandMark } from '@/components/ui/EsnBrandMark';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { ApiError, apiUploadImage } from '@/lib/api';
 import { apiUrl } from '@/lib/basePath';
+import { cn } from '@/lib/cn';
 import { getSupportedTimezones } from '@/lib/timezones';
 import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
+import { SettingGroup, SettingRow } from '../SettingRows';
 
 export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
   const { t } = useTranslation();
@@ -45,9 +38,6 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
   const [uploadingSlot, setUploadingSlot] = useState<'light' | 'dark' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const lightInputRef = useRef<HTMLInputElement | null>(null);
-  const darkInputRef = useRef<HTMLInputElement | null>(null);
-
   useEffect(() => {
     setAppTitle(config.appTitle);
     setAppSubtitle(config.appSubtitle);
@@ -61,11 +51,7 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
     setAppLogoDarkMediaId(config.appLogoDarkMediaId);
   }, [config]);
 
-  const handleFileChange = async (slot: 'light' | 'dark', event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
+  const uploadLogo = async (slot: 'light' | 'dark', file: File) => {
     setErrorMessage(null);
     setUploadingSlot(slot);
     try {
@@ -118,215 +104,228 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-8">
+      <SettingGroup title={t('configurations.general.nameTitle')}>
+        <SettingRow
+          id="cfg-app-title"
+          label={t('configurations.general.appTitle')}
+          hint={t('configurations.general.appTitleHint')}
+          isWide
+        >
+          <Input
+            id="cfg-app-title"
+            value={appTitle}
+            onChange={(event) => setAppTitle(event.target.value)}
+            required
+            maxLength={120}
+          />
+        </SettingRow>
+        <SettingRow
+          id="cfg-app-subtitle"
+          label={t('configurations.general.appSubtitle')}
+          hint={t('configurations.general.appSubtitleHint')}
+          isWide
+        >
+          <Input
+            id="cfg-app-subtitle"
+            value={appSubtitle}
+            onChange={(event) => setAppSubtitle(event.target.value)}
+            maxLength={240}
+          />
+        </SettingRow>
+        <LogoRow
+          name={t('configurations.general.lightLogo')}
+          mediaId={appLogoMediaId}
+          previewClassName="bg-white"
+          isUploading={uploadingSlot !== null}
+          onUpload={(file) => void uploadLogo('light', file)}
+          onReset={() => setAppLogoMediaId(null)}
+        />
+        <LogoRow
+          name={t('configurations.general.darkLogo')}
+          mediaId={appLogoDarkMediaId}
+          previewClassName="dark bg-background"
+          isUploading={uploadingSlot !== null}
+          onUpload={(file) => void uploadLogo('dark', file)}
+          onReset={() => setAppLogoDarkMediaId(null)}
+        />
+      </SettingGroup>
+
+      <SettingGroup
+        title={t('configurations.general.contactTitle')}
+        text={t('configurations.general.contactText')}
+      >
+        <SettingRow
+          id="cfg-legal-entity"
+          label={t('configurations.general.legalEntityName')}
+          hint={t('configurations.general.legalEntityNameHint')}
+          isWide
+        >
+          <Input
+            id="cfg-legal-entity"
+            value={legalEntityName}
+            onChange={(event) => setLegalEntityName(event.target.value)}
+            maxLength={160}
+          />
+        </SettingRow>
+        <SettingRow
+          id="cfg-support-email"
+          label={t('configurations.general.supportEmail')}
+          hint={t('configurations.general.supportEmailHint')}
+          isWide
+        >
+          <Input
+            id="cfg-support-email"
+            value={supportEmail}
+            onChange={(event) => setSupportEmail(event.target.value)}
+            type="email"
+            placeholder="assembly@example.org"
+          />
+        </SettingRow>
+        <SettingRow
+          id="cfg-privacy-url"
+          label={t('configurations.general.privacyPolicyUrl')}
+          hint={t('configurations.general.privacyPolicyUrlHint')}
+          isWide
+        >
+          <Input
+            id="cfg-privacy-url"
+            value={privacyPolicyUrl}
+            onChange={(event) => setPrivacyPolicyUrl(event.target.value)}
+            type="url"
+            placeholder="https://example.org/privacy"
+          />
+        </SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title={t('configurations.general.displayTitle')}>
+        <SettingRow
+          id="cfg-timezone"
+          label={t('configurations.general.timezone')}
+          hint={t('configurations.general.timezoneHint')}
+          isWide
+        >
+          <Select
+            id="cfg-timezone"
+            value={timezone}
+            onChange={(event) => setTimezone(event.target.value)}
+          >
+            {timezones.map((tz) => (
+              <option key={tz} value={tz}>
+                {tz}
+              </option>
+            ))}
+          </Select>
+        </SettingRow>
+        <SettingRow
+          id="cfg-origin-display"
+          label={t('configurations.general.usersOriginDisplay')}
+          hint={t('configurations.general.usersOriginDisplayHint')}
+          isWide
+        >
+          <Select
+            id="cfg-origin-display"
+            value={usersOriginDisplay}
+            onChange={(event) => setUsersOriginDisplay(event.target.value as UsersOriginDisplay)}
+          >
+            <option value="section">{t('configurations.general.originSection')}</option>
+            <option value="country">{t('configurations.general.originCountry')}</option>
+            <option value="both">{t('configurations.general.originBoth')}</option>
+          </Select>
+        </SettingRow>
+        <SettingRow
+          id="cfg-voting-entity"
+          label={t('configurations.general.votingEntityLabel')}
+          hint={t('configurations.general.votingEntityLabelHint')}
+          isWide
+        >
+          <Input
+            id="cfg-voting-entity"
+            value={votingEntityLabel}
+            onChange={(event) => setVotingEntityLabel(event.target.value)}
+            required
+            maxLength={60}
+          />
+        </SettingRow>
+      </SettingGroup>
+
       {errorMessage && <Alert variant="error">{errorMessage}</Alert>}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('configurations.general.brandingCardTitle')}</CardTitle>
-          <CardDescription>{t('configurations.general.brandingCardDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="cfg-app-title">{t('configurations.general.appTitle')}</Label>
-            <Input
-              id="cfg-app-title"
-              value={appTitle}
-              onChange={(e) => setAppTitle(e.target.value)}
-              required
-              maxLength={120}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="cfg-app-subtitle">{t('configurations.general.appSubtitle')}</Label>
-            <Input
-              id="cfg-app-subtitle"
-              value={appSubtitle}
-              onChange={(e) => setAppSubtitle(e.target.value)}
-              maxLength={240}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="cfg-support-email">{t('configurations.general.supportEmail')}</Label>
-            <Input
-              id="cfg-support-email"
-              type="email"
-              value={supportEmail}
-              onChange={(e) => setSupportEmail(e.target.value)}
-              placeholder="assembly@example.org"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="cfg-timezone">{t('configurations.general.timezone')}</Label>
-            <Select
-              id="cfg-timezone"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-            >
-              {timezones.map((tz) => (
-                <option key={tz} value={tz}>
-                  {tz}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="cfg-origin-display">
-              {t('configurations.general.usersOriginDisplay')}
-            </Label>
-            <Select
-              id="cfg-origin-display"
-              value={usersOriginDisplay}
-              onChange={(e) => setUsersOriginDisplay(e.target.value as UsersOriginDisplay)}
-            >
-              <option value="section">{t('configurations.general.originSection')}</option>
-              <option value="country">{t('configurations.general.originCountry')}</option>
-              <option value="both">{t('configurations.general.originBoth')}</option>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="cfg-voting-entity">
-              {t('configurations.general.votingEntityLabel')}
-            </Label>
-            <Input
-              id="cfg-voting-entity"
-              value={votingEntityLabel}
-              onChange={(e) => setVotingEntityLabel(e.target.value)}
-              required
-              maxLength={60}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t('configurations.general.votingEntityLabelHint')}
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="cfg-legal-entity">{t('configurations.general.legalEntityName')}</Label>
-            <Input
-              id="cfg-legal-entity"
-              value={legalEntityName}
-              onChange={(e) => setLegalEntityName(e.target.value)}
-              maxLength={160}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="cfg-privacy-url">{t('configurations.general.privacyPolicyUrl')}</Label>
-            <Input
-              id="cfg-privacy-url"
-              type="url"
-              value={privacyPolicyUrl}
-              onChange={(e) => setPrivacyPolicyUrl(e.target.value)}
-              placeholder="https://esn.org/privacy-policy"
-            />
-            <p className="text-xs text-muted-foreground">
-              {t('configurations.general.privacyPolicyUrlHint')}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('configurations.general.logosCardTitle')}</CardTitle>
-          <CardDescription>{t('configurations.general.logosCardDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-6 md:grid-cols-2">
-          <div className="space-y-3 rounded-lg border border-border p-4">
-            <p className="text-sm font-semibold text-foreground">
-              {t('configurations.general.lightLogo')}
-            </p>
-            <div className="flex h-28 items-center justify-center rounded-lg border border-border bg-white p-4">
-              {appLogoMediaId ? (
-                <img
-                  src={apiUrl(`/media/images/${appLogoMediaId}?thumb=true`)}
-                  alt="Light theme application logo preview"
-                  className="max-h-20 max-w-full object-contain"
-                />
-              ) : (
-                <EsnBrandMark className="h-14 w-14" />
-              )}
-            </div>
-            <input
-              ref={lightInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              className="sr-only"
-              aria-label={t('configurations.general.lightLogo')}
-              onChange={(e) => void handleFileChange('light', e)}
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={uploadingSlot !== null}
-                onClick={() => lightInputRef.current?.click()}
-              >
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                {t('configurations.general.uploadLogo')}
-              </Button>
-              {appLogoMediaId && (
-                <Button variant="ghost" size="sm" onClick={() => setAppLogoMediaId(null)}>
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  {t('configurations.general.resetLogo')}
-                </Button>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-3 rounded-lg border border-border p-4">
-            <p className="text-sm font-semibold text-foreground">
-              {t('configurations.general.darkLogo')}
-            </p>
-            <div className="flex h-28 items-center justify-center rounded-lg dark border border-border bg-background p-4">
-              {appLogoDarkMediaId ? (
-                <img
-                  src={apiUrl(`/media/images/${appLogoDarkMediaId}?thumb=true`)}
-                  alt="Dark theme application logo preview"
-                  className="max-h-20 max-w-full object-contain"
-                />
-              ) : (
-                <EsnBrandMark className="h-14 w-14" />
-              )}
-            </div>
-            <input
-              ref={darkInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              className="sr-only"
-              aria-label={t('configurations.general.darkLogo')}
-              onChange={(e) => void handleFileChange('dark', e)}
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={uploadingSlot !== null}
-                onClick={() => darkInputRef.current?.click()}
-              >
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                {t('configurations.general.uploadLogo')}
-              </Button>
-              {appLogoDarkMediaId && (
-                <Button variant="ghost" size="sm" onClick={() => setAppLogoDarkMediaId(null)}>
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  {t('configurations.general.resetLogo')}
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button type="submit" disabled={updateConfig.isPending}>
-            {updateConfig.isPending ? t('common.saving') : t('common.save')}
-          </Button>
-        </CardFooter>
-      </Card>
+      <Button type="submit" disabled={updateConfig.isPending}>
+        {updateConfig.isPending ? t('common.saving') : t('common.save')}
+      </Button>
     </form>
+  );
+}
+
+function LogoRow({
+  name,
+  mediaId,
+  previewClassName,
+  isUploading,
+  onUpload,
+  onReset,
+}: {
+  name: string;
+  mediaId: string | null;
+  previewClassName: string;
+  isUploading: boolean;
+  onUpload: (file: File) => void;
+  onReset: () => void;
+}) {
+  const { t } = useTranslation();
+  const fileInput = useRef<HTMLInputElement>(null);
+  return (
+    <div className="flex flex-wrap items-center gap-4 px-4 py-3">
+      <div
+        className={cn(
+          'flex h-20 w-32 shrink-0 items-center justify-center rounded-lg border border-border p-3',
+          previewClassName,
+        )}
+      >
+        {mediaId ? (
+          <img
+            src={apiUrl(`/media/images/${mediaId}?thumb=true`)}
+            alt=""
+            className="max-h-full max-w-full object-contain"
+          />
+        ) : (
+          <EsnBrandMark className="h-10 w-10" />
+        )}
+      </div>
+      <p className="min-w-40 flex-1 text-sm font-semibold">{name}</p>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        className="hidden"
+        aria-label={name}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) onUpload(file);
+        }}
+      />
+      <div className="flex flex-wrap gap-2">
+        {mediaId && (
+          <Button
+            variant="ghost"
+            aria-label={`${t('configurations.general.resetLogo')}: ${name}`}
+            onClick={onReset}
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            {t('configurations.general.resetLogo')}
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          disabled={isUploading}
+          aria-label={`${t('configurations.general.uploadLogo')}: ${name}`}
+          onClick={() => fileInput.current?.click()}
+        >
+          <Upload className="h-4 w-4" aria-hidden="true" />
+          {t('configurations.general.uploadLogo')}
+        </Button>
+      </div>
+    </div>
   );
 }

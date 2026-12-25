@@ -32,11 +32,11 @@ People sign in through ESN Accounts. There are two ways, and `core/auth/sign-in.
 
 `oauth-account.ts` decides which account belongs to somebody who comes in with OAuth. The permanent ID of ESN Accounts (`users.oauth_subject`) goes first. Only the first time does it look at the username, and an account with personal data must then also have the same confirmed e-mail address. **Do not make this looser:** whoever is matched to an account gets its permissions and voting seats.
 
-OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `NATIONAL_ORGANISATION:president`. The app stores them as they are and never translates them, so a new name gives no permissions until an administrator adds it under **Configurations > Roles & Access**.
+OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `NATIONAL_ORGANISATION:president`. The app stores them as they are and never translates them, so a new name gives no permissions until an administrator adds it under **Configurations > Sign-in & Administrators**.
 
 ## Permissions
 
-A **permission** is one thing somebody may do, such as `voting.run`. The list is in `packages/shared/src/permissions/catalog.ts`. A **role** is a set of permissions that administrators put together under **Configurations > Permission Roles**, so a new team needs no new code.
+A **permission** is one thing somebody may do, such as `voting.run`. The list is in `packages/shared/src/permissions/catalog.ts`. A **role** is a set of permissions that administrators put together under **Configurations > Team Roles**, so a new team needs no new code.
 
 - Somebody has a role as a member, because of an ESN role, or as a **helper** in one vote only. Roles add up. Administrators have every permission.
 - Scrutineers of a vote have all permissions that exist for a single vote (`SESSION_PERMISSIONS`).
@@ -145,7 +145,7 @@ A rehearsal is a practice GA with made-up people, to train on. It is the same ap
   - The keys that prove who sends it are made on first use and kept in `push_keys`. Without that table (for example in a new database) everybody has to switch it on again.
   - A device belongs to one person. Signing out removes it, and so does somebody else who opens the app on it.
   - An iPhone or iPad only allows this for an app on the home screen (iOS 16.4 or newer).
-  - Administrators switch it off for everybody in **Configurations > Modules & Features**.
+  - Administrators switch it off for everybody in **Configurations > Parts of the App**.
 
 ## Navigation
 

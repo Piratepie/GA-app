@@ -3,9 +3,8 @@ import { Download, Eye, Mail, Pencil, RotateCcw, Save } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -132,35 +131,25 @@ export function EmailTemplatesTab() {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle>{t('configurations.emails.cardTitle')}</CardTitle>
-          <CardDescription>{t('configurations.emails.cardDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent className="divide-y divide-border">
+        <ul className="divide-y divide-border px-4">
           {templates.map((tpl) => (
-            <div
-              key={tpl.key}
-              className="flex flex-col justify-between gap-3 py-4 first:pt-1 last:pb-1 sm:flex-row sm:items-center"
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-foreground">{tpl.title}</span>
-                  <Badge variant="outline" className="font-mono">
-                    {tpl.key}
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted-foreground">{tpl.description}</p>
-                <p className="text-xs text-foreground">
-                  <span className="text-muted-foreground">Subject:</span> {tpl.subject}
-                </p>
+            <li key={tpl.key} className="flex items-center justify-between gap-4 py-3">
+              <div className="min-w-0">
+                <h2 className="font-sans font-semibold">{tpl.title}</h2>
+                <p className="text-sm text-muted-foreground">{tpl.description}</p>
               </div>
-              <Button variant="outline" size="sm" onClick={() => openEditor(tpl)}>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={`${t('common.edit')}: ${tpl.title}`}
+                onClick={() => openEditor(tpl)}
+              >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 {t('common.edit')}
               </Button>
-            </div>
+            </li>
           ))}
-        </CardContent>
+        </ul>
       </Card>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>

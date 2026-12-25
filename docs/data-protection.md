@@ -19,8 +19,8 @@ The app protects people where it can: it deletes old data by itself and reminds 
 - [ ] **Publish a privacy policy** under **Privacy and legal**. The app has two empty drafts there, which visitors cannot see. [What to put in it](#what-to-put-in-your-privacy-policy) is below.
 - [ ] **Check how long data is kept** under **Configurations > Privacy**. The app deletes old data by itself, most of it after 12 months. See [How long to keep data](#how-long-to-keep-data).
 - [ ] **Choose a server in the EU or EEA**, and accept the data processing agreement of the hosting company. Do the same with your e-mail provider and with whoever stores your backups. Most companies have one ready on their website.
-- [ ] **Limit who can sign in**, under **Configurations > Roles & Access**. Without a limit, everybody with an ESN Accounts login can enter and read the names in the app.
-- [ ] **Give people only the rights they need**, under **Configurations > Permission Roles**. Two or three administrators are enough.
+- [ ] **Limit who can sign in**, under **Configurations > Sign-in & Administrators**. Without a limit, everybody with an ESN Accounts login can enter and read the names in the app.
+- [ ] **Give people only the rights they need**, under **Configurations > Team Roles**. Two or three administrators are enough.
 - [ ] **Write down what you do with the data**, your record of processing. One page is fine: [the table below](#what-the-app-stores) gives you most of it. Small organisations are only exempt when they handle data occasionally, which is hard to argue for an app that is always online ([GDPR, article 30](https://eur-lex.europa.eu/eli/reg/2016/679/oj)).
 - [ ] **Consider whether you need a risk assessment** (a DPIA). It is required when the risk for people is high. The [European Data Protection Board](https://www.edpb.europa.eu/topics/accountability-and-compliance-tools/data-protection-impact-assessment_en) explains when, and your national authority has a list.
 - [ ] **Set up backups** and check that copies on other machines are deleted too. See [Backups](#backups).
@@ -73,7 +73,7 @@ Whoever manages the server can read the whole database and all files. Keep that 
 
 - **ESN Accounts** checks who signs in, and so knows that somebody signs in to your app.
 - **Your e-mail provider** gets the address and the text of each e-mail.
-- **Google, Apple, Mozilla or Microsoft** deliver notifications to phones and laptops, only for people who switch them on. They see when a device gets something, but not what it says. You can switch this off for everybody under **Configurations > Modules**.
+- **Google, Apple, Mozilla or Microsoft** deliver notifications to phones and laptops, only for people who switch them on. They see when a device gets something, but not what it says. You can switch this off for everybody under **Configurations > Parts of the App**.
 - **YouTube or Vimeo** see the IP address of people who press play on the live stream. The app loads nothing from them before that.
 
 Some of these companies are outside the EEA. The EDPB explains [what you have to check then](https://www.edpb.europa.eu/sme/be-compliant/international-data-transfers_en).
