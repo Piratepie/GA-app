@@ -21,6 +21,8 @@ Leave the tab with the technical panels open while you look around.
 | Vera Voter           | Vote for the Netherlands, ask questions and ask for the floor  |
 | Ruben Representative | Also represents the Netherlands, but without the vote          |
 | Vito Voter           | Vote for Italy                                                 |
+| Paula Proxy          | Vote for Spain, and as a proxy for Portugal and Estonia        |
+| Greta, Felix, Pola   | Vote for Germany, France and Poland                            |
 | Marco Delegate       | Is from a local section and has no vote. Marco is a candidate  |
 | Daan Dashboard       | Is on a national board, and sent in a proposal                 |
 
@@ -29,12 +31,13 @@ To become somebody else, choose **Sign out** on your profile (the round button a
 ## What to try
 
 1. As Vera, open **Now** and vote on the budget. As Ruben, see what the other people of the same country see.
-2. As Ada, open **Voting**, choose **Manage** next to **Budget for next year** and look at the turnout. You cannot see who chose what. Stop the vote and publish the result.
-3. As Ada, open **Now** and give the floor to somebody who is waiting.
-4. Open **Topics > Questions about the budget** and ask a question, with or without your name.
-5. Open **Opportunities > Organising committee of the General Assembly, autumn 2027**. As Nora, apply. As Ada, open an application on the same page and make a topic of it, so that everybody can ask the candidates questions.
-6. As Ada, open **More > Proposals**, choose the autumn assembly, and publish the proposal of Daan.
-7. As Ada, open **Configurations > Rehearsal** and start a practice assembly, where the app plays the other delegates.
+2. As Paula, open **Voting > Budget for next year**. Portugal and Estonia sent nobody and gave Spain a proxy, so Paula chooses a country and votes three times. Each vote can be different.
+3. As Ada, open **Voting**, choose **Manage** next to **Budget for next year** and look at the turnout. You cannot see who chose what. Stop the vote and publish the result. **Voting > Delegates and proxies** shows who gave a proxy to whom.
+4. As Ada, open **Now** and give the floor to somebody who is waiting.
+5. Open **Topics > Questions about the budget** and ask a question, with or without your name.
+6. Open **Opportunities > Organising committee of the General Assembly, autumn 2027**. As Nora, apply. As Ada, open an application on the same page and make a topic of it, so that everybody can ask the candidates questions.
+7. As Ada, open **More > Proposals**, choose the autumn assembly, and publish the proposal of Daan.
+8. As Ada, open **Configurations > Rehearsal** and start a practice assembly, where the app plays the other delegates.
 
 The app sends no real e-mail. To read what it would have sent, add `/mail/` to the address of the app.
 
