@@ -25,16 +25,28 @@ export async function withPermissions(prisma: PrismaClient, user: User): Promise
   if (user.isOpportunitiesManager) names.push('opportunities.manage');
 
   if (!user.isBanned) {
-    const roles = await prisma.permissionRole.findMany({
-      where: { OR: [{ members: { some: { userId: user.id } } }, { esnRoles: { isEmpty: false } }] },
-      select: {
-        permissions: true,
-        esnRoles: true,
-        members: { where: { userId: user.id }, select: { userId: true } },
-      },
-    });
+    const [roles, config] = await Promise.all([
+      prisma.permissionRole.findMany({
+        where: {
+          OR: [{ members: { some: { userId: user.id } } }, { esnRoles: { isEmpty: false } }],
+        },
+        select: {
+          permissions: true,
+          esnRoles: true,
+          members: { where: { userId: user.id }, select: { userId: true } },
+        },
+      }),
+      user.roles.length > 0
+        ? prisma.appConfiguration.findUnique({
+            where: { id: 1 },
+            select: { roleMapping: true },
+          })
+        : Promise.resolve(null),
+    ]);
     const needsEsnRoles = roles.some((role) => role.members.length === 0);
-    const esnRoles: readonly string[] = needsEsnRoles ? await esnRolesOf(prisma, user) : [];
+    const esnRoles: readonly string[] = needsEsnRoles
+      ? resolveAppRoles(user.roles, RoleMappingSchema.safeParse(config?.roleMapping).data)
+      : [];
     for (const role of roles) {
       if (role.members.length > 0 || role.esnRoles.some((name) => esnRoles.includes(name))) {
         names.push(...role.permissions);
@@ -42,14 +54,6 @@ export async function withPermissions(prisma: PrismaClient, user: User): Promise
     }
   }
   return { ...user, permissions: toPermissionSet(names) };
-}
-
-async function esnRolesOf(prisma: PrismaClient, user: User): Promise<string[]> {
-  const config = await prisma.appConfiguration.findUnique({
-    where: { id: 1 },
-    select: { roleMapping: true },
-  });
-  return resolveAppRoles(user.roles, RoleMappingSchema.safeParse(config?.roleMapping).data);
 }
 
 type Actor = Pick<CurrentUser, 'id' | 'isAdmin' | 'isBanned' | 'permissions'>;

@@ -22,7 +22,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
 import { apiUrl } from '@/lib/basePath';
-import { useEventSource } from '@/lib/useEventSource';
+import { useEventSource, useEventSourceConnected } from '@/lib/useEventSource';
 
 const POLL_INTERVAL_MS = 30_000;
 /** Reports are not in the event stream, because everybody can listen to that. */
@@ -70,11 +70,12 @@ export function useTopics(filter: TopicListFilter) {
 }
 
 export function useTopic(id: string) {
+  const sseConnected = useEventSourceConnected(apiUrl(`/sse/topics/${id}`));
   return useQuery({
     queryKey: topicKeys.topic(id),
     queryFn: () => apiGet<TopicDto>(base(id)),
     // Server-Sent Events deliver changes at once; polling only covers a blocked stream.
-    refetchInterval: POLL_INTERVAL_MS,
+    refetchInterval: sseConnected ? false : POLL_INTERVAL_MS,
   });
 }
 
@@ -307,11 +308,12 @@ export function upsertMessage(
 }
 
 export function useMessages(topicId: string, enabled: boolean) {
+  const sseConnected = useEventSourceConnected(apiUrl(`/sse/topics/${topicId}`));
   return useQuery({
     queryKey: topicKeys.messages(topicId),
     queryFn: () => apiGet<MessagesDto>(`${base(topicId)}/messages`),
     enabled,
-    refetchInterval: POLL_INTERVAL_MS,
+    refetchInterval: sseConnected ? false : POLL_INTERVAL_MS,
   });
 }
 

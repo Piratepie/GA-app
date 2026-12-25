@@ -19,7 +19,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
 import { apiUrl } from '@/lib/basePath';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useEventSource } from '@/lib/useEventSource';
+import { useEventSource, useEventSourceConnected } from '@/lib/useEventSource';
 
 const KEY = ['agenda'];
 /** What the voting feature puts in front of its keys. */
@@ -32,11 +32,15 @@ const MAX_DELAY_MS = 500;
 /** The agenda of an event, or without one the agenda that was used last. Stays current by itself. */
 export function useAgenda(eventId: string) {
   const queryClient = useQueryClient();
+  const explicitSseConnected = useEventSourceConnected(
+    eventId ? apiUrl(`/sse/agenda/${eventId}`) : null,
+  );
   const query = useQuery({
     queryKey: [...KEY, eventId],
     queryFn: () =>
       apiGet<AgendaDto>(`/agenda${eventId ? `?${new URLSearchParams({ eventId })}` : ''}`),
-    refetchInterval: REFRESH_MS,
+    // When following an explicit event with a healthy SSE stream, skip the 60s fallback poll.
+    refetchInterval: eventId && explicitSseConnected ? false : REFRESH_MS,
   });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
   const refreshVotes = () => void queryClient.invalidateQueries({ queryKey: VOTING_KEY });

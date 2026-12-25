@@ -34,5 +34,19 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules\/(react|react-dom|scheduler)\// },
+            { name: 'vendor-router', test: /node_modules\/react-router/ },
+            { name: 'vendor-query', test: /node_modules\/@tanstack\// },
+            { name: 'vendor-ui', test: /node_modules\/(@base-ui|lucide-react|tailwind-merge)\// },
+            { name: 'vendor-i18n', test: /node_modules\/(i18next|react-i18next)\// },
+            { name: 'vendor-zod', test: /node_modules\/zod\// },
+          ],
+        },
+      },
+    },
   },
 });

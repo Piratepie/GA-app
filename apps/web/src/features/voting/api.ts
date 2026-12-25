@@ -27,7 +27,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiFetch, apiGet, apiPost, apiPut } from '@/lib/api';
 import { apiUrl } from '@/lib/basePath';
-import { useEventSource } from '@/lib/useEventSource';
+import { useEventSource, useEventSourceConnected } from '@/lib/useEventSource';
 
 const POLL_INTERVAL_MS = 15_000;
 
@@ -53,12 +53,15 @@ export function useVotingSessions(
   const params = new URLSearchParams();
   if (filter.archived) params.set('archived', 'true');
   if (filter.eventId) params.set('eventId', filter.eventId);
+  const sseConnected = useEventSourceConnected(apiUrl('/sse/user'));
   return useQuery({
     queryKey: ['voting', 'list', filter],
     queryFn: () => apiGet<VotingListDto>(`/voting-sessions?${params}`),
     enabled: options.enabled,
-    refetchInterval: (query) =>
-      options.pollWhile?.(query.state.data?.sessions ?? []) ? POLL_INTERVAL_MS : false,
+    refetchInterval: (query) => {
+      if (sseConnected) return false;
+      return options.pollWhile?.(query.state.data?.sessions ?? []) ? POLL_INTERVAL_MS : false;
+    },
   });
 }
 
@@ -70,15 +73,29 @@ export function usePendingVotes(enabled = true) {
   });
 }
 
+function untilBoundary(iso: string | null | undefined): number | false {
+  if (!iso) return false;
+  const remaining = Date.parse(iso) - Date.now();
+  if (!Number.isFinite(remaining)) return false;
+  return Math.max(remaining + 500, 1_000);
+}
+
 export function useVotingSession(id: string) {
+  const userSseConnected = useEventSourceConnected(apiUrl('/sse/user'));
+  const sessionSseConnected = useEventSourceConnected(apiUrl(`/sse/voting-sessions/${id}`));
+  const sseConnected = userSseConnected || sessionSseConnected;
   return useQuery({
     queryKey: votingKeys.session(id),
     queryFn: () => apiGet<VotingSessionDto>(base(id)),
-    // Server-Sent Events deliver changes at once; polling only covers a blocked stream.
-    refetchInterval: (query) =>
-      query.state.data?.status === 'OPEN' || query.state.data?.status === 'READY'
-        ? POLL_INTERVAL_MS
-        : false,
+    // Server-Sent Events deliver changes at once; polling only covers a blocked stream or clock expiry.
+    refetchInterval: (query) => {
+      const session = query.state.data;
+      if (!session) return false;
+      if (session.status !== 'OPEN' && session.status !== 'READY') return false;
+      if (!sseConnected) return POLL_INTERVAL_MS;
+      if (session.status === 'OPEN') return untilBoundary(session.endsAt);
+      return untilBoundary(session.plannedOpening?.startsAt);
+    },
   });
 }
 
