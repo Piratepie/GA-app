@@ -5,7 +5,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -30,7 +30,7 @@ test.describe('Tier 1 — F56: Less used actions are in a menu', () => {
     });
 
     await page.setViewportSize({ width: 360, height: 740 });
-    await loginViaCasUI(page, PERSONAS.admin.id);
+    await loginAs(page, PERSONAS.admin.id);
     await page.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/standard`);
     const more = page.getByRole('button', { name: 'More actions' });
     const remove = page.getByRole('button', { name: 'Delete', exact: true });

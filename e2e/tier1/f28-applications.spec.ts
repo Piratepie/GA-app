@@ -6,7 +6,7 @@ import {
   createPdfBuffer,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -417,7 +417,7 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
       });
       expect(applied.status).toBe(201);
 
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
       await page.getByRole('link', { name: '1 application' }).click();
       await expect(page.getByRole('heading', { name: '1 application' })).toBeInViewport();

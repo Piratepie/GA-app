@@ -5,7 +5,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -38,7 +38,7 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
       expect([400, 404]).toContain(apiRes.status);
       assertCanonicalError(apiRes);
 
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${std.id}/live/projector`);
       await expect(page.getByText(/not found|not a live/i)).toBeVisible();
       expect(pageErrors).toHaveLength(0);
@@ -70,7 +70,7 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
       }
     });
     try {
-      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/nonexistent-live-topic-999/live/projector`);
       await expect(page.getByText(/not found/i)).toBeVisible();
       expect(pageErrors).toHaveLength(0);
@@ -137,7 +137,7 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
     const page = await ctx.newPage();
     try {
       expect([403, 404]).toContain((await delClient.get(`/api/v1/topics/${draft.id}`)).status);
-      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${draft.id}/live/projector`);
       expect(await page.content()).not.toContain(`Internal Draft Plenary ${runId}`);
     } finally {
@@ -173,7 +173,7 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${live.id}/live/projector`);
       await expect(page.getByRole('button', { name: /appreciations/i })).toHaveCount(0);
 

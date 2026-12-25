@@ -19,12 +19,13 @@ export type CurrentUser = User & { permissions: ReadonlySet<Permission> };
  * that somebody who has a role through ESN Accounts can be stopped here as well.
  */
 export async function withPermissions(prisma: PrismaClient, user: User): Promise<CurrentUser> {
-  const config = user.isAdmin
-    ? null
-    : await prisma.appConfiguration.findUnique({
-        where: { id: 1 },
-        select: { gaCtAreAdministrators: true, roleMapping: true },
-      });
+  const config =
+    user.isAdmin || user.roles.length === 0
+      ? null
+      : await prisma.appConfiguration.findUnique({
+          where: { id: 1 },
+          select: { gaCtAreAdministrators: true, roleMapping: true },
+        });
   if (user.isAdmin || isAdminThroughTeam(user, config)) {
     return { ...user, isAdmin: true, permissions: new Set(PERMISSIONS) };
   }

@@ -1,7 +1,7 @@
 import {
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   patchConfig,
   test,
@@ -41,7 +41,7 @@ test.describe
         const context = await browser.newContext();
         const page = await context.newPage();
         try {
-          await loginViaCasUI(page, PERSONAS.delegateNL.id);
+          await loginAs(page, PERSONAS.delegateNL.id, { navigateTo: '/dashboard' });
           const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
           await expect(primaryNav.getByRole('link', { name: 'Dashboard' })).toBeVisible();
           await expect(primaryNav.getByRole('link', { name: 'Voting' })).toHaveCount(0);
@@ -64,7 +64,7 @@ test.describe
         const context = await browser.newContext();
         const page = await context.newPage();
         try {
-          await loginViaCasUI(page, PERSONAS.delegateNL.id);
+          await loginAs(page, PERSONAS.delegateNL.id, { navigateTo: '/dashboard' });
           const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
           await expect(primaryNav.getByRole('link', { name: 'Topics' })).toHaveCount(0);
           await expect(primaryNav.getByRole('link', { name: 'Dashboard' })).toBeVisible();
@@ -98,7 +98,7 @@ test.describe
         const context = await browser.newContext();
         const page = await context.newPage();
         try {
-          await loginViaCasUI(page, PERSONAS.delegateNL.id);
+          await loginAs(page, PERSONAS.delegateNL.id, { navigateTo: '/dashboard' });
           const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
           await expect(primaryNav.getByRole('link', { name: 'Opportunities' })).toHaveCount(0);
 

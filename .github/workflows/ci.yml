@@ -188,6 +188,8 @@ jobs:
           wait "$smoke_pid" || smoke_ok=$?
           cat /tmp/image-smoke.log
           [ "$local_ok" = 0 ] && [ "$smoke_ok" = 0 ]
+      - name: Start it the way docs/test-esn-login.md does
+        run: scripts/esn-login-smoke.sh ${{ env.IMAGE }}:test
       - name: Start the online demo of docs/online-demo.md
         run: scripts/demo-smoke.sh ${{ env.IMAGE }}:test
 
