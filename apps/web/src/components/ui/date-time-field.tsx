@@ -12,6 +12,7 @@ export function DateTimeField({
   id,
   label,
   hint,
+  hintHasZone = false,
   value,
   onChange,
   required = false,
@@ -19,13 +20,15 @@ export function DateTimeField({
   id: string;
   label: string;
   hint?: string;
+  /** The hint already says what the moment is in the time zone of the app. */
+  hintHasZone?: boolean;
   value: string | null;
   onChange: (value: string | null) => void;
   required?: boolean;
 }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
-  const elsewhere = value && formatDateTime(value, config.timezone);
+  const elsewhere = value && !hintHasZone && formatDateTime(value, config.timezone);
   const inAppZone =
     elsewhere && elsewhere !== formatDateTime(value)
       ? t('common.inTimeZone', { time: elsewhere, zone: config.timezone })
