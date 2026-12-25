@@ -17,6 +17,7 @@ export interface TestPostgresContext {
 }
 
 const APPLICATION_TABLES = [
+  'calendar_subscriptions',
   'push_devices',
   'push_keys',
   'notifications',

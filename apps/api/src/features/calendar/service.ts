@@ -27,6 +27,12 @@ import type {
 
 type Settings = Awaited<ReturnType<CalendarRepository['findSettings']>>;
 
+/** Whose links and drafts to show. */
+type Viewer = Pick<CurrentUser, 'id' | 'permissions'>;
+
+/** Somebody without extra rights and without anything of their own. */
+const ANY_MEMBER: Viewer = { id: '', permissions: new Set() };
+
 export class CalendarService {
   constructor(
     private readonly repo: CalendarRepository,
@@ -34,20 +40,34 @@ export class CalendarService {
   ) {}
 
   async list({ from, to }: CalendarQuery, user: CurrentUser): Promise<CalendarItemsDto> {
-    const period = { from: new Date(from), to: new Date(to) };
+    const [items] = await Promise.all([
+      this.itemsFor(user, { from: new Date(from), to: new Date(to) }),
+      this.deps.statistics.recordRead('DEADLINES', null, user),
+    ]);
+    return { items };
+  }
+
+  /** What everybody who is signed in can see. */
+  listForMembers(period: { from: Date; to: Date }): Promise<CalendarItemDto[]> {
+    return this.itemsFor(ANY_MEMBER, period);
+  }
+
+  private async itemsFor(
+    user: Viewer,
+    period: { from: Date; to: Date },
+  ): Promise<CalendarItemDto[]> {
     const settings = await this.repo.findSettings();
     const [rows, googleEvents, automatic] = await Promise.all([
       this.repo.listEntries(period),
       this.repo.listGoogleEvents(period),
       automaticItems(this.repo, settings, period, new Date()),
-      this.deps.statistics.recordRead('DEADLINES', null, user),
     ]);
     const items = [
       ...automatic,
       ...googleEvents.map(fromGoogle),
       ...rows.map((row) => toItem(row, user, settings)),
     ];
-    return { items: items.sort((a, b) => a.startsAt.localeCompare(b.startsAt)) };
+    return items.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   }
 
   /** The entries that the team connected to one topic, opportunity, and so on. */
@@ -145,7 +165,7 @@ function fromGoogle(row: GoogleEventRow): CalendarItemDto {
   };
 }
 
-function toItem(row: CalendarEntryRow, user: CurrentUser, settings: Settings): CalendarItemDto {
+function toItem(row: CalendarEntryRow, user: Viewer, settings: Settings): CalendarItemDto {
   const now = new Date();
   const links = row.links.flatMap((link) => toCalendarLink(link, user, settings, now) ?? []);
   return {
@@ -170,7 +190,7 @@ function toItem(row: CalendarEntryRow, user: CurrentUser, settings: Settings): C
 
 function toCalendarLink(
   row: CalendarLinkRow,
-  user: CurrentUser,
+  user: Viewer,
   settings: Settings,
   now: Date,
 ): CalendarLinkDto | null {

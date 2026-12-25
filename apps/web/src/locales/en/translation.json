@@ -626,7 +626,8 @@
     "GOOGLE_CALENDAR_UNREACHABLE": "Google did not answer. Try again in a few minutes.",
     "GOOGLE_CALENDAR_UNREADABLE": "The app cannot read this calendar. It may be too large.",
     "TOO_MANY_GOOGLE_CALENDARS": "You can link 10 calendars at most. Unlink one first.",
-    "NOT_IN_REHEARSAL": "This does not work in a practice GA."
+    "NOT_IN_REHEARSAL": "This does not work in a practice GA.",
+    "SUBSCRIPTION_NOT_FOUND": "This address does not work any more."
   },
   "voting": {
     "back": "Voting",
@@ -2199,6 +2200,30 @@
       },
       "warning": "The app cannot update these Google Calendars, so their events may be out of date: {{names}}.",
       "warningLink": "See what is wrong"
+    },
+    "subscribe": {
+      "title": "Show in my own calendar",
+      "intro": "See the dates of the app in Google Calendar, Apple Calendar or Outlook, next to your own. New and changed dates follow by themselves.",
+      "start": "Get my address",
+      "starting": "One moment...",
+      "howTitle": "Choose your calendar",
+      "google": "Add to Google Calendar",
+      "other": "Open in Apple Calendar or Outlook",
+      "address": "Your address",
+      "addressHint": "For another calendar app: copy this and look there for “Subscribe” or “Add from URL”.",
+      "copy": "Copy address",
+      "help": {
+        "title": "Good to know",
+        "slow": "Google decides how often it looks for changes. That can take a day, so check the app itself for last-minute changes.",
+        "computer": "On a phone, Google Calendar cannot add an address. Do it once on a computer, and it also shows on your phone.",
+        "personal": "The address is only yours. Whoever has it can read the calendar without signing in, but nothing else in the app. It keeps working as long as you sign in to the app at least once a year."
+      },
+      "stop": "Stop sharing",
+      "stopTitle": "Stop sharing the calendar?",
+      "stopText": "Your address stops working everywhere. Calendars that use it get no more changes, so remove it there too. You can get a new address afterwards.",
+      "stopped": "Your address does not work any more.",
+      "copied": "Address copied. Whoever has it can read the calendar, so keep it to yourself.",
+      "copyFailed": "Your browser does not allow copying. Select the address and copy it yourself."
     }
   },
   "decisions": {

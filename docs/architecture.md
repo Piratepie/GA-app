@@ -179,6 +179,16 @@ The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone
 - Private and cancelled events, guests and pictures stay out.
 - A practice GA cannot link a calendar.
 
+**The calendar in other calendar apps** (`calendar_subscriptions`, `/calendar/subscribe`). Everybody can get one personal address that Google Calendar, Apple Calendar or Outlook reads again and again.
+
+- Those apps cannot sign in, so **the address is the key**. `core/loggable-path.ts` keeps it out of the log of the app. Caddy can still write it when it cannot reach the app. Whoever stops it and starts again gets a new one.
+- The file has what a member without extra rights sees, also for an administrator: no drafts and no names of linked drafts. Reading it does not count in the statistics.
+- An address stops for people who may not sign in any more (allowed countries and sections), and for people who have not signed in for a year. It works again after they do.
+- Everybody gets the same file, which stays in memory for a minute.
+- `feed.ts` writes the file. The titles of automatic dates are in `texts.ts`, because the server cannot use the translation file of the web app; a test checks that they are the same.
+- Google decides when it looks again, and that can take a day. The app cannot speed it up.
+- A practice GA has no addresses.
+
 ## Register of decisions
 
 - `/decisions` lists what every assembly decided, for everybody who is signed in. `features/decisions/register.ts` puts it together on each request, so nothing is stored twice.

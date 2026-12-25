@@ -169,6 +169,7 @@ const OWN_DATA = {
   follows: { select: { targetType: true, targetId: true, createdAt: true } },
   notifications: { select: { event: true, title: true, createdAt: true, readAt: true } },
   pushDevices: { select: { endpoint: true, createdAt: true } },
+  calendarSubscription: { select: { createdAt: true } },
 } satisfies Prisma.UserSelect;
 
 export async function readOwnData(prisma: PrismaClient, userId: string, now = new Date()) {

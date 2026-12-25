@@ -44,6 +44,10 @@ export const DASHBOARD_MATRIX: MatrixEntry[] = [
   entry('GET /calendar/:id', signedIn(200), calendarEntry),
   entry('PUT /calendar/:id', managers(200), calendarEntry, () => ENTRY),
   entry('DELETE /calendar/:id', managers(204), calendarEntry),
+  entry('GET /calendar/subscription', signedIn(200)),
+  entry('POST /calendar/subscription', signedIn(200)),
+  entry('DELETE /calendar/subscription', signedIn(204)),
+  entry('GET /calendar/subscription/:file', everyone(404), () => ['unknown.ics']),
   entry('GET /calendar/google', managers(200)),
   // Tests cannot reach Google. Who gets this answer was allowed to try.
   entry('POST /calendar/google', managers(400), undefined, () => GOOGLE_CALENDAR),
