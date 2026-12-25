@@ -118,6 +118,7 @@ async function prepareGa(call: PracticeCall): Promise<void> {
     name: 'Practice GA',
     startsOn: published.slice(0, 10),
   });
+  await registerDelegates(call, event.id);
   const category = await call<{ id: string }>('POST', '/categories', {
     name: 'Practice',
     color: 'ESNorange',
@@ -135,67 +136,59 @@ async function prepareGa(call: PracticeCall): Promise<void> {
       publishedSince: published,
       scrutineers: [SCRUTINEER_ID],
     } satisfies CreateVotingSessionPayload);
-    await Promise.all([
-      ballots.length > 0 ? call('PUT', `/voting-sessions/${id}/ballots`, { ballots }) : null,
-      call('POST', `/voting-sessions/${id}/voters`, { voters: seats }),
-    ]);
+    if (ballots.length > 0) await call('PUT', `/voting-sessions/${id}/ballots`, { ballots });
+    await call('POST', `/voting-sessions/${id}/voters`, { voters: seats });
     return id;
   };
 
-  const [, rollCall, showOfHands, budget, statutes, wall] = await Promise.all([
-    registerDelegates(call, event.id),
-    addVote(
+  const rollCall = await addVote(
+    {
+      name: 'Roll call',
+      description: 'Check who is present before the first vote.',
+      type: 'ROLL_CALL',
+    },
+    [],
+  );
+  const showOfHands = await addVote(
+    { name: 'Approval of the agenda', description: 'A show of hands.', type: 'IMMEDIATE' },
+    [{ text: 'Approve the agenda?', majorityType: 'SIMPLE', options: APPROVE_OR_REJECT }],
+  );
+  const budget = await addVote(
+    {
+      name: 'Practice budget',
+      description: 'A secret vote. Nobody can see who chose what.',
+      type: 'FORM_SECRET',
+    },
+    [
+      { text: 'Approve the practice budget?', majorityType: 'SIMPLE', options: APPROVE_OR_REJECT },
       {
-        name: 'Roll call',
-        description: 'Check who is present before the first vote.',
-        type: 'ROLL_CALL',
+        text: 'Where should the next practice GA take place?',
+        majorityType: 'RELATIVE',
+        options: ['Atlantis', 'Camelot', 'Moonbase'],
       },
-      [],
-    ),
-    addVote(
-      { name: 'Approval of the agenda', description: 'A show of hands.', type: 'IMMEDIATE' },
-      [{ text: 'Approve the agenda?', majorityType: 'SIMPLE', options: APPROVE_OR_REJECT }],
-    ),
-    addVote(
-      {
-        name: 'Practice budget',
-        description: 'A secret vote. Nobody can see who chose what.',
-        type: 'FORM_SECRET',
-      },
-      [
-        {
-          text: 'Approve the practice budget?',
-          majorityType: 'SIMPLE',
-          options: APPROVE_OR_REJECT,
-        },
-        {
-          text: 'Where should the next practice GA take place?',
-          majorityType: 'RELATIVE',
-          options: ['Atlantis', 'Camelot', 'Moonbase'],
-        },
-      ],
-    ),
-    addVote(
-      {
-        name: 'Practice change of the Statutes',
-        description:
-          'A public vote that needs a two-thirds majority and more than half of the members.',
-        type: 'FORM_PUBLIC',
-        quorumRule: 'HALF_OF_SEATS',
-      },
-      [{ text: 'Approve the change?', majorityType: 'TWO_THIRDS', options: APPROVE_OR_REJECT }],
-    ),
-    call<{ id: string }>('POST', '/topics', {
-      type: 'LIVE',
-      name: 'Questions to the practice board',
-      content: '<p>Open this topic when the plenary gets to it.</p>',
-      categoryId: category.id,
-      eventId: event.id,
-      publishedSince: published,
-      mustBeSigned: false,
-      appreciations: true,
-    } satisfies CreateTopicPayload),
-  ]);
+    ],
+  );
+  const statutes = await addVote(
+    {
+      name: 'Practice change of the Statutes',
+      description:
+        'A public vote that needs a two-thirds majority and more than half of the members.',
+      type: 'FORM_PUBLIC',
+      quorumRule: 'HALF_OF_SEATS',
+    },
+    [{ text: 'Approve the change?', majorityType: 'TWO_THIRDS', options: APPROVE_OR_REJECT }],
+  );
+
+  const wall = await call<{ id: string }>('POST', '/topics', {
+    type: 'LIVE',
+    name: 'Questions to the practice board',
+    content: '<p>Open this topic when the plenary gets to it.</p>',
+    categoryId: category.id,
+    eventId: event.id,
+    publishedSince: published,
+    mustBeSigned: false,
+    appreciations: true,
+  } satisfies CreateTopicPayload);
 
   const proposal = await call<ProposalDto>('POST', '/proposals', {
     eventId: event.id,

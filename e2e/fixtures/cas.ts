@@ -72,6 +72,7 @@ export async function loginViaCasUI(
 /**
  * Fast browser login for non-auth E2E specs: authenticates via DevProvider HTTP API and injects
  * the `ga_session` cookie directly into the browser context, avoiding 3-hop CAS UI redirects.
+ * The page stays empty until you open one: pass `navigateTo` or call `page.goto`.
  */
 export async function loginAs(
   page: Page,
