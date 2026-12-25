@@ -51,6 +51,7 @@ export function DecisionsPage() {
       <p className="text-sm text-muted-foreground">{t('decisions.intro')}</p>
       {data?.canManage && <ImportCard />}
       <FilterPanel
+        alwaysFolds
         className="lg:grid-cols-3"
         activeCount={folded.filter(Boolean).length}
         search={
