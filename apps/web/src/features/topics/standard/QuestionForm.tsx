@@ -33,6 +33,8 @@ export function QuestionForm({
   const deleteDraft = useDeleteDraft(topicId);
   const error = save.error ?? saveDraft.error;
   const busy = save.isPending || saveDraft.isPending;
+  // One short field is enough to start with. The rest appears once somebody writes.
+  const showDetails = Boolean(question || summary || text);
   const id = `question-${question?.id ?? 'new'}`;
 
   const submit = async (event: FormEvent) => {
@@ -67,14 +69,16 @@ export function QuestionForm({
         />
       </Field>
       {!question && <SimilarQuestions topicId={topicId} text={summary} />}
-      <Field id={`${id}-text`} label={t('topics.questions.text')}>
-        <Textarea
-          id={`${id}-text`}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          maxLength={10_000}
-        />
-      </Field>
+      {showDetails && (
+        <Field id={`${id}-text`} label={t('topics.questions.text')}>
+          <Textarea
+            id={`${id}-text`}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            maxLength={10_000}
+          />
+        </Field>
+      )}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
         {onDone && (
@@ -82,7 +86,7 @@ export function QuestionForm({
             {t('common.cancel')}
           </Button>
         )}
-        {!question && (
+        {!question && showDetails && (
           <Button
             variant="outline"
             disabled={busy || (!summary.trim() && !text.trim())}

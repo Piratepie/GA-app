@@ -23,11 +23,12 @@ export function CopyLinkButton({ path, to }: { path: string; to: string }) {
   return (
     <Button
       variant="ghost"
+      size="icon"
+      title={t('common.link.copy')}
       aria-label={`${t('common.link.copy')}: ${to}`}
       onClick={() => void copy()}
     >
       <Link2 className="h-4 w-4" aria-hidden="true" />
-      {t('common.link.copy')}
     </Button>
   );
 }

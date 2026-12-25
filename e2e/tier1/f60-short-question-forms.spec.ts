@@ -1,0 +1,74 @@
+import {
+  assertWcagAA,
+  createCategory,
+  createEvent,
+  createTopic,
+  e2eEnv,
+  expect,
+  loginViaCasUI,
+  PERSONAS,
+  test,
+  uniqueRunId,
+} from '../fixtures/index.js';
+
+test.describe('Tier 1 — F60: Asking a question starts with one field', () => {
+  test('T1-F60-01: The other fields appear once somebody writes, and an appreciation has its text at once @ui @wcag', async ({
+    adminClient,
+    page,
+  }) => {
+    const runId = uniqueRunId('short');
+    const [category, event] = await Promise.all([
+      createCategory(adminClient),
+      createEvent(adminClient),
+    ]);
+    const topic = {
+      categoryId: category.id,
+      eventId: event.id,
+      publishedSince: new Date().toISOString(),
+    };
+    const standard = await createTopic(adminClient, {
+      ...topic,
+      type: 'STANDARD',
+      name: `Written ${runId}`,
+      subjects: [{ type: 'USER', userId: PERSONAS.delegateIT.id }],
+    });
+    const live = await createTopic(adminClient, {
+      ...topic,
+      type: 'LIVE',
+      name: `Live ${runId}`,
+      appreciations: true,
+    });
+    try {
+      expect((await adminClient.post(`/api/v1/topics/${live.id}/open`)).status).toBe(200);
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      const summary = page.getByLabel('Your question in short');
+      const explanation = page.getByLabel('More details (optional)');
+
+      await page.goto(`${e2eEnv.baseUrl}/topics/${standard.id}/standard`);
+      await expect(summary).toBeVisible();
+      await expect(explanation).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0);
+      await summary.fill('How much time does it take?');
+      // The next field is where the keyboard goes next
+      await summary.press('Tab');
+      await expect(explanation).toBeFocused();
+      await expect(page.getByRole('button', { name: 'Save draft' })).toBeVisible();
+      await assertWcagAA(page, 'Question form with its details');
+
+      await page.goto(`${e2eEnv.baseUrl}/topics/${live.id}/live`);
+      await expect(summary).toBeVisible();
+      await expect(explanation).toHaveCount(0);
+      // Whether a name is shown must be clear before somebody starts to write
+      await expect(page.getByRole('switch', { name: 'Post without my name' })).toBeVisible();
+      await summary.fill('Why does it cost more?');
+      await expect(explanation).toBeVisible();
+      await summary.fill('');
+      await page.getByRole('radio', { name: 'An appreciation' }).check();
+      await expect(page.locator('#message-text')).toBeVisible();
+    } finally {
+      for (const { id } of [standard, live]) await adminClient.delete(`/api/v1/topics/${id}`);
+      await adminClient.delete(`/api/v1/categories/${category.id}`);
+      await adminClient.delete(`/api/v1/events/${event.id}`);
+    }
+  });
+});

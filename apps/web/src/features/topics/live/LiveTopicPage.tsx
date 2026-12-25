@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { BackLink } from '@/components/layout/BackLink';
-import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -16,13 +15,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/dates';
-import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useLinkedElement } from '@/lib/useLinkedElement';
 import { useLiveTopicUpdates, useMessages, useTopic } from '../api';
 import { TopicAdminActions } from '../components/TopicAdminActions';
-import { TopicBadges } from '../components/TopicBadges';
+import { TopicHeader } from '../components/TopicHeader';
 import { MessageCard } from './MessageCard';
 import { MessageForm } from './MessageForm';
 import { ReportsPanel } from './ReportsPanel';
@@ -44,7 +41,6 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
   const { can } = useAuth();
   const canManage = can('topics.manage');
-  const { config } = usePublicConfig();
   const errorMessage = useErrorMessage();
   const [order, setOrder] = useState<MessageOrder>('newest');
   const messages = useMessages(topic.id, true);
@@ -58,18 +54,7 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
     <div className="space-y-6">
       <BackLink to="/topics">{t('topics.back')}</BackLink>
       <Card className="space-y-4 p-5">
-        <TopicBadges topic={topic} />
-        <h1 className="text-2xl font-bold tracking-tight break-words text-foreground">
-          {topic.name}
-        </h1>
-        {topic.shouldBeLiveAt && (
-          <p className="text-sm text-muted-foreground">
-            {t('topics.live.plannedFor', {
-              time: formatDateTime(topic.shouldBeLiveAt, config.timezone),
-            })}
-          </p>
-        )}
-        {!topic.isDraft && <FollowButton type="topic" id={topic.id} />}
+        <TopicHeader topic={topic} />
         <RichText html={topic.content} />
         {topic.attachments.length > 0 && <AttachmentList attachments={topic.attachments} />}
         {(canManage || can('topics.moderate')) && (

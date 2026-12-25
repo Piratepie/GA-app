@@ -29,6 +29,9 @@ export function MessageForm({ topic }: { topic: TopicDto }) {
   const type = topic.appreciations ? chosenType : 'QUESTION';
   const canBeAnonymous = type === 'APPRECIATION' || !topic.mustBeSigned;
 
+  // One short field is enough to start a question. The rest appears once somebody writes.
+  const showText = type === 'APPRECIATION' || Boolean(summary || text);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const signature = { anonymous: canBeAnonymous && anonymous };
@@ -78,19 +81,21 @@ export function MessageForm({ topic }: { topic: TopicDto }) {
         </Field>
       )}
       {type === 'QUESTION' && <SimilarQuestions topicId={topic.id} text={summary} />}
-      <Field
-        id="message-text"
-        label={t(type === 'QUESTION' ? 'topics.questions.text' : 'topics.live.appreciationText')}
-      >
-        <Textarea
+      {showText && (
+        <Field
           id="message-text"
-          className="min-h-16"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          required={type === 'APPRECIATION'}
-          maxLength={type === 'APPRECIATION' ? 500 : 2_000}
-        />
-      </Field>
+          label={t(type === 'QUESTION' ? 'topics.questions.text' : 'topics.live.appreciationText')}
+        >
+          <Textarea
+            id="message-text"
+            className="min-h-16"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            required={type === 'APPRECIATION'}
+            maxLength={type === 'APPRECIATION' ? 500 : 2_000}
+          />
+        </Field>
+      )}
       {canBeAnonymous ? (
         <div className="space-y-1">
           <div className="flex min-h-11 items-center gap-2">
