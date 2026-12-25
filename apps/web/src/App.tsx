@@ -17,13 +17,14 @@ import { AuthErrorPage } from '@/features/auth/AuthErrorPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { LegalLayout } from '@/features/legal/LegalLayout';
-import { ProfilePage } from '@/features/profile/ProfilePage';
 import { PracticePeoplePage, RehearsalBar } from '@/features/rehearsal';
 import { AuthProvider } from '@/lib/AuthContext';
 import { BASE_PATH, IS_REHEARSAL } from '@/lib/basePath';
 import { lazyPage } from '@/lib/lazyPage';
 import { PublicConfigProvider } from '@/lib/PublicConfigContext';
 import { queryClient } from '@/lib/queryClient';
+
+const ProfilePage = lazyPage(() => import('@/features/profile/ProfilePage'), 'ProfilePage');
 
 // Loaded on demand, so a delegate on a phone does not download the administration screens.
 const ConfigurationsPage = lazyPage(

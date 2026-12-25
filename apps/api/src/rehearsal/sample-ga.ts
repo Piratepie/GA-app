@@ -74,6 +74,8 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
         roleMapping: copied.roleMapping as Prisma.InputJsonValue,
         votingRules: copied.votingRules as Prisma.InputJsonValue,
         gaRules: copied.gaRules as Prisma.InputJsonValue,
+        // Only the practice chair leads the practice GA, although the scrutineer is in the team too
+        gaCtAreAdministrators: false,
         allowedCountries: [],
         allowedSections: [],
       },

@@ -5,7 +5,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   patchConfig,
   test,
@@ -171,7 +171,7 @@ test.describe
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
       try {
-        await loginViaCasUI(page, PERSONAS.delegateNL.id);
+        await loginAs(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/profile`);
         await expect(page.getByRole('heading', { name: /badges/i })).toBeVisible();
         const brokenImages = await page.evaluate(

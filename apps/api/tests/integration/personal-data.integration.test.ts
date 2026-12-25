@@ -138,6 +138,12 @@ describe('Personal data (PostgreSQL 18)', () => {
   it('refuses to remove administrators and unknown members', async () => {
     const own = await admin<ErrorBody>('DELETE', '/users/admin');
     expect([own.status, own.body.error.code]).toEqual([409, 'USER_IS_ADMIN']);
+    await bundle.prismaHandle.prisma.user.update({
+      where: { id: 'ga_secretary' },
+      data: { lastLoginAt: new Date() },
+    });
+    const team = await admin<ErrorBody>('DELETE', '/users/ga_secretary');
+    expect([team.status, team.body.error.code]).toEqual([409, 'USER_IS_ADMIN']);
     expect((await admin('DELETE', '/users/nobody')).status).toBe(404);
   });
 

@@ -85,7 +85,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - **Clean-room EUPL-1.2 rule**: Never copy code, templates, or SVGs from legacy CC BY-NC-SA 4.0 `esn-assembly`.
 - **Single-instance-per-NO tenancy**: No `tenant_id`; singleton `AppConfiguration` row (`id = 1`).
 - **Node.js 24 LTS**: Required (`>=24.0.0`, `pnpm >=10.0.0`). Production containers use `node:24-slim`.
-- **Few tests at once**: Keep `E2E_WORKERS=1` (Playwright default) and `maxWorkers: 1` (Vitest integration config). More at once runs out of memory on a small machine.
+- **Few browser tests at once**: Keep `E2E_WORKERS=1` (Playwright default), because they share one database. The database tests run four files at a time, each with a database of its own. If a small machine runs out of memory, add `--maxWorkers=1`: `pnpm --filter @ga-app/api test:integration --maxWorkers=1`.
 - **Git**: Work on a branch and merge it with `git merge --no-ff`; [CONTRIBUTING.md](../CONTRIBUTING.md#2-git-workflow--branching-conventions) has the rest.
 
 ## What is built, and choices worth knowing
@@ -93,7 +93,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **M1 — Foundation, Schema, Auth, Core Platform & Configurations**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
   - About 140 spec files and 470 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
-- [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request.
+- [x] **CI** — `.github/workflows/ci.yml` runs everything in `pnpm check` and the E2E suite on every pull request, split over parallel jobs. A step added to `pnpm check` runs there only if it is in `check:fast` or among the files of `tests/integration`; otherwise add it to the workflow too.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
   - Choices worth knowing:
@@ -139,8 +139,9 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Permission roles**
   - Permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
   - Choices worth knowing:
-    - The ready-made International Board role has no access to votes, and the Audit Commission can look but not change. Both can be edited in the app.
-    - Nobody has a ready-made role until an administrator adds members.
+    - The GA Chairing Team administers the app and the International Board does not: the team is independent from the board (Internal Rules 5.6). The ready-made International Board role can only publish its own open calls and keep the calendar. It decides on the applications for the calls it opened. Whoever opened a call, and the managers they added, can see its applications until an administrator takes them off the call, so check that when the board changes. Statutory calls, such as for candidates or for the Organising Committee (Statutes 35.1), are for the team, and the board cannot see those applications. Making a Q&A topic of an application is for the team too.
+    - The Audit Commission can look but not change.
+    - Nobody has a ready-made role until an administrator adds members, except the roles that come with an ESN role, such as International Board and Proposers.
     - The older lists of dashboard and opportunities managers still work and give the same permissions.
     - A ban takes away what somebody has through roles.
     - Only people with every permission in a vote can change its scrutineers and helpers.
@@ -180,7 +181,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Questions on the live wall do not count for Question Master, so that nobody fills the wall for a badge.
     - Who enters a proposal for somebody else gets Lawmaker and Change maker for it, because the app only knows who submitted it.
     - Ten badges are for the teams that run the assembly. Who is in a team comes from ESN Accounts at login, or from the members of the ready-made permission role. ESN Accounts has no role for the Organising Committee, so an administrator adds its members to that role.
-    - The badges for GA Chair, Administrator and Secretary depend on the names `international.agmchair`, `cnradmin` and `cnrsecretary` in ESN Accounts. They were never checked against the real login.
+    - The badges for GA Chair, Administrator and Secretary depend on the names `international.agmchair`, `cnradmin` and `cnrsecretary` in ESN Accounts. The real login gives `International.agmchair`, with a capital, so capitals make no difference. The other two names were never checked against it.
     - Whoever creates a vote is its scrutineer, so the chairing team also gets the badges for scrutineers.
 - [x] **Delegates and proxies**
   - National boards register who represents their organisation at an event and who casts its vote, the GA CT confirms it, and the voter lists and roll calls can take it over. See [architecture.md](./architecture.md#delegates-and-proxies).
@@ -264,7 +265,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Fill in and publish the texts under **Privacy and legal**, approved by the person responsible for data protection.
   - Mention the activity log in the privacy policy.
   - Check the periods in **Configurations > Privacy** after which the app deletes personal data, and name them in the privacy policy.
-  - A login test with the real ESN Accounts. Until now only the fake one in `fake-cas/` was used. ESN's IT team has to allow the app's domain first.
+  - The [login test with the real ESN Accounts](./test-esn-login.md) on the real server, also on a phone and with somebody from a national board. On 2026-12-25 it worked on `http://localhost:3000` with two people, one of them the GA chair: name, section, country and roles were right. ESN Accounts writes roles with a capital (`International.agmchair`) and the country as `ESN the Netherlands`. ESN Accounts may have to allow the app's domain first.
   - A login test with the real OAuth login of ESN Accounts, with the checks in [oauth-login.md](./oauth-login.md#test-it-before-you-tell-people). It was built from a description by ESN Hungary and only tested against `fake-cas/`.
   - A trial assembly on a real server, with the projector of the venue, an Android phone and an iPhone.
   - A security review by somebody who did not write the code, of voting and login in particular.

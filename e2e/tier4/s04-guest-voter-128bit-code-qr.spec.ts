@@ -6,7 +6,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -69,7 +69,7 @@ test.describe('Tier 4 — S04: External Guest Voter 128-Bit One-Time Code & QR F
     const guestGuard = attachZeroThirdPartyGuard(guestPage, { allowFakeCas: false });
 
     try {
-      await loginViaCasUI(scrutPage, PERSONAS.scrutineer.id);
+      await loginAs(scrutPage, PERSONAS.scrutineer.id);
       await scrutPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
 
       await guestPage.goto(

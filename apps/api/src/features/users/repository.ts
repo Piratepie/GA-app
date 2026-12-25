@@ -6,6 +6,7 @@ import {
   toUserSummary,
   USER_SUMMARY_SELECT,
 } from '../../core/db/users.js';
+import { findTeamAdministrators } from '../../core/permissions/index.js';
 import type { Prisma, PrismaClient, User } from '../../generated/prisma/client.js';
 
 const MAX_RESULTS = 20;
@@ -54,10 +55,10 @@ export class UsersRepository {
   ): Promise<'removed' | 'not-found' | 'is-admin'> {
     return this.prisma.$transaction(async (tx) => {
       // Locked, so that nothing new can be posted under this name halfway.
-      const [member] = await tx.$queryRaw<Array<{ is_admin: boolean }>>`
-        SELECT is_admin FROM users WHERE id = ${id} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${id} FOR UPDATE`;
+      const member = await tx.user.findUnique({ where: { id } });
       if (!member) return 'not-found';
-      if (member.is_admin) return 'is-admin';
+      if (member.isAdmin || (await findTeamAdministrators(tx)).includes(id)) return 'is-admin';
       if (onlyIf && !(await tx.user.findFirst({ where: { AND: [{ id }, onlyIf] } }))) {
         return 'not-found';
       }

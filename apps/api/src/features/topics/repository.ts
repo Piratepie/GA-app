@@ -8,6 +8,7 @@ import { ATTACHMENT_INCLUDE } from '../../core/attachments.js';
 import { searchCondition } from '../../core/db/search.js';
 import { ensureFormerMember, FORMER_MEMBER_ID, USER_SUMMARY_SELECT } from '../../core/db/users.js';
 import { paginate } from '../../core/pagination.js';
+import { withPermissions } from '../../core/permissions/index.js';
 import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 
 const SUBJECT_INCLUDE = {
@@ -575,8 +576,9 @@ export class TopicsRepository {
     ]);
   }
 
-  isAdmin(userId: string): Promise<boolean> {
-    return this.prisma.user.count({ where: { id: userId, isAdmin: true } }).then((n) => n > 0);
+  async isAdmin(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    return user !== null && (await withPermissions(this.prisma, user)).isAdmin;
   }
 
   setMessageUpvote(messageId: string, userId: string, upvoted: boolean) {

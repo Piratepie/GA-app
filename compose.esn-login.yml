@@ -1,0 +1,50 @@
+# Test the login with the real ESN Accounts on your own computer; see docs/test-esn-login.md.
+#   docker compose -f compose.esn-login.yml up -d --wait --pull always
+# Not for a server: the secrets below are public, and only this computer can open the app.
+name: ga-app-esn-login
+
+services:
+  app:
+    # The app as a server runs it. That also means that there are no example accounts to choose from.
+    image: ${APP_IMAGE:-ghcr.io/piratepie/ga-app:edge}
+    ports:
+      # ESN Accounts accepts this address, so do not change the port
+      - "127.0.0.1:3000:3000"
+    environment:
+      APP_ORIGIN: http://localhost:3000
+      DATABASE_URL: postgresql://assembly:assembly@postgres:5432/assembly
+      SESSION_SECRET: login-test-session-secret-that-everybody-can-read
+      STATS_HMAC_SECRET: login-test-statistics-secret-that-everybody-can-read
+      AUTH_PROVIDER: cas
+      CAS_URL: https://accounts.esn.org/cas
+      BOOTSTRAP_ADMIN: ${ESN_USERNAME:-}
+      # Catches every e-mail, so that nothing goes to real people
+      SMTP_HOST: mailpit
+      LOG_LEVEL: info
+    volumes:
+      - files:/data/files
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit:latest
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: assembly
+      POSTGRES_USER: assembly
+      POSTGRES_PASSWORD: assembly
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the first start briefly runs a private server on the socket only
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "assembly", "-d", "assembly"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  pgdata: {}
+  files: {}

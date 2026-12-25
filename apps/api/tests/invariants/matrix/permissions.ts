@@ -207,6 +207,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /delegations/:id/review',
     'DELETE /delegations/:id',
   ],
+  'opportunities.create': ['POST /opportunities'],
   'opportunities.manage': [
     'GET /media/attachments/:id',
     'POST /opportunities',

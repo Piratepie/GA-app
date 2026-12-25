@@ -76,7 +76,7 @@ export function createOpportunitiesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/',
       tags,
-      policy: requirePermission('opportunities.manage'),
+      policy: requirePermission('opportunities.create'),
       module,
       request: { body: body(CreateOpportunitySchema) },
       responses: { 201: json('Created', OpportunitySchema), ...errors },

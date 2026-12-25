@@ -45,7 +45,7 @@ Do this with two people who have used the app before, of whom one is not an admi
 
 The two logins use different names for the same role. The older one says `national.regularboardmember`, the newer one something like `NATIONAL_ORGANISATION:president`. The app does not guess that these mean the same, because a wrong guess would give somebody rights they should not have.
 
-So after signing in with the newer login, people can miss rights that came from their role, such as sending in proposals. Rights that you gave to a person by name stay. To solve it:
+So after signing in with the newer login, people can miss rights that came from their role, such as sending in proposals, or being an administrator as a member of the GA Chairing Team. Rights that you gave to a person by name stay. To solve it:
 
 1. Ask somebody with the role to sign in with the newer login. Their profile shows how ESN Accounts names their roles.
 2. Add those names under **Configurations > Sign-in & Administrators > Advanced**, next to the ones that are there. A `*` at the end means "everything that starts with this".

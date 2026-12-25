@@ -105,9 +105,9 @@
     "email": "Email",
     "section": "Section",
     "country": "Country",
-    "mappedRoles": "Your roles",
-    "noMappedRoles": "You have no extra role.",
-    "rolesInEsnAccounts": "Your roles as ESN Accounts names them: {{roles}}",
+    "roles": "Your roles",
+    "noRoles": "ESN Accounts gives you no role.",
+    "rolesInEsnAccounts": "In ESN Accounts: {{roles}}",
     "privileges": "What you may do here",
     "adminBadge": "Administrator",
     "dashboardManagerBadge": "Dashboard Manager",
@@ -182,13 +182,13 @@
     },
     "access": {
       "administrators": "Administrators",
-      "atLeastOneAdminError": "At least one administrator is required.",
+      "atLeastOneAdminError": "Keep at least one administrator here by name, so that somebody can always get in.",
       "dashboardManagers": "Dashboard managers",
       "opportunitiesManagers": "Opportunities managers",
       "bannedUsers": "Blocked members",
       "addUserPlaceholder": "ESN username, or search by name",
       "allowedCountries": "Allowed countries",
-      "allowedCountriesPlaceholder": "e.g. Netherlands",
+      "allowedCountriesPlaceholder": "e.g. ESN the Netherlands",
       "allowedSections": "Allowed sections",
       "allowedSectionsPlaceholder": "e.g. ESN Amsterdam or its code",
       "roleMappingTitle": "Advanced: which roles in ESN Accounts count as which group",
@@ -196,9 +196,12 @@
       "roleMappingEmptyError": "Fill in at least one name from ESN Accounts for: {{roles}}.",
       "resetRoleMapping": "Reset to ESN defaults",
       "signInTitle": "Who can sign in",
-      "signInText": "With no country and no section filled in, everybody with an ESN account can sign in. Administrators always can.",
+      "signInText": "With no country and no section filled in, everybody with an ESN account can sign in. Administrators always can. Write names exactly as on the profile of somebody from there.",
       "managersTitle": "Administrators and managers",
-      "managersText": "Administrators can do and change everything, so two or three are enough. Give others a role under Team Roles."
+      "gaCtAdministrators": "The GA Chairing Team administers the app",
+      "gaCtAdministratorsHint": "Everybody with that role in ESN Accounts is an administrator, until the role ends. The app learns about roles when somebody signs in, so it asks the team to sign in again every 30 days. Switch this off if another team runs this app.",
+      "teamAdministrators": "Now through the team: {{names}}. To keep somebody out, add them to the blocked members.",
+      "managersText": "People you add here stay until you remove them. Administrators can do and change everything, so two or three are enough. Give others a role under Team Roles."
     },
     "emails": {
       "editTemplate": "Edit template",
@@ -506,7 +509,7 @@
     }
   },
   "errors": {
-    "AT_LEAST_ONE_ADMIN_REQUIRED": "At least one administrator must remain configured.",
+    "AT_LEAST_ONE_ADMIN_REQUIRED": "First add at least one administrator by name, under Sign-in & Administrators. Somebody can then always get in, also when ESN Accounts does not tell the app who is in the GA Chairing Team.",
     "CATEGORY_IN_USE": "Cannot delete this category because it is currently used by one or more topics. Archive it instead.",
     "EVENT_IN_USE": "Cannot delete this event because it is used by topics, voting sessions, voting weights, proposals or an agenda. Archive it instead.",
     "LOGIN_RESTRICTED": "Your ESN Accounts country or section is not permitted to sign in to this instance.",
@@ -1346,6 +1349,7 @@
     "attachmentsHint": "For example templates, or more information about the call. Everybody who sees the opportunity can open them.",
     "managers": "Additional managers (ESN usernames)",
     "managersHint": "They can edit this opportunity and review its applications.",
+    "ownManagersHint": "They can edit this opportunity and review its applications, like you. Add your colleagues now, because only administrators can change this later.",
     "expectedFiles": "Documents to ask for",
     "expectedFilesHint": "For example an application form or a support letter. Applicants upload one file for each, and cannot apply without the required ones. They always write a motivation, so you do not have to ask for it.",
     "expectedFileName": "Name of requested document {{number}}",
@@ -1578,9 +1582,13 @@
       }
     },
     "opportunities": {
+      "create": {
+        "label": "Open their own calls",
+        "hint": "Create opportunities, and read and decide on the applications for these only."
+      },
       "manage": {
         "label": "Manage opportunities",
-        "hint": "Create opportunities, and read and decide on all applications."
+        "hint": "Create, change and delete all opportunities, and read and decide on all applications."
       }
     },
     "dashboard": {

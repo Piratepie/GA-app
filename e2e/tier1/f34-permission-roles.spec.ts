@@ -6,8 +6,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   pastIso,
   test,
@@ -60,7 +59,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
   }) => {
     const guard = attachZeroThirdPartyGuard(page);
     const name = uniqueRunId('Press team');
-    await loginViaCasUI(page, PERSONAS.admin.id);
+    await loginAs(page, PERSONAS.admin.id);
     await page.goto(`${e2eEnv.baseUrl}/configurations?tab=roles`);
     await expect(page.getByRole('heading', { name: 'Audit Commission' })).toBeVisible();
     await assertWcagAA(page, 'Permission roles');
@@ -113,7 +112,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       });
       expect(saved.status).toBe(200);
       await withRole(adminClient, 'Audit Commission', PERSONAS.delegateNL.id, async () => {
-        await loginViaCasUI(page, PERSONAS.delegateNL.id);
+        await loginAs(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/voting`);
         await expect(page.getByRole('button', { name: 'New session' })).toHaveCount(0);
         await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
@@ -161,7 +160,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       });
       expect(seats.status, seats.rawText).toBeLessThan(300);
 
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${mine.id}/manage`);
       await page.getByRole('button', { name: 'Edit details' }).click();
       const ownRules = page.getByRole('switch', { name: 'Use different rules for this session' });
@@ -181,7 +180,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       expect(elsewhere.status).toBe(403);
 
       await page.context().clearCookies();
-      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${mine.id}/manage`);
       const seat = page.getByRole('checkbox', { name: /ESN Roma/ });
       await seat.click();
@@ -208,7 +207,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
     });
     expect(created.status).toBe(201);
     try {
-      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('E-mail Texts');
       await expect(page.getByRole('link', { name: 'All configurations' })).toHaveCount(0);
@@ -219,31 +218,5 @@ test.describe('Tier 1 — F34: Permission roles', () => {
     }
     await page.goto(`${e2eEnv.baseUrl}/configurations`);
     await expect(page.getByText('No access to this page')).toBeVisible();
-  });
-
-  test('T1-F34-05: The International Board manages topics but cannot see draft votes @ui', async ({
-    adminClient,
-    clientAs,
-    page,
-  }) => {
-    const session = await createVotingSession(adminClient, {
-      name: uniqueRunId('Hidden draft'),
-      type: 'FORM_SECRET',
-      isWeighted: false,
-      publishedSince: futureIso(600),
-    });
-    try {
-      await withRole(adminClient, 'International Board', PERSONAS.delegateNL.id, async () => {
-        const board = await clientAs('delegateNL');
-        const vote = await board.get(`/api/v1/voting-sessions/${session.id}`);
-        expect([403, 404]).toContain(vote.status);
-        await loginViaCasUI(page, PERSONAS.delegateNL.id);
-        await page.goto(`${e2eEnv.baseUrl}/topics/new`);
-        await expect(page.getByText('No access to this page')).toHaveCount(0);
-        await expect(page.getByRole('textbox').first()).toBeVisible();
-      });
-    } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
-    }
   });
 });

@@ -5,7 +5,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -58,8 +58,8 @@ test.describe('Tier 1 — F43: Reports that a live question was already answered
       const delegate = await phone.newPage();
       const moderator = await chair.newPage();
       await Promise.all([
-        loginViaCasUI(delegate, PERSONAS.delegateIT.id),
-        loginViaCasUI(moderator, PERSONAS.admin.id),
+        loginAs(delegate, PERSONAS.delegateIT.id),
+        loginAs(moderator, PERSONAS.admin.id),
       ]);
       const url = `${e2eEnv.baseUrl}/topics/${live.id}/live`;
       await Promise.all([delegate.goto(url), moderator.goto(url)]);
