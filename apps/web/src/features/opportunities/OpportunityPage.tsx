@@ -124,10 +124,10 @@ function Overview({
 function Deadline({ opportunity }: { opportunity: OpportunityDto }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
-  const { willCloseAt, isClosed } = opportunity;
+  const { willOpenAt, willCloseAt, isClosed } = opportunity;
   const closedAt = opportunity.closedAt ?? willCloseAt;
 
-  if (isClosed) {
+  if (isClosed && !willOpenAt) {
     return (
       closedAt && (
         <p className="text-base text-muted-foreground">
@@ -136,15 +136,25 @@ function Deadline({ opportunity }: { opportunity: OpportunityDto }) {
       )
     );
   }
-  if (!willCloseAt) return null;
+  if (!willOpenAt && !willCloseAt) return null;
   return (
-    <div className="w-fit rounded-lg border border-border bg-surface px-4 py-3">
-      <p className="text-sm text-muted-foreground">{t('opportunities.openUntil')}</p>
-      <p className="text-lg font-semibold">
-        <time dateTime={willCloseAt}>{formatDeadline(willCloseAt, config.timezone)}</time>
-      </p>
+    <div className="w-fit space-y-2 rounded-lg border border-border bg-surface px-4 py-3">
+      {willOpenAt && <Moment label={t('opportunities.opensAt')} at={willOpenAt} />}
+      {willCloseAt && <Moment label={t('opportunities.openUntil')} at={willCloseAt} />}
       <p className="text-sm text-muted-foreground">
         {t('opportunities.timeZone', { zone: config.timezone })}
+      </p>
+    </div>
+  );
+}
+
+function Moment({ label, at }: { label: string; at: string }) {
+  const { config } = usePublicConfig();
+  return (
+    <div>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-lg font-semibold">
+        <time dateTime={at}>{formatDeadline(at, config.timezone)}</time>
       </p>
     </div>
   );
