@@ -87,6 +87,7 @@ export function OpportunitiesListPage() {
 function OpportunityRow({ opportunity }: { opportunity: OpportunitySummaryDto }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
+  const time = (iso: string) => ({ time: formatDateTime(iso, config.timezone) });
   const isOpen = !opportunity.archivedAt && !opportunity.isDraft && !opportunity.isClosed;
   return (
     <EntryRow
@@ -101,11 +102,13 @@ function OpportunityRow({ opportunity }: { opportunity: OpportunitySummaryDto })
         </>
       }
       facts={[
+        opportunity.isDraft &&
+          opportunity.publishedSince &&
+          t('publish.from', time(opportunity.publishedSince)),
+        opportunity.willOpenAt && t('opportunities.applyFrom', time(opportunity.willOpenAt)),
         !opportunity.isClosed &&
           opportunity.willCloseAt &&
-          t('opportunities.applyUntil', {
-            time: formatDateTime(opportunity.willCloseAt, config.timezone),
-          }),
+          t('opportunities.applyUntil', time(opportunity.willCloseAt)),
         opportunity.numOfApplications !== undefined &&
           t('opportunities.applicationCount', { count: opportunity.numOfApplications }),
       ]}
