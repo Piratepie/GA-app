@@ -1,18 +1,22 @@
 import type { TopicDto, TopicFromApplicationInput } from '@ga-app/shared';
 import { createId } from '@paralleldrive/cuid2';
+import { actorKindOf } from '../../core/activity/index.js';
 import { fullName } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { textToHtml } from '../../core/html.js';
+import { notifyApplicant } from '../../core/mail/application-reviewed.js';
+import type { CurrentUser } from '../../core/permissions/effective.js';
 import type { AppDeps } from '../../types.js';
 import type { Actor } from './mappers.js';
 import type { TopicsRepository } from './repository.js';
 import type { TopicsService } from './service.js';
 
-type ApplicationFile = NonNullable<
-  Awaited<ReturnType<TopicsRepository['findApplication']>>
->['attachments'][number];
+type Application = NonNullable<Awaited<ReturnType<TopicsRepository['findApplication']>>>;
+type ApplicationFile = Application['attachments'][number];
 
-/** Turns an approved application into a draft topic, so that members can question the candidate. */
+type Promoter = Actor & Pick<CurrentUser, 'isAdmin'>;
+
+/** Turns an application into a draft topic, so that members can question the candidate. */
 export class PromotionService {
   constructor(
     private readonly repo: TopicsRepository,
@@ -20,13 +24,14 @@ export class PromotionService {
     private readonly deps: AppDeps,
   ) {}
 
-  async promote(input: TopicFromApplicationInput, actor: Actor): Promise<TopicDto> {
+  async promote(input: TopicFromApplicationInput, actor: Promoter): Promise<TopicDto> {
     const application = await this.repo.findApplication(input.applicationId);
     if (!application) throw notFound('APPLICATION_NOT_FOUND', 'Application not found');
     if (!(await this.mayReadApplication(application.opportunityId, actor))) {
       throw forbidden('FORBIDDEN', 'You do not manage the opportunity of this application');
     }
-    if (application.status !== 'APPROVED') {
+    const approval = application.status === 'PENDING' ? input.approval : undefined;
+    if (application.status !== 'APPROVED' && !approval) {
       throw badRequest('APPLICATION_NOT_APPROVED', 'Only approved applications can become a topic');
     }
     if (application.promotedTopicId) throw alreadyPromoted();
@@ -35,8 +40,9 @@ export class PromotionService {
     const files = await this.copyFiles(
       choosePublicFiles(application.attachments, input.publicFileIds),
     );
+    let topic: TopicDto;
     try {
-      const topic = await this.topics.create(
+      topic = await this.topics.create(
         {
           type: 'STANDARD',
           name: `${opportunity.name} - ${fullName(applicant) || applicant.id}`.slice(0, 200),
@@ -55,15 +61,47 @@ export class PromotionService {
         },
         actor,
       );
-      if (!(await this.repo.setPromotedTopic(application.id, topic.id))) {
+      const isLinked = await this.repo.setPromotedTopic(
+        application,
+        topic.id,
+        approval ? { ...approval, reviewedByUserId: actor.id } : null,
+      );
+      if (!isLinked) {
         await this.topics.delete(topic.id, actor);
-        throw alreadyPromoted();
+        throw approval ? applicationChanged() : alreadyPromoted();
       }
-      return topic;
     } catch (err) {
       await this.deleteFiles(files);
       throw err;
     }
+    // Last, so that nobody hears about a topic that could not be made
+    if (approval) await this.announceApproval(application, approval, actor);
+    return topic;
+  }
+
+  private async announceApproval(
+    { id, applicant, opportunity }: Application,
+    { reviewMessage }: { reviewMessage: string },
+    actor: Promoter,
+  ): Promise<void> {
+    // The route itself only logs the new topic
+    await this.deps.activity.record({
+      action: 'opportunities.applicationApproved',
+      actorKind: actorKindOf(actor, true),
+      actorId: actor.id,
+      targetId: id,
+      details: {
+        label: opportunity.name,
+        people: [applicant.id],
+        changes: [{ field: 'status', from: 'PENDING', to: 'APPROVED' }],
+      },
+    });
+    await notifyApplicant(this.deps, {
+      applicantId: applicant.id,
+      opportunity,
+      decision: 'APPROVED',
+      message: reviewMessage,
+    });
   }
 
   /** Managing topics alone is not enough: this makes the files of an applicant public. */
@@ -127,6 +165,10 @@ function choosePublicFiles(
     throw badRequest('INVALID_ATTACHMENT', 'A chosen document does not belong to the application');
   }
   return files.filter((file) => publicFileIds.includes(file.mediaFileId));
+}
+
+function applicationChanged() {
+  return conflict('APPLICATION_CHANGED', 'Somebody else changed this application in the meantime');
 }
 
 function alreadyPromoted() {

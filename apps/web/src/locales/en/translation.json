@@ -544,6 +544,7 @@
     "OPPORTUNITY_CLOSED": "This opportunity is closed.",
     "ALREADY_APPLIED": "You already applied for this opportunity.",
     "APPLICATION_NOT_EDITABLE": "You can only change your application after it was sent back to you.",
+    "APPLICATION_CHANGED": "Somebody else changed this application in the meantime. Look at what it says now.",
     "ALREADY_PROMOTED": "This application was already made into a topic.",
     "COMMUNICATION_NOT_FOUND": "This article does not exist, or is not published yet.",
     "LINK_NOT_FOUND": "This link does not exist any more.",

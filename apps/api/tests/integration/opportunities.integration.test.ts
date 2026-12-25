@@ -5,7 +5,7 @@ import type {
   TopicDto,
 } from '@ga-app/shared';
 import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InMemoryJobQueue } from '../../src/core/jobs/queue.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
@@ -174,6 +174,89 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     expect(await bundle.prismaHandle.prisma.topic.count()).toBe(1);
     expect(await bundle.prismaHandle.prisma.mediaFile.count()).toBe(2);
     expect((await manager('POST', `${path}/reject`, {})).status).toBe(409);
+  });
+
+  it('approves an application together with its topic, and leaves it alone when that fails', async () => {
+    const { prisma } = bundle.prismaHandle;
+    const { emailJobs } = bundle.deps.jobs as InMemoryJobQueue;
+    const { id } = await create();
+    const { body: application } = await apply(nl, id, {
+      attachments: [{ expectedAttachmentName: 'CV', mediaFileId: await upload(nl) }],
+    });
+    const context = await createTopicContext(admin);
+    const makeTopic = (input: object = {}) =>
+      admin<TopicDto & ErrorBody>('POST', '/topics/from-application', {
+        applicationId: application.id,
+        ...context,
+        approval: { reviewMessage: 'We are preparing a topic' },
+        ...input,
+      });
+    const stored = () => prisma.application.findUniqueOrThrow({ where: { id: application.id } });
+
+    const failed = await makeTopic({ categoryId: 'deleted-in-the-meantime' });
+    expect(failed.status).toBeGreaterThanOrEqual(400);
+    expect(await stored()).toMatchObject({ status: 'PENDING', promotedTopicId: null });
+    expect(emailJobs).toEqual([]);
+    expect(await prisma.mediaFile.count()).toBe(1);
+
+    // Two administrators at the same time: one topic and one e-mail
+    const results = await Promise.all([makeTopic(), makeTopic()]);
+    expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+    expect(await prisma.topic.count()).toBe(1);
+    expect(await stored()).toMatchObject({
+      status: 'APPROVED',
+      reviewMessage: 'We are preparing a topic',
+      reviewedByUserId: 'admin',
+      promotedTopicId: results.find((result) => result.status === 201)?.body.id,
+    });
+    expect(emailJobs.map((mail) => mail.templateKey)).toEqual(['notify-application-approved']);
+    const approvals = await prisma.activityLogEntry.count({
+      where: { action: 'opportunities.applicationApproved', targetId: application.id },
+    });
+    expect(approvals).toBe(1);
+  });
+
+  it('does not approve a version that the administrator has not seen', async () => {
+    const { prisma } = bundle.prismaHandle;
+    const { storage } = bundle.deps;
+    const { id } = await create();
+    const { body: application } = await apply(nl, id, {
+      motivation: 'First version',
+      attachments: [{ expectedAttachmentName: 'CV', mediaFileId: await upload(nl) }],
+    });
+    const path = `/opportunities/${id}/applications/${application.id}`;
+    const context = await createTopicContext(admin);
+    // Copying a large file takes a while. Meanwhile it is sent back, and the applicant changes it.
+    const original = storage.getBuffer.bind(storage);
+    const slowCopy = vi.spyOn(storage, 'getBuffer').mockImplementationOnce(async (key) => {
+      await expectOk(manager('POST', `${path}/reject`, {}));
+      await expectOk(nl('PUT', path, { motivation: 'Second version' }));
+      return original(key);
+    });
+    const { status, body } = await admin<ErrorBody>('POST', '/topics/from-application', {
+      applicationId: application.id,
+      ...context,
+      approval: { reviewMessage: '' },
+    });
+    slowCopy.mockRestore();
+    expect(status).toBe(409);
+    expect(body.error.code).toBe('APPLICATION_CHANGED');
+    const stored = await prisma.application.findUniqueOrThrow({ where: { id: application.id } });
+    expect(stored).toMatchObject({ status: 'PENDING', motivation: 'Second version' });
+    expect(await prisma.topic.count()).toBe(0);
+    expect(await prisma.mediaFile.count()).toBe(1);
+  });
+
+  it('does not approve an application that was sent back', async () => {
+    const { id } = await create();
+    const { body: application } = await apply(nl, id);
+    await manager('POST', `/opportunities/${id}/applications/${application.id}/reject`, {});
+    const { body } = await admin<ErrorBody>('POST', '/topics/from-application', {
+      applicationId: application.id,
+      ...(await createTopicContext(admin)),
+      approval: { reviewMessage: '' },
+    });
+    expect(body.error.code).toBe('APPLICATION_NOT_APPROVED');
   });
 
   it('makes only the chosen documents of an application public', async () => {
