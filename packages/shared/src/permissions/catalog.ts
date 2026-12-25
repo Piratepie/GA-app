@@ -22,6 +22,7 @@ export const PERMISSIONS = [
   'voting.delete',
   'delegations.submit',
   'delegations.manage',
+  'opportunities.create',
   'opportunities.manage',
   'dashboard.manage',
   'news.manage',
@@ -60,6 +61,7 @@ export function toPermissionSet(names: Iterable<string>): Set<Permission> {
   if (result.has('proposals.manage')) result.add('proposals.submit');
   if (result.has('rehearsal.manage')) result.add('rehearsal.join');
   if (result.has('dashboard.manage')) result.add('news.manage').add('calendar.manage');
+  if (result.has('opportunities.manage')) result.add('opportunities.create');
   if (result.has('delegations.manage')) result.add('delegations.submit');
   return result;
 }

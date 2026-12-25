@@ -48,6 +48,7 @@ export function toUpdateConfigurationPayload(
     allowedCountries: config.allowedCountries,
     allowedSections: config.allowedSections,
     openLoginConfirmed: config.openLoginConfirmed,
+    gaCtAreAdministrators: config.gaCtAreAdministrators,
     roleMapping: config.roleMapping,
     votingRules: config.votingRules,
     gaRules: config.gaRules,

@@ -5,7 +5,7 @@
     "sc": "BE-BRUS-INT",
     "first": "Ada",
     "last": "Admin",
-    "roles": ["international.president", "international.cnradmin"],
+    "roles": ["international.cnradmin"],
     "section": "ESN International",
     "country": "Belgium",
     "picture": ""
@@ -39,7 +39,7 @@
     "sc": "NL-UTRE-ESN",
     "first": "Sam",
     "last": "Scrutineer",
-    "roles": ["international.cnrsecretary", "national.regularboardmember"],
+    "roles": ["international.itcom", "national.regularboardmember"],
     "groups": { "8": "COMMITTEE:itcom-chair" },
     "section": "ESN Utrecht",
     "country": "Netherlands",
@@ -120,6 +120,28 @@
     "roles": ["national.regularboardmember"],
     "section": "ESN Bologna",
     "country": "Italy",
+    "picture": ""
+  },
+  {
+    "username": "ga_secretary",
+    "email": "secretary@esn.org",
+    "sc": "BE-BRUS-INT",
+    "first": "Gemma",
+    "last": "Secretary",
+    "roles": ["international.cnrsecretary"],
+    "section": "ESN International",
+    "country": "Belgium",
+    "picture": ""
+  },
+  {
+    "username": "board_member",
+    "email": "board@esn.org",
+    "sc": "BE-BRUS-INT",
+    "first": "Ivo",
+    "last": "International",
+    "roles": ["international.president"],
+    "section": "ESN International",
+    "country": "Belgium",
     "picture": ""
   }
 ]

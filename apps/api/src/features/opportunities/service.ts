@@ -27,7 +27,7 @@ import type { OpportunitiesRepository, OpportunityRow } from './repository.js';
 
 export type Actor = Pick<CurrentUser, 'id' | 'isBanned' | 'permissions'>;
 
-/** May create, duplicate and delete opportunities, and manage all of them. */
+/** May duplicate and delete opportunities, and manage all of them, whoever opened them. */
 function canAdminister(actor: Actor): boolean {
   return actor.permissions.has('opportunities.manage');
 }
@@ -138,9 +138,13 @@ export class OpportunitiesService {
 
   // --- Editing ---------------------------------------------------------------------------------
 
+  /** Whoever cannot manage all calls becomes a manager of this one, to see its applications. */
   async create(input: CreateOpportunityInput, actor: Actor): Promise<OpportunityDto> {
+    const managerIds = canAdminister(actor)
+      ? input.additionalManagersIds
+      : [...input.additionalManagersIds, actor.id];
     await assertPublicAttachments(this.deps.prisma, input.attachments);
-    await ensureUserStubs(this.deps.prisma, input.additionalManagersIds);
+    await ensureUserStubs(this.deps.prisma, managerIds);
     const id = await this.repo.create({
       name: input.name,
       content: sanitizeRichText(input.content),
@@ -150,7 +154,7 @@ export class OpportunitiesService {
       expectedAttachments: input.expectedAttachments,
       yearOfCreation: new Date().getUTCFullYear(),
       attachments: { create: buildAttachments(input.attachments) },
-      managers: { create: connectManagers(input.additionalManagersIds) },
+      managers: { create: connectManagers(managerIds) },
     });
     return this.get(id, actor);
   }

@@ -29,7 +29,7 @@ Take a screenshot of a page as one of the test accounts, on a laptop and a phone
 pnpm --filter e2e exec node screenshot.mjs admin /topics /tmp/shots
 ```
 
-It fails when the page logs an error or a request fails. Accounts: `admin` may do everything, `voter_nl` and `rep_nl` are on the national board of the Netherlands, `voter_it` on that of Italy, `delegate_nl` and `delegate_it` are from a local section, `banned_user` is banned. All of them are in `e2e/fixtures/personas.ts`.
+It fails when the page logs an error or a request fails. Accounts: `admin` and `ga_secretary` are in the GA Chairing Team and may do everything, `board_member` is in the International Board, `voter_nl` and `rep_nl` are on the national board of the Netherlands, `voter_it` on that of Italy, `delegate_nl` and `delegate_it` are from a local section, `banned_user` is banned. All of them are in `e2e/fixtures/personas.ts`.
 
 To click through something, write a short Playwright script in `.tmp/` that starts like `e2e/screenshot.mjs`, or call the API with the cookie of `POST /api/v1/auth/dev/login`. The guided tour in `docs/try-locally.md` shows how to make a session, a vote or an agenda.
 

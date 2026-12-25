@@ -12,11 +12,12 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { toUpdateConfigurationPayload, useConfigUsers, useUpdateConfig } from '../api';
 import { ChipListEditor } from '../ChipListEditor';
-import { SettingGroup } from '../SettingRows';
+import { SettingGroup, SettingRow } from '../SettingRows';
 
 function toRoleMappingDraft(mapping: RoleMapping): Record<UserRole, string> {
   const draft = {} as Record<UserRole, string>;
@@ -33,6 +34,7 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
   const usersQuery = useConfigUsers('');
 
   const [administrators, setAdministrators] = useState<string[]>(config.administrators);
+  const [gaCtAreAdministrators, setGaCtAreAdministrators] = useState(config.gaCtAreAdministrators);
   const [dashboardManagers, setDashboardManagers] = useState<string[]>(config.dashboardManagers);
   const [opportunitiesManagers, setOpportunitiesManagers] = useState<string[]>(
     config.opportunitiesManagers,
@@ -47,6 +49,7 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
 
   useEffect(() => {
     setAdministrators(config.administrators);
+    setGaCtAreAdministrators(config.gaCtAreAdministrators);
     setDashboardManagers(config.dashboardManagers);
     setOpportunitiesManagers(config.opportunitiesManagers);
     setBannedUsers(config.bannedUsers);
@@ -91,6 +94,7 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
       await updateConfig.mutateAsync(
         toUpdateConfigurationPayload(config, {
           administrators,
+          gaCtAreAdministrators,
           dashboardManagers,
           opportunitiesManagers,
           bannedUsers,
@@ -145,7 +149,25 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
         title={t('configurations.access.managersTitle')}
         text={t('configurations.access.managersText')}
       >
+        <SettingRow
+          id="ga-ct-administrators"
+          label={t('configurations.access.gaCtAdministrators')}
+          hint={t('configurations.access.gaCtAdministratorsHint')}
+        >
+          <Switch
+            id="ga-ct-administrators"
+            checked={gaCtAreAdministrators}
+            onCheckedChange={setGaCtAreAdministrators}
+          />
+        </SettingRow>
         <div className="grid gap-6 p-4 md:grid-cols-2">
+          {gaCtAreAdministrators && config.teamAdministrators.length > 0 && (
+            <p className="text-sm md:col-span-2">
+              {t('configurations.access.teamAdministrators', {
+                names: config.teamAdministrators.join(', '),
+              })}
+            </p>
+          )}
           <ChipListEditor
             label={t('configurations.access.administrators')}
             placeholder={t('configurations.access.addUserPlaceholder')}

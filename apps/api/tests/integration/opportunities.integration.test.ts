@@ -121,6 +121,60 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     expect((await helper('DELETE', `/opportunities/${id}`)).status).toBe(403);
   });
 
+  it('lets the International Board open calls and review those, but not the statutory ones', async () => {
+    const statutory = await create({ name: 'Candidates for the International Board' });
+    await apply(nl, statutory.id);
+    await bundle.deps.prisma.permissionRole.create({
+      data: {
+        name: 'Opens calls',
+        permissions: ['opportunities.create'],
+        members: { create: [{ userId: 'board_member' }, { userId: 'restricted_user' }] },
+      },
+    });
+    const board = await apiAs(bundle, 'board_member');
+    const own = await expectOk(
+      board<OpportunityDto>('POST', '/opportunities', {
+        name: 'Event coordinator',
+        publishedSince: inMinutes(-1),
+        additionalManagersIds: ['scrutineer'],
+      }),
+    );
+    const cv = await upload(nl);
+    const attachments = [{ expectedAttachmentName: 'CV', mediaFileId: cv }];
+    const { id: applicationId } = (await apply(nl, own.id, { attachments })).body;
+    const applicants = async (client: ApiClient, id: string) =>
+      (
+        await expectOk(
+          client<{ applications: ApplicationDto[] }>('GET', `/opportunities/${id}/applications`),
+        )
+      ).applications.length;
+
+    const colleague = await apiAs(bundle, 'scrutineer');
+    for (const reviewer of [board, colleague, manager, admin]) {
+      expect(await applicants(reviewer, own.id)).toBe(1);
+      expect((await reviewer('GET', `/media/attachments/${cv}`)).status).toBe(200);
+    }
+    const approve = `/opportunities/${own.id}/applications/${applicationId}/approve`;
+    expect((await board('POST', approve, {})).status).toBe(200);
+
+    // Neither the calls of the GA CT, nor those of others who may open calls
+    const stranger = await apiAs(bundle, 'restricted_user');
+    for (const [client, id] of [
+      [board, statutory.id],
+      [stranger, own.id],
+    ] as const) {
+      expect(await applicants(client, id)).toBe(0);
+      const seen = await expectOk(client<OpportunityDto>('GET', `/opportunities/${id}`));
+      expect(seen).toMatchObject({ canManage: false, canAdminister: false });
+      expect(seen.numOfApplications).toBeUndefined();
+      expect((await client('GET', `/opportunities/${id}/applications/export`)).status).toBe(403);
+      expect((await client('PUT', `/opportunities/${id}`, { name: 'Mine' })).status).toBe(403);
+      expect((await client('POST', `/opportunities/${id}/duplicate`)).status).toBe(403);
+    }
+    expect((await stranger('GET', `/media/attachments/${cv}`)).status).toBe(403);
+    expect((await board('DELETE', `/opportunities/${own.id}`)).status).toBe(403);
+  });
+
   it('lists archived opportunities by year', async () => {
     const { id } = await create();
     await manager('POST', `/opportunities/${id}/archive`);
