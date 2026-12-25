@@ -7,7 +7,8 @@ import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { createLiveTopic, createTopicContext } from '../setup/topics.js';
 
-const CHAIR = 'international.agmchair';
+// Spelled like ESN Accounts does
+const CHAIR = 'International.agmchair';
 const PRESIDENT = 'international.president';
 
 describe('The GA Chairing Team administers the app (PostgreSQL 18)', () => {
