@@ -17,5 +17,5 @@ export function TopicStatusBadge({ topic }: { topic: TopicSummaryDto }) {
       </Badge>
     );
   }
-  return <Badge>{t('topics.status.closed')}</Badge>;
+  return <Badge>{t(topic.willOpenAt ? 'topics.status.notOpenYet' : 'topics.status.closed')}</Badge>;
 }

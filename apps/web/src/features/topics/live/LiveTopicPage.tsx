@@ -50,6 +50,8 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
 
   const sorted = sortMessages(messages.data?.messages ?? [], order);
 
+  const cannotPost = topic.willOpenAt ? 'opensByItself' : topic.isClosed ? 'waiting' : 'notAllowed';
+
   return (
     <div className="space-y-6">
       <BackLink to="/topics">{t('topics.back')}</BackLink>
@@ -84,9 +86,7 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
           <MessageForm topic={topic} />
         </Card>
       ) : (
-        <Alert variant="info">
-          {t(topic.isClosed ? 'topics.live.waiting' : 'topics.live.notAllowed')}
-        </Alert>
+        <Alert variant="info">{t(`topics.live.${cannotPost}`)}</Alert>
       )}
 
       {messages.isLoading && <Skeleton className="h-40 w-full" />}

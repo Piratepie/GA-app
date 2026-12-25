@@ -5,20 +5,21 @@ import { CategoryBadge } from '@/components/ui/badge';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { isTopicOpen, TopicStatusBadge } from './TopicStatusBadge';
+import { useNextMoment } from './useNextMoment';
 
 /** The name of a topic and what sets it apart, in the same order as its row in the list. */
 export function TopicHeader({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
+  const nextMoment = useNextMoment();
   const time = (iso: string) => formatDateTime(iso, config.timezone);
   const facts = [
     topic.type === 'LIVE' && t('topics.types.LIVE'),
     topic.event.name,
     topic.shouldBeLiveAt && t('topics.live.plannedFor', { time: time(topic.shouldBeLiveAt) }),
-    !topic.isClosed &&
-      topic.willCloseAt &&
-      t('topics.openUntil', { time: time(topic.willCloseAt) }),
+    nextMoment(topic),
     topic.isClosed &&
+      !topic.willOpenAt &&
       topic.acceptAnswersUntil &&
       t('topics.answersUntil', { time: time(topic.acceptAnswersUntil) }),
   ].filter(Boolean);

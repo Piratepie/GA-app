@@ -161,7 +161,7 @@ The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone
 ## Calendar
 
 - `calendar_entries` holds what the team writes: events, deadlines and tasks. `calendar_links` connects an entry to opportunities, topics, proposals, votes and articles, and those pages show it.
-- Dates that the app already knows are **not** stored. `apps/api/src/features/calendar/automatic.ts` works them out on each request: the first day of an assembly, the last days for proposals, when opportunities and topics close, and when live topics start. Drafts, archived things and hidden modules stay out.
+- Dates that the app already knows are **not** stored. `apps/api/src/features/calendar/automatic.ts` works them out on each request: the first day of an assembly, the last days for proposals, when opportunities close, when topics open and close, and when live topics start. Drafts, archived things and hidden modules stay out.
 - An entry for whole days has 00:00 UTC of its first and last day, so it is the same day in every time zone. Everything else is shown in the time zone of the app.
 - Members do not get the name of a linked draft. Only people with `calendar.manage` see that it is linked.
 - `calendar.manage` is enough to change entries. `dashboard.manage` includes it.
@@ -199,9 +199,17 @@ The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone
 
 The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session, an agenda or the starting country of an event. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
 
+## Drafts and planned moments
+
+- **Draft or published:** `publishedSince` is empty for a draft, and in the future for something that publishes itself. Until then only people who manage it can see it.
+- **Opening:** a topic can be visible before people can ask. `willOpenAt` is the moment it opens by itself, and it counts as closed until then. Opening, closing or archiving by hand forgets the plan. For a live topic it is a choice in the form; otherwise the chair opens it.
+- **Closing:** `willCloseAt`.
+- All of these are checked on each request (`isEntityDraft` and `isEntityClosed` in `packages/shared`), so nothing depends on a job. The job only writes down what happened, once, and tells open screens and followers. After a pause it catches up.
+- `core/planned-opening.ts` has the rules for changing a planned opening.
+
 ## Background jobs
 
-`pg-boss` runs jobs from PostgreSQL inside the app process: closing topics and opportunities, notification e-mails, and a nightly clean-up of old login sessions, drafts, statistics, unused files and old personal data. A deadline is also checked on each request, so a late job never lets something through.
+`pg-boss` runs jobs from PostgreSQL inside the app process: opening and closing topics and opportunities, notification e-mails, and a nightly clean-up of old login sessions, drafts, statistics, unused files and old personal data. A deadline is also checked on each request, so a late job never lets something through.
 
 ## Old personal data
 

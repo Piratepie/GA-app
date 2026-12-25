@@ -13,7 +13,7 @@ import { iso } from '../../core/dates.js';
 import { toLink } from '../../core/db/links.js';
 import { badRequest, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
-import { planAnnouncement } from '../../core/mail/announcements.js';
+import { planJob } from '../../core/jobs/plan.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
 import type { AppDeps } from '../../types.js';
 import { automaticItems } from './automatic.js';
@@ -73,7 +73,7 @@ export class CalendarService {
   }
 
   private async saved(row: CalendarEntryRow, user: CurrentUser): Promise<CalendarEntryDto> {
-    await planAnnouncement(this.deps, CALENDAR_REMINDERS_JOB, row.notifyScheduledAt);
+    await planJob(this.deps, CALENDAR_REMINDERS_JOB, row.notifyScheduledAt);
     return this.toEntry(row, user);
   }
 

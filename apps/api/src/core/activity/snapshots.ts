@@ -241,6 +241,7 @@ export const topic: Loader = async (prisma, id) => {
       type: true,
       content: true,
       publishedSince: true,
+      willOpenAt: true,
       willCloseAt: true,
       rolesAbleToInteract: true,
       acceptAnswersUntil: true,

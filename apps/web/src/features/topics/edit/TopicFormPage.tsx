@@ -49,6 +49,7 @@ function toFormState(topic: TopicDto | undefined) {
     categoryId: topic?.categoryId ?? '',
     eventId: topic?.eventId ?? '',
     publishedSince: topic?.publishedSince ?? null,
+    willOpenAt: topic?.willOpenAt ?? null,
     willCloseAt: topic?.willCloseAt ?? null,
     acceptAnswersUntil: topic?.acceptAnswersUntil ?? null,
     shouldBeLiveAt: topic?.shouldBeLiveAt ?? null,
@@ -78,11 +79,18 @@ function TopicForm({ topic }: { topic?: TopicDto }) {
   );
   const change = (patch: Partial<typeof form>) => setForm((old) => ({ ...old, ...patch }));
   const isLive = form.type === 'LIVE';
+  const [opensAsPlanned, setOpensAsPlanned] = useState(Boolean(isLive && topic?.willOpenAt));
+
+  const [loadedOpening] = useState(topic?.willOpenAt ?? null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const { willOpenAt: chosenOpening, ...rest } = form;
+    const willOpenAt = isLive ? (opensAsPlanned ? form.shouldBeLiveAt : null) : chosenOpening;
     const payload: CreateTopicPayload = {
-      ...form,
+      ...rest,
+      // Left out when unchanged, so that saving an old form does not undo an opening by hand
+      ...(willOpenAt === loadedOpening ? {} : { willOpenAt }),
       appreciations: isLive && form.appreciations,
       acceptAnswersUntil: isLive ? null : form.acceptAnswersUntil,
       shouldBeLiveAt: isLive ? form.shouldBeLiveAt : null,
@@ -201,6 +209,16 @@ function TopicForm({ topic }: { topic?: TopicDto }) {
               hint={t('topics.form.shouldBeLiveAtHint')}
               value={form.shouldBeLiveAt}
               onChange={(shouldBeLiveAt) => change({ shouldBeLiveAt })}
+              required={opensAsPlanned}
+            />
+          )}
+          {!isLive && (
+            <DateTimeField
+              id="topic-open-at"
+              label={t('topics.form.willOpenAt')}
+              hint={t('topics.form.willOpenAtHint')}
+              value={form.willOpenAt}
+              onChange={(willOpenAt) => change({ willOpenAt })}
             />
           )}
           <DateTimeField
@@ -222,6 +240,12 @@ function TopicForm({ topic }: { topic?: TopicDto }) {
         </div>
         {isLive && (
           <div className="space-y-1">
+            <FormSwitch
+              id="topic-opens-as-planned"
+              label={t('topics.form.opensAsPlanned')}
+              checked={opensAsPlanned}
+              onChange={setOpensAsPlanned}
+            />
             <FormSwitch
               id="topic-signed"
               label={t('topics.form.mustBeSigned')}

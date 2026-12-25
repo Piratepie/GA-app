@@ -15,8 +15,6 @@ import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/lib/AuthContext';
-import { formatDateTime } from '@/lib/dates';
-import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCategoryOptions } from '@/lib/useCategoryOptions';
 import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -24,6 +22,7 @@ import { useEventOptions } from '@/lib/useEventOptions';
 import { useUrlFilter } from '@/lib/useUrlFilter';
 import { useTopics } from './api';
 import { isTopicOpen, TopicStatusBadge } from './components/TopicStatusBadge';
+import { useNextMoment } from './components/useNextMoment';
 
 export function TopicsListPage() {
   const { t } = useTranslation();
@@ -164,7 +163,7 @@ export function TopicsListPage() {
 
 function TopicRow({ topic }: { topic: TopicSummaryDto }) {
   const { t } = useTranslation();
-  const { config } = usePublicConfig();
+  const nextMoment = useNextMoment();
   const path = topic.type === 'LIVE' ? 'live' : 'standard';
   return (
     <EntryRow
@@ -181,9 +180,7 @@ function TopicRow({ topic }: { topic: TopicSummaryDto }) {
         topic.event.name,
         topic.subjects.map((subject) => subject.name).join(', '),
         t('topics.questionCount', { count: topic.numOfQuestions }),
-        !topic.isClosed &&
-          topic.willCloseAt &&
-          t('topics.openUntil', { time: formatDateTime(topic.willCloseAt, config.timezone) }),
+        nextMoment(topic),
       ]}
     />
   );

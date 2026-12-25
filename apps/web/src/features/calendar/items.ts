@@ -51,6 +51,7 @@ export function itemPath(item: CalendarItemDto, config: PublicConfiguration): st
       return `/proposals?event=${item.eventId}`;
     case 'OPPORTUNITY':
     case 'TOPIC':
+    case 'TOPIC_OPENS':
     case 'LIVE_TOPIC': {
       const [link, ...others] = item.links;
       if (!link) return null;

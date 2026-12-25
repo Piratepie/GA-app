@@ -10,7 +10,7 @@ import type {
 import { iso } from '../../core/dates.js';
 import { badRequest, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
-import { planAnnouncement } from '../../core/mail/announcements.js';
+import { planJob } from '../../core/jobs/plan.js';
 import { paginationMeta } from '../../core/pagination.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
 import type { User } from '../../generated/prisma/client.js';
@@ -96,13 +96,13 @@ export class DashboardService {
 
   async createCommunication(input: SaveCommunicationInput): Promise<CommunicationDto> {
     const row = await this.repo.createCommunication(await this.cleaned(input));
-    await planAnnouncement(this.deps, NOTIFICATIONS_JOB, row.notifyScheduledAt);
+    await planJob(this.deps, NOTIFICATIONS_JOB, row.notifyScheduledAt);
     return toCommunication(row);
   }
 
   async updateCommunication(id: string, input: SaveCommunicationInput): Promise<CommunicationDto> {
     const row = await this.repo.updateCommunication(id, await this.cleaned(input));
-    await planAnnouncement(this.deps, NOTIFICATIONS_JOB, row.notifyScheduledAt);
+    await planJob(this.deps, NOTIFICATIONS_JOB, row.notifyScheduledAt);
     return toCommunication(row);
   }
 

@@ -25,13 +25,17 @@ import { iso, toDate } from '../../core/dates.js';
 import { ensureUserStubs, fullName } from '../../core/db/users.js';
 import { badRequest, conflict, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
+import { planJob } from '../../core/jobs/plan.js';
 import { paginationMeta } from '../../core/pagination.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
+import { assertOpensBeforeClosing, planOpening } from '../../core/planned-opening.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Prisma, Topic } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import { type Actor, toSummaryDto } from './mappers.js';
 import type { TopicRow, TopicsRepository } from './repository.js';
+
+export const TOPICS_SWEEP_JOB = 'topics-sweep';
 
 export interface TopicFilter {
   archived: boolean;
@@ -124,6 +128,10 @@ export class TopicsService {
   async create(input: CreateTopicInput, actor: Actor): Promise<TopicDto> {
     if (input.type === 'STANDARD') assertHasSubjects(input.subjects);
     assertDates(input.willCloseAt, input.acceptAnswersUntil);
+    const plan = planOpening(toDate(input.willOpenAt), null, {
+      opensByHand: input.type === 'LIVE',
+    });
+    assertOpensBeforeClosing(plan.willOpenAt ?? null, toDate(input.willCloseAt) ?? null);
     await this.assertCategoryAndEvent(input.categoryId, input.eventId);
     await assertPublicAttachments(this.deps.prisma, input.attachments);
 
@@ -137,11 +145,13 @@ export class TopicsService {
       shouldBeLiveAt: toDate(input.shouldBeLiveAt),
       // A live topic is prepared in advance and opened by the chair during the plenary.
       closedAt: input.type === 'LIVE' ? new Date() : null,
+      ...plan,
       category: { connect: { id: categoryId } },
       event: { connect: { id: eventId } },
       subjects: { create: await this.buildSubjects(subjects) },
       attachments: { create: buildAttachments(attachments) },
     });
+    await planJob(this.deps, TOPICS_SWEEP_JOB, plan.willOpenAt);
     return this.afterChange(id, actor);
   }
 
@@ -154,16 +164,25 @@ export class TopicsService {
         ? iso(topic.acceptAnswersUntil)
         : input.acceptAnswersUntil,
     );
+    const plan = planOpening(toDate(input.willOpenAt), topic, {
+      opensByHand: topic.type === 'LIVE',
+    });
+    const willCloseAt = toDate(input.willCloseAt);
+    assertOpensBeforeClosing(
+      plan.willOpenAt === undefined ? topic.willOpenAt : plan.willOpenAt,
+      willCloseAt === undefined ? topic.willCloseAt : willCloseAt,
+    );
     await this.assertCategoryAndEvent(input.categoryId, input.eventId);
     if (input.attachments) await assertPublicAttachments(this.deps.prisma, input.attachments);
     const before = await this.readable(topic);
 
-    const { subjects, attachments, categoryId, eventId, ...fields } = input;
+    const { subjects, attachments, categoryId, eventId, willOpenAt: _, ...fields } = input;
     await this.repo.updateTopic(id, {
       ...fields,
       ...(input.content === undefined ? {} : { content: sanitizeRichText(input.content) }),
       publishedSince: toDate(input.publishedSince),
-      willCloseAt: toDate(input.willCloseAt),
+      ...plan,
+      willCloseAt,
       acceptAnswersUntil: toDate(input.acceptAnswersUntil),
       shouldBeLiveAt: toDate(input.shouldBeLiveAt),
       ...(categoryId ? { category: { connect: { id: categoryId } } } : {}),
@@ -175,6 +194,7 @@ export class TopicsService {
         ? { attachments: { deleteMany: {}, create: buildAttachments(attachments) } }
         : {}),
     });
+    await planJob(this.deps, TOPICS_SWEEP_JOB, plan.willOpenAt);
     const changed = await this.requireVisible(id, actor);
     if ((await this.readable(changed)) !== before) {
       await this.notifyFollowers(changed, 'topic.changed', actor);
@@ -184,7 +204,10 @@ export class TopicsService {
 
   async close(id: string, actor: Actor): Promise<TopicDto> {
     const topic = await this.requireVisible(id, actor);
-    await this.repo.updateTopic(id, { closedAt: topic.closedAt ?? new Date() });
+    await this.repo.updateTopic(id, {
+      willOpenAt: null,
+      closedAt: topic.closedAt ?? new Date(),
+    });
     if (!isEntityClosed(topic)) await this.notifyFollowers(topic, 'topic.closed', actor);
     return this.afterChange(id, actor);
   }
@@ -193,9 +216,18 @@ export class TopicsService {
   async open(id: string, actor: Actor): Promise<TopicDto> {
     const topic = await this.requireVisible(id, actor);
     if (topic.archivedAt) throw conflict('TOPIC_ARCHIVED', 'Unarchive the topic before opening it');
-    const isPast = topic.willCloseAt !== null && topic.willCloseAt <= new Date();
-    await this.repo.updateTopic(id, { closedAt: null, ...(isPast ? { willCloseAt: null } : {}) });
-    if (isEntityClosed(topic)) await this.notifyFollowers(topic, 'topic.opened', actor);
+    const now = new Date();
+    const isPast = topic.willCloseAt !== null && topic.willCloseAt <= now;
+    // Opened by itself a moment ago, and the job has not announced it yet
+    const isUnannounced = topic.willOpenAt !== null && topic.willOpenAt <= now;
+    await this.repo.updateTopic(id, {
+      willOpenAt: null,
+      closedAt: null,
+      ...(isPast ? { willCloseAt: null } : {}),
+    });
+    if (isEntityClosed(topic) || isUnannounced) {
+      await this.notifyFollowers(topic, 'topic.opened', actor);
+    }
     return this.afterChange(id, actor);
   }
 
@@ -204,6 +236,7 @@ export class TopicsService {
     const now = new Date();
     await this.repo.updateTopic(id, {
       archivedAt: topic.archivedAt ?? now,
+      willOpenAt: null,
       closedAt: topic.closedAt ?? now,
     });
     return this.afterChange(id, actor);
@@ -234,6 +267,7 @@ export class TopicsService {
         categoryId: source.categoryId,
         eventId: source.eventId,
         publishedSince: null,
+        willOpenAt: null,
         willCloseAt: null,
         acceptAnswersUntil: null,
         shouldBeLiveAt: null,
@@ -280,7 +314,8 @@ export class TopicsService {
     this.deps.realtime.publish(realtimeChannels.topic(topicId), event, { topicId, ...payload });
   }
 
-  async notifyFollowers(topic: Topic, event: NotificationEvent, actor: Actor): Promise<void> {
+  /** Without an actor when the app did it by itself. */
+  async notifyFollowers(topic: Topic, event: NotificationEvent, actor?: Actor): Promise<void> {
     // A topic can become a draft again after people started to follow it.
     if (isEntityDraft(topic)) return;
     await this.deps.notifier.notifyFollowers({
@@ -288,7 +323,7 @@ export class TopicsService {
       target: { type: 'topic', id: topic.id },
       title: topic.name,
       path: `/topics/${topic.id}`,
-      actorId: actor.id,
+      ...(actor ? { actorId: actor.id } : {}),
     });
   }
 
@@ -372,7 +407,7 @@ export function canPost(topic: Topic, actor: Actor, roleMap: RoleMapping, now: D
 export function canReact(topic: Topic, actor: Actor, roleMap: RoleMapping, now: Date): boolean {
   const { publishedSince, archivedAt } = topic;
   return canPost(
-    { ...topic, publishedSince, archivedAt, closedAt: null, willCloseAt: null },
+    { ...topic, publishedSince, archivedAt, willOpenAt: null, closedAt: null, willCloseAt: null },
     actor,
     roleMap,
     now,

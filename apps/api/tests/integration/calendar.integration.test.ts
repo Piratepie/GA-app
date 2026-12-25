@@ -12,6 +12,7 @@ import { sendDueReminders } from '../../src/features/calendar/notifications.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+import { createStandardTopic, createTopicContext } from '../setup/topics.js';
 import { inMinutes } from '../setup/voting.js';
 
 describe('Calendar (PostgreSQL 18)', () => {
@@ -148,6 +149,18 @@ describe('Calendar (PostgreSQL 18)', () => {
       data: { hideProposals: true, hideOpportunities: true },
     });
     expect(await summary()).toEqual([['ASSEMBLY', '2027-05-15', 0]]);
+  });
+
+  it('shows when questions open and close, but not for a draft', async () => {
+    const context = await createTopicContext(admin);
+    const plan = { willOpenAt: '2027-04-10T08:00:00Z', willCloseAt: '2027-04-20T21:59:00Z' };
+    await createStandardTopic(admin, context, plan);
+    await createStandardTopic(admin, context, { ...plan, publishedSince: null });
+    const items = await itemsOf(nl, '2027-04-01', '2027-05-01');
+    expect(items.map(({ source, type, links }) => [source, type, links.length])).toEqual([
+      ['TOPIC_OPENS', 'EVENT', 1],
+      ['TOPIC', 'DEADLINE', 1],
+    ]);
   });
 
   it('sends a reminder once, with a link to the entry', async () => {
