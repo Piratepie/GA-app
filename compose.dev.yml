@@ -1,6 +1,8 @@
 services:
   postgres:
     image: postgres:18
+    command:
+      ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-assembly}
       POSTGRES_USER: ${POSTGRES_USER:-assembly}
@@ -11,9 +13,9 @@ services:
       - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-assembly} -d ${POSTGRES_DB:-assembly}"]
-      interval: 5s
+      interval: 2s
       timeout: 5s
-      retries: 10
+      retries: 15
 
   mailpit:
     image: axllent/mailpit:latest
