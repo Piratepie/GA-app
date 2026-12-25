@@ -3,6 +3,7 @@ import {
   type BallotInput,
   type CreateVotingSessionInput,
   type EarlyEndDto,
+  findOwnOrganisation,
   type GuestCodeDto,
   type HolderCandidateDto,
   MAX_VOTERS_PER_SESSION,
@@ -44,7 +45,10 @@ import { assertUniqueSeats } from './voter-roll.js';
 
 const ABSTAIN_LABEL = 'Abstain';
 
-export type Actor = Pick<CurrentUser, 'id' | 'isAdmin' | 'isBanned' | 'permissions'>;
+export type Actor = Pick<
+  CurrentUser,
+  'id' | 'isAdmin' | 'isBanned' | 'permissions' | 'sectionCode' | 'country'
+>;
 
 /** Somebody with a role in the session that says something about votes. */
 function helperOf(actor: Actor) {
@@ -126,11 +130,24 @@ export class VotingSessionsService {
       this.repo.listBallots(id),
       this.repo.listTickets(id, permissions.size > 0 ? {} : { holderUserId: actor.id }),
     ]);
+    const hasEnded = ['ENDED', 'PUBLISHED'].includes(sessionStatus(session, now));
+    const holdsSeat = tickets.some((ticket) => ticket.holderUserId === actor.id);
     return {
       ...toSummaryDto(session, permissions, now),
       ballots: ballots.map(toBallotDto),
       tickets: tickets.map((ticket) => toTicketDto(ticket, actor.id)),
+      countryVoter: holdsSeat || hasEnded ? null : await this.countryVoter(id, actor),
     };
+  }
+
+  /** Several people represent a National Organisation, and one of them votes (Statutes 34.1). */
+  private async countryVoter(id: string, actor: Actor): Promise<VotingSessionDto['countryVoter']> {
+    const own = findOwnOrganisation(actor, await this.repo.listOrganisations());
+    if (!own) return null;
+    const [ticket] = await this.repo.listTickets(id, { voterIdentifier: own.code, isGuest: false });
+    // Given to an e-mail address of somebody who has not signed in yet: no name, but not free
+    if (!ticket || (!ticket.holder && ticket.holderEmail)) return null;
+    return { seat: ticket.label, name: holderName(ticket) };
   }
 
   // --- Lifecycle -------------------------------------------------------------------------------
@@ -477,6 +494,7 @@ export class VotingSessionsService {
       id: user.id,
       name: `${user.firstName} ${user.lastName}`.trim(),
       section: user.section,
+      country: user.country,
     }));
   }
 

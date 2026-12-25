@@ -1,4 +1,5 @@
 import {
+  formatUserOrigin,
   isEntityArchived,
   isEntityClosed,
   type PaginationQuery,
@@ -8,7 +9,7 @@ import {
   type QuestionsListDto,
   type UserSummaryDto,
 } from '@ga-app/shared';
-import { fullName, toUserSummary } from '../../core/db/users.js';
+import { fullName, toUserSummary, type UserSummaryRow } from '../../core/db/users.js';
 import { conflict, forbidden, notFound, tooManyRequests } from '../../core/errors.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
 import { paginationMeta } from '../../core/pagination.js';
@@ -219,8 +220,8 @@ export class QuestionsService {
 
   async exportSheets(topicId: string, actor: Actor): Promise<SheetSpec[]> {
     const { rows } = await this.repo.listQuestions({ topicId }, 'oldest', null, actor.id);
-    const person = (user: { firstName: string; lastName: string; section: string }) =>
-      [fullName(user), user.section].filter(Boolean).join(', ');
+    const person = (user: UserSummaryRow) =>
+      [fullName(user), formatUserOrigin(user, 'both')].filter(Boolean).join(', ');
     return [
       {
         name: 'Questions',
