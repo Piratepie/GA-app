@@ -149,7 +149,7 @@ A rehearsal is a practice GA with made-up people, to train on. It is the same ap
 
 ## Navigation
 
-The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone has room for six places and a laptop for seven. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.
+The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone and a laptop both have room for seven places, "More" included. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.
 
 ## News
 
