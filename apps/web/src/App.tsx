@@ -176,6 +176,7 @@ const EditCalendarEntryPage = lazyPage(
 );
 const NewsPage = lazyPage(() => import('@/features/news/NewsPage'), 'NewsPage');
 const ArticlePage = lazyPage(() => import('@/features/news/ArticlePage'), 'ArticlePage');
+const NewsSearchPage = lazyPage(() => import('@/features/news/NewsSearchPage'), 'NewsSearchPage');
 const NewArticlePage = lazyPage(() => import('@/features/news/ArticleFormPage'), 'NewArticlePage');
 const EditArticlePage = lazyPage(
   () => import('@/features/news/ArticleFormPage'),
@@ -320,6 +321,7 @@ function AppRoutes() {
             <Route path="/calendar/:id" element={<CalendarEntryPage />} />
             <Route path="/calendar/:id/edit" element={<EditCalendarEntryPage />} />
             <Route path="/news" element={<NewsPage />} />
+            <Route path="/news/search" element={<NewsSearchPage />} />
             <Route path="/news/new" element={<NewArticlePage />} />
             <Route path="/news/:id" element={<ArticlePage />} />
             <Route path="/news/:id/edit" element={<EditArticlePage />} />
