@@ -209,6 +209,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/links.ts`, and `qa-service.ts` uses the same in e-mails.
   - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.
 - [x] **Overview of the Q&A**
+  - `/topics` shows only the topics of the current assembly (`apps/web/src/lib/currentEvent.ts`), open ones first. Search and filters over all assemblies are on `/topics/search`.
   - `/topics/overview` shows every written question with its answers on one page, for everybody. People filter it, download it as Markdown, and print it or save it as PDF with their own browser, so the server makes no files.
   - Drafts are left out for administrators too, because the page is meant to be shared.
   - The Markdown file is made in the browser too (`overviewMarkdown.ts`). It opens in Google Docs. Text of members is escaped, so that it stays text.

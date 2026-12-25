@@ -1044,7 +1044,8 @@
     "title": "Topics",
     "new": "New topic",
     "empty": "There are no topics here yet.",
-    "back": "All topics",
+    "back": "Topics",
+    "searchAll": "Search all topics",
     "types": {
       "STANDARD": "Questions and answers",
       "LIVE": "Live"
