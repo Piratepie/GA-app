@@ -35,6 +35,7 @@ export const CalendarSourceSchema = z.enum([
   'PROPOSALS_GENERAL',
   'PROPOSALS_AMENDMENT',
   'OPPORTUNITY',
+  'OPPORTUNITY_OPENS',
   'TOPIC',
   'TOPIC_OPENS',
   'LIVE_TOPIC',

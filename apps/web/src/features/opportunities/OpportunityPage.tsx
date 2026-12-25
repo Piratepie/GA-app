@@ -1,6 +1,6 @@
 import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
 import { ArrowDown } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
@@ -20,7 +20,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { formatDateTime, formatDeadline } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useLinkedElement } from '@/lib/useLinkedElement';
+import { goToElement, useLinkedElement } from '@/lib/useLinkedElement';
 import { ApplicationForm } from './ApplicationForm';
 import {
   type OpportunityAction,
@@ -39,28 +39,52 @@ export function OpportunityPage() {
   const errorMessage = useErrorMessage();
   const opportunity = useOpportunity(id);
   const applications = useApplications(id);
+  const { user } = useAuth();
+  const [applying, setApplying] = useState(false);
   const error = opportunity.error ?? applications.error;
 
   if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
   if (!opportunity.data || !applications.data) return <Skeleton className="h-64 w-full" />;
+  const { isClosed, isDraft } = opportunity.data;
+  const hasApplied = applications.data.applications.some((application) => application.isOwn);
+  const canApply = !isClosed && !isDraft && !hasApplied && !user?.isBanned;
+  const applyButton = canApply && !applying && (
+    <Button size="lg" className="w-full sm:w-auto" onClick={() => setApplying(true)}>
+      {t('opportunities.apply')}
+    </Button>
+  );
   return (
     <div className="space-y-6">
       <BackLink to="/opportunities">{t('opportunities.back')}</BackLink>
-      <Overview opportunity={opportunity.data} />
+      <Overview opportunity={opportunity.data} applyButton={applyButton} />
       <LinkedDates type="OPPORTUNITY" id={id} name={opportunity.data.name} />
+      {applyButton}
+      {canApply && applying && (
+        <Apply opportunity={opportunity.data} onDone={() => setApplying(false)} />
+      )}
       <Applications opportunity={opportunity.data} applications={applications.data.applications} />
     </div>
   );
 }
 
-function Overview({ opportunity }: { opportunity: OpportunityDto }) {
+function Overview({
+  opportunity,
+  applyButton,
+}: {
+  opportunity: OpportunityDto;
+  /** Also below the page, for who reads everything first. */
+  applyButton: ReactNode;
+}) {
   const { t } = useTranslation();
   return (
     <Card className="space-y-5 p-5">
       <div className="space-y-3">
         <OpportunityStatusBadge opportunity={opportunity} />
         <h1 className="text-2xl font-bold tracking-tight break-words">{opportunity.name}</h1>
-        <Deadline opportunity={opportunity} />
+        <div className="flex flex-wrap items-center gap-4">
+          <Deadline opportunity={opportunity} />
+          {applyButton}
+        </div>
       </div>
       {opportunity.canManage && <ManagerActions opportunity={opportunity} />}
       {opportunity.numOfApplications !== undefined && (
@@ -100,10 +124,10 @@ function Overview({ opportunity }: { opportunity: OpportunityDto }) {
 function Deadline({ opportunity }: { opportunity: OpportunityDto }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
-  const { willCloseAt, isClosed } = opportunity;
+  const { willOpenAt, willCloseAt, isClosed } = opportunity;
   const closedAt = opportunity.closedAt ?? willCloseAt;
 
-  if (isClosed) {
+  if (isClosed && !willOpenAt) {
     return (
       closedAt && (
         <p className="text-base text-muted-foreground">
@@ -112,15 +136,25 @@ function Deadline({ opportunity }: { opportunity: OpportunityDto }) {
       )
     );
   }
-  if (!willCloseAt) return null;
+  if (!willOpenAt && !willCloseAt) return null;
   return (
-    <div className="w-fit rounded-lg border border-border bg-surface px-4 py-3">
-      <p className="text-sm text-muted-foreground">{t('opportunities.openUntil')}</p>
-      <p className="text-lg font-semibold">
-        <time dateTime={willCloseAt}>{formatDeadline(willCloseAt, config.timezone)}</time>
-      </p>
+    <div className="w-fit space-y-2 rounded-lg border border-border bg-surface px-4 py-3">
+      {willOpenAt && <Moment label={t('opportunities.opensAt')} at={willOpenAt} />}
+      {willCloseAt && <Moment label={t('opportunities.openUntil')} at={willCloseAt} />}
       <p className="text-sm text-muted-foreground">
         {t('opportunities.timeZone', { zone: config.timezone })}
+      </p>
+    </div>
+  );
+}
+
+function Moment({ label, at }: { label: string; at: string }) {
+  const { config } = usePublicConfig();
+  return (
+    <div>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-lg font-semibold">
+        <time dateTime={at}>{formatDeadline(at, config.timezone)}</time>
       </p>
     </div>
   );
@@ -156,6 +190,21 @@ function HandInItem({ name, required }: { name: string; required: boolean }) {
   );
 }
 
+/** Opens below the page, so it takes the reader and the keyboard there. */
+function Apply({ opportunity, onDone }: { opportunity: OpportunityDto; onDone: () => void }) {
+  const { t } = useTranslation();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => goToElement(heading.current), []);
+  return (
+    <Card className="space-y-4 p-5">
+      <h2 ref={heading} tabIndex={-1} className="scroll-mt-24 text-xl font-bold">
+        {t('opportunities.apply')}
+      </h2>
+      <ApplicationForm opportunity={opportunity} onDone={onDone} />
+    </Card>
+  );
+}
+
 function Applications({
   opportunity,
   applications,
@@ -164,28 +213,14 @@ function Applications({
   applications: ApplicationDto[];
 }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const [applying, setApplying] = useState(false);
   const linkedId = useLinkedElement('application', true);
   const isGone = linkedId !== null && !applications.some(({ id }) => id === linkedId);
   const own = applications.find((application) => application.isOwn);
-  const canApply = !opportunity.isClosed && !opportunity.isDraft && !own && !user?.isBanned;
 
   return (
     <>
       {isGone && <Alert variant="warning">{t('opportunities.applicationGone')}</Alert>}
       {own && <MyApplication opportunity={opportunity} application={own} />}
-      {canApply &&
-        (applying ? (
-          <Card className="space-y-4 p-5">
-            <h2 className="text-xl font-bold">{t('opportunities.apply')}</h2>
-            <ApplicationForm opportunity={opportunity} onDone={() => setApplying(false)} />
-          </Card>
-        ) : (
-          <Button size="lg" className="w-full sm:w-auto" onClick={() => setApplying(true)}>
-            {t('opportunities.apply')}
-          </Button>
-        ))}
       {opportunity.canManage && (
         <ReviewList opportunity={opportunity} applications={applications} linkedId={linkedId} />
       )}

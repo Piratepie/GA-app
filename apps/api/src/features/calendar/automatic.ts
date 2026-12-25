@@ -29,7 +29,7 @@ export async function automaticItems(
 ): Promise<CalendarItemDto[]> {
   const [assemblies, opportunities, topics, votes] = await Promise.all([
     repo.listAssemblies(),
-    settings.hideOpportunities ? [] : repo.listClosingOpportunities(period, now),
+    settings.hideOpportunities ? [] : repo.listPlannedOpportunities(period, now),
     settings.hideQATopics ? [] : repo.listPlannedTopics(period, now),
     settings.hideVoting ? [] : repo.listPlannedVotes(period, now),
   ]);
@@ -47,9 +47,12 @@ export async function automaticItems(
       moments.push({ ...allDay, source: `PROPOSALS_${deadline.type}`, startsAt });
     }
   }
-  for (const { id, name, willCloseAt, closedAt } of opportunities) {
-    if (!willCloseAt || isClosedBefore(closedAt, willCloseAt)) continue;
+  for (const { id, name, willOpenAt, willCloseAt, closedAt } of opportunities) {
     const link = { type: 'OPPORTUNITY', id, name } as const;
+    if (willOpenAt) {
+      moments.push({ source: 'OPPORTUNITY_OPENS', name, startsAt: willOpenAt, link });
+    }
+    if (!willCloseAt || isClosedBefore(closedAt, willCloseAt)) continue;
     moments.push({ source: 'OPPORTUNITY', name, startsAt: willCloseAt, link });
   }
   for (const {
@@ -94,6 +97,7 @@ const STARTS: ReadonlySet<Moment['source']> = new Set([
   'LIVE_TOPIC',
   'TOPIC_OPENS',
   'VOTE_OPENS',
+  'OPPORTUNITY_OPENS',
 ]);
 
 /** Ten positions that close at the same moment are one item with ten links. */

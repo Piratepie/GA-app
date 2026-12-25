@@ -313,6 +313,7 @@ export const opportunity: Loader = async (prisma, id) => {
       name: true,
       content: true,
       publishedSince: true,
+      willOpenAt: true,
       willCloseAt: true,
       contactEmail: true,
       managers: { select: { userId: true } },

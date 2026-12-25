@@ -694,6 +694,8 @@ model Opportunity {
   name                String                   @map("name")
   content             String                   @default("") @map("content")
   publishedSince      DateTime?                @map("published_since") @db.Timestamptz(3)
+  /// People can apply from this moment on
+  willOpenAt          DateTime?                @map("will_open_at") @db.Timestamptz(3)
   willCloseAt         DateTime?                @map("will_close_at") @db.Timestamptz(3)
   closedAt            DateTime?                @map("closed_at") @db.Timestamptz(3)
   archivedAt          DateTime?                @map("archived_at") @db.Timestamptz(3)

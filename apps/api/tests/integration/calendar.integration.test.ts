@@ -151,14 +151,17 @@ describe('Calendar (PostgreSQL 18)', () => {
     expect(await summary()).toEqual([['ASSEMBLY', '2027-05-15', 0]]);
   });
 
-  it('shows when questions open and close, but not for a draft', async () => {
+  it('shows when questions and applications open and close, but not for a draft', async () => {
     const context = await createTopicContext(admin);
     const plan = { willOpenAt: '2027-04-10T08:00:00Z', willCloseAt: '2027-04-20T21:59:00Z' };
     await createStandardTopic(admin, context, plan);
     await createStandardTopic(admin, context, { ...plan, publishedSince: null });
+    await createOpportunity(plan);
     const items = await itemsOf(nl, '2027-04-01', '2027-05-01');
     expect(items.map(({ source, type, links }) => [source, type, links.length])).toEqual([
+      ['OPPORTUNITY_OPENS', 'EVENT', 1],
       ['TOPIC_OPENS', 'EVENT', 1],
+      ['OPPORTUNITY', 'DEADLINE', 1],
       ['TOPIC', 'DEADLINE', 1],
     ]);
   });
