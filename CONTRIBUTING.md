@@ -139,7 +139,7 @@ Additional commands:
 pnpm format            # Apply Biome formatting fixes
 pnpm build             # Build @ga-app/shared, @ga-app/api, and @ga-app/web
 pnpm test:unit         # Fast unit + Route-Policy Walker tests
-pnpm test:integration  # Integration + Permission Matrix (uses Testcontainers PG 18, maxWorkers: 1)
+pnpm test:integration  # Integration + Permission Matrix (uses Testcontainers PG 18, 4 files at a time)
 pnpm smoke             # Quick browser test of the main pages, with an app that already runs
 ```
 

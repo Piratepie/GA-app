@@ -1,5 +1,5 @@
 export interface RealtimeSubscriber {
-  send: (event: string, payload: unknown) => Promise<void> | void;
+  send: (event: string, payload: unknown, serialized?: string) => Promise<void> | void;
   close: () => void;
 }
 
@@ -56,9 +56,10 @@ export class RealtimeHub {
     const subscribers = this.channels.get(channel);
     if (!subscribers || subscribers.size === 0) return;
 
-    for (const subscriber of [...subscribers]) {
+    const serialized = JSON.stringify(payload);
+    for (const subscriber of subscribers) {
       try {
-        const res = subscriber.send(event, payload);
+        const res = subscriber.send(event, payload, serialized);
         if (res && typeof (res as Promise<void>).catch === 'function') {
           void (res as Promise<void>).catch(() => {
             this.evictSubscriber(channel, subscribers, subscriber);

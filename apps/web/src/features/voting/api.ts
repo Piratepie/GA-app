@@ -74,7 +74,8 @@ export function useVotingSession(id: string) {
   return useQuery({
     queryKey: votingKeys.session(id),
     queryFn: () => apiGet<VotingSessionDto>(base(id)),
-    // Server-Sent Events deliver changes at once; polling only covers a blocked stream.
+    // Always, also with a working stream: people without a seat get no event when a vote opens or
+    // closes, and nobody gets one when the time is up.
     refetchInterval: (query) =>
       query.state.data?.status === 'OPEN' || query.state.data?.status === 'READY'
         ? POLL_INTERVAL_MS
