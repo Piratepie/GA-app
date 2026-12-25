@@ -46,7 +46,13 @@ test.describe('Tier 1 — F51: Calendar', () => {
       await expect(
         month.getByRole('link', { name: `Applications close: ${position}` }),
       ).toBeVisible();
+      // The filters stay out of the way, also on a laptop
+      await expect(page.getByLabel('Type')).toBeHidden();
+      await page.getByRole('button', { name: 'Filters' }).click();
+      await page.getByLabel('Type').selectOption('Deadline');
+      await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
       await assertWcagAA(page, 'Month on a laptop');
+      await page.getByLabel('Type').selectOption('');
 
       await page.getByRole('link', { name: 'Add to calendar' }).click();
       await page.getByLabel('Type').selectOption('Deadline');

@@ -1,5 +1,6 @@
 import {
   assertWcagAA,
+  createEvent,
   createVotingSession,
   e2eEnv,
   expect,
@@ -71,6 +72,51 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       }
     } finally {
       await adminClient.delete(path);
+    }
+  });
+
+  test('T1-F61-02: The voting screen leaves out votes of earlier assemblies, and searching finds them @ui @wcag', async ({
+    adminClient,
+    page,
+  }) => {
+    const runId = uniqueRunId('simplevotes');
+    const [current, earlier] = await Promise.all([
+      createEvent(adminClient, `Current ${runId}`),
+      createEvent(adminClient, `Earlier ${runId}`),
+    ]);
+    const vote = { type: 'FORM_SECRET', publishedSince: new Date().toISOString() };
+    const votes = await Promise.all([
+      createVotingSession(adminClient, { ...vote, eventId: current.id, name: `Now ${runId}` }),
+      createVotingSession(adminClient, { ...vote, eventId: earlier.id, name: `Old ${runId}` }),
+    ]);
+    try {
+      const started = await adminClient.put(`/api/v1/events/${current.id}`, {
+        name: current.name,
+        startsOn: new Date().toISOString().slice(0, 10),
+      });
+      expect(started.status).toBe(200);
+
+      await loginAs(page, PERSONAS.delegateNL.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting`);
+      const main = page.getByRole('main');
+      await expect(main.getByText(current.name)).toBeVisible();
+      await expect(main.getByRole('link', { name: `Now ${runId}` })).toBeVisible();
+      await expect(main.getByRole('link', { name: `Old ${runId}` })).toHaveCount(0);
+      await expect(page.getByLabel('Search')).toHaveCount(0);
+      await assertWcagAA(page, 'Votes of the current assembly');
+
+      await main.getByRole('link', { name: 'Search all votes' }).click();
+      await page.getByLabel('Search').fill(`Old ${runId}`);
+      await expect(main.getByRole('link', { name: `Now ${runId}` })).toHaveCount(0);
+      await main.getByRole('link', { name: `Old ${runId}` }).click();
+      await expect(page.getByRole('heading', { name: `Old ${runId}` })).toBeVisible();
+
+      // A link from when the filters were on the voting screen itself
+      await page.goto(`${e2eEnv.baseUrl}/voting?eventId=${earlier.id}`);
+      await expect(page).toHaveURL(`${e2eEnv.baseUrl}/voting/search?eventId=${earlier.id}`);
+    } finally {
+      for (const { id } of votes) await adminClient.delete(`/api/v1/voting-sessions/${id}`);
+      for (const { id } of [current, earlier]) await adminClient.delete(`/api/v1/events/${id}`);
     }
   });
 });

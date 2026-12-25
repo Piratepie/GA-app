@@ -80,6 +80,7 @@ test.describe('Tier 1 — F44: Register of decisions', () => {
       const ballot = session.ballots[0];
       await page.goto(`${url}?search=${run}`);
       await expect(page.getByText('2 decisions')).toBeVisible();
+      await expect(page.getByLabel('Year')).toBeHidden();
       await adminClient.post(`/api/v1/voting-sessions/${vote.id}/immediate-results`, {
         publish: true,
         ballotCounts: [

@@ -2,6 +2,8 @@
 
 You get your own copy of the app, with made-up people and a made-up assembly. You cannot break anything, and nobody else can see your copy. This is a community project, not an official ESN website.
 
+Do you want to try it together with others, on a phone or without a GitHub account? See [Join the test group](./test-group.md).
+
 ## Start
 
 You need a free [GitHub account](https://github.com/signup) and a computer. You do not have to install anything.

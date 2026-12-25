@@ -116,7 +116,7 @@ test.describe('Tier 4 — S14: Category & Event Lifecycle, Cross-Entity Filterin
 
       // Delegate mobile UI check on Topics list
       await loginAs(delPage, PERSONAS.delegateNL.id);
-      await delPage.goto(`${e2eEnv.baseUrl}/topics`);
+      await delPage.goto(`${e2eEnv.baseUrl}/topics/search`);
       await expect(delPage.getByText(`TopicAlpha ${runId}`)).toBeVisible();
       await assertWcagAA(delPage, 'S14 Topics Filter Mobile');
       expect(

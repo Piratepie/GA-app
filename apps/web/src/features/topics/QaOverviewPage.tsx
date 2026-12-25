@@ -114,6 +114,7 @@ export function QaOverviewPage() {
 
       <div className="print:hidden">
         <FilterPanel
+          alwaysFolds
           className="lg:grid-cols-3"
           activeCount={
             [filter.eventId, filter.categoryId, filter.status, filter.archived].filter(Boolean)
