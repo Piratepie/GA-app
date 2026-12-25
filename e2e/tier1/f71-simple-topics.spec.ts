@@ -13,8 +13,8 @@ import {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-test.describe('Tier 1 — F67: Topics of the current assembly', () => {
-  test('T1-F67-01: Members see only the topics of the current assembly, open ones first, and find older ones by searching @ui @wcag', async ({
+test.describe('Tier 1 — F71: Topics of the current assembly', () => {
+  test('T1-F71-01: Members see only the topics of the current assembly, open ones first, and find older ones by searching @ui @wcag', async ({
     adminClient,
     page,
   }) => {
