@@ -72,7 +72,7 @@ The app does not read a `.env` file by itself, so export the variables in each n
 
 | Username          | Who                                                          | From                        |
 | ----------------- | ------------------------------------------------------------ | --------------------------- |
-| `admin`           | Administrator                                                | Belgium, ESN International  |
+| `admin`           | Administrator, in the GA Chairing Team                       | Belgium, ESN International  |
 | `dashboard_mgr`   | Dashboard manager, on a national board                       | Netherlands, ESN Amsterdam  |
 | `opp_mgr`         | Opportunities manager                                        | Italy, ESN Milano           |
 | `scrutineer`      | Scrutineer                                                   | Netherlands, ESN Utrecht    |
@@ -89,6 +89,8 @@ The app does not read a `.env` file by itself, so export the variables in each n
 | `delegate_nl`     | From a local section                                         | Netherlands, ESN Leiden     |
 | `delegate_it`     | From a local section                                         | Italy, ESN Roma             |
 | `banned_user`     | Banned member                                                | Spain, ESN Madrid           |
+| `ga_secretary`    | In the GA Chairing Team, so administrator after signing in   | Belgium, ESN International  |
+| `board_member`    | In the International Board: own open calls, the calendar     | Belgium, ESN International  |
 | `restricted_user` | Delegate, to test filters by country                         | Germany, ESN Berlin         |
 
 Stop local Docker services when finished:

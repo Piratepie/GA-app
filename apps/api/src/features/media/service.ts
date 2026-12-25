@@ -27,7 +27,7 @@ function toMediaDto(media: MediaFile): MediaFileDto {
   };
 }
 
-const PUBLIC_UPLOADERS = ['dashboard.manage', 'topics.manage', 'opportunities.manage'] as const;
+const PUBLIC_UPLOADERS = ['dashboard.manage', 'topics.manage', 'opportunities.create'] as const;
 
 export class MediaService {
   constructor(

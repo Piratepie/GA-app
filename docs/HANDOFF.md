@@ -139,8 +139,9 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Permission roles**
   - Permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
   - Choices worth knowing:
-    - The ready-made International Board role has no access to votes, and the Audit Commission can look but not change. Both can be edited in the app.
-    - Nobody has a ready-made role until an administrator adds members.
+    - The GA Chairing Team administers the app and the International Board does not: the team is independent from the board (Internal Rules 5.6). The ready-made International Board role can only publish its own open calls and keep the calendar. It decides on the applications for the calls it opened. Whoever opened a call, and the managers they added, can see its applications until an administrator takes them off the call, so check that when the board changes. Statutory calls, such as for candidates or for the Organising Committee (Statutes 35.1), are for the team, and the board cannot see those applications. Making a Q&A topic of an application is for the team too.
+    - The Audit Commission can look but not change.
+    - Nobody has a ready-made role until an administrator adds members, except the roles that come with an ESN role, such as International Board and Proposers.
     - The older lists of dashboard and opportunities managers still work and give the same permissions.
     - A ban takes away what somebody has through roles.
     - Only people with every permission in a vote can change its scrutineers and helpers.

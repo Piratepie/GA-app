@@ -197,6 +197,7 @@ model User {
   country                   String    @default("") @map("country")
   avatarUrl                 String?   @map("avatar_url")
   isAdmin                   Boolean   @default(false) @map("is_admin")
+  /// Added by name. The GA Chairing Team is not marked here: see core/permissions/administrators.ts
   isDashboardManager        Boolean   @default(false) @map("is_dashboard_manager")
   isOpportunitiesManager    Boolean   @default(false) @map("is_opportunities_manager")
   isBanned                  Boolean   @default(false) @map("is_banned")
@@ -291,6 +292,8 @@ model AppConfiguration {
   allowedSections             String[]           @default([]) @map("allowed_sections")
   /// An administrator confirmed that everybody with an ESN account may sign in
   openLoginConfirmed          Boolean            @default(false) @map("open_login_confirmed")
+  /// Members of the GA Chairing Team are administrators
+  gaCtAreAdministrators       Boolean            @default(true) @map("ga_ct_are_administrators")
   roleMapping                 Json               @map("role_mapping")
   votingRules                 Json               @map("voting_rules")
   /// Deadlines, majorities and other numbers; what is missing has the default of GaRulesSchema

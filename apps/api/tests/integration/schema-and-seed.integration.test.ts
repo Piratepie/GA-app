@@ -152,7 +152,7 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
     expect(Number(cfg.rows[0]?.count)).toBe(1);
     expect(Number(badges.rows[0]?.count)).toBe(BUILT_IN_BADGES.length);
     expect(Number(templates.rows[0]?.count)).toBe(12);
-    expect(Number(users.rows[0]?.count)).toBe(18);
+    expect(Number(users.rows[0]?.count)).toBe(20);
   });
 
   it('shows people with their country in a new installation', async () => {

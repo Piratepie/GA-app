@@ -42,6 +42,8 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - Scrutineers of a vote have all permissions that exist for a single vote (`SESSION_PERMISSIONS`).
 - `core/permissions/effective.ts` works out what a user may do, on every request. Routes ask for it with `requirePermission` or `requireSessionPermission`, never for the name of a role.
 - The web app gets the result in `user.permissions` and `session.myPermissions`, and hides what somebody cannot do. The server decides.
+- Members of the GA Chairing Team are administrators because the team runs the assembly (Statutes 50.3). `core/permissions/administrators.ts` works this out from their ESN role on every request and stores nothing, so it ends with the role. ESN Accounts tells the roles only at login, so they have to sign in again after 30 days. Whoever also has a role in the International Board does not get it. `ga_ct_are_administrators` switches it off. `users.is_admin` is only for administrators who were added by name or through `BOOTSTRAP_ADMIN`, so do not use it alone to ask who is an administrator.
+- Somebody with `opportunities.create` becomes a manager of the calls they open, and sees no applications for others. `opportunities.manage` is for all calls.
 - Only administrators can change roles and the general settings. Otherwise a role could give itself more.
 - The five ready-made roles come from migration `0005_permission_roles`. They are examples: they can be changed or deleted, and no code depends on them.
 

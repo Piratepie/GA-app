@@ -225,17 +225,15 @@ describe('Automatic badges (PostgreSQL 18)', () => {
       expect(
         (await (await apiAs(bundle, null))('POST', '/auth/dev/login', { userId })).status,
       ).toBe(200);
-    await login('scrutineer');
-    expect(await earned(await apiAs(bundle, 'scrutineer'))).toEqual([
+    await login('ga_secretary');
+    expect(await earned(await apiAs(bundle, 'ga_secretary'))).toEqual([
       'CHAIRING_TEAM',
       'GA_SECRETARY',
     ]);
     await login('admin');
-    expect(await earned(admin)).toEqual([
-      'CHAIRING_TEAM',
-      'GA_ADMINISTRATOR',
-      'INTERNATIONAL_BOARD',
-    ]);
+    expect(await earned(admin)).toEqual(['CHAIRING_TEAM', 'GA_ADMINISTRATOR']);
+    await login('board_member');
+    expect(await earned(await apiAs(bundle, 'board_member'))).toEqual(['INTERNATIONAL_BOARD']);
     await login('delegate_nl');
     expect(await earned(nl)).toEqual([]);
     // The real ESN Accounts writes the names with a capital

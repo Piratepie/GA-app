@@ -6,7 +6,6 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  futureIso,
   loginAs,
   PERSONAS,
   pastIso,
@@ -219,31 +218,5 @@ test.describe('Tier 1 — F34: Permission roles', () => {
     }
     await page.goto(`${e2eEnv.baseUrl}/configurations`);
     await expect(page.getByText('No access to this page')).toBeVisible();
-  });
-
-  test('T1-F34-05: The International Board manages topics but cannot see draft votes @ui', async ({
-    adminClient,
-    clientAs,
-    page,
-  }) => {
-    const session = await createVotingSession(adminClient, {
-      name: uniqueRunId('Hidden draft'),
-      type: 'FORM_SECRET',
-      isWeighted: false,
-      publishedSince: futureIso(600),
-    });
-    try {
-      await withRole(adminClient, 'International Board', PERSONAS.delegateNL.id, async () => {
-        const board = await clientAs('delegateNL');
-        const vote = await board.get(`/api/v1/voting-sessions/${session.id}`);
-        expect([403, 404]).toContain(vote.status);
-        await loginAs(page, PERSONAS.delegateNL.id);
-        await page.goto(`${e2eEnv.baseUrl}/topics/new`);
-        await expect(page.getByText('No access to this page')).toHaveCount(0);
-        await expect(page.getByRole('textbox').first()).toBeVisible();
-      });
-    } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
-    }
   });
 });

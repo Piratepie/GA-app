@@ -17,16 +17,17 @@ Leave the tab with the technical panels open while you look around.
 
 ## Who you can be
 
-| Person               | What they can do                                               |
-| -------------------- | -------------------------------------------------------------- |
-| Ada Admin            | Everything: lead the assembly, start votes and change settings |
-| Vera Voter           | Vote for the Netherlands, ask questions and ask for the floor  |
-| Ruben Representative | Also represents the Netherlands, but without the vote          |
-| Vito Voter           | Vote for Italy                                                 |
-| Paula Proxy          | Vote for Spain, and as a proxy for Portugal and Estonia        |
-| Greta, Felix, Pola   | Vote for Germany, France and Poland                            |
-| Marco Delegate       | Is from a local section and has no vote. Marco is a candidate  |
-| Daan Dashboard       | Is on a national board, and sent in a proposal                 |
+| Person               | What they can do                                              |
+| -------------------- | ------------------------------------------------------------- |
+| Ada Admin            | Is in the GA Chairing Team and can do everything              |
+| Ivo International    | Is in the International Board: own calls and the calendar     |
+| Vera Voter           | Vote for the Netherlands, ask questions and ask for the floor |
+| Ruben Representative | Also represents the Netherlands, but without the vote         |
+| Vito Voter           | Vote for Italy                                                |
+| Paula Proxy          | Vote for Spain, and as a proxy for Portugal and Estonia       |
+| Greta, Felix, Pola   | Vote for Germany, France and Poland                           |
+| Marco Delegate       | Is from a local section and has no vote. Marco is a candidate |
+| Daan Dashboard       | Is on a national board, and sent in a proposal                |
 
 To become somebody else, choose **Sign out** on your profile (the round button at the top right) and sign in again. To be two people at once, open the address of the app in a private window too. GitHub then asks you to sign in there as well.
 

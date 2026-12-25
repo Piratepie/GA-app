@@ -187,14 +187,6 @@ export class VotingRepository {
     return count > 0;
   }
 
-  async listAdministrators(): Promise<string[]> {
-    const users = await this.prisma.user.findMany({
-      where: { isAdmin: true, isBanned: false },
-      select: { id: true },
-    });
-    return users.map(({ id }) => id);
-  }
-
   async deleteSession(id: string): Promise<void> {
     await this.prisma.votingSession.delete({ where: { id } });
   }

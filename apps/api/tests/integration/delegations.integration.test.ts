@@ -133,8 +133,7 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
   });
 
   it('refuses who may not represent an organisation', async () => {
-    // `scrutineer` is in the GA CT, `admin` in the International Board.
-    for (const id of ['scrutineer', 'admin']) {
+    for (const id of ['ga_secretary', 'board_member']) {
       expect(await codeOf(trySave(admin, 'NL', votingDelegate(id)))).toBe('MAY_NOT_REPRESENT');
       expect(await codeOf(trySave(admin, 'NL', { delegateIds: [], proxyUserId: id }))).toBe(
         'MAY_NOT_REPRESENT',

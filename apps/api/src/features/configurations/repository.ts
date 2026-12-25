@@ -9,6 +9,7 @@ import {
   ensureAppConfiguration,
 } from '../../core/db/app-configuration.js';
 import { ensureUserStubs, FORMER_MEMBER_ID } from '../../core/db/users.js';
+import { findTeamAdministrators } from '../../core/permissions/index.js';
 import type {
   AppConfiguration,
   EmailTemplate,
@@ -63,6 +64,11 @@ export class ConfigurationsRepository {
     }
 
     return { administrators, dashboardManagers, opportunitiesManagers, bannedUsers };
+  }
+
+  /** Administrators as members of the GA Chairing Team, who are not in the list by name. */
+  getTeamAdministrators(): Promise<string[]> {
+    return findTeamAdministrators(this.prisma);
   }
 
   async verifyImageMediaExists(mediaId: string): Promise<boolean> {
@@ -166,6 +172,7 @@ export class ConfigurationsRepository {
           allowedCountries: input.allowedCountries,
           allowedSections: input.allowedSections,
           openLoginConfirmed: input.openLoginConfirmed,
+          gaCtAreAdministrators: input.gaCtAreAdministrators,
           roleMapping: input.roleMapping,
           votingRules: input.votingRules,
           gaRules: input.gaRules,

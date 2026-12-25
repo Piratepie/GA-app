@@ -40,10 +40,10 @@ test.describe
       const scrutClient = await clientAs('scrutineer');
       const me = await scrutClient.get<AuthUserDto>('/api/v1/auth/me');
       expect(me.status).toBe(200);
-      expect(me.body.appRoles).toContain('INTERNATIONAL_GA_CT');
       expect(me.body.appRoles).toContain('INTERNATIONAL_LEVEL');
       expect(me.body.appRoles).toContain('NATIONAL_BOARD');
       expect(me.body.appRoles).toContain('NATIONAL_LEVEL');
+      expect(me.body.appRoles).not.toContain('INTERNATIONAL_GA_CT');
       expect(me.body.appRoles).not.toContain('INTERNATIONAL_AC');
       expect(me.body.appRoles).not.toContain('INTERNATIONAL_BOARD');
     });
