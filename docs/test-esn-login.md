@@ -27,7 +27,7 @@ Keep the terminal open for the steps below.
 
 1. Choose **Sign in with ESN Accounts** and sign in.
 2. Open your profile. Are your name, e-mail address, section and country right?
-3. Write down two things: your **Username**, and the line **Your roles as ESN Accounts names them**.
+3. Write down two things: your **Username**, and the names of your roles in ESN Accounts, which are under **Your roles**.
 4. Look at **Your roles** and **What you may do here**. Only somebody from the GA Chairing Team may have rights here that belong to running the assembly. If you are not in it, it must not say **Administrator**, and the menu must not show **Configurations**.
 5. Switch off **Send me emails**. Sign out and sign in again. The switch must still be off: that shows you got the same account back, and not a second one.
 
@@ -61,7 +61,7 @@ Good people to ask are somebody from a national board and somebody from a local 
 
 ## What to report
 
-For each person: what kind of role they have in ESN, the line **Your roles as ESN Accounts names them**, and whether everything was right. Leave out names, usernames and e-mail addresses. If something went wrong, add the message on the screen.
+For each person: what kind of role they have in ESN, the names of their roles in ESN Accounts, which are under **Your roles**, and whether everything was right. Leave out names, usernames and e-mail addresses. If something went wrong, add the message on the screen.
 
 ## Delete everything
 
