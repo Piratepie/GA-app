@@ -24,7 +24,7 @@ test.describe('Tier 1 — F69: Google Calendar', () => {
       await page.goto(`${e2eEnv.baseUrl}/calendar`);
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.getByRole('link', { name: 'Google Calendars' }).click();
-      await expect(page.getByText('No calendar is linked yet.')).toBeVisible();
+      await expect(page.getByLabel('Address of the calendar')).toBeVisible();
       await page.getByText('Where do I find the address?').click();
       await expect(page.getByText(/Secret address in iCal format/)).toBeVisible();
       await assertWcagAA(page, 'Google Calendars');
@@ -35,10 +35,19 @@ test.describe('Tier 1 — F69: Google Calendar', () => {
       await expect(page.getByText(/Google does not know this calendar/)).toBeVisible();
       await page.getByLabel('Address of the calendar').fill(ADDRESS);
       await page.getByRole('button', { name: 'Link calendar' }).click();
-      await expect(page.getByRole('heading', { name: 'Organisers' })).toBeVisible();
+      await expect(page.getByLabel('Address of the calendar')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Link another calendar' }).click();
+      await expect(page.getByLabel('Address of the calendar')).toBeFocused();
       await expect(page.getByLabel('Address of the calendar')).toHaveValue('');
+      await page.reload();
+      await page.getByText('Organisers', { exact: true }).click();
       await page.getByRole('button', { name: 'Update now: Organisers' }).click();
       await expect(page.getByText('“Organisers” is up to date.')).toBeVisible();
+
+      await page.getByLabel('Label of its events').selectOption('Deadline');
+      await expect(page.getByText('The label of “Organisers” is changed.')).toBeVisible();
+      await expect(page.getByLabel('Label of its events')).toHaveValue('DEADLINE');
+      await assertWcagAA(page, 'Google Calendars with a linked calendar');
 
       await loginViaCasUI(phone, PERSONAS.delegateNL.id);
       await phone.goto(`${e2eEnv.baseUrl}/calendar?view=list`);
@@ -47,6 +56,7 @@ test.describe('Tier 1 — F69: Google Calendar', () => {
       ).toBeVisible();
       await expect(phone.getByText('Dentist')).toHaveCount(0);
       await assertWcagAA(phone, 'List with events from Google');
+      await phone.goto(`${e2eEnv.baseUrl}/calendar?view=list&type=DEADLINE`);
       await phone.getByRole('link', { name: 'Visit to the venue' }).click();
       await expect(
         phone.getByRole('heading', { level: 1, name: 'Visit to the venue' }),
@@ -63,9 +73,10 @@ test.describe('Tier 1 — F69: Google Calendar', () => {
       await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
 
       await page.goto(`${e2eEnv.baseUrl}/calendar/google`);
+      await page.getByText('Organisers', { exact: true }).click();
       await page.getByRole('button', { name: 'Unlink Organisers' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Unlink' }).click();
-      await expect(page.getByText('No calendar is linked yet.')).toBeVisible();
+      await expect(page.getByLabel('Address of the calendar')).toBeVisible();
       await phone.goto(`${e2eEnv.baseUrl}/calendar?view=list`);
       await expect(phone.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible();
       await expect(phone.getByText('Visit to the venue')).toHaveCount(0);

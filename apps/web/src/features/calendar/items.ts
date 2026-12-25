@@ -20,9 +20,12 @@ export const TYPE_STYLES: Record<CalendarEntryType, string> = {
   TASK: 'border-input-border bg-background text-foreground',
 };
 
-/** Events from Google are lighter, so that the dates of the assembly itself stand out. */
-export const itemStyle = ({ source, type }: CalendarItemDto): string =>
-  source === 'GOOGLE' ? 'border-primary bg-background text-foreground' : TYPE_STYLES[type];
+/** The colour of the icon where the type is a word next to it, on a plain background. */
+export const TYPE_ICON_COLORS: Record<CalendarEntryType, string> = {
+  EVENT: 'text-esn-cyan-text',
+  DEADLINE: 'text-esn-orange-text',
+  TASK: 'text-muted-foreground',
+};
 
 const LINK_PATHS: Record<CalendarLinkType, string> = {
   OPPORTUNITY: '/opportunities',

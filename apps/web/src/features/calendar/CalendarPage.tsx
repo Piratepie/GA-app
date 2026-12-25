@@ -196,7 +196,7 @@ function Day({ day, items }: { day: string; items: CalendarItemDto[] }) {
       {items.length === 0 && (
         <p className="text-sm text-muted-foreground">{t('calendar.emptyDay')}</p>
       )}
-      <ItemList items={items} />
+      <ItemList items={items} showsDay={false} />
     </section>
   );
 }

@@ -139,6 +139,8 @@ export type GoogleCalendarProblem = z.infer<typeof GoogleCalendarProblemSchema>;
 export const GoogleCalendarSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** The label of all its events, because Google does not say what is a deadline. */
+  type: CalendarEntryTypeSchema,
   /** The last time that Google answered. */
   refreshedAt: z.string(),
   problem: GoogleCalendarProblemSchema.nullable(),
@@ -153,5 +155,9 @@ export type GoogleCalendarsDto = z.infer<typeof GoogleCalendarsResponseSchema>;
 export const LinkGoogleCalendarSchema = z.object({
   name: z.string().trim().min(1).max(80),
   address: z.string().trim().min(1).max(1000),
+  type: CalendarEntryTypeSchema.default('EVENT'),
 });
 export type LinkGoogleCalendarInput = z.infer<typeof LinkGoogleCalendarSchema>;
+
+export const LabelGoogleCalendarSchema = z.object({ type: CalendarEntryTypeSchema });
+export type LabelGoogleCalendarInput = z.infer<typeof LabelGoogleCalendarSchema>;
