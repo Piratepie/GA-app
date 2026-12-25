@@ -1,4 +1,4 @@
-import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
+import { type ApplicationDto, formatUserOrigin, type OpportunityDto } from '@ga-app/shared';
 import { ChevronDown } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -82,7 +82,7 @@ function ReviewRow({
   const [isOpen, setIsOpen] = useState(isLinked);
   const { applicant, id, attachments } = application;
   const facts = [
-    applicant.section,
+    formatUserOrigin(applicant, config.usersOriginDisplay),
     formatDateTime(application.createdAt, config.timezone),
     attachments.length > 0 && t('opportunities.documentCount', { count: attachments.length }),
   ];

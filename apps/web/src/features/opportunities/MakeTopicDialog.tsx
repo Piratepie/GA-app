@@ -1,4 +1,4 @@
-import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
+import { type ApplicationDto, formatUserOrigin, type OpportunityDto } from '@ga-app/shared';
 import { Check } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCategoryOptions } from '@/lib/useCategoryOptions';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
@@ -35,6 +36,7 @@ export function MakeTopicDialog({
   const [publicFileIds, setPublicFileIds] = useState(() =>
     requiredFileIds(opportunity, application),
   );
+  const { config } = usePublicConfig();
   const { applicant, attachments } = application;
   const mustApprove = application.status !== 'APPROVED' && !review.isSuccess;
   const isBusy = review.isPending || createTopic.isPending;
@@ -99,7 +101,9 @@ export function MakeTopicDialog({
           <fieldset className="space-y-1 rounded-lg border border-border p-4">
             <legend className="px-1 text-sm font-medium">{t('opportunities.becomesPublic')}</legend>
             <AlwaysPublic>
-              {[applicant.name, applicant.section].filter(Boolean).join(', ')}
+              {[applicant.name, formatUserOrigin(applicant, config.usersOriginDisplay)]
+                .filter(Boolean)
+                .join(', ')}
             </AlwaysPublic>
             <AlwaysPublic>{t('opportunities.wholeMotivation')}</AlwaysPublic>
             {attachments.map(({ mediaFileId, expectedAttachmentName, originalName }) => (

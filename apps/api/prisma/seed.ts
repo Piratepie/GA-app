@@ -1,6 +1,7 @@
 import { ensureDefaults } from '../src/core/db/defaults.js';
 import { createPrismaHandle } from '../src/core/db/prisma.js';
 
+/** National boards take part in an assembly; `delegate_nl` and `delegate_it` are from a local section. */
 const DEV_SEED_USERS = [
   {
     id: 'admin',
@@ -109,6 +110,48 @@ const DEV_SEED_USERS = [
     sectionCode: 'DE-BERL-ESN',
     section: 'ESN Berlin',
     country: 'Germany',
+    isAdmin: false,
+    isDashboardManager: false,
+    isOpportunitiesManager: false,
+    isBanned: false,
+  },
+  {
+    id: 'voter_nl',
+    email: 'voter@esn.nl',
+    firstName: 'Vera',
+    lastName: 'Voter',
+    roles: ['national.regularboardmember'],
+    sectionCode: 'NL-GRON-ESN',
+    section: 'ESN Groningen',
+    country: 'Netherlands',
+    isAdmin: false,
+    isDashboardManager: false,
+    isOpportunitiesManager: false,
+    isBanned: false,
+  },
+  {
+    id: 'rep_nl',
+    email: 'representative@esn.nl',
+    firstName: 'Ruben',
+    lastName: 'Representative',
+    roles: ['national.regularboardmember'],
+    sectionCode: 'NL-MAAS-ESN',
+    section: 'ESN Maastricht',
+    country: 'Netherlands',
+    isAdmin: false,
+    isDashboardManager: false,
+    isOpportunitiesManager: false,
+    isBanned: false,
+  },
+  {
+    id: 'voter_it',
+    email: 'voter@esn.it',
+    firstName: 'Vito',
+    lastName: 'Voter',
+    roles: ['national.regularboardmember'],
+    sectionCode: 'IT-BOLO-ESN',
+    section: 'ESN Bologna',
+    country: 'Italy',
     isAdmin: false,
     isDashboardManager: false,
     isOpportunitiesManager: false,

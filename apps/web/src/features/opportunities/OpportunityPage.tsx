@@ -7,6 +7,7 @@ import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -15,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
-import { formatDateTime } from '@/lib/dates';
+import { formatDateTime, formatDeadline } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useLinkedElement } from '@/lib/useLinkedElement';
@@ -51,19 +52,12 @@ export function OpportunityPage() {
 
 function Overview({ opportunity }: { opportunity: OpportunityDto }) {
   const { t } = useTranslation();
-  const { config } = usePublicConfig();
   return (
     <Card className="space-y-5 p-5">
       <div className="space-y-3">
         <OpportunityStatusBadge opportunity={opportunity} />
         <h1 className="text-2xl font-bold tracking-tight break-words">{opportunity.name}</h1>
-        {!opportunity.isClosed && opportunity.willCloseAt && (
-          <p className="text-sm text-muted-foreground">
-            {t('opportunities.applyUntil', {
-              time: formatDateTime(opportunity.willCloseAt, config.timezone),
-            })}
-          </p>
-        )}
+        <Deadline opportunity={opportunity} />
       </div>
       {opportunity.canManage && <ManagerActions opportunity={opportunity} />}
       {opportunity.numOfApplications !== undefined && (
@@ -84,6 +78,7 @@ function Overview({ opportunity }: { opportunity: OpportunityDto }) {
           <AttachmentList attachments={opportunity.attachments} />
         </section>
       )}
+      <WhatToHandIn opportunity={opportunity} />
       {opportunity.contactEmail && (
         <p className="text-sm">
           {t('opportunities.questions')}{' '}
@@ -96,6 +91,65 @@ function Overview({ opportunity }: { opportunity: OpportunityDto }) {
         </p>
       )}
     </Card>
+  );
+}
+
+function Deadline({ opportunity }: { opportunity: OpportunityDto }) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
+  const { willCloseAt, isClosed } = opportunity;
+  const closedAt = opportunity.closedAt ?? willCloseAt;
+
+  if (isClosed) {
+    return (
+      closedAt && (
+        <p className="text-base text-muted-foreground">
+          {t('opportunities.closedOn', { time: formatDateTime(closedAt, config.timezone) })}
+        </p>
+      )
+    );
+  }
+  if (!willCloseAt) return null;
+  return (
+    <div className="w-fit rounded-lg border border-border bg-surface px-4 py-3">
+      <p className="text-sm text-muted-foreground">{t('opportunities.openUntil')}</p>
+      <p className="text-lg font-semibold">
+        <time dateTime={willCloseAt}>{formatDeadline(willCloseAt, config.timezone)}</time>
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {t('opportunities.timeZone', { zone: config.timezone })}
+      </p>
+    </div>
+  );
+}
+
+/** Shown before somebody applies, so that they can prepare everything first. */
+function WhatToHandIn({ opportunity }: { opportunity: OpportunityDto }) {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="opportunity-hand-in" className="space-y-2">
+      <h2 id="opportunity-hand-in" className="font-semibold">
+        {t('opportunities.whatToHandIn')}
+      </h2>
+      <ul className="max-w-xl divide-y divide-border rounded-lg border border-border">
+        <HandInItem name={t('opportunities.motivationItem')} required />
+        {opportunity.expectedAttachments.map((file) => (
+          <HandInItem key={file.name} name={file.name} required={file.required} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function HandInItem({ name, required }: { name: string; required: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <li className="flex items-center justify-between gap-4 px-4 py-2 text-base">
+      <span className="min-w-0 break-words">{name}</span>
+      <Badge variant={required ? 'default' : 'outline'} className="shrink-0">
+        {t(required ? 'opportunities.required' : 'opportunities.optional')}
+      </Badge>
+    </li>
   );
 }
 
