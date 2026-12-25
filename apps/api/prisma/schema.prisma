@@ -247,6 +247,7 @@ model User {
   proxies                Delegation[]               @relation("ProxyPerson")
   submittedDelegations   Delegation[]               @relation("DelegationSubmitter")
   publishedVotingWeights PublishedVotingWeights[]
+  plannedVotes           VotingSession[]            @relation("PlannedVotes")
 
   @@map("users")
 }
@@ -792,6 +793,12 @@ model VotingSession {
   publishedSince        DateTime?         @map("published_since") @db.Timestamptz(3)
   startsAt              DateTime?         @map("starts_at") @db.Timestamptz(3)
   endsAt                DateTime?         @map("ends_at") @db.Timestamptz(3)
+  /// The plan to open by itself; empty again once voting has started
+  willStartAt           DateTime?         @map("will_start_at") @db.Timestamptz(3)
+  willEndAt             DateTime?         @map("will_end_at") @db.Timestamptz(3)
+  willSendEmail         Boolean           @default(false) @map("will_send_email")
+  /// Hears about it when the vote cannot open
+  plannedById           String?           @map("planned_by_id")
   timezone              String?           @map("timezone")
   resultsPublished      Boolean           @default(false) @map("results_published")
   publishedAt           DateTime?         @map("published_at") @db.Timestamptz(3)
@@ -809,6 +816,7 @@ model VotingSession {
   updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   event         GaEvent?             @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  plannedBy     User?                @relation("PlannedVotes", fields: [plannedById], references: [id], onDelete: SetNull)
   scrutineers   VotingScrutineer[]
   helpers       VotingHelper[]
   ballots       VotingBallot[]

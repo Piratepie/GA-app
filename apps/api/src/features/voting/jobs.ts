@@ -1,5 +1,6 @@
 import { Prisma } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
+import { OPEN_PLANNED_VOTES_JOB, openPlannedVotes } from './planned-opening.js';
 
 /**
  * Runs every minute. PostgreSQL stamps each row with the transaction that wrote it. A vote marks its
@@ -59,4 +60,5 @@ async function dropWriteAheadLog({ prisma, logger }: AppDeps): Promise<void> {
 
 export async function registerVotingJobs(deps: AppDeps): Promise<void> {
   await deps.jobs.schedule('voting-erase-trails', '* * * * *', () => eraseVoteTrails(deps));
+  await deps.jobs.schedule(OPEN_PLANNED_VOTES_JOB, '* * * * *', () => openPlannedVotes(deps));
 }

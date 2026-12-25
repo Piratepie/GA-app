@@ -157,6 +157,24 @@ export class CalendarRepository {
     });
   }
 
+  /** Votes that open by themselves. */
+  listPlannedVotes({ from, to }: Period, now: Date) {
+    return this.prisma.votingSession.findMany({
+      where: {
+        archivedAt: null,
+        publishedSince: { lte: now },
+        willStartAt: { gte: from, lt: to },
+      },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        willStartAt: true,
+        event: { select: { id: true, name: true } },
+      },
+    });
+  }
+
   /** Topics that open or close, and live sessions that start. */
   listPlannedTopics({ from, to }: Period, now: Date) {
     const inPeriod = { gte: from, lt: to };

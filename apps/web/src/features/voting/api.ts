@@ -7,6 +7,7 @@ import type {
   HolderCandidateDto,
   ImmediateResultsPayload,
   PendingVotesDto,
+  PlanVotingInput,
   QuorumDto,
   RegisteredVotersDto,
   RollCallCheckInDto,
@@ -153,6 +154,16 @@ export function useStartSession(id: string) {
   return useVotingMutation((input: StartVotingSessionInput) =>
     apiPost<VotingSessionDto>(`${base(id)}/start`, input),
   );
+}
+
+export function usePlanVoting(id: string) {
+  return useVotingMutation((input: PlanVotingInput) =>
+    apiPut<VotingSessionDto>(`${base(id)}/plan`, input),
+  );
+}
+
+export function useCancelPlan(id: string) {
+  return useVotingMutation(() => apiDelete<VotingSessionDto>(`${base(id)}/plan`));
 }
 
 export function useExtendSession(id: string) {

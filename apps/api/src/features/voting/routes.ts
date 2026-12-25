@@ -11,6 +11,7 @@ import {
   ImmediateResultsSchema,
   ImportVotersFromSessionSchema,
   PendingVotesResponseSchema,
+  PlanVotingSchema,
   QuorumResponseSchema,
   ReassignTicketSchema,
   RegisteredVotersSchema,
@@ -47,6 +48,7 @@ import {
   requireSessionPermission,
 } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
+import { PlannedVotes } from './planned-opening.js';
 import { VotingRepository } from './repository.js';
 import { VotingResultsService } from './results-service.js';
 import { VotingSessionsService } from './service.js';
@@ -73,6 +75,7 @@ function createServices(deps: AppDeps) {
   const sessions = new VotingSessionsService(repo, deps);
   return {
     sessions,
+    planned: new PlannedVotes(repo, sessions, deps),
     votes: new VoteService(repo, sessions),
     results: new VotingResultsService(repo, sessions, deps.badges),
   };
@@ -80,7 +83,7 @@ function createServices(deps: AppDeps) {
 
 export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
-  const { sessions, votes, results } = createServices(deps);
+  const { sessions, planned, votes, results } = createServices(deps);
 
   // --- Sessions --------------------------------------------------------------------------------
 
@@ -446,6 +449,36 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         await sessions.start(c.req.valid('param').id, c.req.valid('json'), currentUser(c)),
         200,
       ),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'put',
+      path: '/{id}/plan',
+      tags: TAGS,
+      policy: requireSessionPermission('voting.run'),
+      module: 'voting',
+      request: { params: IdParam, body: body(PlanVotingSchema) },
+      responses: {
+        200: json('Voting opens and closes by itself at these moments', VotingSessionSchema),
+        ...errors,
+      },
+    }),
+    async (c) =>
+      c.json(await planned.plan(c.req.valid('param').id, c.req.valid('json'), currentUser(c)), 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'delete',
+      path: '/{id}/plan',
+      tags: TAGS,
+      policy: requireSessionPermission('voting.run'),
+      module: 'voting',
+      request: { params: IdParam },
+      responses: { 200: json('Somebody has to open it by hand', VotingSessionSchema), ...errors },
+    }),
+    async (c) => c.json(await planned.cancel(c.req.valid('param').id, currentUser(c)), 200),
   );
 
   router.openapi(

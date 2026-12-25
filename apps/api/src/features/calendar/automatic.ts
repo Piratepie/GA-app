@@ -27,10 +27,11 @@ export async function automaticItems(
   period: { from: Date; to: Date },
   now: Date,
 ): Promise<CalendarItemDto[]> {
-  const [assemblies, opportunities, topics] = await Promise.all([
+  const [assemblies, opportunities, topics, votes] = await Promise.all([
     repo.listAssemblies(),
     settings.hideOpportunities ? [] : repo.listPlannedOpportunities(period, now),
     settings.hideQATopics ? [] : repo.listPlannedTopics(period, now),
+    settings.hideVoting ? [] : repo.listPlannedVotes(period, now),
   ]);
   const moments: Moment[] = [];
 
@@ -73,6 +74,17 @@ export async function automaticItems(
     if (!startsAt || isClosedBefore(closedAt, startsAt)) continue;
     moments.push({ source: isLive ? 'LIVE_TOPIC' : 'TOPIC', name, startsAt, event, link });
   }
+  for (const { id, name, willStartAt, event } of votes) {
+    if (!willStartAt) continue;
+    const link = { type: 'VOTE', id, name } as const;
+    moments.push({
+      source: 'VOTE_OPENS',
+      name,
+      startsAt: willStartAt,
+      ...(event ? { event } : {}),
+      link,
+    });
+  }
   return grouped(moments.filter(({ startsAt }) => startsAt >= period.from && startsAt < period.to));
 }
 
@@ -84,6 +96,7 @@ const STARTS: ReadonlySet<Moment['source']> = new Set([
   'ASSEMBLY',
   'LIVE_TOPIC',
   'TOPIC_OPENS',
+  'VOTE_OPENS',
   'OPPORTUNITY_OPENS',
 ]);
 

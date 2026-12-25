@@ -98,6 +98,8 @@ const OWN_DATA = {
   },
   scrutineerSessions: { select: { session } },
   helperSessions: { select: { role: { select: { name: true } }, session } },
+  // Only until such a vote opens
+  plannedVotes: { select: { name: true, willStartAt: true, willEndAt: true } },
   // How somebody voted in a secret vote is not known, so it cannot be here
   heldTickets: {
     select: {

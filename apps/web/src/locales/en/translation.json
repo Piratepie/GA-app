@@ -627,6 +627,7 @@
     "empty": "There are no voting sessions here yet.",
     "voteNow": "Vote now",
     "closesAt": "Voting closes at {{time}}",
+    "opensAt": "Voting opens on {{time}}",
     "abstain": "Abstain",
     "yourSeats": "Your seats:",
     "chooseSeat": "Choose the seat you are voting for",
@@ -828,6 +829,21 @@
       "waitingTitle": "Ready to start",
       "waitingText": "Somebody who may run votes can start this one.",
       "resultsHidden": "You can see the results once they are published."
+    },
+    "plan": {
+      "title": "Open and close at a set time",
+      "change": "Change the opening and closing time",
+      "hint": "Voting opens and closes by itself. You can still start, extend or stop it by hand.",
+      "opensAt": "Opens at",
+      "closesAt": "Closes at",
+      "sendEmail": "Also tell voters by email when voting opens",
+      "save": "Save times",
+      "saved": "The times are saved.",
+      "summary": "Voting opens on {{start}} and closes on {{end}}.",
+      "notReady": "It can only open with at least one ballot and one voter. Add them before that time.",
+      "publishes": "Members also see it from the moment it opens, or earlier if you publish it first.",
+      "sendsEmail": "Voters then get an email as well.",
+      "cancel": "Don't open by itself"
     },
     "immediate": {
       "noBallots": "Add a ballot first, then enter the counts here.",
@@ -1533,7 +1549,7 @@
       },
       "run": {
         "label": "Run votes",
-        "hint": "Start, extend and stop the voting, and enter a show of hands."
+        "hint": "Start, plan, extend and stop the voting, and enter a show of hands."
       },
       "checkin": {
         "label": "Check people in",
@@ -1935,7 +1951,8 @@
     "followHint": "You get a notification in the app when it changes.",
     "events": {
       "voting": {
-        "opened": "Voting is open"
+        "opened": "Voting is open",
+        "notOpened": "A planned vote could not open"
       },
       "speaking": {
         "next": "You are next to speak",
@@ -2090,6 +2107,8 @@
       "TOPIC_other": "Questions close for {{count}} topics",
       "TOPIC_OPENS_one": "Questions open: {{name}}",
       "TOPIC_OPENS_other": "Questions open for {{count}} topics",
+      "VOTE_OPENS_one": "Voting opens: {{name}}",
+      "VOTE_OPENS_other": "Voting opens for {{count}} votes",
       "LIVE_TOPIC_one": "Live session: {{name}}",
       "LIVE_TOPIC_other": "{{count}} live sessions"
     },
@@ -2512,7 +2531,10 @@
         "votersImported": "Imported voters",
         "voterRemoved": "Removed a voter",
         "votersExported": "Exported the voter list",
+        "planned": "Planned when a vote opens and closes",
+        "planCancelled": "Cancelled the planned opening of a vote",
         "started": "Started a vote",
+        "startedAsPlanned": "A vote opened at its planned time",
         "extended": "Extended a vote",
         "stopped": "Stopped a vote",
         "endedEarly": "Ended a vote because everybody had voted",
