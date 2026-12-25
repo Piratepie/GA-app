@@ -1,11 +1,13 @@
 import type {
   AgendaDto,
+  AgendaItemContextDto,
   CreateVotingSessionPayload,
   MotionDto,
   ProposalListDto,
   ProposeMotionPayload,
   ReplaceBallotsInput,
   RequestFloorPayload,
+  SaveAgendaItemContextInput,
   SaveAgendaItemInput,
   UpdateAgendaInput,
   UpdateMotionInput,
@@ -118,6 +120,34 @@ export function useSaveAgendaItem(eventId: string, itemId: string | null) {
       itemId
         ? apiPut(`/agenda/items/${itemId}`, input)
         : apiPost(`/agenda/${eventId}/items`, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+const contextPath = (itemId: string) => `/agenda/items/${itemId}/context`;
+
+/** The explanation of an item. A change of the agenda refreshes it too. */
+export function useItemContext(itemId: string) {
+  return useQuery({
+    queryKey: [...KEY, 'context', itemId],
+    queryFn: () => apiGet<AgendaItemContextDto>(contextPath(itemId)),
+  });
+}
+
+/** A fresh copy to edit. It does not change while somebody is writing. */
+export function useItemContextToEdit(itemId: string) {
+  return useQuery({
+    queryKey: ['agenda-context-to-edit', itemId],
+    queryFn: () => apiGet<AgendaItemContextDto>(contextPath(itemId)),
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useSaveItemContext(itemId: string) {
+  const queryClient = useQueryClient();
+  return useMutation<AgendaItemContextDto, Error, SaveAgendaItemContextInput>({
+    mutationFn: (input) => apiPut(contextPath(itemId), input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }

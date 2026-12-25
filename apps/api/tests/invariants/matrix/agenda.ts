@@ -10,6 +10,12 @@ const waiting = (f: AgendaFixtures) => [f.eventId, f.waitingId];
 export const AGENDA_MATRIX: MatrixEntry[] = [
   entry('GET /agenda', signedIn(200)),
   entry('PUT /agenda/items/:id', adminOnly(200), item, () => ITEM),
+  entry('GET /agenda/items/:id/context', signedIn(200), item),
+  // Also whoever submitted the proposal of the item, who is not one of the actors
+  entry('PUT /agenda/items/:id/context', adminOnly(200), item, () => ({
+    content: '<p>Hi</p>',
+    previous: '',
+  })),
   entry('DELETE /agenda/items/:id', adminOnly(200), item),
   entry('PUT /agenda/:eventId', adminOnly(200), event, () => ({ isListOpen: false })),
   entry('POST /agenda/:eventId/items', adminOnly(200), event, () => ITEM),

@@ -12,6 +12,7 @@ import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { AgendaItemDialog } from './AgendaItemDialog';
 import { useChangeAgenda } from './api';
+import { ItemContext } from './ItemContext';
 import { ItemLinks } from './ItemLinks';
 
 export function AgendaItems({
@@ -165,6 +166,7 @@ function ItemCard({
             <p className="text-base break-words whitespace-pre-wrap">{item.description}</p>
           )}
           {!isCurrent && <ItemLinks item={item} />}
+          <ItemContext item={item} />
         </div>
         {isCurrent && <Badge>{t('agenda.now')}</Badge>}
         {item.isDone && (

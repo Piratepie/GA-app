@@ -83,6 +83,7 @@ const VOTER_EXPORT = `GET ${SESSION}/voters/export`;
 export const PERMISSION_ROUTES: Record<Permission, string[]> = {
   'agenda.manage': [
     'PUT /agenda/items/:id',
+    'PUT /agenda/items/:id/context',
     'DELETE /agenda/items/:id',
     'PUT /agenda/:eventId',
     'POST /agenda/:eventId/items',

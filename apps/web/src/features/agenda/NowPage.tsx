@@ -12,6 +12,7 @@ import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useAgenda } from './api';
 import { FloorCard } from './FloorCard';
+import { ItemContext } from './ItemContext';
 import { ItemLinks } from './ItemLinks';
 import { LiveStream } from './LiveStream';
 import { MotionsCard } from './MotionsCard';
@@ -108,6 +109,8 @@ function CurrentItem({ agenda }: { agenda: AgendaDto }) {
         </details>
       )}
       {current && <ItemLinks item={{ ...current, votingSession: null }} />}
+      {/* Written on the agenda: here the item can change while somebody is typing */}
+      {current && <ItemContext key={current.id} item={current} isReadOnly />}
       {next && (
         <p className="text-sm break-words text-muted-foreground">
           {t('agenda.upNext', { title: next.title })}

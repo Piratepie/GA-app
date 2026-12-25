@@ -511,6 +511,7 @@
     "PROPOSAL_NOT_FOUND": "This proposal does not exist, or it is not published yet.",
     "PROPOSAL_DEADLINE_PASSED": "The deadline for this has passed, or submitting is not open yet.",
     "PROPOSAL_CHANGED": "Somebody else changed this proposal in the meantime. Look at the new version and try again.",
+    "CONTEXT_CHANGED": "Somebody else changed this text in the meantime. Copy what you wrote, open the text again and add it there.",
     "PROPOSAL_NOT_AMENDABLE": "This proposal cannot be amended any more.",
     "PROPOSAL_DECIDED": "The assembly has already decided on this proposal.",
     "PROPOSAL_NOT_PUBLISHED": "Publish the proposal first.",
@@ -1738,7 +1739,12 @@
       "voteName": "Procedural vote: {{kind}}",
       "votersFrom": "Use the voters of",
       "noVoters": "Nobody yet, I will add the voters"
-    }
+    },
+    "explanation": "Explanation and links",
+    "writeContext": "Write an explanation",
+    "editContext": "Change the explanation",
+    "contextFor": "Explanation of {{title}}",
+    "editContextHint": "Everybody who sees the agenda can read this. Add links to the documents people need."
   },
   "proposals": {
     "title": "Proposals",

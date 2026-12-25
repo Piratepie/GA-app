@@ -1,7 +1,9 @@
 import type {
   AgendaDto,
+  AgendaItemContextDto,
   AgendaItemDto,
   RequestFloorInput,
+  SaveAgendaItemContextInput,
   SaveAgendaItemInput,
   SetCurrentAgendaItemInput,
   SpeakerDto,
@@ -12,6 +14,7 @@ import { iso } from '../../core/dates.js';
 import { toLink } from '../../core/db/links.js';
 import { toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import { sanitizeRichText } from '../../core/html.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Agenda } from '../../generated/prisma/client.js';
@@ -97,6 +100,28 @@ export class AgendaService {
     await this.assertLinksExist(input);
     const eventId = await this.requireItemEvent(itemId);
     return this.change(eventId, actor, (tx) => this.repo.updateItem(tx, itemId, input));
+  }
+
+  async getContext(itemId: string, actor: CurrentUser): Promise<AgendaItemContextDto> {
+    return { content: (await this.requireVisibleItem(itemId, actor)).context };
+  }
+
+  async updateContext(
+    itemId: string,
+    { content, previous }: SaveAgendaItemContextInput,
+    actor: CurrentUser,
+  ): Promise<AgendaItemContextDto> {
+    const item = await this.requireVisibleItem(itemId, actor);
+    if (!canEditContext(item, actor)) {
+      throw forbidden('FORBIDDEN', 'Only the chair and whoever made the proposal can change this');
+    }
+    const context = sanitizeRichText(content);
+    await this.change(item.eventId, actor, async (tx) => {
+      if (!(await this.repo.updateContext(tx, itemId, context, previous))) {
+        throw conflict('CONTEXT_CHANGED', 'Somebody else changed this text in the meantime');
+      }
+    });
+    return { content: context };
   }
 
   async deleteItem(itemId: string, actor: CurrentUser): Promise<AgendaDto> {
@@ -264,6 +289,17 @@ export class AgendaService {
     return request;
   }
 
+  /** Members only see the items of a published agenda. */
+  private async requireVisibleItem(itemId: string, actor: CurrentUser): Promise<AgendaItemRow> {
+    const item = await this.repo.findItem(itemId);
+    const isVisible =
+      item &&
+      (actor.permissions.has('agenda.manage') ||
+        (await this.repo.findAgenda(item.eventId))?.isPublished);
+    if (!isVisible) throw this.itemNotFound();
+    return item;
+  }
+
   private async requireItemEvent(itemId: string): Promise<string> {
     const eventId = await this.repo.findItemEvent(itemId);
     if (!eventId) throw this.itemNotFound();
@@ -294,11 +330,25 @@ function toProposalLink(
   return { id: proposal.id, name: isVisible ? proposal.title : null };
 }
 
+/** The chair, and until the decision also whoever submitted the proposal that the item is about. */
+function canEditContext(item: AgendaItemRow, actor: CurrentUser): boolean {
+  if (actor.permissions.has('agenda.manage')) return true;
+  const { proposal } = item;
+  return (
+    proposal?.submittedById === actor.id &&
+    proposal.status === 'PUBLISHED' &&
+    proposal.outcome === null &&
+    !actor.isBanned
+  );
+}
+
 function toItemDto(item: AgendaItemRow, actor: CurrentUser, now: Date): AgendaItemDto {
   return {
     id: item.id,
     title: item.title,
     description: item.description,
+    hasContext: item.context !== '',
+    canEditContext: canEditContext(item, actor),
     startsAt: iso(item.startsAt),
     minutes: item.minutes,
     isDone: item.doneAt !== null,

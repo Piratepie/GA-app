@@ -1147,7 +1147,10 @@ model AgendaItem {
   id              String    @id @default(cuid()) @map("id")
   eventId         String    @map("event_id")
   title           String    @map("title")
+  /// One or two lines of plain text, also in the minutes
   description     String    @default("") @map("description")
+  /// Rich text with the explanation and links. Read when somebody opens the item.
+  context         String    @default("") @map("context")
   sortOrder       Int       @map("sort_order")
   startsAt        DateTime? @map("starts_at") @db.Timestamptz(3)
   minutes         Int?      @map("minutes")
