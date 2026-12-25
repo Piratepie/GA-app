@@ -21,10 +21,9 @@ export async function withPermissions(prisma: PrismaClient, user: User): Promise
   if (user.isAdmin) return { ...user, permissions: new Set(PERMISSIONS) };
 
   const names: string[] = [];
-  if (user.isDashboardManager) names.push('dashboard.manage');
-  if (user.isOpportunitiesManager) names.push('opportunities.manage');
-
   if (!user.isBanned) {
+    if (user.isDashboardManager) names.push('dashboard.manage');
+    if (user.isOpportunitiesManager) names.push('opportunities.manage');
     const roles = await prisma.permissionRole.findMany({
       where: { OR: [{ members: { some: { userId: user.id } } }, { esnRoles: { isEmpty: false } }] },
       select: {
@@ -73,7 +72,10 @@ export function sessionPermissionsOf(
   access: SessionAccess,
   actor: Actor,
 ): ReadonlySet<SessionPermission> {
-  if (actor.isAdmin || access.scrutineers.some((entry) => entry.userId === actor.id)) {
+  if (
+    actor.isAdmin ||
+    (!actor.isBanned && access.scrutineers.some((entry) => entry.userId === actor.id))
+  ) {
     return new Set(SESSION_PERMISSIONS);
   }
   const roles = actor.isBanned

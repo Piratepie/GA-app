@@ -38,6 +38,10 @@ export class MediaRepository {
     return (await this.prisma.opportunityManager.count({ where: { userId } })) > 0;
   }
 
+  async belongsToApplication(mediaFileId: string): Promise<boolean> {
+    return (await this.prisma.applicationAttachment.count({ where: { mediaFileId } })) > 0;
+  }
+
   async belongsToDelegation(mediaFileId: string): Promise<boolean> {
     return (await this.prisma.delegation.count({ where: { documentId: mediaFileId } })) > 0;
   }

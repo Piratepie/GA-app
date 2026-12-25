@@ -85,10 +85,11 @@ test.describe('Tier 2 — F01: CAS 2/3 Authentication Negative & Security', () =
       expect(loginLoc).not.toContain('localhost:9999');
 
       const serviceParam = new URL(loginLoc).searchParams.get('service') ?? '';
+      const nonce = new URL(serviceParam).searchParams.get('nonce') ?? '';
       const ticket = await issueFakeCasTicket(PERSONAS.delegateNL.id, serviceParam);
 
       const cbRes = await client.get(
-        `/api/v1/auth/cas/callback?ticket=${encodeURIComponent(ticket)}&localhost=9999&returnTo=//evil.example/pwn`,
+        `/api/v1/auth/cas/callback?nonce=${encodeURIComponent(nonce)}&ticket=${encodeURIComponent(ticket)}&localhost=9999&returnTo=//evil.example/pwn`,
         { maxRedirects: 0 },
       );
       expect(cbRes.status).toBe(302);

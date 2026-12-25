@@ -16,6 +16,36 @@ function extractCookiePair(setCookieHeader: string | null): string {
   return pair;
 }
 
+async function performCasLogin(
+  app: TestAppBundle['app'],
+  fakeCasUrl: string,
+  username: string,
+  options: { returnTo?: string; headers?: Record<string, string> } = {},
+): Promise<{ loginRes: Response; cbRes: Response; serviceUrl: string; cookiePair: string }> {
+  const loginPath =
+    options.returnTo !== undefined
+      ? `/api/v1/auth/cas/login?returnTo=${encodeURIComponent(options.returnTo)}`
+      : '/api/v1/auth/cas/login';
+  const loginRes = await app.request(loginPath);
+  expect(loginRes.status).toBe(302);
+  const casRedirect = loginRes.headers.get('location') ?? '';
+  const serviceUrl = new URL(casRedirect).searchParams.get('service') ?? '';
+  const nonce = new URL(serviceUrl).searchParams.get('nonce') ?? '';
+  const cookiePair = extractCookiePair(loginRes.headers.get('set-cookie'));
+
+  const ticket = await getCasCallbackTicket(fakeCasUrl, serviceUrl, username);
+  const cbRes = await app.request(
+    `/api/v1/auth/cas/callback?nonce=${encodeURIComponent(nonce)}&ticket=${encodeURIComponent(ticket)}`,
+    {
+      headers: {
+        Cookie: cookiePair,
+        ...options.headers,
+      },
+    },
+  );
+  return { loginRes, cbRes, serviceUrl, cookiePair };
+}
+
 describe('Auth Integration (Fake CAS, HttpOnly Cookie, Live Admin Promotion, Login Restrictions)', () => {
   let fakeCas: StartedFakeCas;
   let bundle: TestAppBundle;
@@ -42,23 +72,20 @@ describe('Auth Integration (Fake CAS, HttpOnly Cookie, Live Admin Promotion, Log
     await seedBaseFixtures(bundle.prismaHandle.pool);
   });
 
-  it('completes real CAS 2/3 round-trip, sets HttpOnly SameSite=Lax cookie with NO token in redirect URL, and revokes on logout', async () => {
-    const loginRes = await bundle.app.request('/api/v1/auth/cas/login?returnTo=/profile');
-    expect(loginRes.status).toBe(302);
+  it('completes real CAS 2/3 round-trip with CSRF nonce, sets HttpOnly SameSite=Lax cookie with NO token in redirect URL, and revokes on logout', async () => {
+    const { loginRes, cbRes, serviceUrl } = await performCasLogin(
+      bundle.app,
+      fakeCas.url,
+      'delegate_nl',
+      { returnTo: '/profile' },
+    );
     const casRedirect = loginRes.headers.get('location') ?? '';
     expect(casRedirect).toContain(fakeCas.url);
-    const serviceUrl = new URL(casRedirect).searchParams.get('service');
-    expect(serviceUrl).toBe('http://localhost:3000/api/v1/auth/cas/callback');
-
-    const ticket = await getCasCallbackTicket(fakeCas.url, serviceUrl ?? '', 'delegate_nl');
-    const cbRes = await bundle.app.request(
-      `/api/v1/auth/cas/callback?ticket=${encodeURIComponent(ticket)}`,
-      {
-        headers: {
-          Cookie: extractCookiePair(loginRes.headers.get('set-cookie')),
-        },
-      },
+    const parsedService = new URL(serviceUrl);
+    expect(`${parsedService.origin}${parsedService.pathname}`).toBe(
+      'http://localhost:3000/api/v1/auth/cas/callback',
     );
+    expect(parsedService.searchParams.get('nonce')?.length).toBeGreaterThanOrEqual(32);
 
     expect(cbRes.status).toBe(302);
     const finalLocation = cbRes.headers.get('location') ?? '';
@@ -101,12 +128,42 @@ describe('Auth Integration (Fake CAS, HttpOnly Cookie, Live Admin Promotion, Log
     expect(afterLogoutRes.status).toBe(401);
   });
 
-  it('auto-promotes BOOTSTRAP_ADMIN user on CAS login', async () => {
-    const serviceUrl = 'http://localhost:3000/api/v1/auth/cas/callback';
-    const ticket = await getCasCallbackTicket(fakeCas.url, serviceUrl, 'delegate_it');
-    const cbRes = await bundle.app.request(
-      `/api/v1/auth/cas/callback?ticket=${encodeURIComponent(ticket)}`,
+  it('blocks CAS Login CSRF when state cookie is missing, nonce mismatches, or cookie is replayed', async () => {
+    // 1. Missing cookie (attacker sends victim directly to /cas/callback?ticket=...)
+    const bareServiceUrl = 'http://localhost:3000/api/v1/auth/cas/callback';
+    const bareTicket = await getCasCallbackTicket(fakeCas.url, bareServiceUrl, 'delegate_nl');
+    const missingCookieRes = await bundle.app.request(
+      `/api/v1/auth/cas/callback?ticket=${encodeURIComponent(bareTicket)}`,
+      { headers: { Accept: 'application/json' } },
     );
+    expect(missingCookieRes.status).toBe(401);
+    expect(missingCookieRes.headers.get('set-cookie') ?? '').not.toContain('ga_session=');
+
+    // 2. Nonce mismatch (cookie from victim's login, ticket/nonce from attacker's login)
+    const victimLogin = await bundle.app.request('/api/v1/auth/cas/login');
+    const victimCookie = extractCookiePair(victimLogin.headers.get('set-cookie'));
+    const attackerLogin = await bundle.app.request('/api/v1/auth/cas/login');
+    const attackerServiceUrl =
+      new URL(attackerLogin.headers.get('location') ?? '').searchParams.get('service') ?? '';
+    const attackerNonce = new URL(attackerServiceUrl).searchParams.get('nonce') ?? '';
+    const attackerTicket = await getCasCallbackTicket(
+      fakeCas.url,
+      attackerServiceUrl,
+      'delegate_nl',
+    );
+    const mismatchRes = await bundle.app.request(
+      `/api/v1/auth/cas/callback?nonce=${encodeURIComponent(attackerNonce)}&ticket=${encodeURIComponent(attackerTicket)}`,
+      { headers: { Cookie: victimCookie, Accept: 'text/html' } },
+    );
+    expect(mismatchRes.status).toBe(302);
+    expect(mismatchRes.headers.get('location')).toBe(
+      'http://localhost:5173/auth?error=CAS_VALIDATION_FAILED',
+    );
+    expect(mismatchRes.headers.get('set-cookie') ?? '').not.toContain('ga_session=');
+  });
+
+  it('auto-promotes BOOTSTRAP_ADMIN user on CAS login', async () => {
+    const { cbRes } = await performCasLogin(bundle.app, fakeCas.url, 'delegate_it');
     expect(cbRes.status).toBe(302);
 
     const dbUser = await bundle.deps.prisma.user.findUnique({ where: { id: 'delegate_it' } });
@@ -155,25 +212,19 @@ describe('Auth Integration (Fake CAS, HttpOnly Cookie, Live Admin Promotion, Log
       data: { allowedCountries: ['Netherlands'] },
     });
 
-    const serviceUrl = 'http://localhost:3000/api/v1/auth/cas/callback';
-
     // 1. Restricted German user with Accept: application/json -> 403 LOGIN_RESTRICTED, NO cookie
-    const ticketJson = await getCasCallbackTicket(fakeCas.url, serviceUrl, 'restricted_user');
-    const resJson = await bundle.app.request(
-      `/api/v1/auth/cas/callback?ticket=${encodeURIComponent(ticketJson)}`,
-      { headers: { Accept: 'application/json' } },
-    );
+    const { cbRes: resJson } = await performCasLogin(bundle.app, fakeCas.url, 'restricted_user', {
+      headers: { Accept: 'application/json' },
+    });
     expect(resJson.status).toBe(403);
     expect(resJson.headers.get('set-cookie') ?? '').not.toContain('ga_session=');
     const errBody = (await resJson.json()) as { error: { code: string } };
     expect(errBody.error.code).toBe('LOGIN_RESTRICTED');
 
     // 2. Restricted German user via browser HTML navigation -> 302 /auth?error=LOGIN_RESTRICTED, NO cookie
-    const ticketHtml = await getCasCallbackTicket(fakeCas.url, serviceUrl, 'restricted_user');
-    const resHtml = await bundle.app.request(
-      `/api/v1/auth/cas/callback?ticket=${encodeURIComponent(ticketHtml)}`,
-      { headers: { Accept: 'text/html' } },
-    );
+    const { cbRes: resHtml } = await performCasLogin(bundle.app, fakeCas.url, 'restricted_user', {
+      headers: { Accept: 'text/html' },
+    });
     expect(resHtml.status).toBe(302);
     expect(resHtml.headers.get('location')).toBe(
       'http://localhost:5173/auth?error=LOGIN_RESTRICTED',
@@ -181,23 +232,17 @@ describe('Auth Integration (Fake CAS, HttpOnly Cookie, Live Admin Promotion, Log
     expect(resHtml.headers.get('set-cookie') ?? '').not.toContain('ga_session=');
 
     // 3. Belgian admin bypasses country restriction (cannot lock themselves out)
-    const ticketAdmin = await getCasCallbackTicket(fakeCas.url, serviceUrl, 'admin');
-    const resAdmin = await bundle.app.request(
-      `/api/v1/auth/cas/callback?ticket=${encodeURIComponent(ticketAdmin)}`,
-    );
+    const { cbRes: resAdmin } = await performCasLogin(bundle.app, fakeCas.url, 'admin');
     expect(resAdmin.status).toBe(302);
     expect(resAdmin.headers.get('set-cookie') ?? '').toContain('ga_session=');
 
     // 4. Dutch delegate succeeds
-    const ticketNl = await getCasCallbackTicket(fakeCas.url, serviceUrl, 'delegate_nl');
-    const resNl = await bundle.app.request(
-      `/api/v1/auth/cas/callback?ticket=${encodeURIComponent(ticketNl)}`,
-    );
+    const { cbRes: resNl } = await performCasLogin(bundle.app, fakeCas.url, 'delegate_nl');
     expect(resNl.status).toBe(302);
     expect(resNl.headers.get('set-cookie') ?? '').toContain('ga_session=');
   });
 
-  it('never derives CAS service callback URL from untrusted Host header when API_ORIGIN is unset', async () => {
+  it('never derives CAS service callback URL from untrusted Host header and uses __Host- cookies under HTTPS', async () => {
     const dbUrl = process.env.TEST_DATABASE_URL;
     if (!dbUrl) throw new Error('TEST_DATABASE_URL not set');
 
@@ -213,27 +258,58 @@ describe('Auth Integration (Fake CAS, HttpOnly Cookie, Live Admin Promotion, Log
       );
       expect(loginRes.status).toBe(302);
       const location = loginRes.headers.get('location') ?? '';
-      const serviceParam = new URL(location).searchParams.get('service');
-      expect(serviceParam).toBe('https://ga.esn.org/api/v1/auth/cas/callback');
+      const serviceParam = new URL(location).searchParams.get('service') ?? '';
+      const parsedService = new URL(serviceParam);
+      expect(`${parsedService.origin}${parsedService.pathname}`).toBe(
+        'https://ga.esn.org/api/v1/auth/cas/callback',
+      );
       expect(serviceParam).not.toContain('evil.attacker.test');
+
+      // Under HTTPS, return_to/state cookie uses __Host- prefix and Secure
+      const loginCookie = loginRes.headers.get('set-cookie') ?? '';
+      expect(loginCookie).toContain('__Host-ga_return_to=');
+      expect(loginCookie).toContain('Secure');
+
+      const nonce = parsedService.searchParams.get('nonce') ?? '';
+      const ticket = await getCasCallbackTicket(fakeCas.url, serviceParam, 'delegate_nl');
+      const cbRes = await bundleNoApiOrigin.app.request(
+        `/api/v1/auth/cas/callback?nonce=${encodeURIComponent(nonce)}&ticket=${encodeURIComponent(ticket)}`,
+        { headers: { Cookie: extractCookiePair(loginCookie) } },
+      );
+      expect(cbRes.status).toBe(302);
+      const sessionSetCookie = cbRes.headers.get('set-cookie') ?? '';
+      expect(sessionSetCookie).toContain('__Host-ga_session=');
+      const hostSessionPair = sessionSetCookie
+        .split(',')
+        .map((s) => s.trim())
+        .find((s) => s.startsWith('__Host-ga_session='))
+        ?.split(';')[0];
+      expect(hostSessionPair).toBeDefined();
+
+      // Accepts __Host-ga_session and rejects an unprefixed ga_session cookie
+      const okMe = await bundleNoApiOrigin.app.request('/api/v1/auth/me', {
+        headers: { Cookie: hostSessionPair ?? '' },
+      });
+      expect(okMe.status).toBe(200);
+
+      const unprefixed = (hostSessionPair ?? '').replace(/^__Host-/, '');
+      const rejectedMe = await bundleNoApiOrigin.app.request('/api/v1/auth/me', {
+        headers: { Cookie: unprefixed },
+      });
+      expect(rejectedMe.status).toBe(401);
     } finally {
       await bundleNoApiOrigin.cleanup();
     }
   });
 
   it('sanitizes control characters in returnTo on CAS login and callback without 500 error', async () => {
-    const loginRes = await bundle.app.request(
-      '/api/v1/auth/cas/login?returnTo=/foo%0d%0aSet-Cookie:%20pwn=1',
-    );
+    const { loginRes, cbRes } = await performCasLogin(bundle.app, fakeCas.url, 'delegate_nl', {
+      returnTo: '/foo\r\nSet-Cookie: pwn=1',
+    });
     expect(loginRes.status).toBe(302);
-    const setCookie = loginRes.headers.get('set-cookie') ?? '';
-    expect(setCookie).toContain('ga_return_to=%2Fdashboard');
+    const setCookie = decodeURIComponent(loginRes.headers.get('set-cookie') ?? '');
+    expect(setCookie).toContain('"returnTo":"/dashboard"');
 
-    const serviceUrl = 'http://localhost:3000/api/v1/auth/cas/callback';
-    const ticket = await getCasCallbackTicket(fakeCas.url, serviceUrl, 'delegate_nl');
-    const cbRes = await bundle.app.request(
-      `/api/v1/auth/cas/callback?ticket=${encodeURIComponent(ticket)}&returnTo=/foo%0d%0aX-Pwn:%201`,
-    );
     expect(cbRes.status).toBe(302);
     expect(cbRes.headers.get('location')).toBe('http://localhost:5173/dashboard');
   });

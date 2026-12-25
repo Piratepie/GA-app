@@ -110,19 +110,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     expect(imgRes.status).toBe(201);
     const imgJson = (await imgRes.json()) as { id: string };
 
-    const attForm = new FormData();
-    attForm.append(
-      'file',
-      new File([Buffer.from('%PDF-1.4\nhello')], 'private.pdf', { type: 'application/pdf' }),
-    );
-    attForm.append('kind', 'PRIVATE_ATTACHMENT');
-    const attRes = await bundle.app.request('/api/v1/media/attachments', {
-      method: 'POST',
-      headers: { Cookie: memberSession.cookieHeader },
-      body: attForm,
-    });
-    expect(attRes.status).toBe(201);
-    const attJson = (await attRes.json()) as { id: string };
+    const privateAttachmentId = `matrix-priv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     let agenda: Promise<AgendaFixtures> | undefined;
     let organisations: Promise<OrganisationsFixtures> | undefined;
@@ -136,7 +124,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       categoryId: cat.id,
       eventId: ev.id,
       imageId: imgJson.id,
-      privateAttachmentId: attJson.id,
+      privateAttachmentId,
       pngBuffer,
       agenda: () => {
         agenda ??= createAgendaFixtures(bundle, ev.id);
@@ -780,11 +768,57 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     },
     {
       routeKey: 'GET /api/v1/media/attachments/:id',
-      buildRequest: async (ctx) => ({
-        method: 'GET',
-        path: `/api/v1/media/attachments/${ctx.privateAttachmentId}`,
-      }),
-      // Owned by member -> member/oppMgr/admin allowed, banned/dashMgr forbidden, anon 401
+      buildRequest: async (ctx) => {
+        const existing = await bundle.deps.prisma.mediaFile.findUnique({
+          where: { id: ctx.privateAttachmentId },
+          select: { id: true },
+        });
+        if (!existing) {
+          const privatePdf = Buffer.from('%PDF-1.4\nhello');
+          const privateStorageKey = `attachments/private/delegate_nl/${ctx.privateAttachmentId}.pdf`;
+          await bundle.deps.storage.put(privateStorageKey, privatePdf, {
+            contentType: 'application/pdf',
+          });
+          await bundle.deps.prisma.mediaFile.create({
+            data: {
+              id: ctx.privateAttachmentId,
+              kind: 'PRIVATE_ATTACHMENT',
+              originalName: 'private.pdf',
+              mimeType: 'application/pdf',
+              extension: 'pdf',
+              sizeBytes: privatePdf.byteLength,
+              storageKey: privateStorageKey,
+              thumbnailKey: null,
+              ownerUserId: 'delegate_nl',
+            },
+          });
+          await bundle.deps.prisma.opportunity.create({
+            data: {
+              name: 'Matrix Opportunity',
+              content: '',
+              yearOfCreation: new Date().getUTCFullYear(),
+              publishedSince: new Date(Date.now() - 1000),
+              applications: {
+                create: {
+                  userId: 'delegate_nl',
+                  motivation: 'Matrix application',
+                  attachments: {
+                    create: {
+                      expectedAttachmentName: 'CV',
+                      mediaFileId: ctx.privateAttachmentId,
+                    },
+                  },
+                },
+              },
+            },
+          });
+        }
+        return {
+          method: 'GET',
+          path: `/api/v1/media/attachments/${ctx.privateAttachmentId}`,
+        };
+      },
+      // Application attachment owned by member -> member/oppMgr/admin allowed, banned/dashMgr forbidden, anon 401
       expected: {
         anon: [401],
         member: [200],

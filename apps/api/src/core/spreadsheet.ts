@@ -9,6 +9,15 @@ export interface SheetSpec {
 }
 
 const MAX_COLUMN_WIDTH = 60;
+const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+
+/** Neutralizes spreadsheet formula injection by prefixing strings starting with formula triggers. */
+export function sanitizeSpreadsheetCell(value: CellValue): CellValue {
+  if (typeof value === 'string' && FORMULA_PREFIX.test(value)) {
+    return `'${value}`;
+  }
+  return value;
+}
 
 /** Sheet names may not contain []:*?/\ and are limited to 31 characters. */
 function safeSheetName(name: string): string {
@@ -21,9 +30,9 @@ export async function buildXlsx(sheets: readonly SheetSpec[]): Promise<Buffer> {
     const sheet = workbook.addWorksheet(safeSheetName(spec.name), {
       views: [{ state: 'frozen', ySplit: 1 }],
     });
-    sheet.addRow([...spec.header]).font = { bold: true };
+    sheet.addRow(spec.header.map((title) => sanitizeSpreadsheetCell(title))).font = { bold: true };
     for (const row of spec.rows) {
-      sheet.addRow([...row]);
+      sheet.addRow(row.map((cell) => sanitizeSpreadsheetCell(cell)));
     }
     spec.header.forEach((title, index) => {
       const longest = spec.rows.reduce(

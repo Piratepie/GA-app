@@ -69,6 +69,7 @@ export class OverviewService {
       perCountry.map((row) => ({ ...row, country: row.name })),
     );
     const sections = combine(accountsPerSection, perSection);
+    const guarded = guard(countries, sections, smallestGroup);
     return {
       timeline: intervals.map((interval) => ({
         start: interval + INTERVAL_START_SUFFIX[granularity],
@@ -77,12 +78,12 @@ export class OverviewService {
       people,
       peopleBefore: before.people,
       peopleReturning: returning,
-      readerCountries: countWithReaders(countries),
-      readerSections: countWithReaders(sections),
+      readerCountries: countWithReaders(guarded.countries),
+      readerSections: countWithReaders(guarded.sections),
       accounts: countries.reduce((sum, { accounts }) => sum + accounts, 0),
       newAccounts,
       smallestGroup,
-      ...guard(countries, sections, smallestGroup),
+      ...guarded,
       byType,
       mostRead,
       activity,
@@ -91,8 +92,8 @@ export class OverviewService {
   }
 }
 
-const countWithReaders = (groups: readonly Group[]) =>
-  groups.filter(({ name, people }) => name !== '' && people > 0).length;
+export const countWithReaders = (groups: ReadonlyArray<{ name: string; people: number | null }>) =>
+  groups.filter(({ name, people }) => name !== '' && people !== null && people > 0).length;
 
 /** The same number of hours, right before the first one. */
 export function hoursBefore(since: Date, to: Date) {

@@ -317,4 +317,56 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     expect(topic.attachments.map((file) => file.label)).toEqual(['Application form']);
     expect((await it_('GET', `/media/attachments/${letter}`)).status).toBe(403);
   });
+
+  it('revokes management, draft visibility and private file access when an opportunity manager is banned', async () => {
+    const draft = await create({
+      name: 'Secret Draft Call',
+      additionalManagersIds: ['scrutineer'],
+      publishedSince: null,
+    });
+    const published = await create({
+      name: 'Published Call',
+      additionalManagersIds: ['scrutineer'],
+    });
+    const cv = await upload(nl);
+    await apply(nl, published.id, {
+      attachments: [{ expectedAttachmentName: 'CV', mediaFileId: cv }],
+    });
+
+    const helper = await apiAs(bundle, 'scrutineer');
+    expect((await helper('GET', `/opportunities/${draft.id}`)).status).toBe(200);
+    expect((await helper('GET', `/media/attachments/${cv}`)).status).toBe(200);
+
+    await bundle.prismaHandle.prisma.user.update({
+      where: { id: 'scrutineer' },
+      data: { isBanned: true },
+    });
+
+    // Draft hidden from list and detail
+    const listed = await expectOk(helper<OpportunitiesListDto>('GET', '/opportunities'));
+    expect(listed.opportunities.map((o) => o.id)).toEqual([published.id]);
+    expect(listed.opportunities[0]?.canManage).toBe(false);
+    expect((await helper('GET', `/opportunities/${draft.id}`)).status).toBe(404);
+
+    // Editing, reading others' applications, downloading private CVs, and public uploads are blocked
+    expect((await helper('PUT', `/opportunities/${published.id}`, { name: 'Nope' })).status).toBe(
+      403,
+    );
+    const apps = await expectOk(
+      helper<{ applications: ApplicationDto[] }>(
+        'GET',
+        `/opportunities/${published.id}/applications`,
+      ),
+    );
+    expect(apps.applications).toEqual([]);
+    expect((await helper('GET', `/media/attachments/${cv}`)).status).toBe(403);
+
+    const pubForm = new FormData();
+    pubForm.append(
+      'file',
+      new File([Buffer.from('%PDF-1.4\npub')], 'pub.pdf', { type: 'application/pdf' }),
+    );
+    pubForm.append('kind', 'PUBLIC_ATTACHMENT');
+    expect((await helper('POST', '/media/attachments', pubForm)).status).toBe(403);
+  });
 });

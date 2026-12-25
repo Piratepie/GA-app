@@ -1,20 +1,24 @@
 import { ApiErrorSchema, MediaFileSchema } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { bodyLimit } from 'hono/body-limit';
-import { badRequest, unauthorized } from '../../core/errors.js';
+import { badRequest, tooManyRequests, unauthorized } from '../../core/errors.js';
 import { buildAttachmentContentDisposition } from '../../core/http.js';
 import {
   defineRoute,
   publicRoute,
   requireAuth,
+  requireNotBanned,
   requirePermission,
 } from '../../core/permissions/index.js';
+import { FixedWindowLimiter } from '../../core/rate-limit.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { MediaRepository } from './repository.js';
 import { MediaService } from './service.js';
 
 const IdParamSchema = z.object({ id: z.string().min(1) });
 const MAX_MULTIPART_BODY_BYTES = 55 * 1024 * 1024;
+const MAX_ATTACHMENT_UPLOADS = 60;
+const ATTACHMENT_UPLOAD_WINDOW_MS = 15 * 60_000;
 
 const uploadBodyLimit = bodyLimit({
   maxSize: MAX_MULTIPART_BODY_BYTES,
@@ -33,6 +37,10 @@ const uploadBodyLimit = bodyLimit({
 export function createMediaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
   const service = new MediaService(new MediaRepository(deps.prisma), deps.storage);
+  const attachmentUploads = new FixedWindowLimiter(
+    MAX_ATTACHMENT_UPLOADS,
+    ATTACHMENT_UPLOAD_WINDOW_MS,
+  );
 
   const uploadImageRoute = defineRoute({
     method: 'post',
@@ -105,7 +113,7 @@ export function createMediaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     method: 'post',
     path: '/attachments',
     tags: ['Media'],
-    policy: requireAuth,
+    policy: requireNotBanned,
     middleware: [uploadBodyLimit],
     responses: {
       201: {
@@ -124,12 +132,22 @@ export function createMediaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         description: 'File too large',
         content: { 'application/json': { schema: ApiErrorSchema } },
       },
+      429: {
+        description: 'Too many uploads',
+        content: { 'application/json': { schema: ApiErrorSchema } },
+      },
     },
   });
 
   router.openapi(uploadAttachmentRoute, async (c) => {
     const user = c.get('user');
     if (!user) throw unauthorized();
+    if (!attachmentUploads.hit(user.id)) {
+      throw tooManyRequests(
+        'TOO_MANY_UPLOADS',
+        'You are uploading files too fast. Try again later.',
+      );
+    }
 
     const body = await c.req.parseBody();
     const file = body.file;

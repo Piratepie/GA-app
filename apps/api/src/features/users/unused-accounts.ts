@@ -53,7 +53,7 @@ export async function removeUnusedAccounts(deps: AppDeps, now = new Date()): Pro
     removalNoticeSentAt: { lte: new Date(now.getTime() - NOTICE_DAYS * DAY_MS) },
   };
   const accounts = await prisma.user.findMany({ where: removable, select: { id: true } });
-  const repo = new UsersRepository(prisma);
+  const repo = new UsersRepository(prisma, deps.storage);
   let removed = 0;
   for (const { id } of accounts) {
     if ((await repo.removeMember(id, removable)) === 'removed') removed += 1;

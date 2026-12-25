@@ -2,6 +2,7 @@ import { ApiErrorSchema } from '@ga-app/shared';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { createSession } from '../core/auth/session-service.js';
 import { AppError } from '../core/errors.js';
+import { formatHostCookieName } from '../core/permissions/index.js';
 import type { AppDeps } from '../types.js';
 
 /** Marks the sign-ins of the app itself, so that they do not count as a person who takes part. */
@@ -31,11 +32,12 @@ export async function asPerson<T>(
     { userAgent: PRACTICE_CLIENT_AGENT },
     1,
   );
+  const cookieName = formatHostCookieName(deps.env.SESSION_COOKIE_NAME, deps.env);
   const call: PracticeCall = async <R>(method: string, path: string, body?: unknown) => {
     const response = await request(`/api/v1${path}`, {
       method,
       headers: {
-        Cookie: `${deps.env.SESSION_COOKIE_NAME}=${rawToken}`,
+        Cookie: `${cookieName}=${rawToken}`,
         'Content-Type': 'application/json',
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

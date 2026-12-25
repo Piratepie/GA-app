@@ -147,10 +147,17 @@ export class VotingResultsService {
       assertKnownSeats(tickets, participants);
       const ballots = await this.repo.listBallots(id, tx);
       const totalWeight = tickets.reduce((sum, ticket) => sum + ticket.weight, 0);
+      const maxAllowedWeight = await this.manualCountCap(
+        tx,
+        session,
+        tickets,
+        input.participantSeatIds,
+        totalWeight,
+      );
       await this.repo.replaceTotals(
         tx,
         id,
-        toOptionTotals(ballots, input.ballotCounts, totalWeight),
+        toOptionTotals(ballots, input.ballotCounts, maxAllowedWeight),
       );
       await this.repo.replaceSeatChoices(
         tx,
@@ -287,12 +294,36 @@ export class VotingResultsService {
     }
   }
 
+  /**
+   * Statutes 33.8(a): a manual count cannot exceed the weight of eligible voters present or
+   * represented. Uses `participantSeatIds` when provided, else the active roll call's present
+   * weight (when > 0), falling back to total roll weight only when neither is present.
+   */
+  private async manualCountCap(
+    tx: Tx,
+    session: VotingSession,
+    tickets: readonly TicketRow[],
+    participantSeatIds: readonly string[],
+    totalWeight: number,
+  ): Promise<number> {
+    if (participantSeatIds.length > 0) {
+      const selected = new Set(participantSeatIds);
+      return tickets
+        .filter((ticket) => selected.has(ticket.id))
+        .reduce((sum, ticket) => sum + ticket.weight, 0);
+    }
+    const quorum = await findQuorum(this.repo, session, tx);
+    if (quorum && quorum.presentWeight > 0) return quorum.presentWeight;
+    return totalWeight;
+  }
+
   // --- Excel exports ---------------------------------------------------------------------------
 
   async exportResults(id: string, actor: Actor): Promise<{ name: string; file: Buffer }> {
     const session = await this.sessions.requireVisible(id, actor);
     this.assertMayReadResults(session, actor);
     const results = await loadResults(this.repo, session);
+    const hasQuorum = results.quorum?.isMet !== false;
 
     const sheets: SheetSpec[] = [
       {
@@ -306,7 +337,7 @@ export class VotingResultsService {
             option.weight,
             option.validPercent,
             option.rawPercent,
-            option.optionId === ballot.winnerOptionId ? 'yes' : '',
+            hasQuorum && option.optionId === ballot.winnerOptionId ? 'yes' : '',
           ]),
           [ballot.text, '', 'Abstentions', ballot.abstainWeight, '', '', ''],
           [ballot.text, '', 'Absent', ballot.absentWeight, '', '', ''],

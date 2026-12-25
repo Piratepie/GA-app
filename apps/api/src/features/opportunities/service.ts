@@ -34,7 +34,7 @@ function canAdminister(actor: Actor): boolean {
 }
 
 export function canManage(opportunity: OpportunityRow, actor: Actor): boolean {
-  return canAdminister(actor) || opportunity.managers.length > 0;
+  return canAdminister(actor) || (!actor.isBanned && opportunity.managers.length > 0);
 }
 
 export function parseExpectedAttachments(opportunity: OpportunityRow): ExpectedAttachment[] {
@@ -78,12 +78,14 @@ export class OpportunitiesService {
   ): Promise<OpportunitiesListDto> {
     const visible: Prisma.OpportunityWhereInput = canAdminister(actor)
       ? {}
-      : {
-          OR: [
-            { publishedSince: { lte: new Date() } },
-            { managers: { some: { userId: actor.id } } },
-          ],
-        };
+      : actor.isBanned
+        ? { publishedSince: { lte: new Date() } }
+        : {
+            OR: [
+              { publishedSince: { lte: new Date() } },
+              { managers: { some: { userId: actor.id } } },
+            ],
+          };
     const search = filter.search?.trim();
     const [{ rows, total }, archivedYears] = await Promise.all([
       this.repo.list(

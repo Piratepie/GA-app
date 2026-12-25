@@ -87,14 +87,14 @@ test.describe('Tier 3 — T3-18: Dashboard Notifications × Past Deadline Edit (
       const statsSince = encodeURIComponent(new Date(Date.now() - 3_600_000).toISOString());
       const statsTo = encodeURIComponent(new Date(Date.now() + 3_600_000).toISOString());
       const stats = await adminClient.get<{
-        totals: { users: number };
+        totals: { users: number; countries: number };
         byCountry: Record<string, number[]>;
       }>(
         `/api/v1/statistics?entityType=COMMUNICATIONS&since=${statsSince}&to=${statsTo}&granularity=HOURLY`,
       );
       expect(stats.status).toBe(200);
       expect(stats.body.totals.users).toBeGreaterThanOrEqual(2);
-      expect(Object.keys(stats.body.byCountry).length).toBeGreaterThanOrEqual(1);
+      expect(stats.body.totals.countries).toBeGreaterThanOrEqual(2);
     } finally {
       await itClient.put('/api/v1/users/me/preferences', { emailNotificationsEnabled: true });
       await dashClient.delete(`/api/v1/calendar/${pastDead.body.id}`);

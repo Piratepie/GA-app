@@ -327,4 +327,24 @@ describe('Register of decisions (PostgreSQL 18)', () => {
     const role = roles.find((entry) => entry.id === 'role-chairing-team');
     expect(role?.permissions).toContain('decisions.manage');
   });
+
+  it('excludes published votes whose quorum was not reached', async () => {
+    const rollCall = await createVote(admin, {
+      type: 'ROLL_CALL',
+      seats: SEATS,
+      isWeighted: true,
+      start: false,
+    });
+    // Only IT (weight 1 of 4) is present -> HALF_OF_VOTES quorum is not met.
+    await expectOk(
+      admin('PUT', `/voting-sessions/${rollCall.id}/tickets/${seatOf(rollCall, 'IT')}/presence`, {
+        present: true,
+      }),
+    );
+    const session = await holdVote('FORM_SECRET');
+    await publishResults(session);
+
+    expect((await list(nl)).total).toBe(0);
+    expect((await list(admin)).total).toBe(0);
+  });
 });

@@ -105,7 +105,7 @@ test.describe('Tier 1 — F10: Media & Attachments (Local Storage + Inline Sharp
     expect(dl.buffer.equals(pdfBuf)).toBe(true);
   });
 
-  test('T1-F10-04: Private PDF attachment uploaded by delegate is downloadable by owner, opp_mgr, and admin @m1', async ({
+  test('T1-F10-04: Private PDF attachment uploaded by delegate is downloadable by owner and admin, and by opp_mgr only when attached to an application @m1', async ({
     adminClient,
     clientAs,
   }) => {
@@ -124,11 +124,39 @@ test.describe('Tier 1 — F10: Media & Attachments (Local Storage + Inline Sharp
     expect(upload.status).toBe(201);
     expect(upload.body.kind).toBe('PRIVATE_ATTACHMENT');
 
-    for (const authorized of [delClient, oppClient, adminClient]) {
+    for (const authorized of [delClient, adminClient]) {
       const dl = await authorized.downloadBinary(upload.body.url);
       expect(dl.status).toBe(200);
       expect(dl.headers['cache-control']).toContain('private');
       expect(dl.buffer.equals(pdfBuf)).toBe(true);
+    }
+
+    // Unattached private file is forbidden for opportunities.manage
+    const unattached = await oppClient.downloadBinary(upload.body.url);
+    expect(unattached.status).toBe(403);
+
+    // Once attached to an application, opportunities.manage can download it
+    const opp = await oppClient.post<{ id: string }>('/api/v1/opportunities', {
+      name: `E2E Attachment Opp ${Date.now()}`,
+      publishedSince: new Date(Date.now() - 60_000).toISOString(),
+    });
+    expect(opp.status).toBe(201);
+    try {
+      const appRes = await delClient.post<{ id: string }>(
+        `/api/v1/opportunities/${opp.body.id}/applications`,
+        {
+          motivation: 'E2E private attachment authorization check',
+          attachments: [{ expectedAttachmentName: 'CV', mediaFileId: upload.body.id }],
+        },
+      );
+      expect(appRes.status).toBe(201);
+
+      const attached = await oppClient.downloadBinary(upload.body.url);
+      expect(attached.status).toBe(200);
+      expect(attached.headers['cache-control']).toContain('private');
+      expect(attached.buffer.equals(pdfBuf)).toBe(true);
+    } finally {
+      await oppClient.delete(`/api/v1/opportunities/${opp.body.id}`);
     }
   });
 

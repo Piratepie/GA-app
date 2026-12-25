@@ -24,7 +24,7 @@ const SearchQuery = z.object({ search: z.string().trim().min(2).max(100) });
 
 export function createUsersRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
-  const repo = new UsersRepository(deps.prisma);
+  const repo = new UsersRepository(deps.prisma, deps.storage);
 
   router.openapi(
     defineRoute({

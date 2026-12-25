@@ -648,4 +648,212 @@ describe('Voting (PostgreSQL 18)', () => {
     bundle.deps.realtime.closeAll();
     await reader.cancel();
   });
+
+  describe('statutory eligibility and manual count safeguards', () => {
+    it('hides draft sessions from banned scrutineers in the session list', async () => {
+      const { body: draft } = await admin<VotingSessionDto>('POST', '/voting-sessions', {
+        name: 'Secret draft',
+        type: 'FORM_SECRET',
+        scrutineers: ['scrutineer'],
+      });
+      const scrutineer = await apiAs(bundle, 'scrutineer');
+      const before = await scrutineer<{ sessions: VotingSessionDto[] }>('GET', '/voting-sessions');
+      expect(before.body.sessions.map((entry) => entry.id)).toContain(draft.id);
+
+      await bundle.deps.prisma.user.update({
+        where: { id: 'scrutineer' },
+        data: { isBanned: true },
+      });
+      const after = await scrutineer<{ sessions: VotingSessionDto[] }>('GET', '/voting-sessions');
+      expect(after.body.sessions).toEqual([]);
+    });
+
+    it('blocks scrutineer-voter overlap on addVoters, update, and reassign', async () => {
+      const withScrutineer = await createVote(admin, {
+        scrutineers: ['scrutineer'],
+        start: false,
+      });
+      const overlapAdd = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${withScrutineer.id}/voters`,
+        {
+          voters: [{ voterIdentifier: 'SC', label: 'Scrutineer Seat', holderUserId: 'scrutineer' }],
+        },
+      );
+      expect([overlapAdd.status, overlapAdd.body.error.code]).toEqual([409, 'SCRUTINEER_IS_VOTER']);
+
+      const withSeats = await createVote(admin, { seats: SEATS, start: false });
+      const overlapUpdate = await admin<ErrorBody>('PUT', `/voting-sessions/${withSeats.id}`, {
+        scrutineers: ['delegate_nl'],
+      });
+      expect([overlapUpdate.status, overlapUpdate.body.error.code]).toEqual([
+        409,
+        'SCRUTINEER_IS_VOTER',
+      ]);
+
+      await admin('PUT', `/voting-sessions/${withSeats.id}`, { scrutineers: ['scrutineer'] });
+      const overlapReassign = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${withSeats.id}/tickets/${seatOf(withSeats, 'NL')}/reassign`,
+        { newHolderUserId: 'scrutineer', reason: 'Conflict test' },
+      );
+      expect([overlapReassign.status, overlapReassign.body.error.code]).toEqual([
+        409,
+        'SCRUTINEER_IS_VOTER',
+      ]);
+    });
+
+    it('enforces excluded statutory roles and maxProxies on GA-linked sessions', async () => {
+      const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA 2027' });
+      const { body: session } = await admin<VotingSessionDto>('POST', '/voting-sessions', {
+        name: 'GA Vote',
+        type: 'FORM_SECRET',
+        eventId,
+      });
+
+      // admin holds international.president (INTERNATIONAL_BOARD) -> excluded under Art. 19.1(b).
+      const excludedAdd = await admin<ErrorBody>('POST', `/voting-sessions/${session.id}/voters`, {
+        voters: [{ voterIdentifier: 'IB', label: 'Board Seat', holderUserId: 'admin' }],
+      });
+      expect([excludedAdd.status, excludedAdd.body.error.code]).toEqual([400, 'MAY_NOT_REPRESENT']);
+
+      // Default maxProxies is 2 -> 1 own seat + 2 proxies = 3 seats max per holder.
+      const threeSeats = await admin('POST', `/voting-sessions/${session.id}/voters`, {
+        voters: [
+          { voterIdentifier: 'NL', label: 'Netherlands', holderUserId: 'delegate_nl' },
+          { voterIdentifier: 'BE', label: 'Belgium', holderUserId: 'delegate_nl' },
+          { voterIdentifier: 'LU', label: 'Luxembourg', holderUserId: 'delegate_nl' },
+        ],
+      });
+      expect(threeSeats.status).toBe(201);
+
+      const fourthSeat = await admin<ErrorBody>('POST', `/voting-sessions/${session.id}/voters`, {
+        voters: [{ voterIdentifier: 'DE', label: 'Germany', holderUserId: 'delegate_nl' }],
+      });
+      expect([fourthSeat.status, fourthSeat.body.error.code]).toEqual([409, 'TOO_MANY_PROXIES']);
+
+      const itRoll = await admin<VoterRollDto>('POST', `/voting-sessions/${session.id}/voters`, {
+        voters: [{ voterIdentifier: 'IT', label: 'Italy', holderUserId: 'delegate_it' }],
+      });
+      expect(itRoll.status).toBe(201);
+      const itTicketId = itRoll.body.tickets.find((t) => t.voterIdentifier === 'IT')?.id ?? '';
+
+      const excludedReassign = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/tickets/${itTicketId}/reassign`,
+        { newHolderUserId: 'admin', reason: 'Invalid IB holder' },
+      );
+      expect([excludedReassign.status, excludedReassign.body.error.code]).toEqual([
+        400,
+        'MAY_NOT_REPRESENT',
+      ]);
+
+      const tooManyReassign = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/tickets/${itTicketId}/reassign`,
+        { newHolderUserId: 'delegate_nl', reason: '4th seat' },
+      );
+      expect([tooManyReassign.status, tooManyReassign.body.error.code]).toEqual([
+        409,
+        'TOO_MANY_PROXIES',
+      ]);
+    });
+
+    it('caps immediate manual counts at participantSeatIds or active roll-call presentWeight', async () => {
+      const session = await createVote(admin, {
+        type: 'IMMEDIATE',
+        seats: SEATS,
+        isWeighted: true,
+        start: false,
+      });
+      const ballot = session.ballots[0];
+      const approve = ballot?.options[0]?.id ?? '';
+      const reject = ballot?.options[1]?.id ?? '';
+      const seatIt = seatOf(session, 'IT');
+
+      // With participantSeatIds = [IT] (weight 2), counts totaling 3 must be rejected.
+      const overParticipants = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/immediate-results`,
+        {
+          publish: false,
+          participantSeatIds: [seatIt],
+          ballotCounts: [
+            {
+              ballotId: ballot?.id,
+              optionWeights: { [approve]: 2, [reject]: 1 },
+              abstainWeight: 0,
+            },
+          ],
+        },
+      );
+      expect([overParticipants.status, overParticipants.body.error.code]).toEqual([
+        400,
+        'INVALID_COUNTS',
+      ]);
+
+      const withinParticipants = await admin(
+        'POST',
+        `/voting-sessions/${session.id}/immediate-results`,
+        {
+          publish: false,
+          participantSeatIds: [seatIt],
+          ballotCounts: [
+            {
+              ballotId: ballot?.id,
+              optionWeights: { [approve]: 2, [reject]: 0 },
+              abstainWeight: 0,
+            },
+          ],
+        },
+      );
+      expect(withinParticipants.status).toBe(200);
+
+      // With no participantSeatIds, an active roll call (IT present, weight 2) caps counts at 2.
+      const rollCall = await createVote(admin, {
+        type: 'ROLL_CALL',
+        seats: SEATS,
+        isWeighted: true,
+        start: false,
+      });
+      await admin(
+        'PUT',
+        `/voting-sessions/${rollCall.id}/tickets/${seatOf(rollCall, 'IT')}/presence`,
+        { present: true },
+      );
+      const overRollCall = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/immediate-results`,
+        {
+          publish: false,
+          participantSeatIds: [],
+          ballotCounts: [
+            {
+              ballotId: ballot?.id,
+              optionWeights: { [approve]: 3, [reject]: 0 },
+              abstainWeight: 0,
+            },
+          ],
+        },
+      );
+      expect([overRollCall.status, overRollCall.body.error.code]).toEqual([400, 'INVALID_COUNTS']);
+
+      const withinRollCall = await admin(
+        'POST',
+        `/voting-sessions/${session.id}/immediate-results`,
+        {
+          publish: true,
+          participantSeatIds: [],
+          ballotCounts: [
+            {
+              ballotId: ballot?.id,
+              optionWeights: { [approve]: 1, [reject]: 1 },
+              abstainWeight: 0,
+            },
+          ],
+        },
+      );
+      expect(withinRollCall.status).toBe(200);
+    });
+  });
 });

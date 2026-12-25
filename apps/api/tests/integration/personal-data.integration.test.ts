@@ -139,6 +139,68 @@ describe('Personal data (PostgreSQL 18)', () => {
     const own = await admin<ErrorBody>('DELETE', '/users/admin');
     expect([own.status, own.body.error.code]).toEqual([409, 'USER_IS_ADMIN']);
     expect((await admin('DELETE', '/users/nobody')).status).toBe(404);
+    expect((await admin('DELETE', '/users/__former_member__')).status).toBe(404);
+  });
+
+  it('erases personal private attachments from database and storage immediately on removal while keeping delegation letters', async () => {
+    const { prisma } = bundle.prismaHandle;
+    const { storage } = bundle.deps;
+    const uploadPrivate = async (name: string) => {
+      const form = new FormData();
+      form.append(
+        'file',
+        new File([Buffer.from(`%PDF-1.4\n${name}`)], name, { type: 'application/pdf' }),
+      );
+      form.append('kind', 'PRIVATE_ATTACHMENT');
+      return (await expectOk(nl<{ id: string }>('POST', '/media/attachments', form))).id;
+    };
+
+    const cvId = await uploadPrivate('cv.pdf');
+    const unattachedId = await uploadPrivate('draft.pdf');
+    const delegationDocId = await uploadPrivate('delegation.pdf');
+
+    const opportunity = await expectOk(
+      admin<OpportunityDto>('POST', '/opportunities', {
+        name: 'Board',
+        publishedSince: inMinutes(-1),
+      }),
+    );
+    await expectOk(
+      nl<ApplicationDto>('POST', `/opportunities/${opportunity.id}/applications`, {
+        motivation: 'Ready',
+        attachments: [{ expectedAttachmentName: 'CV', mediaFileId: cvId }],
+      }),
+    );
+    const event = await prisma.gaEvent.create({ data: { name: 'GA Erase Test' } });
+    const org = await prisma.nationalOrganisation.create({
+      data: { code: 'NL', name: 'ESN Netherlands' },
+    });
+    await prisma.delegation.create({
+      data: { eventId: event.id, organisationId: org.id, documentId: delegationDocId },
+    });
+
+    const [cvRow, unattachedRow, delegationRow] = await Promise.all([
+      prisma.mediaFile.findUniqueOrThrow({ where: { id: cvId } }),
+      prisma.mediaFile.findUniqueOrThrow({ where: { id: unattachedId } }),
+      prisma.mediaFile.findUniqueOrThrow({ where: { id: delegationDocId } }),
+    ]);
+    expect(await storage.exists(cvRow.storageKey)).toBe(true);
+    expect(await storage.exists(unattachedRow.storageKey)).toBe(true);
+    expect(await storage.exists(delegationRow.storageKey)).toBe(true);
+
+    expect((await admin('DELETE', '/users/delegate_nl')).status).toBe(204);
+
+    // Personal private files are gone from DB and disk immediately
+    expect(await prisma.mediaFile.findUnique({ where: { id: cvId } })).toBeNull();
+    expect(await prisma.mediaFile.findUnique({ where: { id: unattachedId } })).toBeNull();
+    expect(await storage.exists(cvRow.storageKey)).toBe(false);
+    expect(await storage.exists(unattachedRow.storageKey)).toBe(false);
+
+    // Signed delegation letter stays intact with owner cleared
+    const keptDelegation = await prisma.mediaFile.findUnique({ where: { id: delegationDocId } });
+    expect(keptDelegation).not.toBeNull();
+    expect(keptDelegation?.ownerUserId).toBeNull();
+    expect(await storage.exists(delegationRow.storageKey)).toBe(true);
   });
 
   describe('that is old', () => {

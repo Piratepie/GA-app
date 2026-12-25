@@ -6,7 +6,6 @@ import type {
   UsefulLinkDto,
   UserBadgeDto,
 } from '@ga-app/shared';
-import { SMALL_GROUPS } from '@ga-app/shared';
 import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { InMemoryJobQueue } from '../../src/core/jobs/queue.js';
@@ -212,9 +211,9 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
     const { body } = await admin<StatisticsDto>('GET', `/statistics?${query}`);
     expect(body.totals.users).toBe(2);
     expect(body.timePoints).toHaveLength(2);
-    // Two countries with one reader each are too small to name.
-    expect(body.byCountry).toEqual({ [SMALL_GROUPS]: [0, 2] });
-    expect(body.usersByCountry).toEqual({ [SMALL_GROUPS]: 2 });
+    // Two countries with one reader each sum to 2, which is still below the default smallestGroup of 3.
+    expect(body.byCountry).toEqual({});
+    expect(body.usersByCountry).toEqual({});
   });
 
   it('cleans up expired data and unused private files, and keeps everything else', async () => {
