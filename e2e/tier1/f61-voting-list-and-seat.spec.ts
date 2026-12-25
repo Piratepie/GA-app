@@ -1,0 +1,76 @@
+import {
+  assertWcagAA,
+  createVotingSession,
+  e2eEnv,
+  expect,
+  futureIso,
+  loginViaCasUI,
+  PERSONAS,
+  test,
+  uniqueRunId,
+} from '../fixtures/index.js';
+
+test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
+  test('T1-F61-01: The name opens a vote, and with one seat there is nothing to choose @ui @wcag', async ({
+    adminClient,
+    page,
+  }) => {
+    const runId = uniqueRunId('seat');
+    const session = await createVotingSession(adminClient, {
+      name: `Budget ${runId}`,
+      type: 'FORM_SECRET',
+      isWeighted: true,
+      publishedSince: new Date().toISOString(),
+    });
+    const path = `/api/v1/voting-sessions/${session.id}`;
+    const seat = (label: string, holderUserId: string) => ({
+      voterIdentifier: `${label}-${runId}`,
+      label: `${label} ${runId}`,
+      weight: 3,
+      holderUserId,
+    });
+    try {
+      const prepared = [
+        await adminClient.put(`${path}/ballots`, {
+          ballots: [{ text: 'The budget', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
+        }),
+        await adminClient.post(`${path}/voters`, {
+          voters: [
+            seat('Netherlands', PERSONAS.delegateNL.id),
+            seat('Italy', PERSONAS.delegateIT.id),
+            seat('Malta', PERSONAS.delegateIT.id),
+          ],
+        }),
+        await adminClient.post(`${path}/start`, {
+          endsAt: futureIso(20),
+          timezone: 'Europe/Brussels',
+          sendOpenEmail: false,
+        }),
+      ];
+      expect(prepared.map(({ status }) => status)).toEqual([200, 201, 200]);
+
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting`);
+      await expect(page.getByRole('link', { name: `Vote now: Budget ${runId}` })).toBeVisible();
+      await page.getByRole('link', { name: `Budget ${runId}`, exact: true }).click();
+      await expect(page).toHaveURL(`${e2eEnv.baseUrl}/voting/${session.id}`);
+      await expect(
+        page.getByText(`You are voting for Netherlands ${runId} · 3 votes`),
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: `Netherlands ${runId}` })).toHaveCount(0);
+      await assertWcagAA(page, 'Ballot with one seat');
+      await page.goto(`${e2eEnv.baseUrl}/profile`);
+      await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
+      await page.waitForURL('**/auth');
+
+      // Who holds two seats still has to choose
+      await loginViaCasUI(page, PERSONAS.delegateIT.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
+      for (const label of ['Italy', 'Malta']) {
+        await expect(page.getByRole('button', { name: `${label} ${runId}` })).toBeVisible();
+      }
+    } finally {
+      await adminClient.delete(path);
+    }
+  });
+});

@@ -100,20 +100,20 @@
     "adminRequiredDescription": "Your roles do not include this page. An administrator can give you access."
   },
   "profile": {
-    "accountDetails": "ESN Accounts Details",
+    "accountDetails": "Your account",
     "username": "Username",
     "email": "Email",
     "section": "Section",
     "country": "Country",
-    "mappedRoles": "Mapped Assembly Roles",
-    "noMappedRoles": "No mapped roles",
+    "mappedRoles": "Your roles",
+    "noMappedRoles": "You have no extra role.",
     "rolesInEsnAccounts": "Your roles as ESN Accounts names them: {{roles}}",
-    "privileges": "Platform Privileges",
+    "privileges": "What you may do here",
     "adminBadge": "Administrator",
     "dashboardManagerBadge": "Dashboard Manager",
     "opportunitiesManagerBadge": "Opportunities Manager",
     "memberBadge": "Member",
-    "supportAndLegal": "Support & Information",
+    "supportAndLegal": "Help and information",
     "sendFeedback": "Send feedback",
     "preferences": "Preferences",
     "theme": {
@@ -546,6 +546,7 @@
     "OPPORTUNITY_CLOSED": "This opportunity is closed.",
     "ALREADY_APPLIED": "You already applied for this opportunity.",
     "APPLICATION_NOT_EDITABLE": "You can only change your application after it was sent back to you.",
+    "APPLICATION_CHANGED": "Somebody else changed this application in the meantime. Look at what it says now.",
     "ALREADY_PROMOTED": "This application was already made into a topic.",
     "COMMUNICATION_NOT_FOUND": "This article does not exist, or is not published yet.",
     "LINK_NOT_FOUND": "This link does not exist any more.",
@@ -624,13 +625,12 @@
     "eventFilter": "Event",
     "allEvents": "All events",
     "empty": "There are no voting sessions here yet.",
-    "open": "Open",
     "voteNow": "Vote now",
     "closesAt": "Voting closes at {{time}}",
     "abstain": "Abstain",
     "yourSeats": "Your seats:",
     "chooseSeat": "Choose the seat you are voting for",
-    "votingAs": "You are voting for",
+    "votingAs": "You are voting for {{seat}}",
     "answered": "{{answered}} of {{total}} answered",
     "submit": "Submit vote",
     "recorded": "Your vote was recorded",
@@ -686,7 +686,6 @@
       "sending": "Sending..."
     },
     "guest": {
-      "seat": "You are voting for {{seat}}",
       "alreadyVoted": "This seat has already voted"
     },
     "results": {

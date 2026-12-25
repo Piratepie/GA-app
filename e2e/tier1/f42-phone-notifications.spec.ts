@@ -112,11 +112,10 @@ test.describe('Tier 1 — F42: Phone notifications', () => {
       expect(await shown()).toEqual([]);
 
       const removed = phone.waitForResponse('**/api/v1/notifications/push/remove');
-      await phone.goto(`${e2eEnv.baseUrl}/notifications`);
-      await phone
-        .getByRole('button', { name: /sign out|log out/i })
-        .first()
-        .click();
+      // The top bar has no button to sign out: on a phone it took the room of the name of the app
+      await expect(phone.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+      await phone.getByRole('banner').getByRole('link', { name: 'Profile' }).click();
+      await phone.getByRole('button', { name: 'Sign out' }).click();
       expect((await removed).status()).toBe(200);
     } finally {
       await context.close();

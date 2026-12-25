@@ -186,19 +186,4 @@ export class OpportunitiesRepository {
       where: { id: { in: [...ids] }, kind: 'PRIVATE_ATTACHMENT', ownerUserId },
     });
   }
-
-  findContact(userId: string) {
-    return this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { email: true, firstName: true },
-    });
-  }
-
-  async getDefaultLocale(): Promise<string> {
-    const config = await this.prisma.appConfiguration.findUnique({
-      where: { id: 1 },
-      select: { defaultLanguage: true },
-    });
-    return config?.defaultLanguage ?? 'en';
-  }
 }

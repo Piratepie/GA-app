@@ -8,7 +8,8 @@ import {
 import { iso } from '../../core/dates.js';
 import { fullName, toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
-import { queueEmails, webUrl } from '../../core/mail/notifications.js';
+import { notifyApplicant } from '../../core/mail/application-reviewed.js';
+import { webUrl } from '../../core/mail/notifications.js';
 import type { SheetSpec } from '../../core/spreadsheet.js';
 import type { AppDeps } from '../../types.js';
 import type {
@@ -132,7 +133,12 @@ export class ApplicationsService {
     if (!reviewed) {
       throw conflict('ALREADY_PROMOTED', 'This application was already made into a topic');
     }
-    await this.notifyApplicant(opportunity, application, decision, reviewMessage);
+    await notifyApplicant(this.deps, {
+      applicantId: application.userId,
+      opportunity,
+      decision,
+      message: reviewMessage,
+    });
     return toApplicationDto(await this.requireApplication(opportunityId, id), actor, true);
   }
 
@@ -206,30 +212,6 @@ export class ApplicationsService {
     if ((await this.repo.countOwnPrivateFiles(ids, actor.id)) !== ids.length) {
       throw badRequest('INVALID_ATTACHMENT', 'Upload every document yourself, as a private file');
     }
-  }
-
-  private async notifyApplicant(
-    opportunity: OpportunityRow,
-    application: ApplicationRow,
-    decision: 'APPROVED' | 'REJECTED',
-    message: string,
-  ): Promise<void> {
-    const applicant = await this.repo.findContact(application.userId);
-    if (!applicant?.email) return;
-    await queueEmails(this.deps, [
-      {
-        to: applicant.email,
-        templateKey:
-          decision === 'APPROVED' ? 'notify-application-approved' : 'notify-application-rejected',
-        locale: await this.repo.getDefaultLocale(),
-        variables: {
-          user: applicant.firstName,
-          title: opportunity.name,
-          message: message || '-',
-          url: webUrl(this.deps, `/opportunities/${opportunity.id}`),
-        },
-      },
-    ]);
   }
 }
 

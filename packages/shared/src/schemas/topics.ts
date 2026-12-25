@@ -3,6 +3,7 @@ import { CATEGORY_COLORS } from '../constants/index.js';
 import { AttachmentInputSchema, AttachmentLinkSchema } from './attachments.js';
 import { UserRoleSchema } from './auth.js';
 import { PaginationMetaSchema } from './common.js';
+import { ReviewApplicationSchema } from './opportunities.js';
 import { UserSummarySchema } from './users.js';
 
 export const MAX_SUMMARY_LENGTH = 100;
@@ -143,6 +144,8 @@ export const TopicFromApplicationSchema = z.object({
   eventId: z.string().min(1),
   /** The files of the application that members may see. Leaving this out makes all of them public. */
   publicFileIds: z.array(z.string().min(1)).max(20).optional(),
+  /** Also approves an application that nobody has reviewed yet, once the topic is there. */
+  approval: ReviewApplicationSchema.optional(),
 });
 export type TopicFromApplicationInput = z.infer<typeof TopicFromApplicationSchema>;
 
