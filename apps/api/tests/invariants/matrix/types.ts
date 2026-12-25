@@ -19,10 +19,10 @@ export interface MatrixRequest {
 export interface FixtureIds {
   categoryId: string;
   eventId: string;
-  imageId: string;
-  privateAttachmentId: string;
   pngBuffer: Buffer;
   /** Created on first use, because most routes do not need them. */
+  imageId: () => Promise<string>;
+  privateAttachmentId: () => Promise<string>;
   agenda: () => Promise<AgendaFixtures>;
   voting: () => Promise<VotingFixtures>;
   organisations: () => Promise<OrganisationsFixtures>;
