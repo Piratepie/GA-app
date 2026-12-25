@@ -226,6 +226,10 @@ details[open] > summary::after {
     overflow-wrap: anywhere;
     line-height: 1.65;
   }
+  /* About 90 letters on a line. Longer lines are hard to follow on a wide screen. */
+  .rich-text:not([contenteditable="true"]) {
+    max-width: 44rem;
+  }
   /* The iPhone zooms in on a text field with letters smaller than 16 px. */
   @media (pointer: coarse) {
     .rich-text[contenteditable="true"] {

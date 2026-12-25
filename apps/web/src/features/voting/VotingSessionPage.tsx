@@ -175,35 +175,42 @@ function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: Vot
 
   return (
     <div className="space-y-5">
-      <section aria-labelledby="seat-heading">
-        <h2 id="seat-heading" className="text-sm font-medium text-muted-foreground">
-          {seats.length > 1 ? t('voting.chooseSeat') : t('voting.votingAs')}
-        </h2>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {seats.map((seat) => (
-            <button
-              key={seat.id}
-              type="button"
-              aria-pressed={seat.id === selected.id}
-              // Stay on this seat after voting, so its receipt remains visible.
-              onClick={() => setSelectedId(seat.id)}
-              className={cn(
-                'flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-2 text-left text-base',
-                seat.id === selected.id
-                  ? 'border-primary bg-background font-semibold ring-1 ring-primary'
-                  : 'border-border bg-background hover:bg-surface',
-              )}
-            >
-              <span className="min-w-0 break-words">{seat.label}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {votedAt(seat)
-                  ? t('voting.ticketStatus.VOTED')
-                  : session.isWeighted && t('voting.weight', { count: seat.weight })}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
+      {seats.length === 1 ? (
+        <p className="text-base font-semibold break-words">
+          {t('voting.votingAs', { seat: selected.label })}
+          {session.isWeighted && ` · ${t('voting.weight', { count: selected.weight })}`}
+        </p>
+      ) : (
+        <section aria-labelledby="seat-heading">
+          <h2 id="seat-heading" className="text-sm font-medium text-muted-foreground">
+            {t('voting.chooseSeat')}
+          </h2>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {seats.map((seat) => (
+              <button
+                key={seat.id}
+                type="button"
+                aria-pressed={seat.id === selected.id}
+                // Stay on this seat after voting, so its receipt remains visible.
+                onClick={() => setSelectedId(seat.id)}
+                className={cn(
+                  'flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-2 text-left text-base',
+                  seat.id === selected.id
+                    ? 'border-primary bg-background font-semibold ring-1 ring-primary'
+                    : 'border-border bg-background hover:bg-surface',
+                )}
+              >
+                <span className="min-w-0 break-words">{seat.label}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {votedAt(seat)
+                    ? t('voting.ticketStatus.VOTED')
+                    : session.isWeighted && t('voting.weight', { count: seat.weight })}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {receipt ? (
         <VoteReceipt title={t('voting.recorded')} votedAt={receipt} timeZone={session.timezone} />
