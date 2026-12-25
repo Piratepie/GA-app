@@ -92,7 +92,7 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
   });
 }
 
-/** The organisation without people of its own gives a proxy; the one with a guest does not register. */
+/** Organisations without people of their own give a proxy; the one with a guest does not register. */
 async function registerDelegates(call: PracticeCall, eventId: string): Promise<void> {
   const { organisations } = await call<DelegationListDto>('GET', `/delegations?eventId=${eventId}`);
   for (const { id, name } of organisations) {

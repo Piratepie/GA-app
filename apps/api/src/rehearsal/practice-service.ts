@@ -12,7 +12,7 @@ import { createSession } from '../core/auth/session-service.js';
 import { fullName } from '../core/db/users.js';
 import { conflict, notFound } from '../core/errors.js';
 import type { AppDeps } from '../types.js';
-import { CHAIR_ID, PRACTICE_PEOPLE } from './people.js';
+import { CHAIR_ID, PRACTICE_PEOPLE, proxiesOf } from './people.js';
 import {
   asPerson,
   PRACTICE_CLIENT_AGENT,
@@ -54,6 +54,7 @@ export class PracticeService {
       name: fullName(person),
       country: person.country,
       kind: person.kind,
+      proxyFor: proxiesOf(person.id),
       isTaken: taken.has(person.id),
     }));
   }

@@ -27,6 +27,8 @@ export const PracticePersonSchema = z.object({
   name: z.string(),
   country: z.string(),
   kind: PracticePersonKindSchema,
+  /** The organisations this person votes for as a proxy, next to their own. */
+  proxyFor: z.array(z.string()),
   /** Somebody used this person during the last two hours. */
   isTaken: z.boolean(),
 });

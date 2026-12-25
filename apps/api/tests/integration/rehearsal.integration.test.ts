@@ -161,6 +161,19 @@ describe('Rehearsal (PostgreSQL 18)', () => {
       },
     ]);
 
+    // One delegate holds as many proxies as the Statutes allow
+    const proxyHolder = await play('practice_moonbase');
+    expect(
+      (await findVote(proxyHolder, 'Practice budget')).tickets.map((seat) => seat.label).sort(),
+    ).toEqual(['Moonbase', 'Utopia (proxy)', 'Xanadu (proxy)']);
+    const { people } = await expectOk(
+      chair<{ people: PracticePersonDto[] }>('GET', '/practice/people'),
+    );
+    expect(people.find((person) => person.id === 'practice_moonbase')?.proxyFor).toEqual([
+      'Utopia',
+      'Xanadu',
+    ]);
+
     // Real members are not copied
     const { users } = await expectOk(
       chair<{ users: Array<{ id: string }> }>('GET', '/users?search=practice'),
