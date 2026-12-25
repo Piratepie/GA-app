@@ -24,7 +24,7 @@ Signing in with the real ESN Accounts works in a first test, on one computer. No
 - **Prepare decisions:** proposals and amendments with their deadlines, registration of delegates and proxies, and voting weights for each National Organisation.
 - **Ask questions:** written questions and answers before the assembly, and a live wall during it, also without your name.
 - **Look back:** a register of decisions and draft minutes to download.
-- **Everything around it:** news, a calendar, opportunities to apply for, notifications, badges and statistics.
+- **Everything around it:** news, a calendar that can also show Google Calendars, opportunities to apply for, notifications, badges and statistics.
 - **Plan ahead:** prepare something as a draft, and let it appear, open and close by itself.
 - **Share the work:** the chairing team administers the app and gives others only the rights they need. An activity log shows who changed what.
 - **Practise:** a rehearsal with made-up people, separate from the real data.

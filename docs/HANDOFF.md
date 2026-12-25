@@ -286,6 +286,7 @@ The milestone [Version 1.0](https://github.com/Piratepie/GA-app/milestone/1) on 
 - **The login on that server:** repeat the [test with the real ESN Accounts](./test-esn-login.md), also on a phone and with somebody from a national board. On 2026-12-25 it worked on `http://localhost:3000` with two people, one of them the GA chair: name, section, country and roles were right. ESN Accounts writes roles with a capital (`International.agmchair`) and the country as `ESN the Netherlands`. It may have to allow the app's domain first.
 - **The newer login (OAuth):** it was built from a description by ESN Hungary and only tested against `fake-cas/`. Do [these checks](./oauth-login.md#test-it-before-you-tell-people) before anybody relies on it.
 - **Real phones:** a [test session](./test-session.md) with iPhones and Android phones, and phone notifications on both.
+- **The calendar in other apps:** try it in the real Google Calendar, Apple Calendar and Outlook, once the app has a public address.
 - **Votes by hand:** work out some results with pen and paper and compare them with the app.
 - **The load test** again, on the real server.
 - **A review by somebody who did not write the code**, of voting and login in particular.
