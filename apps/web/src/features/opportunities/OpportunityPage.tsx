@@ -1,4 +1,5 @@
 import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
+import { ArrowDown } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -59,6 +60,15 @@ function Overview({ opportunity }: { opportunity: OpportunityDto }) {
         <Deadline opportunity={opportunity} />
       </div>
       {opportunity.canManage && <ManagerActions opportunity={opportunity} />}
+      {opportunity.numOfApplications !== undefined && (
+        <a
+          href="#applications"
+          className="inline-flex min-h-11 items-center gap-2 font-semibold text-esn-cyan-text underline underline-offset-4"
+        >
+          {t('opportunities.applicationCount', { count: opportunity.numOfApplications })}
+          <ArrowDown className="h-4 w-4" aria-hidden="true" />
+        </a>
+      )}
       <RichText html={opportunity.content} />
       {opportunity.attachments.length > 0 && (
         <section aria-labelledby="opportunity-attachments" className="space-y-2">

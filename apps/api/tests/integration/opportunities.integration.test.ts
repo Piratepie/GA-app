@@ -175,4 +175,31 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     expect(await bundle.prismaHandle.prisma.mediaFile.count()).toBe(2);
     expect((await manager('POST', `${path}/reject`, {})).status).toBe(409);
   });
+
+  it('makes only the chosen documents of an application public', async () => {
+    const { id } = await create();
+    const [form, letter] = [await upload(nl), await upload(nl)];
+    const { body: application } = await apply(nl, id, {
+      attachments: [
+        { expectedAttachmentName: 'Application form', mediaFileId: form },
+        { expectedAttachmentName: 'Support letter', mediaFileId: letter },
+      ],
+    });
+    await manager('POST', `/opportunities/${id}/applications/${application.id}/approve`, {});
+    const context = await createTopicContext(admin);
+    const makeTopic = (publicFileIds: string[]) =>
+      admin<TopicDto & ErrorBody>('POST', '/topics/from-application', {
+        applicationId: application.id,
+        ...context,
+        publicFileIds,
+      });
+
+    const somebodyElses = await makeTopic([await upload(it_)]);
+    expect(somebodyElses.body.error.code).toBe('INVALID_ATTACHMENT');
+
+    const { status, body: topic } = await makeTopic([form]);
+    expect(status).toBe(201);
+    expect(topic.attachments.map((file) => file.label)).toEqual(['Application form']);
+    expect((await it_('GET', `/media/attachments/${letter}`)).status).toBe(403);
+  });
 });
