@@ -1,6 +1,6 @@
 # Decisions and status
 
-Three things that the code does not tell you: which decisions are final, which rules every change has to keep, and what was built with the choices behind it. What is left to do is at the end. [How it was built](./history.md) has the milestones of the first version.
+Three things that the code does not tell you: which decisions are final, which rules every change has to keep, and what was built with the choices behind it. [What is left](#what-is-left-before-the-first-release) is at the end. [How it was built](./history.md) has the milestones of the first version.
 
 When you build something, add it to [the list of what is built](#what-is-built-and-choices-worth-knowing), with the choices somebody could wonder about later.
 
@@ -13,7 +13,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
   - Rotating-QR `ROLL_CALL` self check-in (informational attendance tracking only; does **not** hard-gate voting).
   - Optional `"voting is open"` email notification (`notify-voting-open`, plain notification with **no** personal link or secret token).
   - v1 `IMMEDIATE` (in-room keyboard show-of-hands) voting mode, secured behind `requireSessionManager`.
-  - v1 Badges (19 built-in badges with original clean-room EUPL-1.2 SVGs + custom badge CRUD + all 7 automatic award triggers) and Pseudonymised Engagement Statistics.
+  - v1 Badges (19 built-in badges with original clean-room EUPL-1.2 SVGs + custom badge CRUD + all 7 automatic award triggers) and Pseudonymised Engagement Statistics. There are more badges now, see "Automatic badges" below.
 - **Explicitly deferred (out of scope for v2.0)**:
   - S3 object storage driver (build `StorageAdapter` abstraction with `LocalStorageAdapter` first).
   - `deploy/migrations-from-v1/` legacy data migration scripts.
@@ -48,7 +48,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 - **ORM & Database**: **PostgreSQL 18** + **Prisma 7** (`prisma@7.10.1` + `@prisma/adapter-pg`, pure TS client, versioned SQL migrations). Raw SQL inside a PostgreSQL transaction is used for atomic vote submission (`UPDATE voting_tickets ... WHERE voted_at IS NULL` + `UPDATE voting_results SET total_weight = total_weight + $weight`).
 - **Localization**: **English (`en`)** initial locale + `i18next` JSON scaffolding (`apps/web/src/locales/en/translation.json`) ready for additional NO translations.
 - **Media thumbnails**: Synchronous inline `sharp` 600×600 max-fit thumbnail generation on image upload.
-- **Email templates (all 8 DB-stored per-locale MJML + Handlebars keys)**:
+- **Email templates (12 DB-stored per-locale MJML + Handlebars keys; the first eight are from this decision)**:
   1. `notify-new-question`
   2. `notify-new-answer`
   3. `notify-application-approved`
@@ -57,6 +57,10 @@ When you build something, add it to [the list of what is built](#what-is-built-a
   6. `notify-new-communication`
   7. `notify-upcoming-deadline`
   8. `notify-guest-voting-code` _(optional)_
+  9. `notify-proposal-reviewed`
+  10. `notify-delegation-reviewed`
+  11. `notify-data-deletion` _(warns administrators)_
+  12. `notify-account-removal`
 - **Anonymous live messages**: Store internal `author_user_id` on anonymous `LIVE` messages so admins can execute atomic `delete-and-ban`; **strictly strip** `authorUserId` from all REST responses, SSE payloads, and DOM output for non-admin attendees (and never leak identity to attendees).
 
 ### Decision 6 — UI/UX & Accessibility
@@ -92,7 +96,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 
 - [x] **M1 — Foundation, Schema, Auth, Core Platform & Configurations**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - About 140 spec files and 470 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - About 150 spec files and 480 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs everything in `pnpm check` and the E2E suite on every pull request, split over parallel jobs. A step added to `pnpm check` runs there only if it is in `check:fast` or among the files of `tests/integration`; otherwise add it to the workflow too.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
@@ -117,7 +121,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - API in `features/{dashboard,badges,users,statistics}`, charts in `apps/web/src/components/statistics`.
   - Choices worth knowing:
     - Notification e-mails for announcements and deadlines go out once, by a job that looks every minute.
-    - The 20 badge images in `apps/web/public/badges` were drawn for this project.
+    - The badge images in `apps/web/public/badges` were drawn for this project.
     - Statistics count people through a keyed hash. Changing `STATS_HMAC_SECRET` makes everyone count as new.
     - The nightly clean-up also deletes private files that nobody has used in an application for a week.
 - [x] **M6 — Packaging, Self-Host Deploy, CI/CD, Docs & Load Test**
@@ -134,7 +138,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **After the milestones**
   - Personal data (**Configurations > Privacy**): old personal data is deleted every night, 12 months after the opportunity, vote or assembly by default, and the IP addresses of voters after 3 months. Administrators are told 30 days before the first time and can postpone it. See "Old personal data" in `docs/architecture.md`. "Remove a member's data" keeps their posts and votes under a former member without a name. Accounts without a login for three years are removed 30 days after an e-mail, and everybody can download their own data on their profile page. E-mails already queued are not covered; pg-boss removes those itself.
   - A show of hands can be written down per seat. The totals are then derived from the seats (`voting_public_choices`).
-  - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`).
+  - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`), and with `alwaysFolds` on a laptop too.
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
 - [x] **Permission roles**
   - Permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
@@ -210,11 +214,23 @@ Tests check them on every pull request, and changing those tests needs a review 
   - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/links.ts`, and `qa-service.ts` uses the same in e-mails.
   - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.
 - [x] **Overview of the Q&A**
-  - `/topics` shows only the topics of the current assembly (`apps/web/src/lib/currentEvent.ts`), open ones first. Search and filters over all assemblies are on `/topics/search`.
-  - `/voting` does the same, and always shows a vote that is open or has no event (`features/voting/mattersNow.ts`). All votes are on `/voting/search`.
   - `/topics/overview` shows every written question with its answers on one page, for everybody. People filter it, download it as Markdown, and print it or save it as PDF with their own browser, so the server makes no files.
   - Drafts are left out for administrators too, because the page is meant to be shared.
   - The Markdown file is made in the browser too (`overviewMarkdown.ts`). It opens in Google Docs. Text of members is escaped, so that it stays text.
+- [x] **Simple screens**
+  - Each list first shows only what matters now, and search, filters and older things are one step further. See [architecture.md](./architecture.md#lists-and-search).
+  - Choices worth knowing:
+    - Every screen is for people who are not technical and look something up during an assembly. So what few of them need is still there, but behind a link or button.
+    - Signing out is only on the profile, because people rarely do it, and on a phone the button took the room of the name of the app.
+    - The settings are one overview in four groups. Before an assembly you only need the first.
+- [x] **Drafts and planned moments**
+  - News, topics, opportunities and votes can be a draft, or appear at a chosen time. Topics, opportunities and votes can also open and close by themselves. See [architecture.md](./architecture.md#drafts-and-planned-moments).
+  - Choices worth knowing:
+    - Doing it by hand always works, and forgets the plan of a topic or opportunity.
+    - A planned vote needs a job to open it, because opening also fixes the ballots, voters and quorum. When it cannot open it stays closed, and the people who work on it get a notification.
+- [x] **Ways to try it**
+  - An [online demo](./online-demo.md) in GitHub Codespaces, [the whole app on your own computer](./try-locally.md), and a guide for [a group of testers](./test-group.md) and [whoever leads them](./test-session.md). The made-up assembly for all of them is in `.devcontainer/demo/sample-data.mjs`; your own computer starts empty until you ask for it.
+  - CI starts the demo and the local version with every new image, so that they keep working.
 - [x] **Similar questions**
   - While somebody writes a question, in a topic or on the live wall, the app shows up to five written questions like it, answered ones first.
   - It compares the stems of English words (`findSimilarQuestionIds`), so it does not find synonyms or spelling mistakes. It looks at questions, also of archived topics, but not at drafts, messages on the live wall or the text of answers.
@@ -260,11 +276,17 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Dark mode**
   - Follows the device, or the choice under **Profile > Preferences**. See [visual-style.md](./visual-style.md#dark-mode).
   - The choice is kept in the browser and not in the account, so it also works before signing in and can differ per device. There is no migration.
-- [ ] **Left for people**
-  - Fill in and publish the texts under **Privacy and legal**, approved by the person responsible for data protection.
-  - Mention the activity log in the privacy policy.
-  - Check the periods in **Configurations > Privacy** after which the app deletes personal data, and name them in the privacy policy.
-  - The [login test with the real ESN Accounts](./test-esn-login.md) on the real server, also on a phone and with somebody from a national board. On 2026-12-25 it worked on `http://localhost:3000` with two people, one of them the GA chair: name, section, country and roles were right. ESN Accounts writes roles with a capital (`International.agmchair`) and the country as `ESN the Netherlands`. ESN Accounts may have to allow the app's domain first.
-  - A login test with the real OAuth login of ESN Accounts, with the checks in [oauth-login.md](./oauth-login.md#test-it-before-you-tell-people). It was built from a description by ESN Hungary and only tested against `fake-cas/`.
-  - A trial assembly on a real server, with the projector of the venue, an Android phone and an iPhone.
-  - A security review by somebody who did not write the code, of voting and login in particular.
+
+## What is left before the first release
+
+The milestone [Version 1.0](https://github.com/Piratepie/GA-app/milestone/1) on GitHub is the list to keep up to date. Ideas for later are in [Version 1.1](https://github.com/Piratepie/GA-app/milestone/2). In short:
+
+- **A real server:** follow [the installation guide](./install.md) on a temporary server and restore a backup there. The tests make a backup, but never put one back.
+- **The login on that server:** repeat the [test with the real ESN Accounts](./test-esn-login.md), also on a phone and with somebody from a national board. On 2026-12-25 it worked on `http://localhost:3000` with two people, one of them the GA chair: name, section, country and roles were right. ESN Accounts writes roles with a capital (`International.agmchair`) and the country as `ESN the Netherlands`. It may have to allow the app's domain first.
+- **The newer login (OAuth):** it was built from a description by ESN Hungary and only tested against `fake-cas/`. Do [these checks](./oauth-login.md#test-it-before-you-tell-people) before anybody relies on it.
+- **Real phones:** a [test session](./test-session.md) with iPhones and Android phones, and phone notifications on both.
+- **Votes by hand:** work out some results with pen and paper and compare them with the app.
+- **The load test** again, on the real server.
+- **A review by somebody who did not write the code**, of voting and login in particular.
+
+Whoever runs the app for an assembly has a list of their own: [Data protection](./data-protection.md#before-you-go-live) and [Before an assembly](./install.md#before-an-assembly).

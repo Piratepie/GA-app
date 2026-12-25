@@ -16,7 +16,7 @@ browser ── HTTPS ── Caddy ── app (Hono) ──┬── PostgreSQL 1
 `app.ts` puts the middleware and the feature routers together. For each request:
 
 1. The session cookie is looked up in the database, and the user's permissions are read fresh. A ban or a new role works at once.
-2. The route's **policy** (`core/permissions/policies.ts`) decides whether this user may go on, and its **module** whether the feature is switched on.
+2. The route's **policy** (`core/permissions/middleware.ts`) decides whether this user may go on, and its **module** whether the feature is switched on.
 3. Zod checks the input with a schema from `packages/shared`.
 4. `routes.ts` calls `service.ts` (the rules), which calls `repository.ts` (the database).
 5. Errors all have the same shape: `{ error: { code, message, details? } }`.
@@ -45,7 +45,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - Members of the GA Chairing Team are administrators because the team runs the assembly (Statutes 50.3). `core/permissions/administrators.ts` works this out from their ESN role on every request and stores nothing, so it ends with the role. ESN Accounts tells the roles only at login, so they have to sign in again after 30 days. Whoever also has a role in the International Board does not get it. `ga_ct_are_administrators` switches it off. `users.is_admin` is only for administrators who were added by name or through `BOOTSTRAP_ADMIN`, so do not use it alone to ask who is an administrator.
 - Somebody with `opportunities.create` becomes a manager of the calls they open, and sees no applications for others. `opportunities.manage` is for all calls.
 - Only administrators can change roles and the general settings. Otherwise a role could give itself more.
-- The five ready-made roles come from migration `0005_permission_roles`. They are examples: they can be changed or deleted, and no code depends on them.
+- The ten ready-made roles come from migrations, the first five from `0005_permission_roles`. They are examples that can be changed or deleted. Only the badges for teams look at who is in one of them (`core/badges/counters.ts`).
 
 **To add a permission:** add it to the catalog, use it in the policy of the routes, add its label and hint under `permissions` in the translation file, and add its routes to `apps/api/tests/invariants/matrix/permissions.ts`.
 
@@ -154,6 +154,15 @@ A rehearsal is a practice GA with made-up people, to train on. It is the same ap
 ## Navigation
 
 The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone and a laptop both have room for seven places, "More" included. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.
+
+## Lists and search
+
+A list first shows only what matters now. Everything else stays within reach, but not in the way. Do the same for a new list:
+
+- `/topics` shows the current assembly (`lib/currentEvent.ts`): the one that is going on, or else the next, or else the last. `/voting` does the same, and always shows a vote that is open or has no event (`features/voting/mattersNow.ts`), because nobody may miss one.
+- `/opportunities` and `/news` show what is current.
+- Search, filters and older things of these four are on a page of their own, such as `/topics/search`, with a link below the list.
+- On the calendar, the decisions and the overview of questions and answers, the filters are behind a button (`FilterPanel` with `alwaysFolds`).
 
 ## News
 

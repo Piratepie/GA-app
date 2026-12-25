@@ -41,6 +41,8 @@ A National Organisation sends a few people to an assembly, and one of them has i
 | Paula (`proxy_es`)   | Votes for Spain, and for countries that give Spain a proxy          |
 | Nora (`delegate_nl`) | Is from a local section, ESN Leiden: can speak, not propose or vote |
 
+Two more people show what the teams can do: Gemma (`ga_secretary`) is in the GA Chairing Team, and so an administrator like Ada. Ivo (`board_member`) is in the International Board, which only has its own open calls and the calendar.
+
 Germany, France and Poland have a voter too (`voter_de`, `voter_fr`, `voter_pl`), and Italy, Spain and Germany a second person without the vote (`rep_it`, `rep_es`, `rep_de`).
 
 ## Start with a filled app
@@ -65,9 +67,10 @@ Ada does everything, unless it says somebody else. Use the event **Spring Genera
 6. **Before the assembly.** Make a topic of type **Questions and answers** with visibility **Published** and `delegate_it` under **Who is this about?** Nora asks a question, and Marco gets an e-mail about it (see <http://localhost:8025>).
 7. **Opportunities.** Make one with visibility **Published**. Nora applies. Ada opens the application on the same page and chooses **Make a Q&A topic**, or only approves or rejects it. Nora gets an e-mail.
 8. **Proposals.** The deadlines count back from the first day of the event, which you filled in at step 2. Sign in as Ruben and choose Proposals > New proposal. Ada publishes it, adds it to the agenda and creates the vote from there. Vera can propose an amendment.
-9. **Dashboard.** Ada sees a list of what is still missing, such as a contact address and a privacy policy. Do one and see it disappear. Then switch on **Edit mode** and add an announcement, a deadline and a link.
-10. **Settings.** Under Configurations, try **Name & Logo**, **Parts of the App** to switch parts off, **Team Roles** and **E-mail Texts**.
-11. **Rehearsal.** Under Configurations > Rehearsal, start a practice GA with made-up countries, open it and choose the chair. Buttons in the orange bar let the other countries vote, check in and ask to speak. Nothing in it reaches the rest of the app.
+9. **Dashboard.** Ada sees a list of what is still missing, such as a contact address and a privacy policy. Do one and see it disappear. Then write an article under **News** and choose **Publish later**: Vera sees it only from that moment. Add a deadline under **Calendar**, where the last days for proposals already are. The dashboard shows both.
+10. **Looking back.** **Decisions** has the results that you published. On the agenda, **More actions** has the draft minutes. **Statistics** shows how many people use the app, and **Configurations > Activity Log** who changed what.
+11. **Settings.** Under Configurations, try **Name & Logo**, **Parts of the App** to switch parts off, **Team Roles** and **E-mail Texts**.
+12. **Rehearsal.** Under Configurations > Rehearsal, start a practice GA with made-up countries, open it and choose the chair. Buttons in the orange bar let the other countries vote, check in and ask to speak. Nothing in it reaches the rest of the app.
 
 ## What you cannot test this way
 

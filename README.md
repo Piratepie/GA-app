@@ -6,7 +6,7 @@ It is a community project by volunteers, **not an official ESN website**. The co
 
 [![Try it in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Piratepie/GA-app?quickstart=1&devcontainer_path=.devcontainer%2Fdemo%2Fdevcontainer.json)
 
-![The dashboard on a laptop, and the page of a vote on a phone](./docs/images/app.png)
+![The agenda of an assembly on a laptop, and a secret vote on a phone](./docs/images/app.png)
 
 ## Where we are
 
@@ -15,7 +15,7 @@ It is a community project by volunteers, **not an official ESN website**. The co
 > [!WARNING]
 > Do not install the app for a real assembly yet. Until the first release, the installation guide gives you a very early version, without later fixes that keep secret votes secret. Trying it out, online or on your own computer, is fine.
 
-Not tested yet: signing in with the real ESN Accounts, and a trial assembly on a real server. The end of [Decisions and status](./docs/HANDOFF.md) has the whole list.
+Signing in with the real ESN Accounts works in a first test, on one computer. Not tested yet: the app on a real server, and with a group of people on their own phones. [What is left](./docs/HANDOFF.md#what-is-left-before-the-first-release) has the rest.
 
 ## What it can do
 
@@ -25,9 +25,11 @@ Not tested yet: signing in with the real ESN Accounts, and a trial assembly on a
 - **Ask questions:** written questions and answers before the assembly, and a live wall during it, also without your name.
 - **Look back:** a register of decisions and draft minutes to download.
 - **Everything around it:** news, a calendar, opportunities to apply for, notifications, badges and statistics.
+- **Plan ahead:** prepare something as a draft, and let it appear, open and close by itself.
+- **Share the work:** the chairing team administers the app and gives others only the rights they need. An activity log shows who changed what.
 - **Practise:** a rehearsal with made-up people, separate from the real data.
 
-It works on phones, tablets and laptops. The browser loads nothing from other companies, unless you choose to watch the live stream.
+It works on phones, tablets and laptops, in light and dark. The browser loads nothing from other companies, unless you choose to watch the live stream.
 
 ## Try it online
 
