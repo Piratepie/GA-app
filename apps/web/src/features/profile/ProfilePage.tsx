@@ -50,44 +50,42 @@ export function ProfilePage() {
         </Button>
       </div>
 
-      {!config.hideBadges && <BadgesSection />}
-
       <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('profile.accountDetails')}</CardTitle>
-            <CardDescription>{config.appTitle}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-3 text-sm">
-              <div className="flex justify-between gap-4 border-b border-border pb-2">
-                <dt className="text-muted-foreground">{t('profile.username')}</dt>
-                <dd className="font-mono font-medium text-foreground">{user.id}</dd>
-              </div>
-              <div className="flex justify-between gap-4 border-b border-border pb-2">
-                <dt className="text-muted-foreground">{t('profile.email')}</dt>
-                <dd className="font-medium text-foreground">{user.email || '—'}</dd>
-              </div>
-              <div className="flex justify-between gap-4 border-b border-border pb-2">
-                <dt className="text-muted-foreground">{t('profile.section')}</dt>
-                <dd className="font-medium text-foreground">{user.section || '—'}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">{t('profile.country')}</dt>
-                <dd className="font-medium text-foreground">{user.country || '—'}</dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-
         <div className="space-y-6">
           <PreferencesCard enabled={user.emailNotificationsEnabled} />
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('profile.accountDetails')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="space-y-3 text-sm">
+                <div className="flex justify-between gap-4 border-b border-border pb-2">
+                  <dt className="text-muted-foreground">{t('profile.username')}</dt>
+                  <dd className="font-mono font-medium text-foreground">{user.id}</dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-border pb-2">
+                  <dt className="text-muted-foreground">{t('profile.email')}</dt>
+                  <dd className="font-medium text-foreground">{user.email || '—'}</dd>
+                </div>
+                <div className="flex justify-between gap-4 border-b border-border pb-2">
+                  <dt className="text-muted-foreground">{t('profile.section')}</dt>
+                  <dd className="font-medium text-foreground">{user.section || '—'}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">{t('profile.country')}</dt>
+                  <dd className="font-medium text-foreground">{user.country || '—'}</dd>
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>{t('profile.privileges')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 empty:hidden">
                 {user.isAdmin && <Badge variant="default">{t('profile.adminBadge')}</Badge>}
                 {user.isDashboardManager && (
                   <Badge variant="outline">{t('profile.dashboardManagerBadge')}</Badge>
@@ -108,9 +106,7 @@ export function ProfilePage() {
               )}
 
               <div>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t('profile.mappedRoles')}
-                </h3>
+                <h3 className="mb-2 font-sans text-sm font-semibold">{t('profile.mappedRoles')}</h3>
                 <div className="flex flex-wrap gap-1.5">
                   {user.appRoles.length > 0 ? (
                     user.appRoles.map((role) => (
@@ -132,7 +128,6 @@ export function ProfilePage() {
               </div>
             </CardContent>
           </Card>
-
           <Card>
             <CardHeader>
               <CardTitle>{t('profile.myData')}</CardTitle>
@@ -149,7 +144,6 @@ export function ProfilePage() {
               </a>
             </CardContent>
           </Card>
-
           <Card>
             <CardHeader>
               <CardTitle>{t('profile.supportAndLegal')}</CardTitle>
@@ -186,6 +180,8 @@ export function ProfilePage() {
           </Card>
         </div>
       </div>
+
+      {!config.hideBadges && <BadgesSection />}
     </div>
   );
 }
