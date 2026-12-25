@@ -223,34 +223,85 @@ export async function createGaEventRow(
 }
 
 export async function seedBaseFixtures(pool: pg.Pool): Promise<void> {
-  await pool.query(
-    `INSERT INTO "app_configurations" (
-      "id", "app_title", "app_subtitle", "support_email", "timezone",
-      "users_origin_display", "hide_qa_topics", "hide_opportunities", "hide_voting", "hide_badges",
-      "enabled_languages", "default_language", "voting_entity_label",
-      "allowed_countries", "allowed_sections", "role_mapping", "voting_rules",
-      "privacy_policy_url", "legal_entity_name", "updated_at"
-    ) VALUES (
-      1, 'Assembly app', 'General Assembly platform', 'support@esn.org', 'Europe/Brussels',
-      'section', false, false, false, false,
-      ARRAY['en'], 'en', 'Section',
-      ARRAY[]::text[], ARRAY[]::text[], $1::jsonb, $2::jsonb,
-      '', 'Erasmus Student Network', NOW()
-    )
-    ON CONFLICT ("id") DO NOTHING`,
-    [JSON.stringify(ESN_DEFAULT_ROLE_MAP), JSON.stringify(DEFAULT_VOTING_RULES)],
-  );
-
-  for (const badge of BUILT_IN_BADGES) {
-    await pool.query(
-      `INSERT INTO "badges" ("id", "is_built_in", "name", "description", "image_url", "created_at", "updated_at")
-       VALUES ($1, true, $2, $3, $4, NOW(), NOW())
-       ON CONFLICT ("id") DO NOTHING`,
-      [badge.id, badge.name, badge.description, `/badges/${badge.id}.svg`],
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `INSERT INTO "app_configurations" (
+        "id", "app_title", "app_subtitle", "support_email", "timezone",
+        "users_origin_display", "hide_qa_topics", "hide_opportunities", "hide_voting", "hide_badges",
+        "enabled_languages", "default_language", "voting_entity_label",
+        "allowed_countries", "allowed_sections", "role_mapping", "voting_rules",
+        "privacy_policy_url", "legal_entity_name", "updated_at"
+      ) VALUES (
+        1, 'Assembly app', 'General Assembly platform', 'support@esn.org', 'Europe/Brussels',
+        'section', false, false, false, false,
+        ARRAY['en'], 'en', 'Section',
+        ARRAY[]::text[], ARRAY[]::text[], $1::jsonb, $2::jsonb,
+        '', 'Erasmus Student Network', NOW()
+      )
+      ON CONFLICT ("id") DO NOTHING`,
+      [JSON.stringify(ESN_DEFAULT_ROLE_MAP), JSON.stringify(DEFAULT_VOTING_RULES)],
     );
-  }
 
-  for (const user of STANDARD_TEST_USERS) {
-    await createUserRow(pool, user);
+    if (BUILT_IN_BADGES.length > 0) {
+      await client.query(
+        `INSERT INTO "badges" ("id", "is_built_in", "name", "description", "image_url", "created_at", "updated_at")
+         SELECT id, true, name, description, '/badges/' || id || '.svg', NOW(), NOW()
+         FROM unnest($1::text[], $2::text[], $3::text[]) AS t(id, name, description)
+         ON CONFLICT ("id") DO NOTHING`,
+        [
+          BUILT_IN_BADGES.map((b) => b.id),
+          BUILT_IN_BADGES.map((b) => b.name),
+          BUILT_IN_BADGES.map((b) => b.description),
+        ],
+      );
+    }
+
+    for (const user of STANDARD_TEST_USERS) {
+      await client.query(
+        `INSERT INTO "users" (
+          "id", "email", "first_name", "last_name", "roles",
+          "section_code", "section", "country",
+          "is_admin", "is_dashboard_manager", "is_opportunities_manager",
+          "is_banned", "banned_at", "updated_at"
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())
+        ON CONFLICT ("id") DO UPDATE SET
+          "email" = EXCLUDED."email",
+          "first_name" = EXCLUDED."first_name",
+          "last_name" = EXCLUDED."last_name",
+          "roles" = EXCLUDED."roles",
+          "section_code" = EXCLUDED."section_code",
+          "section" = EXCLUDED."section",
+          "country" = EXCLUDED."country",
+          "is_admin" = EXCLUDED."is_admin",
+          "is_dashboard_manager" = EXCLUDED."is_dashboard_manager",
+          "is_opportunities_manager" = EXCLUDED."is_opportunities_manager",
+          "is_banned" = EXCLUDED."is_banned",
+          "banned_at" = EXCLUDED."banned_at",
+          "updated_at" = NOW()`,
+        [
+          user.id,
+          user.email,
+          user.firstName,
+          user.lastName,
+          user.roles,
+          user.sectionCode,
+          user.section,
+          user.country,
+          user.isAdmin ?? false,
+          user.isDashboardManager ?? false,
+          user.isOpportunitiesManager ?? false,
+          user.isBanned ?? false,
+          user.isBanned ? new Date() : null,
+        ],
+      );
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
 }

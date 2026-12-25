@@ -96,34 +96,8 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     const cat = await createCategoryRow(bundle.prismaHandle.pool, { name: 'Matrix Cat' });
     const ev = await createGaEventRow(bundle.prismaHandle.pool, { name: 'Matrix Event' });
 
-    // Upload 1 public image (as admin) and 1 private attachment (owned by member)
-    const imgForm = new FormData();
-    imgForm.append(
-      'file',
-      new File([new Uint8Array(pngBuffer)], 'logo.png', { type: 'image/png' }),
-    );
-    const imgRes = await bundle.app.request('/api/v1/media/images', {
-      method: 'POST',
-      headers: { Cookie: adminSession.cookieHeader },
-      body: imgForm,
-    });
-    expect(imgRes.status).toBe(201);
-    const imgJson = (await imgRes.json()) as { id: string };
-
-    const attForm = new FormData();
-    attForm.append(
-      'file',
-      new File([Buffer.from('%PDF-1.4\nhello')], 'private.pdf', { type: 'application/pdf' }),
-    );
-    attForm.append('kind', 'PRIVATE_ATTACHMENT');
-    const attRes = await bundle.app.request('/api/v1/media/attachments', {
-      method: 'POST',
-      headers: { Cookie: memberSession.cookieHeader },
-      body: attForm,
-    });
-    expect(attRes.status).toBe(201);
-    const attJson = (await attRes.json()) as { id: string };
-
+    let imageId: Promise<string> | undefined;
+    let privateAttachmentId: Promise<string> | undefined;
     let agenda: Promise<AgendaFixtures> | undefined;
     let organisations: Promise<OrganisationsFixtures> | undefined;
     let delegations: Promise<DelegationsFixtures> | undefined;
@@ -135,9 +109,44 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     return {
       categoryId: cat.id,
       eventId: ev.id,
-      imageId: imgJson.id,
-      privateAttachmentId: attJson.id,
       pngBuffer,
+      imageId: () => {
+        imageId ??= (async () => {
+          const imgForm = new FormData();
+          imgForm.append(
+            'file',
+            new File([new Uint8Array(pngBuffer)], 'logo.png', { type: 'image/png' }),
+          );
+          const imgRes = await bundle.app.request('/api/v1/media/images', {
+            method: 'POST',
+            headers: { Cookie: adminSession.cookieHeader },
+            body: imgForm,
+          });
+          expect(imgRes.status).toBe(201);
+          const imgJson = (await imgRes.json()) as { id: string };
+          return imgJson.id;
+        })();
+        return imageId;
+      },
+      privateAttachmentId: () => {
+        privateAttachmentId ??= (async () => {
+          const attForm = new FormData();
+          attForm.append(
+            'file',
+            new File([Buffer.from('%PDF-1.4\nhello')], 'private.pdf', { type: 'application/pdf' }),
+          );
+          attForm.append('kind', 'PRIVATE_ATTACHMENT');
+          const attRes = await bundle.app.request('/api/v1/media/attachments', {
+            method: 'POST',
+            headers: { Cookie: memberSession.cookieHeader },
+            body: attForm,
+          });
+          expect(attRes.status).toBe(201);
+          const attJson = (await attRes.json()) as { id: string };
+          return attJson.id;
+        })();
+        return privateAttachmentId;
+      },
       agenda: () => {
         agenda ??= createAgendaFixtures(bundle, ev.id);
         return agenda;
@@ -748,7 +757,10 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     },
     {
       routeKey: 'GET /api/v1/media/images/:id',
-      buildRequest: async (ctx) => ({ method: 'GET', path: `/api/v1/media/images/${ctx.imageId}` }),
+      buildRequest: async (ctx) => ({
+        method: 'GET',
+        path: `/api/v1/media/images/${await ctx.imageId()}`,
+      }),
       expected: {
         anon: [200],
         member: [200],
@@ -782,7 +794,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       routeKey: 'GET /api/v1/media/attachments/:id',
       buildRequest: async (ctx) => ({
         method: 'GET',
-        path: `/api/v1/media/attachments/${ctx.privateAttachmentId}`,
+        path: `/api/v1/media/attachments/${await ctx.privateAttachmentId()}`,
       }),
       // Owned by member -> member/oppMgr/admin allowed, banned/dashMgr forbidden, anon 401
       expected: {
