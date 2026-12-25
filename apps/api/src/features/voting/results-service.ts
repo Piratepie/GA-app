@@ -242,15 +242,19 @@ export class VotingResultsService {
     const session = await this.repo.findSession(id);
     if (!session) return;
     if (session.type !== 'ROLL_CALL') {
-      const team = [...session.scrutineers, ...session.helpers].map(({ userId }) => userId);
-      for (const userId of new Set(team)) {
-        await this.badges.awardIfEligible(userId, 'SCRUTINEER', 'MASTER_COUNTER');
-      }
+      const team = [
+        ...new Set([...session.scrutineers, ...session.helpers].map(({ userId }) => userId)),
+      ];
+      await runInBatches(team, (userId) =>
+        this.badges.awardIfEligible(userId, 'SCRUTINEER', 'MASTER_COUNTER'),
+      );
       return;
     }
     const seats = await this.repo.listTickets(id);
-    const present = seats.flatMap((seat) => (seat.presentAt && seat.holderUserId) || []);
-    for (const userId of new Set(present)) await this.badges.awardIfEligible(userId, 'PRESENT');
+    const present = [
+      ...new Set(seats.flatMap((seat) => (seat.presentAt && seat.holderUserId) || [])),
+    ];
+    await runInBatches(present, (userId) => this.badges.awardIfEligible(userId, 'PRESENT'));
   }
 
   private async assertMayCheckIn(id: string, actor: Actor): Promise<void> {
@@ -482,4 +486,13 @@ function toOptionTotals(
     }
     return totals;
   });
+}
+
+/** Few, because everybody shares ten database connections and members may be voting. */
+const BADGE_BATCH_SIZE = 3;
+
+async function runInBatches<T>(items: readonly T[], fn: (item: T) => Promise<void>): Promise<void> {
+  for (let i = 0; i < items.length; i += BADGE_BATCH_SIZE) {
+    await Promise.all(items.slice(i, i + BADGE_BATCH_SIZE).map(fn));
+  }
 }

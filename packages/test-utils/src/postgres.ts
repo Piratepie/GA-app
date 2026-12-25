@@ -80,6 +80,15 @@ export async function startTestPostgres(): Promise<TestPostgresContext> {
     .withDatabase('assembly_test')
     .withUsername('assembly')
     .withPassword('assembly')
+    .withCommand([
+      'postgres',
+      '-c',
+      'fsync=off',
+      '-c',
+      'synchronous_commit=off',
+      '-c',
+      'full_page_writes=off',
+    ])
     .start();
 
   const connectionString = container.getConnectionUri();

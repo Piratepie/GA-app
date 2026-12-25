@@ -23,11 +23,11 @@ export function createSseResponse(c: Context<AppEnv>, hub: RealtimeHub, channel:
     };
 
     const unsubscribe = hub.subscribe(channel, {
-      send: async (event, payload) => {
+      send: async (event, payload, serialized) => {
         if (closed) return;
         await stream.writeSSE({
           event,
-          data: JSON.stringify(payload),
+          data: serialized ?? JSON.stringify(payload),
         });
       },
       close: () => {
