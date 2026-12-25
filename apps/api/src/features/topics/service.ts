@@ -176,7 +176,7 @@ export class TopicsService {
     if (input.attachments) await assertPublicAttachments(this.deps.prisma, input.attachments);
     const before = await this.readable(topic);
 
-    const { subjects, attachments, categoryId, eventId, ...fields } = input;
+    const { subjects, attachments, categoryId, eventId, willOpenAt: _, ...fields } = input;
     await this.repo.updateTopic(id, {
       ...fields,
       ...(input.content === undefined ? {} : { content: sanitizeRichText(input.content) }),
@@ -216,13 +216,18 @@ export class TopicsService {
   async open(id: string, actor: Actor): Promise<TopicDto> {
     const topic = await this.requireVisible(id, actor);
     if (topic.archivedAt) throw conflict('TOPIC_ARCHIVED', 'Unarchive the topic before opening it');
-    const isPast = topic.willCloseAt !== null && topic.willCloseAt <= new Date();
+    const now = new Date();
+    const isPast = topic.willCloseAt !== null && topic.willCloseAt <= now;
+    // Opened by itself a moment ago, and the job has not announced it yet
+    const isUnannounced = topic.willOpenAt !== null && topic.willOpenAt <= now;
     await this.repo.updateTopic(id, {
       willOpenAt: null,
       closedAt: null,
       ...(isPast ? { willCloseAt: null } : {}),
     });
-    if (isEntityClosed(topic)) await this.notifyFollowers(topic, 'topic.opened', actor);
+    if (isEntityClosed(topic) || isUnannounced) {
+      await this.notifyFollowers(topic, 'topic.opened', actor);
+    }
     return this.afterChange(id, actor);
   }
 

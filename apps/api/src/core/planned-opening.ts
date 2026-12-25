@@ -15,8 +15,12 @@ export function planOpening(
 ): { willOpenAt?: Date | null; closedAt?: Date | null } {
   if (willOpenAt === undefined) return {};
   if (willOpenAt && willOpenAt > now) return { willOpenAt, closedAt: null };
-  // An old moment comes from a form that was open while the planned opening passed.
-  const wasPlanned = Boolean(current?.willOpenAt && current.willOpenAt > now);
+  // It has just opened. The job that announces this still needs the moment, and clears it.
+  if (current?.willOpenAt && current.willOpenAt <= now) return {};
+  if (willOpenAt && opensByHand) {
+    throw badRequest('OPENING_IN_PAST', 'Choose a moment in the future to open it by itself');
+  }
+  const wasPlanned = Boolean(current?.willOpenAt);
   return { willOpenAt: null, ...(wasPlanned && opensByHand ? { closedAt: now } : {}) };
 }
 

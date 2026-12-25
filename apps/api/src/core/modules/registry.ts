@@ -25,12 +25,12 @@ export const MODULE_TOGGLE_MAP: Record<ModuleKey, ConfigHideFlag | null> = {
   configurations: null,
 };
 
-export async function assertModuleEnabled(
+export async function isModuleEnabled(
   prisma: PrismaClient,
   moduleKey: ModuleKey,
-): Promise<void> {
+): Promise<boolean> {
   const flag = MODULE_TOGGLE_MAP[moduleKey];
-  if (!flag) return;
+  if (!flag) return true;
 
   const config = await prisma.appConfiguration.findUnique({
     where: { id: 1 },
@@ -43,7 +43,14 @@ export async function assertModuleEnabled(
       hideBadges: true,
     },
   });
-  if (config?.[flag]) {
+  return !config?.[flag];
+}
+
+export async function assertModuleEnabled(
+  prisma: PrismaClient,
+  moduleKey: ModuleKey,
+): Promise<void> {
+  if (!(await isModuleEnabled(prisma, moduleKey))) {
     throw notFound('MODULE_DISABLED', `Module "${moduleKey}" is currently disabled`);
   }
 }

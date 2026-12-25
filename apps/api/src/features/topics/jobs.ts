@@ -1,3 +1,4 @@
+import { isModuleEnabled } from '../../core/modules/registry.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { AppDeps } from '../../types.js';
 import { TopicsRepository } from './repository.js';
@@ -12,7 +13,9 @@ const PUBLISHED_LOOKBACK_MS = 5 * 60_000;
 export async function sweepTopics(deps: AppDeps, now = new Date()): Promise<void> {
   const repo = new TopicsRepository(deps.prisma);
   const service = new TopicsService(repo, deps);
-  for (const topic of await repo.openPlanned(now)) {
+  // Nobody can open the link while topics are switched off
+  const isEnabled = await isModuleEnabled(deps.prisma, 'topics');
+  for (const topic of isEnabled ? await repo.openPlanned(now) : []) {
     service.publish(topic.id, 'topic.updated');
     await service.notifyFollowers(topic, 'topic.opened');
   }
