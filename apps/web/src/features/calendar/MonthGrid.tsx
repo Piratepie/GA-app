@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { formatDay, formatMonth, formatWeekday, itemsOn, monthOf, weeksOf } from './days';
-import { itemPath, itemTitle, TYPE_ICONS, TYPE_STYLES } from './items';
+import { itemPath, itemStyle, itemTitle, TYPE_ICONS } from './items';
 
 /** More than this many items would make one week much higher than the others. */
 const MAX_PER_DAY = 3;
@@ -87,7 +87,7 @@ export function MonthGrid({
                       {onDay.slice(0, MAX_PER_DAY).map((item) => (
                         <span
                           key={item.id}
-                          className={cn('h-2 w-2 rounded-full border', TYPE_STYLES[item.type])}
+                          className={cn('h-2 w-2 rounded-full border', itemStyle(item))}
                         />
                       ))}
                     </span>
@@ -124,7 +124,7 @@ function Chip({ item }: { item: CalendarItemDto }) {
   const Icon = TYPE_ICONS[item.type];
   const className = cn(
     'flex min-h-6 items-center gap-1 rounded border px-1.5 text-xs font-medium',
-    TYPE_STYLES[item.type],
+    itemStyle(item),
   );
   const content = (
     <>

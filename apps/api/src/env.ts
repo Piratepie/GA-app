@@ -24,6 +24,8 @@ const EnvFieldsSchema = z.object({
   OAUTH_URL: z.url().default('https://accounts.esn.org/oauth'),
   OAUTH_CLIENT_ID: optionalText,
   OAUTH_CLIENT_SECRET: optionalText,
+  // Only the tests use another server
+  GOOGLE_CALENDAR_URL: z.url().default('https://calendar.google.com'),
   BOOTSTRAP_ADMIN: z
     .string()
     .trim()

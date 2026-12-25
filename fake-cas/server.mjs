@@ -252,6 +252,44 @@ function createOAuthHandler(users, userMap) {
   };
 }
 
+/** The only Google Calendar that the tests can link. */
+const PRACTICE_CALENDAR = '/calendar/ical/practice%40group.calendar.google.com/public/basic.ics';
+
+/** What Google sends for a calendar: a visit of two whole days, a weekly call and a private event. */
+function buildCalendar() {
+  const day = (offset) =>
+    new Date(Date.now() + offset * 24 * 60 * 60_000).toISOString().slice(0, 10).replaceAll('-', '');
+  const event = (uid, ...lines) => [
+    'BEGIN:VEVENT',
+    `UID:${uid}@google.com`,
+    ...lines,
+    'END:VEVENT',
+  ];
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Google Inc//Google Calendar 70.9054//EN',
+    ...event(
+      'visit',
+      'SUMMARY:Visit to the venue',
+      `DTSTART;VALUE=DATE:${day(2)}`,
+      `DTEND;VALUE=DATE:${day(4)}`,
+      'LOCATION:Congress centre\\, Brussels',
+      'DESCRIPTION:Bring the <b>floor plan</b>.',
+    ),
+    ...event(
+      'call',
+      'SUMMARY:Call of the organisers',
+      `DTSTART:${day(-13)}T180000Z`,
+      `DTEND:${day(-13)}T190000Z`,
+      'RRULE:FREQ=WEEKLY;COUNT=8',
+    ),
+    ...event('dentist', 'SUMMARY:Dentist', `DTSTART:${day(2)}T090000Z`, 'CLASS:PRIVATE'),
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+}
+
 export function createFakeCasServer(users = DEFAULT_USERS) {
   const userMap = new Map(users.map((u) => [u.username.toLowerCase(), u]));
   const tickets = new Map();
@@ -304,6 +342,12 @@ export function createFakeCasServer(users = DEFAULT_USERS) {
       if (req.method === 'GET' && pathname === '/users') {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify({ users }));
+        return;
+      }
+
+      if (req.method === 'GET' && pathname === PRACTICE_CALENDAR) {
+        res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8' });
+        res.end(buildCalendar());
         return;
       }
 

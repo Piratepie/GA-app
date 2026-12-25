@@ -316,6 +316,7 @@ async function createContent(admin: ApiClient) {
       `/opportunities/${opportunity.id}`,
       '/calendar',
       '/calendar?view=list',
+      '/calendar/google',
       `/calendar/new?linkType=COMMUNICATION&linkId=${article.body.id}&linkName=${LONG_NAME}`,
       `/calendar/${entry.body.id}`,
       `/calendar/${entry.body.id}/edit`,

@@ -44,6 +44,8 @@ export function makeTestEnv(overrides: Partial<Record<keyof Env, string>> = {}):
     AUTH_PROVIDER: 'cas',
     DEV_AUTH_ENABLED: 'true',
     CAS_URL: 'http://127.0.0.1:8080',
+    // Nothing listens there: tests never contact Google
+    GOOGLE_CALENDAR_URL: 'http://127.0.0.1:1',
     CAS_VALIDATE_PATH: '/p3/serviceValidate',
     SESSION_SECRET: 'test-session-secret-0123456789abcdef',
     SESSION_TTL_DAYS: '7',
