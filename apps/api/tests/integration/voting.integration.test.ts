@@ -1,5 +1,6 @@
 import type {
   GuestCodeDto,
+  HolderCandidateDto,
   QuorumDto,
   VoteReceiptDto,
   VoterRollDto,
@@ -17,6 +18,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { realtimeChannels } from '../../src/core/realtime/hub.js';
 import { eraseVoteTrails } from '../../src/features/voting/jobs.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
+import { createOrganisations } from '../setup/delegations.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
 
@@ -324,6 +326,24 @@ describe('Voting (PostgreSQL 18)', () => {
   });
 
   describe('scrutineers and seat holders', () => {
+    it('finds a holder by country, because people represent their National Organisation', async () => {
+      const session = await createVote(admin, { seats: SEATS, start: false });
+      await bundle.deps.prisma.user.update({
+        where: { id: 'delegate_it' },
+        data: { lastLoginAt: new Date() },
+      });
+      const { body } = await admin<{ users: HolderCandidateDto[] }>(
+        'GET',
+        `/voting-sessions/${session.id}/holder-candidates?q=italy`,
+      );
+      expect(body.users).toContainEqual({
+        id: 'delegate_it',
+        name: 'Marco Delegate',
+        section: 'ESN Roma',
+        country: 'Italy',
+      });
+    });
+
     it('lets an assigned scrutineer run the session, but not create or delete one', async () => {
       const session = await createVote(admin, {
         seats: SEATS,
@@ -340,6 +360,43 @@ describe('Voting (PostgreSQL 18)', () => {
 
       const other = await createVote(admin, { seats: SEATS });
       expect((await scrutineer('POST', `/voting-sessions/${other.id}/stop`)).status).toBe(403);
+    });
+
+    it('tells the others of a National Organisation who votes for it, but not whether they voted', async () => {
+      await createOrganisations(bundle, { NL: 'Netherlands', IT: 'Italy', DE: 'Germany' });
+      const session = await createVote(admin, {
+        seats: [...SEATS, { voterIdentifier: 'DE', label: 'ESN Germany', holderUserId: null }],
+      });
+      const path = `/voting-sessions/${session.id}`;
+      const colleague = await apiAs(bundle, 'dashboard_mgr');
+      const seen = async (client: ApiClient) => (await client<VotingSessionDto>('GET', path)).body;
+
+      const before = await seen(colleague);
+      expect(before.tickets).toEqual([]);
+      expect(before.countryVoter).toEqual({ seat: 'ESN Netherlands', name: 'Nora Delegate' });
+      expect((await vote(nl, await seen(nl), 'NL', 0)).status).toBe(200);
+      expect(await seen(colleague)).toEqual(before);
+
+      // The holder already sees their own seat, and nobody hears about another country
+      expect((await seen(nl)).countryVoter).toBeNull();
+      expect((await seen(await apiAs(bundle, 'banned_user'))).countryVoter).toBeNull();
+      expect((await seen(await apiAs(bundle, 'restricted_user'))).countryVoter).toEqual({
+        seat: 'ESN Germany',
+        name: null,
+      });
+
+      await admin('POST', `${path}/stop`);
+      expect((await seen(colleague)).countryVoter).toBeNull();
+    });
+
+    it('does not call a seat free that was given to an e-mail address', async () => {
+      await createOrganisations(bundle, { NL: 'Netherlands' });
+      const session = await createVote(admin, {
+        seats: [{ voterIdentifier: 'NL', label: 'Netherlands', holderEmail: 'new@esn.nl' }],
+      });
+      const colleague = await apiAs(bundle, 'dashboard_mgr');
+      const { body } = await colleague<VotingSessionDto>('GET', `/voting-sessions/${session.id}`);
+      expect(body.countryVoter).toBeNull();
     });
 
     it('moves the vote to the new holder and records who changed it', async () => {

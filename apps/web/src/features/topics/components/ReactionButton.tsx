@@ -1,3 +1,4 @@
+import { formatUserOrigin } from '@ga-app/shared';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +7,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useReactors } from '../api';
 
@@ -79,6 +81,7 @@ function ReactorsDialog({
   onClose: () => void;
 }) {
   const errorMessage = useErrorMessage();
+  const { config } = usePublicConfig();
   const reactors = useReactors(topicId, path);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -92,7 +95,9 @@ function ReactorsDialog({
               <Avatar name={user.name} />
               <span>
                 <span className="font-medium">{user.name}</span>
-                <span className="block text-xs text-muted-foreground">{user.section}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {formatUserOrigin(user, config.usersOriginDisplay)}
+                </span>
               </span>
             </li>
           ))}

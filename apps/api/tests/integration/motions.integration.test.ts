@@ -2,6 +2,7 @@ import type { AgendaDto, PermissionRoleDto } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
+import { createOrganisations } from '../setup/delegations.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { createVote } from '../setup/voting.js';
@@ -67,6 +68,56 @@ describe('Procedural proposals (PostgreSQL 18)', () => {
     await expectOk(set(id, 'OPEN'));
     return id;
   };
+
+  it('lets confirmed delegates of this event propose, but not others of their national board', async () => {
+    const [delegate, colleague] = (await Promise.all(
+      ['scrutineer', 'dashboard_mgr'].map((id) => apiAs(bundle, id)),
+    )) as [ApiClient, ApiClient];
+    await bundle.deps.prisma.user.update({
+      where: { id: 'scrutineer' },
+      data: { roles: ['national.regularboardmember'] },
+    });
+    const { NL } = await createOrganisations(bundle, { NL: 'Netherlands' });
+    const other = await createGaEventRow(bundle.prismaHandle.pool, { name: 'Another GA' });
+    const register = (id: string) =>
+      bundle.deps.prisma.delegation.create({
+        data: {
+          eventId: id,
+          organisationId: NL ?? '',
+          status: 'SUBMITTED',
+          votingDelegateId: 'scrutineer',
+          delegates: { create: { userId: 'scrutineer' } },
+        },
+      });
+    const { id } = await register(eventId);
+    const setStatus = (status: 'CONFIRMED' | 'RETURNED') =>
+      bundle.deps.prisma.delegation.update({ where: { id }, data: { status } });
+    const body = { kind: 'HOLD_VOTE' };
+
+    // Not before the team has confirmed it
+    expect((await propose(delegate, body)).body.error.code).toBe('NO_RIGHT_TO_PROPOSE');
+    await setStatus('CONFIRMED');
+    expect((await get(delegate)).canPropose).toBe(true);
+    const motionId = await openMotion(delegate, body);
+
+    expect((await get(colleague)).canPropose).toBe(false);
+    expect((await propose(colleague, body)).status).toBe(403);
+    expect((await object(colleague, motionId)).status).toBe(403);
+    // It counts for this event only
+    expect(
+      (await delegate<Answer>('POST', `/agenda/${other.id}/motions`, body)).body.error.code,
+    ).toBe('NO_RIGHT_TO_PROPOSE');
+
+    await setStatus('RETURNED');
+    expect((await get(delegate)).canPropose).toBe(false);
+    await setStatus('CONFIRMED');
+    await bundle.deps.prisma.user.update({
+      where: { id: 'scrutineer' },
+      data: { isBanned: true },
+    });
+    expect((await get(delegate)).canPropose).toBe(false);
+    expect((await propose(delegate, body)).status).toBe(403);
+  });
 
   it("closes the speakers' list when nobody objects", async () => {
     const id = await openMotion(nl, { kind: 'CLOSE_LIST' });
