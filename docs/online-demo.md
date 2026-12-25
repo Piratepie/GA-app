@@ -32,8 +32,9 @@ To become somebody else, choose **Sign out** and sign in again. To be two people
 2. As Ada, open **Voting**, choose **Manage** next to **Budget for next year** and look at the turnout. You cannot see who chose what. Stop the vote and publish the result.
 3. As Ada, open **Now** and give the floor to somebody who is waiting.
 4. Open **Topics > Questions about the budget** and ask a question, with or without your name.
-5. As Ada, open **More > Proposals**, choose the autumn assembly, and publish the proposal of Daan.
-6. As Ada, open **Configurations > Rehearsal** and start a practice assembly, where the app plays the other delegates.
+5. Open **Opportunities > Organising committee of the General Assembly, autumn 2027**. As Nora, apply. As Ada, open an application on the same page and make a topic of it, so that everybody can ask the candidates questions.
+6. As Ada, open **More > Proposals**, choose the autumn assembly, and publish the proposal of Daan.
+7. As Ada, open **Configurations > Rehearsal** and start a practice assembly, where the app plays the other delegates.
 
 The app sends no real e-mail. To read what it would have sent, add `/mail/` to the address of the app.
 

@@ -24,15 +24,45 @@ async function signIn(username) {
   if (!cookie) throw new Error(`${username} could not sign in`);
 
   return async (method, path, body) => {
+    const isForm = body instanceof FormData;
     const response = await fetch(`${APP}/api/v1${path}`, {
       method,
-      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-      ...(body && { body: JSON.stringify(body) }),
+      headers: { Cookie: cookie, ...(!isForm && { 'Content-Type': 'application/json' }) },
+      ...(body && { body: isForm ? body : JSON.stringify(body) }),
     });
     const text = await response.text();
     if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${text}`);
     return text ? JSON.parse(text) : null;
   };
+}
+
+/** A PDF of one page with these lines. */
+function makePdf(lines) {
+  const text = lines.map((line) => `(${line.replace(/[()\\]/g, '\\$&')}) Tj T*`).join('\n');
+  const page = `BT /F1 14 Tf 24 TL 60 760 Td\n${text}\nET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${page.length} >>\nstream\n${page}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return `${String(offset).padStart(10, '0')} 00000 n \n`;
+  });
+  const size = objects.length + 1;
+  return `${pdf}xref\n0 ${size}\n0000000000 65535 f \n${offsets.join('')}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`;
+}
+
+/** Uploads a PDF as this person and returns its id. */
+async function upload(person, kind, name, lines) {
+  const form = new FormData();
+  form.append('kind', kind);
+  form.append('file', new File([makePdf(lines)], name, { type: 'application/pdf' }));
+  return (await person('POST', '/media/attachments', form)).id;
 }
 
 const ada = await signIn('admin');
@@ -212,14 +242,87 @@ await rolf('POST', `/agenda/${assembly.id}/speakers`, {});
 
 // --- Before the assembly -------------------------------------------------------------------------
 
-const opportunity = await ada('POST', '/opportunities', {
-  name: 'Join the organising team',
-  content: '<p>Help to organise the next assembly. No experience needed.</p>',
+// Once this day has passed, the demo keeps the call open with a later one
+const callDeadline = new Date('2027-01-13T23:59:00+01:00');
+const organisingCall = await ada('POST', '/opportunities', {
+  name: 'Organising committee of the General Assembly, autumn 2027',
+  content: `
+    <p>Dear network,</p>
+    <p>It is a pleasure to open the call for the organising committee of the General Assembly in autumn 2027. This is an example: the dates, numbers and links are made up.</p>
+    <h2>The basics</h2>
+    <ul>
+      <li><strong>Dates:</strong> choose one of 7 to 11 October, 14 to 18 October or 21 to 25 October 2027</li>
+      <li><strong>Duration:</strong> 5 days</li>
+      <li><strong>Participants:</strong> 300 places</li>
+    </ul>
+    <h2>What we ask from you</h2>
+    <ul>
+      <li>A venue with one room for everybody and enough beds nearby</li>
+      <li>A team of at least eight people</li>
+      <li>The full list of requirements is in the <a href="https://example.org/events-policy">Events Policy</a></li>
+    </ul>
+    <h2>Branding</h2>
+    <p>Follow the <a href="https://example.org/visual-identity">Visual Identity Manual</a> in everything you make.</p>
+    <h2>Budget and contracts</h2>
+    <p>Send a first budget with your application form. We sign the contracts together after the election.</p>
+    <h2>Help with your application</h2>
+    <p>Write to us, or join the online question hour a week before the deadline.</p>
+    <h2>Election</h2>
+    <p>Every complete application becomes a Q&amp;A topic, where the network can ask you questions. The General Assembly then votes.</p>`,
+  contactEmail: 'board@example.org',
   publishedSince: published,
-  willCloseAt: inFuture(30 * DAY),
+  willCloseAt: callDeadline > new Date() ? callDeadline.toISOString() : inFuture(21 * DAY),
+  attachments: [
+    {
+      label: 'Template of the application form',
+      mediaFileId: await upload(ada, 'PUBLIC_ATTACHMENT', 'application-form-template.pdf', [
+        'Application form (example)',
+        'City and section:',
+        'Dates you prefer:',
+        'Venue:',
+        'Team:',
+        'Budget:',
+      ]),
+    },
+  ],
+  expectedAttachments: [
+    { name: 'Application form', required: true, sortOrder: 0 },
+    { name: 'Support letter', required: false, sortOrder: 1 },
+    { name: 'Additional documents', required: false, sortOrder: 2 },
+  ],
 });
-await rolf('POST', `/opportunities/${opportunity.id}/applications`, {
-  motivation: 'I organised three weekends for my section and would love to do this too.',
+const applicationForm = (person, city) =>
+  upload(person, 'PRIVATE_ATTACHMENT', 'application-form.pdf', [
+    'Application form (example)',
+    `City: ${city}`,
+    'Dates we prefer: 14 to 18 October 2027',
+  ]);
+await rolf('POST', `/opportunities/${organisingCall.id}/applications`, {
+  motivation:
+    'We would love to welcome everybody to Berlin. Our team of ten organised three national events, and we have a venue that fits 400 people.',
+  attachments: [
+    {
+      expectedAttachmentName: 'Application form',
+      mediaFileId: await applicationForm(rolf, 'Berlin'),
+    },
+  ],
+});
+await marco('POST', `/opportunities/${organisingCall.id}/applications`, {
+  motivation:
+    'Rome is easy to reach from every country, and our university lends us its main hall for free.',
+  attachments: [
+    {
+      expectedAttachmentName: 'Application form',
+      mediaFileId: await applicationForm(marco, 'Rome'),
+    },
+    {
+      expectedAttachmentName: 'Support letter',
+      mediaFileId: await upload(marco, 'PRIVATE_ATTACHMENT', 'support-letter.pdf', [
+        'Support letter (example)',
+        'Our university supports this application.',
+      ]),
+    },
+  ],
 });
 
 await daan('POST', '/proposals', {
