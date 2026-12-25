@@ -37,6 +37,7 @@ test.describe('Tier 1 — F60: Asking a question starts with one field', () => {
       type: 'LIVE',
       name: `Live ${runId}`,
       appreciations: true,
+      mustBeSigned: false,
     });
     try {
       expect((await adminClient.post(`/api/v1/topics/${live.id}/open`)).status).toBe(200);
