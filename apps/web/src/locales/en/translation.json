@@ -182,7 +182,7 @@
     },
     "access": {
       "administrators": "Administrators",
-      "atLeastOneAdminError": "At least one administrator is required.",
+      "atLeastOneAdminError": "Keep at least one administrator here by name, so that somebody can always get in.",
       "dashboardManagers": "Dashboard managers",
       "opportunitiesManagers": "Opportunities managers",
       "bannedUsers": "Blocked members",
@@ -509,7 +509,7 @@
     }
   },
   "errors": {
-    "AT_LEAST_ONE_ADMIN_REQUIRED": "At least one administrator must remain configured.",
+    "AT_LEAST_ONE_ADMIN_REQUIRED": "First add at least one administrator by name, under Sign-in & Administrators. Somebody can then always get in, also when ESN Accounts does not tell the app who is in the GA Chairing Team.",
     "CATEGORY_IN_USE": "Cannot delete this category because it is currently used by one or more topics. Archive it instead.",
     "EVENT_IN_USE": "Cannot delete this event because it is used by topics, voting sessions, voting weights, proposals or an agenda. Archive it instead.",
     "LOGIN_RESTRICTED": "Your ESN Accounts country or section is not permitted to sign in to this instance.",

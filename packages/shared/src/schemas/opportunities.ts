@@ -88,7 +88,8 @@ export const CreateOpportunitySchema = z.object({
   willCloseAt: opportunityFields.willCloseAt.default(null),
   attachments: opportunityFields.attachments.default([]),
   expectedAttachments: opportunityFields.expectedAttachments.default([]),
-  additionalManagersIds: opportunityFields.additionalManagersIds.default([]),
+  /** One less than when editing, because whoever opens the call can become a manager too. */
+  additionalManagersIds: opportunityFields.additionalManagersIds.max(49).default([]),
 });
 export type CreateOpportunityInput = z.infer<typeof CreateOpportunitySchema>;
 export type CreateOpportunityPayload = z.input<typeof CreateOpportunitySchema>;

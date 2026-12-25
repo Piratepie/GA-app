@@ -1,5 +1,10 @@
 import { RoleMappingSchema, resolveAppRoles } from '@ga-app/shared';
-import type { AppConfiguration, PrismaClient, User } from '../../generated/prisma/client.js';
+import type {
+  AppConfiguration,
+  Prisma,
+  PrismaClient,
+  User,
+} from '../../generated/prisma/client.js';
 
 /** ESN Accounts tells the roles only at login, so rights from a role need a recent one. */
 const LOGIN_VALID_FOR_MS = 30 * 24 * 60 * 60_000;
@@ -35,7 +40,9 @@ export async function findAdministrators(prisma: PrismaClient): Promise<string[]
 }
 
 /** Ids of the administrators who were not added by name. */
-export async function findTeamAdministrators(prisma: PrismaClient): Promise<string[]> {
+export async function findTeamAdministrators(
+  prisma: PrismaClient | Prisma.TransactionClient,
+): Promise<string[]> {
   const config = await prisma.appConfiguration.findUnique({
     where: { id: 1 },
     select: { gaCtAreAdministrators: true, roleMapping: true },
