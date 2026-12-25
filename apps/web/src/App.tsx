@@ -419,11 +419,7 @@ function AppRoutes() {
 function Screen() {
   return (
     <>
-      {IS_REHEARSAL && (
-        <Suspense fallback={null}>
-          <RehearsalBar />
-        </Suspense>
-      )}
+      {IS_REHEARSAL && <RehearsalBar />}
       <AppRoutes />
     </>
   );

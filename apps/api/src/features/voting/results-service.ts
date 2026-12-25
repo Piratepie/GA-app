@@ -488,7 +488,8 @@ function toOptionTotals(
   });
 }
 
-const BADGE_BATCH_SIZE = 10;
+/** Few, because everybody shares ten database connections and members may be voting. */
+const BADGE_BATCH_SIZE = 3;
 
 async function runInBatches<T>(items: readonly T[], fn: (item: T) => Promise<void>): Promise<void> {
   for (let i = 0; i < items.length; i += BADGE_BATCH_SIZE) {

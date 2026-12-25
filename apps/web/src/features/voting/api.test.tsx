@@ -6,12 +6,6 @@ import { useVotingSession } from './api';
 
 const DAY_MS = 24 * 60 * 60_000;
 
-// The stream works, but tells only the people with a seat about the vote
-vi.mock('@/lib/useEventSource', () => ({
-  useEventSource: () => true,
-  useEventSourceConnected: () => true,
-}));
-
 describe('useVotingSession', () => {
   beforeEach(() => {
     vi.useFakeTimers();
