@@ -56,7 +56,8 @@ export function SessionFormDialog({
   const canChangeTeam = !session || session.myPermissions.length === SESSION_PERMISSIONS.length;
   const [rules, setRules] = useState<VotingRules | null>(session?.majorityRulesOverride ?? null);
   const [quorumRule, setQuorumRule] = useState<QuorumRule>(session?.quorumRule ?? 'HALF_OF_VOTES');
-  const [publishedSince, setPublishedSince] = useState(session?.publishedSince ?? null);
+  const [loadedPublication] = useState(session?.publishedSince ?? null);
+  const [publishedSince, setPublishedSince] = useState(loadedPublication);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,7 +82,8 @@ export function SessionFormDialog({
           : {}),
         majorityRulesOverride: rules,
         quorumRule,
-        publishedSince,
+        // Left out when unchanged: a colleague may have published it in the meantime
+        ...(publishedSince === loadedPublication ? {} : { publishedSince }),
       });
       onClose();
     } catch (err) {

@@ -61,7 +61,9 @@ export function PlannedOpening({ session }: { session: VotingSessionDto }) {
 export function PlanOpeningRow({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   const plan = session.plannedOpening;
-  if (!sessionRights(session).canRun) return null;
+  const { canRun, canSetUp } = sessionRights(session);
+  // Opening a draft publishes it
+  if (!canRun || (session.status !== 'READY' && !canSetUp)) return null;
   return (
     <DisclosureList>
       <Disclosure

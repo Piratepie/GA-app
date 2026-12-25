@@ -145,6 +145,45 @@ describe('Votes that open and close by themselves (PostgreSQL 18)', () => {
     },
   );
 
+  it('needs the right to publish for a draft, and tells whoever planned it that it did not open', async () => {
+    const role = await expectOk(
+      admin<{ id: string }>('POST', '/permission-roles', {
+        name: 'Runs votes',
+        permissions: ['voting.run'],
+        esnRoles: [],
+        members: ['delegate_nl'],
+      }),
+    );
+    expect(role.id).toBeTruthy();
+    const vote = await createVote(admin, { start: false });
+    const times = { startsAt: inMinutes(60), endsAt: inMinutes(90) };
+    const planAs = () => nl('PUT', `${path(vote.id)}/plan`, times);
+    await expectOk(admin('PUT', path(vote.id), { publishedSince: null }));
+    expect((await planAs()).status).toBe(403);
+    await expectOk(admin('PUT', path(vote.id), { publishedSince: inMinutes(30) }));
+    await expectOk(planAs());
+
+    await letTimePass(vote.id);
+    await openPlannedVotes(bundle.deps);
+    expect(await notified('voting.notOpened')).toEqual(['admin', 'delegate_nl']);
+  });
+
+  it('opens nothing while voting is switched off', async () => {
+    const vote = await createVote(admin, { seats: SEATS, start: false });
+    await letTimePass(vote.id);
+    const switchVoting = (hideVoting: boolean) =>
+      bundle.prismaHandle.prisma.appConfiguration.update({
+        where: { id: 1 },
+        data: { hideVoting },
+      });
+    await switchVoting(true);
+    await openPlannedVotes(bundle.deps);
+    await switchVoting(false);
+    expect(await get(admin, vote.id)).toMatchObject({ status: 'READY' });
+    await openPlannedVotes(bundle.deps);
+    expect(await get(admin, vote.id)).toMatchObject({ status: 'OPEN' });
+  });
+
   it('opens late but still in time after the server was down', async () => {
     const vote = await createVote(admin, { seats: SEATS, start: false });
     await letTimePass(vote.id, inMinutes(20), 600);

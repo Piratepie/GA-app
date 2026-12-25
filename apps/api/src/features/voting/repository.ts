@@ -30,6 +30,14 @@ export type BallotRow = Prisma.VotingBallotGetPayload<{ include: typeof BALLOT_I
 export type TicketRow = Prisma.VotingTicketGetPayload<{ include: typeof TICKET_INCLUDE }>;
 export type Tx = Prisma.TransactionClient;
 
+/** What to store when there is no plan, or not any more. */
+export const NO_PLAN = {
+  willStartAt: null,
+  willEndAt: null,
+  willSendEmail: false,
+  plannedById: null,
+};
+
 export interface HelperInput {
   userId: string;
   roleId: string;
@@ -165,7 +173,7 @@ export class VotingRepository {
   listDueToOpen(now: Date) {
     return this.prisma.votingSession.findMany({
       where: { willStartAt: { lte: now }, startsAt: null },
-      select: { id: true, name: true, willStartAt: true },
+      select: { id: true, name: true, willStartAt: true, plannedById: true },
       orderBy: { willStartAt: 'asc' },
     });
   }
@@ -174,7 +182,7 @@ export class VotingRepository {
   async dropPlan(id: string, willStartAt: Date | null): Promise<boolean> {
     const { count } = await this.prisma.votingSession.updateMany({
       where: { id, willStartAt, startsAt: null },
-      data: { willStartAt: null, willEndAt: null, willSendEmail: false },
+      data: NO_PLAN,
     });
     return count > 0;
   }

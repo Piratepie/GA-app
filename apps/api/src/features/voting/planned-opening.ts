@@ -3,16 +3,17 @@ import {
   type PlanVotingInput,
   type VotingSessionDto,
 } from '@ga-app/shared';
-import { AppError, badRequest, conflict } from '../../core/errors.js';
+import { AppError, badRequest, conflict, forbidden } from '../../core/errors.js';
 import { planJob } from '../../core/jobs/plan.js';
+import { isModuleEnabled } from '../../core/modules/registry.js';
+import { sessionPermissionsOf } from '../../core/permissions/index.js';
 import type { VotingSession } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
-import { VotingRepository } from './repository.js';
+import { NO_PLAN, VotingRepository } from './repository.js';
 import { type Actor, assertFormSession, VotingSessionsService } from './service.js';
 
 export const OPEN_PLANNED_VOTES_JOB = 'voting-open-planned';
 
-const NO_PLAN = { willStartAt: null, willEndAt: null, willSendEmail: false };
 type VotingPlan = Pick<VotingSession, keyof typeof NO_PLAN>;
 
 /** The job runs every minute. A vote that is planned for the shortest time still has to open. */
@@ -44,7 +45,20 @@ export class PlannedVotes {
         `Voting must stay open for at least ${MIN_SESSION_DURATION_MINUTES} minutes`,
       );
     }
-    await this.change(id, { willStartAt, willEndAt, willSendEmail: input.sendOpenEmail });
+    const session = await this.repo.findSession(id);
+    const maySetUp = session && sessionPermissionsOf(session, actor).has('voting.setup');
+    const plan = {
+      willStartAt,
+      willEndAt,
+      willSendEmail: input.sendOpenEmail,
+      plannedById: actor.id,
+    };
+    await this.change(id, plan, ({ publishedSince }) => {
+      const isPublishedByThen = publishedSince !== null && publishedSince <= willStartAt;
+      if (!isPublishedByThen && !maySetUp) {
+        throw forbidden('FORBIDDEN', 'Opening this draft would publish it, which you may not do');
+      }
+    });
     await planJob(this.deps, OPEN_PLANNED_VOTES_JOB, willStartAt);
     return this.sessions.getDetail(id, actor);
   }
@@ -54,7 +68,11 @@ export class PlannedVotes {
     return this.sessions.getDetail(id, actor);
   }
 
-  private async change(id: string, plan: VotingPlan): Promise<void> {
+  private async change(
+    id: string,
+    plan: VotingPlan,
+    check: (session: VotingSession) => void = () => undefined,
+  ): Promise<void> {
     await this.repo.withLockedSession(id, async (tx, session) => {
       if (!session) throw this.sessions.sessionNotFound();
       assertFormSession(session);
@@ -64,6 +82,7 @@ export class PlannedVotes {
       if (session.archivedAt) {
         throw conflict('SESSION_ARCHIVED', 'Unarchive the session before starting it');
       }
+      check(session);
       await this.repo.updateSession(id, plan, tx);
     });
     await this.sessions.notifySessionChanged(id);
@@ -71,7 +90,9 @@ export class PlannedVotes {
 
   /** Opens every vote whose moment has come, also when that was while the server was down. */
   async openDue(now = new Date()): Promise<void> {
-    for (const { id, name, willStartAt } of await this.repo.listDueToOpen(now)) {
+    // Nobody could vote or stop it while voting is switched off
+    if (!(await isModuleEnabled(this.deps.prisma, 'voting'))) return;
+    for (const { id, name, willStartAt, plannedById } of await this.repo.listDueToOpen(now)) {
       try {
         const isOpened = await this.sessions.openVoting(id, now, (session) => {
           // Changed, cancelled or opened by somebody in the meantime
@@ -85,7 +106,7 @@ export class PlannedVotes {
         if (isOpened) await this.record(name);
       } catch (err) {
         if (err instanceof AppError) {
-          await this.giveUp(id, willStartAt, err);
+          await this.giveUp(id, { willStartAt, plannedById }, err);
         } else {
           this.deps.logger.error({ err, sessionId: id }, 'Could not open a planned vote yet');
         }
@@ -102,7 +123,11 @@ export class PlannedVotes {
   }
 
   /** It stays closed, and the people who can open it by hand hear about it. */
-  private async giveUp(id: string, willStartAt: Date | null, reason: AppError): Promise<void> {
+  private async giveUp(
+    id: string,
+    { willStartAt, plannedById }: Pick<VotingSession, 'willStartAt' | 'plannedById'>,
+    reason: AppError,
+  ): Promise<void> {
     if (!(await this.repo.dropPlan(id, willStartAt))) return;
     this.deps.logger.warn({ sessionId: id, code: reason.code }, 'A planned vote could not open');
     const session = await this.repo.findSession(id);
@@ -120,6 +145,8 @@ export class PlannedVotes {
         ...session.scrutineers.map(({ userId }) => userId),
         ...helpers.map(({ userId }) => userId),
         ...(await this.repo.listAdministrators()),
+        // May have the permission through a role of the organisation
+        ...(plannedById ? [plannedById] : []),
       ],
     );
   }

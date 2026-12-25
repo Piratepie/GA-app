@@ -39,7 +39,13 @@ import {
   toTicketDto,
 } from './mappers.js';
 import { findQuorum } from './quorum.js';
-import type { SessionRow, TicketRow, Tx, VotingRepository } from './repository.js';
+import {
+  NO_PLAN,
+  type SessionRow,
+  type TicketRow,
+  type Tx,
+  type VotingRepository,
+} from './repository.js';
 import { createQrSecret } from './roll-call-qr.js';
 import { assertUniqueSeats } from './voter-roll.js';
 
@@ -238,9 +244,7 @@ export class VotingSessionsService {
         id,
         {
           archivedAt: archived ? new Date() : null,
-          willStartAt: null,
-          willEndAt: null,
-          willSendEmail: false,
+          ...NO_PLAN,
         },
         tx,
       );
@@ -344,9 +348,7 @@ export class VotingSessionsService {
         {
           startsAt: now,
           endsAt: chosen.endsAt,
-          willStartAt: null,
-          willEndAt: null,
-          willSendEmail: false,
+          ...NO_PLAN,
           // Only a planned vote can still be a draft here
           ...(isVisibleToMembers(session, now) ? {} : { publishedSince: now }),
           timezone: chosen.timezone ?? defaults?.timezone ?? 'UTC',
