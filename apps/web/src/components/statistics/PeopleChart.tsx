@@ -63,7 +63,7 @@ export function PeopleChart({
               tick={{ fill: 'var(--muted-foreground)' }}
             />
             <Tooltip
-              cursor={{ fill: 'var(--surface)' }}
+              cursor={{ fill: 'var(--surface)', stroke: 'none' }}
               content={({ active, payload }) => {
                 const point: unknown = payload?.[0]?.payload;
                 return active && isPoint(point) ? (

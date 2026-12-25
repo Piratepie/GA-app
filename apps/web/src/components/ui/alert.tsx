@@ -19,9 +19,9 @@ export function Alert({
       role={isUrgent ? 'alert' : 'status'}
       className={cn(
         'flex items-start gap-3 rounded-lg border px-4 py-3 text-sm',
-        variant === 'error' && 'border-red-700 bg-red-50 text-red-950',
-        variant === 'warning' && 'border-amber-700 bg-amber-50 text-amber-950',
-        variant === 'success' && 'border-emerald-700 bg-emerald-50 text-emerald-950',
+        variant === 'error' && 'border-danger bg-danger-surface text-danger-text',
+        variant === 'warning' && 'border-warning bg-warning-surface text-warning-text',
+        variant === 'success' && 'border-success bg-success-surface text-success-text',
         variant === 'info' && 'border-border bg-surface text-foreground',
         className,
       )}

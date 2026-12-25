@@ -46,19 +46,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role={toast.variant === 'error' ? 'alert' : 'status'}
             className={cn(
               'pointer-events-auto flex items-start gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg',
-              toast.variant === 'success' && 'border-emerald-700 bg-emerald-50 text-emerald-950',
-              toast.variant === 'error' && 'border-red-700 bg-red-50 text-red-950',
+              toast.variant === 'success' && 'border-success bg-success-surface text-success-text',
+              toast.variant === 'error' && 'border-danger bg-danger-surface text-danger-text',
               toast.variant === 'info' && 'border-border bg-background text-foreground',
             )}
           >
             {toast.variant === 'success' && (
-              <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800"
-                aria-hidden="true"
-              />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
             )}
             {toast.variant === 'error' && (
-              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
             )}
             {toast.variant === 'info' && (
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -68,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="rounded p-1 hover:bg-black/5"
+              className="rounded p-1 hover:bg-current/10"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

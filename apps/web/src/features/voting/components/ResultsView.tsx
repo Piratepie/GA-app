@@ -67,22 +67,16 @@ export function BallotResult({ ballot }: { ballot: BallotResultDto }) {
                 <span className={cn('min-w-0 break-words', isWinner && 'font-semibold')}>
                   {option.label}
                   {isWinner && (
-                    <CheckCircle2
-                      className="ml-1 inline h-4 w-4 text-emerald-800"
-                      aria-hidden="true"
-                    />
+                    <CheckCircle2 className="ml-1 inline h-4 w-4 text-success" aria-hidden="true" />
                   )}
                 </span>
                 <span className="shrink-0 tabular-nums">
                   <strong>{option.weight.toLocaleString()}</strong> ({option.validPercent}%)
                 </span>
               </div>
-              <div
-                className="mt-1 h-3 overflow-hidden rounded-full bg-slate-200"
-                aria-hidden="true"
-              >
+              <div className="mt-1 h-3 overflow-hidden rounded-full bg-track" aria-hidden="true">
                 <div
-                  className={cn('h-full', isWinner ? 'bg-emerald-700' : 'bg-primary')}
+                  className={cn('h-full', isWinner ? 'bg-success' : 'bg-primary')}
                   style={{ width: `${Math.min(option.validPercent, 100)}%` }}
                 />
               </div>

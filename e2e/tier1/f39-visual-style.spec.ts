@@ -81,4 +81,77 @@ test.describe('Tier 1 — F39: The style of the ESN Visual Identity Manual', () 
       }
     });
   });
+
+  test('T1-F39-03: Light or dark follows the device or the choice of the member, from the first pixel @ui @wcag', async ({
+    page,
+  }) => {
+    const background = () =>
+      page.evaluate(() => getComputedStyle(document.body).backgroundColor.replaceAll(' ', ''));
+    const WHITE = 'rgb(255,255,255)';
+    const DARK = 'rgb(16,22,25)';
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    // Without the app itself you see what the page looks like while it loads
+    await page.route('**/assets/*.js', (route) => route.abort());
+    await page.goto(`${e2eEnv.baseUrl}/auth`);
+    expect(await background()).toBe(DARK);
+    await page.unroute('**/assets/*.js');
+
+    await loginViaCasUI(page, PERSONAS.delegateNL.id);
+    await page.goto(`${e2eEnv.baseUrl}/profile`);
+    const choices = page.getByRole('group', { name: 'Light or dark' });
+    await expect(choices.getByRole('radio', { name: 'Automatic' })).toBeChecked();
+    expect(await background()).toBe(DARK);
+    await assertWcagAA(page, 'Profile in dark mode');
+
+    await choices.getByText('Light', { exact: true }).click();
+    await expect.poll(background).toBe(WHITE);
+    await page.reload();
+    await expect(choices.getByRole('radio', { name: 'Light' })).toBeChecked();
+    expect(await background()).toBe(WHITE);
+
+    // With the keyboard, on a light device
+    await page.emulateMedia({ colorScheme: 'light' });
+    await choices.getByRole('radio', { name: 'Light' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(choices.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    await expect.poll(background).toBe(DARK);
+
+    await page.emulateMedia({ media: 'print' });
+    await expect.poll(background).toBe(WHITE);
+  });
+
+  test('T1-F39-04: Dark mode shows the dark logo, or else the usual one on white @ui', async ({
+    adminClient,
+    page,
+  }) => {
+    const upload = async (name: string) => {
+      const { status, body } = await adminClient.uploadMultipart<{ id: string }>(
+        '/api/v1/media/images',
+        { file: { name, mimeType: 'image/png', buffer: createPngBuffer(500, 200) } },
+      );
+      expect(status).toBe(201);
+      return body.id;
+    };
+    const usual = await upload('usual.png');
+    const dark = await upload('dark.png');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await withConfigBackup(adminClient, async () => {
+      const logo = page.getByRole('img', { name: 'ESN Havana Assembly' });
+      for (const [appLogoDarkMediaId, shown, background] of [
+        [null, usual, 'rgb(255, 255, 255)'],
+        [dark, dark, 'rgba(0, 0, 0, 0)'],
+      ] as const) {
+        const update = await patchConfig(adminClient, {
+          appTitle: 'ESN Havana Assembly',
+          appLogoMediaId: usual,
+          appLogoDarkMediaId,
+        });
+        expect(update.status).toBe(200);
+        await page.goto(`${e2eEnv.baseUrl}/auth`);
+        await expect(logo).toHaveAttribute('src', new RegExp(shown));
+        await expect(logo).toHaveCSS('background-color', background);
+      }
+    });
+  });
 });

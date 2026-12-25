@@ -24,6 +24,16 @@ The app follows the spirit of ESN's Visual Identity Manual (the VIM, version of 
 - **Red, green and amber for errors, success and warnings.** People know these from other apps, and the ESN colours have no meaning of their own.
 - **The star next to the name of the app instead of the full logotype.** The descriptor "Erasmus Student Network" would be unreadable at that size. Star on the left and name on the right is how the manual builds event logos (page 17).
 
+## Dark mode
+
+The app follows the setting of the device. Members can choose light or dark under **Profile > Preferences**; the browser remembers it, so a phone and a laptop can differ.
+
+- The page is a very dark grey with a little ESN cyan in it, not pure black, because white letters on black seem to glow. Buttons and links are ESN cyan, as dark blue is unreadable there. The five ESN colours and the star stay exactly the same; the manual shows the star on near-black too (page 11).
+- **On a projector the page is always dark**, whatever the device says, as it was before there was a dark mode.
+- **Paper is always white.** The dark colours do not count when printing.
+- Without a logo for dark pages, the usual one is shown on a white block. Pictures inside a text also get a white background, because many are dark on transparent.
+- `apps/web/public/theme.js` chooses the colours before the page appears, so that it does not flash white. After that `apps/web/src/lib/theme.ts` takes over.
+
 ## The logo
 
 - Never rotate, outline, recolour, crop or animate the star, and add no shadow. Do not use it as decoration, bullet or loading sign. One per screen is enough.
@@ -33,9 +43,11 @@ The app follows the spirit of ESN's Visual Identity Manual (the VIM, version of 
 ## When you build a screen
 
 - Text that people read, such as a proposal or a question, is `text-base` (16 pixels). Notes and labels are 14 pixels, and nothing is smaller, except the bar at the bottom of a phone (13). On a projector, everything the room reads is at least 24 pixels; buttons for the operator may be smaller.
-- Use the tokens (`bg-primary`, `bg-surface`, `border-border`, `text-muted-foreground`) and the parts in `components/ui`, no fixed colours.
+- Use the tokens (`bg-primary`, `bg-surface`, `border-border`, `text-muted-foreground`) and the parts in `components/ui`, no fixed colours. Then dark mode works by itself.
+- For something that went well or wrong, use `success`, `warning` and `danger`. Each has a line or icon (`border-success`), a background (`bg-success-surface`) and the text on it (`text-success-text`). `bg-track` is the empty part of a bar.
+- Look at the screen in dark as well. Put the class `light` on a part that has to stay light, such as around a QR code.
 - For a list of things to open, use `EntryList` and `EntryRow`. The title comes first and is the largest; give a row a badge only for what sets it apart, and put the rest on the grey line.
-- For links use `text-esn-cyan-text`. The name is older than this style: it is dark blue on white and cyan on black.
+- For links use `text-esn-cyan-text`. The name is older than this style: it is dark blue on a light page and cyan on a dark one.
 - For a projector, put the class `dark` on the page and use the same tokens.
 - Give a new part of the app a colour in `sectionColor.ts`. Without one it is dark blue.
 - For the buttons to manage something, use `ActionBar`: one or two that people use most, and the rest in its menu with deleting last.

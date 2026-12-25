@@ -136,7 +136,7 @@ function QrCard({ sessionId, name }: { sessionId: string; name: string }) {
     <Card className="space-y-3 p-5">
       <div
         ref={screenRef}
-        className="flex flex-col items-center justify-center gap-4 bg-white p-4 text-center text-slate-900"
+        className="flex flex-col items-center justify-center gap-4 light bg-background p-4 text-center text-foreground"
       >
         <p className="text-lg font-semibold">{name}</p>
         {qr.data ? (

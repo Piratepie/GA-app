@@ -19,8 +19,9 @@ Tests run on every pull request, and a change should not go in while they fail:
 
 - **Automatic checks with [axe](https://github.com/dequelabs/axe-core)** on the main screens, in phone and laptop sizes and on the projector. They look for things such as too little contrast and buttons without a name. Serious and critical findings make the test fail. No tool of this kind finds every barrier.
 - **Size and layout** on eight screen sizes, from a small phone to a laptop: nothing is cut off, no page scrolls sideways, and buttons are large enough to tap.
+- **Dark mode:** axe also opens every screen in dark, half of them on a phone and half on a laptop.
 
-The app also has a link to skip the menu, a visible outline around what has the keyboard's focus, and no moving effects for people who switched those off on their device.
+The app also has a link to skip the menu, a visible outline around what has the keyboard's focus, and no moving effects for people who switched those off on their device. It follows the light or dark setting of the device, and members can choose one themselves.
 
 ## What is not checked yet
 

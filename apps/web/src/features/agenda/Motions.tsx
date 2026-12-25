@@ -17,7 +17,7 @@ import { MotionVoteDialog } from './MotionVoteDialog';
 type Change = ReturnType<typeof useChangeAgenda>;
 
 const FRAME =
-  'space-y-3 rounded-xl border-2 border-amber-700 bg-amber-50 p-4 text-amber-950 sm:p-5';
+  'space-y-3 rounded-xl border-2 border-warning bg-warning-surface p-4 text-warning-text sm:p-5';
 
 /** One that waits for the chair. Only the chair and its author have something to do with it. */
 export function WaitingMotion({

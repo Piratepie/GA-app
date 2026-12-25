@@ -42,13 +42,13 @@ export function Floor({ agenda, change, onAsk }: AskProps) {
             serverNow={agenda.now}
             limitSeconds={agenda.speakingSeconds}
             className="shrink-0 text-2xl font-bold"
-            lateClassName="text-red-800"
+            lateClassName="text-danger"
           />
         )}
       </div>
       {speaking && <SpeakerContext speaker={speaking} isOpen />}
       {motions.open && (
-        <p className="font-semibold text-amber-950">{t('agenda.motions.suspended')}</p>
+        <p className="font-semibold text-warning-text">{t('agenda.motions.suspended')}</p>
       )}
       {canManage ? (
         <ChairSteps agenda={agenda} change={change} />

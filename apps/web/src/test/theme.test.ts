@@ -5,8 +5,8 @@ import { CATEGORY_COLOR_STYLES } from '@/lib/categoryColors';
 const css = readFileSync('src/index.css', 'utf8');
 
 function tokensOf(selector: string): Map<string, string> {
-  const start = css.indexOf(`\n${selector} {`);
-  const block = css.slice(start, css.indexOf('\n}', start));
+  const start = css.search(new RegExp(`^\\s*${selector} \\{$`, 'm'));
+  const block = css.slice(start, css.indexOf('}', start));
   return new Map(
     [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name = '', value = '']) => [
       name,
@@ -15,7 +15,7 @@ function tokensOf(selector: string): Map<string, string> {
   );
 }
 
-const light = tokensOf(':root');
+const light = tokensOf('.light');
 const dark = new Map([...light, ...tokensOf('.dark')]);
 
 function hexOf(theme: Map<string, string>, name: string): string {
@@ -65,8 +65,27 @@ describe('theme', () => {
       ['primary-foreground', 'primary'],
       ['primary-foreground', 'primary-hover'],
       ['destructive-foreground', 'destructive'],
+      ['destructive-foreground', 'destructive-hover'],
+      ['danger', 'background'],
+      ['danger', 'surface'],
+      ['danger-text', 'danger-surface'],
+      ['warning', 'background'],
+      ['warning-text', 'warning-surface'],
+      ['danger', 'warning-surface'],
+      ['success', 'background'],
+      ['success-text', 'success-surface'],
     ])('%s is readable on %s', (text, behind) => {
       expect(contrast(hexOf(theme, text), hexOf(theme, behind))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each([
+      ['success', 'track'],
+      ['primary', 'track'],
+      ['danger', 'danger-surface'],
+      ['warning', 'warning-surface'],
+      ['success', 'success-surface'],
+    ])('%s stands out on %s', (shape, behind) => {
+      expect(contrast(hexOf(theme, shape), hexOf(theme, behind))).toBeGreaterThanOrEqual(3);
     });
 
     it('shows the edge of an input and the focus ring', () => {

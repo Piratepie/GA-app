@@ -12,7 +12,18 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --color-danger-text: var(--danger-text);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-text: var(--warning-text);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-success-text: var(--success-text);
+  --color-track: var(--track);
   --color-esn-cyan: var(--esn-cyan);
   --color-esn-cyan-text: var(--esn-cyan-text);
   --color-esn-cyan-hover: var(--esn-cyan-hover);
@@ -36,7 +47,11 @@
   --text-xs--line-height: calc(1.25 / 0.875);
 }
 
-:root {
+/* The class `light` is for a part that stays light on a dark page, such as around a QR code. */
+:root,
+.light {
+  color-scheme: light;
+
   /* The five ESN colours, exactly as in the Visual Identity Manual. Do not alter them. */
   --esn-cyan: #00aeef;
   --esn-pink: #ec008c;
@@ -56,7 +71,20 @@
   --primary-hover: #232673;
   --primary-foreground: #ffffff;
   --destructive: #c81e1e;
+  --destructive-hover: #9f0712;
   --destructive-foreground: #ffffff;
+  /* Each comes as a line or icon, a background, and the text on that background. */
+  --danger: #c10007;
+  --danger-surface: #fef2f2;
+  --danger-text: #460809;
+  --warning: #bb4d00;
+  --warning-surface: #fffbeb;
+  --warning-text: #461901;
+  --success: #007a55;
+  --success-surface: #ecfdf5;
+  --success-text: #002c22;
+  /* The empty part of a bar, and blocks where something is loading. */
+  --track: #e2e8f0;
   --ring: var(--esn-dark-blue);
 
   /* For text. The bright ESN colours are too light to read on white, so links are dark blue. */
@@ -67,26 +95,47 @@
   --esn-green-text: #2f6b11;
 }
 
-/* Black with ESN cyan, for the screens on a projector. */
-.dark {
-  --background: #000000;
-  --surface: #1a1a1a;
-  --muted: #262626;
-  --foreground: #ffffff;
-  --muted-foreground: #d4d4d4;
-  --border: #525252;
-  --input-border: #a3a3a3;
-  --primary: var(--esn-cyan);
-  --primary-hover: #ffffff;
-  --primary-foreground: #000000;
-  --destructive: #b91c1c;
-  --destructive-foreground: #ffffff;
-  --ring: var(--esn-cyan);
-  --esn-cyan-text: var(--esn-cyan);
-  --esn-cyan-hover: #ffffff;
-  --esn-orange-text: var(--esn-orange);
-  --esn-pink-text: var(--esn-pink);
-  --esn-green-text: var(--esn-green);
+/* Dark mode, and always the screens on a projector. The greys have a little ESN cyan in them. Paper
+   stays white, so this does not count when printing. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+
+    --background: #101619;
+    --surface: #1b2429;
+    --muted: #1b2429;
+    --foreground: #f2f6f8;
+    --muted-foreground: #b4c0c7;
+    --border: #3a474f;
+    --input-border: #82929c;
+    --primary: var(--esn-cyan);
+    --primary-hover: #5ccbf5;
+    --primary-foreground: #000000;
+    --destructive: #c81e1e;
+    --destructive-hover: #9f0712;
+    --destructive-foreground: #ffffff;
+    --danger: #ff8f8a;
+    --danger-surface: #3a1719;
+    --danger-text: #ffe1df;
+    --warning: #f5b544;
+    --warning-surface: #35260b;
+    --warning-text: #fdeccb;
+    --success: #55cb9b;
+    --success-surface: #0e2f24;
+    --success-text: #d5f6e8;
+    --track: #35424a;
+    --ring: var(--esn-cyan);
+    --esn-cyan-text: var(--esn-cyan);
+    --esn-cyan-hover: #ffffff;
+    --esn-orange-text: var(--esn-orange);
+    --esn-pink-text: #ff6bb9;
+    --esn-green-text: var(--esn-green);
+  }
+
+  /* Many logos, graphs and signatures are dark on a transparent background. */
+  .dark .rich-text img {
+    background: #ffffff;
+  }
 }
 
 @layer base {
@@ -101,6 +150,24 @@
   /* Browsers make a fieldset at least as wide as its content, which does not fit on a phone. */
   fieldset {
     min-width: 0;
+  }
+
+  /* Browsers draw the empty part in a grey that looks full on a dark page. */
+  progress {
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: calc(infinity * 1px);
+    background: var(--track);
+  }
+  progress::-webkit-progress-bar {
+    background: var(--track);
+  }
+  progress::-webkit-progress-value {
+    background: var(--primary);
+  }
+  progress::-moz-progress-bar {
+    background: var(--primary);
   }
 
   /* Titles in the display font; smaller headings are bold Lato, as in the manual. */

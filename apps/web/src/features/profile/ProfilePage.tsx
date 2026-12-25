@@ -15,6 +15,7 @@ import { apiUrl } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { BadgesSection } from './BadgesSection';
+import { ThemeChoice } from './ThemeChoice';
 
 export function ProfilePage() {
   const { t } = useTranslation();
@@ -206,17 +207,20 @@ function PreferencesCard({ enabled }: { enabled: boolean }) {
       <CardHeader>
         <CardTitle>{t('profile.preferences')}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-1">
-        <div className="flex min-h-11 items-center gap-3">
-          <Switch
-            id="profile-emails"
-            checked={save.isPending ? save.variables : enabled}
-            disabled={save.isPending}
-            onCheckedChange={(checked) => save.mutate(checked)}
-          />
-          <Label htmlFor="profile-emails">{t('profile.emailNotifications')}</Label>
+      <CardContent className="space-y-4">
+        <ThemeChoice />
+        <div className="space-y-1">
+          <div className="flex min-h-11 items-center gap-3">
+            <Switch
+              id="profile-emails"
+              checked={save.isPending ? save.variables : enabled}
+              disabled={save.isPending}
+              onCheckedChange={(checked) => save.mutate(checked)}
+            />
+            <Label htmlFor="profile-emails">{t('profile.emailNotifications')}</Label>
+          </div>
+          <p className="text-xs text-muted-foreground">{t('profile.emailNotificationsHint')}</p>
         </div>
-        <p className="text-xs text-muted-foreground">{t('profile.emailNotificationsHint')}</p>
       </CardContent>
     </Card>
   );
