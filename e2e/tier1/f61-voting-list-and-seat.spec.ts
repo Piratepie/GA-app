@@ -59,7 +59,8 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       ).toBeVisible();
       await expect(page.getByRole('button', { name: `Netherlands ${runId}` })).toHaveCount(0);
       await assertWcagAA(page, 'Ballot with one seat');
-      await page.getByRole('button', { name: 'Sign out' }).click();
+      await page.goto(`${e2eEnv.baseUrl}/profile`);
+      await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
       await page.waitForURL('**/auth');
 
       // Who holds two seats still has to choose

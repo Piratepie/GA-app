@@ -12,7 +12,7 @@ import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCategoryOptions } from '@/lib/useCategoryOptions';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
-import { useCreateTopicFromApplication, useReviewApplication } from './api';
+import { useCreateTopicFromApplication } from './api';
 
 /** Makes a draft Q&A topic of an application, after showing what becomes public. */
 export function MakeTopicDialog({
@@ -29,7 +29,6 @@ export function MakeTopicDialog({
   const errorMessage = useErrorMessage();
   const categories = useCategoryOptions();
   const events = useEventOptions();
-  const review = useReviewApplication(opportunity.id, application.id);
   const createTopic = useCreateTopicFromApplication();
   const [categoryId, setCategoryId] = useState('');
   const [eventId, setEventId] = useState('');
@@ -38,24 +37,18 @@ export function MakeTopicDialog({
   );
   const { config } = usePublicConfig();
   const { applicant, attachments } = application;
-  const mustApprove = application.status !== 'APPROVED' && !review.isSuccess;
-  const isBusy = review.isPending || createTopic.isPending;
-  const error = review.error ?? createTopic.error;
+  const mustApprove = application.status !== 'APPROVED';
+  const { error, isPending } = createTopic;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     try {
-      if (mustApprove) {
-        await review.mutateAsync({
-          decision: 'approve',
-          reviewMessage: t('opportunities.topicMessage'),
-        });
-      }
       const topic = await createTopic.mutateAsync({
         applicationId: application.id,
         categoryId,
         eventId,
         publicFileIds,
+        ...(mustApprove && { approval: { reviewMessage: t('opportunities.topicMessage') } }),
       });
       navigate(`/topics/${topic.id}/edit`);
     } catch {
@@ -138,7 +131,7 @@ export function MakeTopicDialog({
             <Button variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={isBusy}>
+            <Button type="submit" disabled={isPending}>
               {t(mustApprove ? 'opportunities.approveAndCreate' : 'opportunities.createDraft')}
             </Button>
           </div>

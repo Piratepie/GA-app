@@ -24,7 +24,7 @@ Leave the tab with the technical panels open while you look around.
 | Marco Delegate       | Is from a local section and has no vote. Marco is a candidate  |
 | Daan Dashboard       | Is on a national board, and sent in a proposal                 |
 
-To become somebody else, choose **Sign out** and sign in again. To be two people at once, open the address of the app in a private window too. GitHub then asks you to sign in there as well.
+To become somebody else, choose **Sign out** on your profile (the round button at the top right) and sign in again. To be two people at once, open the address of the app in a private window too. GitHub then asks you to sign in there as well.
 
 ## What to try
 
