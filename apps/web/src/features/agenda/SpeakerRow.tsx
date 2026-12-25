@@ -2,6 +2,7 @@ import type { SpeakerDto } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
+import { SpeakerSubject } from './SpeakerSubject';
 
 /** Somebody who waits: their place, name and subject, and the context folded below it. */
 export function SpeakerRow({
@@ -20,7 +21,7 @@ export function SpeakerRow({
       {/* On a phone the buttons go below, so that the title keeps a readable width. */}
       <div className="min-w-48 flex-1">
         <SpeakerName speaker={speaker} />
-        {speaker.title && <p className="break-words">{speaker.title}</p>}
+        <SpeakerSubject speaker={speaker} />
       </div>
       <div className="ml-auto flex items-center gap-3 empty:hidden">{children}</div>
       {speaker.context && (

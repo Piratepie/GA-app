@@ -1642,10 +1642,21 @@
     "listOpen": "People can still join the speakers' list",
     "askFloor": "Ask for the floor",
     "askIntro": "Everybody at the assembly can read this, and it goes into the draft minutes.",
+    "kind": "I want to",
+    "kindChoices": {
+      "QUESTION": "Ask a question",
+      "COMMENT": "Make a comment",
+      "DISCUSSION": "Start a discussion"
+    },
+    "kinds": {
+      "QUESTION": "Question",
+      "COMMENT": "Comment",
+      "DISCUSSION": "Discussion"
+    },
     "subject": "What do you want to speak about?",
     "subjectHint": "A few words, such as “Travel costs in the budget”.",
     "context": "More context (optional)",
-    "contextHint": "Your full question, for example. It is opened on the big screen when you get the floor, so that whoever answers can read along.",
+    "contextHint": "It is opened on the big screen when you get the floor, so that whoever answers can read along.",
     "joinList": "Join the list",
     "moreContext": "More context",
     "yourPlace": "You are number {{place}} on the speakers' list.",

@@ -26,11 +26,12 @@ const AT_THE_SAME_TIME = 5;
 const SPEAKING_KINDS: readonly PracticePersonKind[] = ['DELEGATE', 'REPRESENTATIVE'];
 const SPEAKERS: readonly RequestFloorPayload[] = [
   {
+    kind: 'QUESTION',
     title: 'Costs of the practice event',
     context:
       'The travel costs went up by a quarter. Is that still in the budget, or do we ask for a higher fee?',
   },
-  { title: 'Why the moon is so far away' },
+  { kind: 'DISCUSSION', title: 'Why the moon is so far away' },
   { type: 'RESPONSE' },
 ];
 const MESSAGES = [

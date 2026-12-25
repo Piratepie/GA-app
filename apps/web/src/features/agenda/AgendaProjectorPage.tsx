@@ -8,6 +8,7 @@ import { useAgenda } from './api';
 import { MotionAuthor } from './MotionAuthor';
 import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
+import { SpeakerSubject } from './SpeakerSubject';
 import { SpeakingClock } from './SpeakingClock';
 
 const SHOWN_WAITING = 6;
@@ -101,9 +102,7 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
                 />
               )}
             </div>
-            {speaking?.title && (
-              <p className="text-2xl font-semibold break-words lg:text-4xl">{speaking.title}</p>
-            )}
+            {speaking && <SpeakerSubject speaker={speaking} className="text-2xl lg:text-4xl" />}
             {speaking && !open && (
               <div className={cn('text-2xl', speaking.context.length < 300 && 'lg:text-3xl')}>
                 {/* Without its line breaks, so that the longest one fits as well. */}
@@ -122,7 +121,7 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
                   <span className="tabular-nums">{place + 1}.</span>
                   <div className="min-w-0">
                     <SpeakerName speaker={speaker} />
-                    {speaker.title && <p className="break-words">{speaker.title}</p>}
+                    <SpeakerSubject speaker={speaker} />
                   </div>
                 </li>
               ))}
