@@ -151,6 +151,15 @@ A rehearsal is a practice GA with made-up people, to train on. It is the same ap
   - An iPhone or iPad only allows this for an app on the home screen (iOS 16.4 or newer).
   - Administrators switch it off for everybody in **Configurations > Parts of the App**.
 
+## Installing the app
+
+People can put the app on their home screen, dock or desktop (`apps/web/public/manifest.webmanifest`). It then opens in its own window. It does not work without internet, because an old copy of a vote or a speakers' list would mislead people.
+
+- `lib/install.ts` knows how this browser installs. Chrome, Edge and Samsung Internet have a window of their own, which they offer after some use. Safari and Firefox on Android need steps, which we show. Other browsers get no hint.
+- `InstallHint` is on the dashboard. It hides while somebody still has to vote, in a rehearsal and in the installed app. Who closes it sees it again after 30 days, or once in the week before an assembly. After three times it stays away. The rules are in `features/install/hint.ts`, and the browser remembers it.
+- `InstallRow` stays available in the profile and on the page of the bell.
+- On an iPhone the installed app and Safari do not share what they remember, so Safari cannot see that the app is installed. That is why the steps end with "I have added it".
+
 ## Navigation
 
 The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone and a laptop both have room for seven places, "More" included. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.

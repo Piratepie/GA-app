@@ -224,6 +224,9 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Reports are never in the event stream, because everybody can listen to it. The moderators' screen asks for them every 10 seconds.
 - [x] **Links to agenda items, applications and voting tabs**
   - `/agenda?event=…&item=…`, `/opportunities/{id}?application=…` and `/voting/{id}/manage?tab=ballots|voters`. A new list uses `useLinkedElement` and `CopyLinkButton`.
+- [x] **A hint to install the app**
+  - On the dashboard, with the steps for each device, and always in the profile. See [architecture.md](./architecture.md#installing-the-app).
+  - The tests imitate the browsers. **Install it on a real iPhone and a real Android phone** once the app runs on its own domain with HTTPS.
 - [x] **Follow and notify**
   - People follow a published proposal or topic and see at the bell when it changes. People with a seat hear when voting opens, and speakers when they are next or have the floor. See [architecture.md](./architecture.md#following-and-notifications).
   - Choices worth knowing:

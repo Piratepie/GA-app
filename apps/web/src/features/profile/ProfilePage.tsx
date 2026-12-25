@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
+import { InstallRow } from '@/features/install';
 import { useAuth } from '@/lib/AuthContext';
 import { apiPut } from '@/lib/api';
 import { apiUrl } from '@/lib/basePath';
@@ -215,6 +216,7 @@ function PreferencesCard({ enabled }: { enabled: boolean }) {
           </div>
           <p className="text-xs text-muted-foreground">{t('profile.emailNotificationsHint')}</p>
         </div>
+        <InstallRow text={t('install.profile')} />
       </CardContent>
     </Card>
   );
