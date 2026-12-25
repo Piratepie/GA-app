@@ -25,6 +25,7 @@ The app reads these when it starts, and stops with a message when one is wrong (
 | `ORGANISATION_NAME`   | No       | _(unset)_                           | Who runs the app, shown to everybody; read once, when the database is new                               |
 | `CONTACT_EMAIL`       | No       | _(unset)_                           | Where people can ask questions; read once, when the database is new                                     |
 | `SESSION_SECRET`      | **Yes**  | —                                   | Min 32 chars; `dev-*` prefix forbidden in production                                                    |
+| `SESSION_COOKIE_NAME` | No       | `ga_session`                        | Name of the login cookie; no need to change it. The rehearsal uses another one by itself                |
 | `SESSION_TTL_DAYS`    | No       | `7`                                 | Sliding session lifetime in days (`1`–`30`)                                                             |
 | `STATS_HMAC_SECRET`   | **Yes**  | —                                   | Min 32 chars for pseudonymised stats hashing; `dev-*` forbidden in prod                                 |
 | `STORAGE_DRIVER`      | No       | `local`                             | File storage backend (`local`)                                                                          |
