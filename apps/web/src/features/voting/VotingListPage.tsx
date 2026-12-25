@@ -143,10 +143,10 @@ function SessionRow({
   isPending: boolean;
 }) {
   const { t } = useTranslation();
-  const openLabel = isPending ? t('voting.voteNow') : t('voting.open');
   return (
     <EntryRow
       title={session.name}
+      to={`/voting/${session.id}`}
       badges={<SessionStatusBadge status={session.status} />}
       facts={[
         t(`voting.types.${session.type}`),
@@ -155,24 +155,28 @@ function SessionRow({
           t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) }),
       ]}
       actions={
-        <>
-          {session.canManage && (
-            <Link
-              to={`/voting/${session.id}/manage`}
-              aria-label={`${t('voting.manage.open')}: ${session.name}`}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              {t('voting.manage.open')}
-            </Link>
-          )}
-          <Link
-            to={`/voting/${session.id}`}
-            aria-label={`${openLabel}: ${session.name}`}
-            className={buttonVariants({ variant: isPending ? 'default' : 'outline' })}
-          >
-            {openLabel}
-          </Link>
-        </>
+        (session.canManage || isPending) && (
+          <>
+            {session.canManage && (
+              <Link
+                to={`/voting/${session.id}/manage`}
+                aria-label={`${t('voting.manage.open')}: ${session.name}`}
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                {t('voting.manage.open')}
+              </Link>
+            )}
+            {isPending && (
+              <Link
+                to={`/voting/${session.id}`}
+                aria-label={`${t('voting.voteNow')}: ${session.name}`}
+                className={buttonVariants()}
+              >
+                {t('voting.voteNow')}
+              </Link>
+            )}
+          </>
+        )
       }
     />
   );

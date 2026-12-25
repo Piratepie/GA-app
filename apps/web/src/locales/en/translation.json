@@ -623,13 +623,12 @@
     "eventFilter": "Event",
     "allEvents": "All events",
     "empty": "There are no voting sessions here yet.",
-    "open": "Open",
     "voteNow": "Vote now",
     "closesAt": "Voting closes at {{time}}",
     "abstain": "Abstain",
     "yourSeats": "Your seats:",
     "chooseSeat": "Choose the seat you are voting for",
-    "votingAs": "You are voting for",
+    "votingAs": "You are voting for {{seat}}",
     "answered": "{{answered}} of {{total}} answered",
     "submit": "Submit vote",
     "recorded": "Your vote was recorded",
@@ -685,7 +684,6 @@
       "sending": "Sending..."
     },
     "guest": {
-      "seat": "You are voting for {{seat}}",
       "alreadyVoted": "This seat has already voted"
     },
     "results": {
