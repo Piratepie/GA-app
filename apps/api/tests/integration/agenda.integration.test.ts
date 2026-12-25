@@ -51,7 +51,7 @@ describe('Agenda (PostgreSQL 18)', () => {
   const setCurrent = (itemId: string | null) =>
     expectOk(chair<AgendaDto>('PUT', `${path}/current`, { itemId }));
   const publish = () => expectOk(chair('PUT', path, { isPublished: true }));
-  const ask = (client: ApiClient, body: object = {}) =>
+  const ask = (client: ApiClient, body: object = { title: 'A question' }) =>
     client<AgendaDto & ErrorBody>('POST', `${path}/speakers`, body);
   const names = (agenda: AgendaDto) => agenda.waiting.map((speaker) => speaker.name);
 
@@ -111,6 +111,35 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(ended.speaking).toBeNull();
     const again = await chair<ErrorBody>('POST', `${path}/speakers/${first?.id}/call`);
     expect(again.body.error.code).toBe('SPEAKER_NOT_FOUND');
+  });
+
+  it('shows everybody what somebody wants to speak about, and asks for a title first', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    for (const body of [{}, { title: '  ' }, { context: 'Only context' }]) {
+      expect((await ask(nl, body)).status).toBe(400);
+    }
+    const subject = { title: 'Travel costs', context: 'Is the amount\nstill enough?' };
+    await expectOk(ask(nl, subject));
+    await expectOk(ask(it_, { type: 'RESPONSE' }));
+
+    const { waiting } = await get(it_);
+    expect(waiting).toMatchObject([{ title: '', context: '' }, subject]);
+    const { speaking } = await expectOk(
+      chair<AgendaDto>('POST', `${path}/speakers/${waiting[1]?.id}/call`),
+    );
+    expect(speaking).toMatchObject(subject);
+  });
+
+  it('refuses a question that was written for the item before', async () => {
+    await publish();
+    const itemId = await addItem('Budget');
+    await setCurrent(itemId);
+    await expectOk(ask(it_, { itemId, title: 'In time' }));
+    await setCurrent(await addItem('Elections'));
+    const late = await ask(nl, { itemId, title: 'Too late' });
+    expect(late.body.error.code).toBe('ITEM_FINISHED');
+    expect((await get(nl)).waiting).toEqual([]);
   });
 
   it('puts somebody on the list once, also after two taps at the same time', async () => {

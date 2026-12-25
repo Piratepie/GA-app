@@ -194,7 +194,9 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     await expectOk(admin('PUT', path, { isPublished: true }));
     await expectOk(admin('PUT', `${path}/current`, { itemId: items[0]?.id }));
     const speak = async () => {
-      const { waiting } = await expectOk(nl<AgendaDto>('POST', `${path}/speakers`, {}));
+      const { waiting } = await expectOk(
+        nl<AgendaDto>('POST', `${path}/speakers`, { title: 'A question' }),
+      );
       expect(await progress(nl, 'MIC_CATCHER')).toBeLessThan(2);
       await expectOk(admin('POST', `${path}/speakers/${waiting[0]?.id}/call`));
     };

@@ -2,9 +2,11 @@ import type { AgendaDto } from '@ga-app/shared';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
+import { cn } from '@/lib/cn';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useAgenda } from './api';
 import { MotionAuthor } from './MotionAuthor';
+import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
 import { SpeakingClock } from './SpeakingClock';
 
@@ -75,20 +77,38 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
         </section>
       )}
       {current && (
-        <div className="grid flex-1 items-start gap-10 lg:grid-cols-2">
+        <div
+          className={cn(
+            'grid flex-1 grid-cols-1 items-start gap-10',
+            speaking?.context && !open
+              ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+              : 'lg:grid-cols-2',
+          )}
+        >
           <section className="space-y-4">
             <h2 className="text-2xl font-semibold text-esn-cyan">{t('agenda.speakingNow')}</h2>
-            <div className="text-3xl lg:text-5xl">
-              {speaking ? <SpeakerName speaker={speaking} /> : t('agenda.nobodySpeaking')}
+            <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
+              <div className="min-w-0 text-3xl lg:text-5xl">
+                {speaking ? <SpeakerName speaker={speaking} /> : t('agenda.nobodySpeaking')}
+              </div>
+              {speaking?.calledAt && !open && (
+                <SpeakingClock
+                  calledAt={speaking.calledAt}
+                  serverNow={agenda.now}
+                  limitSeconds={agenda.speakingSeconds}
+                  className="text-4xl font-bold lg:text-6xl"
+                  lateClassName="text-red-300"
+                />
+              )}
             </div>
-            {speaking?.calledAt && !open && (
-              <SpeakingClock
-                calledAt={speaking.calledAt}
-                serverNow={agenda.now}
-                limitSeconds={agenda.speakingSeconds}
-                className="text-4xl font-bold lg:text-6xl"
-                lateClassName="text-red-300"
-              />
+            {speaking?.title && (
+              <p className="text-2xl font-semibold break-words lg:text-4xl">{speaking.title}</p>
+            )}
+            {speaking && !open && (
+              <div className={cn('text-2xl', speaking.context.length < 300 && 'lg:text-3xl')}>
+                {/* Without its line breaks, so that the longest one fits as well. */}
+                <SpeakerContext speaker={speaking} isOpen textClassName="whitespace-normal" />
+              </div>
             )}
           </section>
           <section className="space-y-4">
@@ -100,7 +120,10 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
               {waiting.slice(0, SHOWN_WAITING).map((speaker, place) => (
                 <li key={speaker.id} className="flex gap-4">
                   <span className="tabular-nums">{place + 1}.</span>
-                  <SpeakerName speaker={speaker} />
+                  <div className="min-w-0">
+                    <SpeakerName speaker={speaker} />
+                    {speaker.title && <p className="break-words">{speaker.title}</p>}
+                  </div>
                 </li>
               ))}
             </ol>
