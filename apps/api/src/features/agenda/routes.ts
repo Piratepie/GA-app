@@ -22,7 +22,8 @@ import { AgendaService } from './service.js';
 
 const tags = ['Agenda'];
 const chair = requirePermission('agenda.manage');
-const proposer = requirePermission('agenda.propose');
+/** The service checks the right to propose, because it can depend on the event. */
+const proposer = requireNotBanned;
 const EventParam = z.object({ eventId: z.string().min(1) });
 const ItemParam = z.object({ id: z.string().min(1) });
 const SpeakerParam = EventParam.extend({ id: z.string().min(1) });

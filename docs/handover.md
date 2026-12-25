@@ -38,6 +38,8 @@ Remove the access of people who left, and change passwords they knew.
 
 Installations only get releases, not every change on `main`. On GitHub, open **Releases > Draft a new release**, create a tag on `main` such as `v2.1.0`, and publish it. The checks run once more, then the image is ready to install.
 
+**At the first release**, also remove the warnings that there is none yet: in [README.md](../README.md), [install.md](./install.md), [SECURITY.md](../SECURITY.md#which-versions-get-fixes) and [HANDOFF.md](./HANDOFF.md).
+
 ## Regular work
 
 | When                       | What                                                                                                             |

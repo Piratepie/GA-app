@@ -1,9 +1,10 @@
-import type {
-  CreateLiveMessageInput,
-  LiveMessageDto,
-  LiveMessageReportDto,
-  ReportAnsweredInput,
-  UserSummaryDto,
+import {
+  type CreateLiveMessageInput,
+  formatUserOrigin,
+  type LiveMessageDto,
+  type LiveMessageReportDto,
+  type ReportAnsweredInput,
+  type UserSummaryDto,
 } from '@ga-app/shared';
 import { FORMER_MEMBER_ID, fullName, toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound, tooManyRequests } from '../../core/errors.js';
@@ -211,7 +212,9 @@ export class LiveMessagesService {
           row.type === 'QUESTION' ? 'Question' : 'Appreciation',
           row.isAnonymous
             ? 'Anonymous'
-            : [fullName(row.author), row.author.section].filter(Boolean).join(', '),
+            : [fullName(row.author), formatUserOrigin(row.author, 'both')]
+                .filter(Boolean)
+                .join(', '),
           row.summary,
           row.text,
           row._count.upvotes,
