@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { BackLink } from '@/components/layout/BackLink';
-import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -16,8 +15,6 @@ import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
-import { formatDateTime } from '@/lib/dates';
-import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useDebounced } from '@/lib/useDebounced';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { goToElement } from '@/lib/useLinkedElement';
@@ -32,7 +29,7 @@ import {
 } from '../api';
 import { Subjects } from '../components/Subjects';
 import { TopicAdminActions } from '../components/TopicAdminActions';
-import { TopicBadges } from '../components/TopicBadges';
+import { TopicHeader } from '../components/TopicHeader';
 import { QuestionCard } from './QuestionCard';
 import { QuestionForm } from './QuestionForm';
 
@@ -70,29 +67,11 @@ export function StandardTopicPage() {
 function TopicOverview({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const { config } = usePublicConfig();
   const related = useRelatedTopics(topic.id);
-  const time = (iso: string) => formatDateTime(iso, config.timezone);
   return (
     <Card className="space-y-5 p-5">
-      <div className="space-y-3">
-        <TopicBadges topic={topic} />
-        <h1 className="text-2xl font-bold tracking-tight break-words text-foreground">
-          {topic.name}
-        </h1>
-        <Subjects subjects={topic.subjects} />
-        {!topic.isClosed && topic.willCloseAt && (
-          <p className="text-sm text-muted-foreground">
-            {t('topics.openUntil', { time: time(topic.willCloseAt) })}
-          </p>
-        )}
-        {topic.isClosed && topic.acceptAnswersUntil && (
-          <p className="text-sm text-muted-foreground">
-            {t('topics.answersUntil', { time: time(topic.acceptAnswersUntil) })}
-          </p>
-        )}
-        {!topic.isDraft && <FollowButton type="topic" id={topic.id} />}
-      </div>
+      <TopicHeader topic={topic} />
+      {topic.subjects.length > 0 && <Subjects subjects={topic.subjects} />}
       {can('topics.manage') && <TopicAdminActions topic={topic} />}
       <RichText html={topic.content} />
       {topic.attachments.length > 0 && (

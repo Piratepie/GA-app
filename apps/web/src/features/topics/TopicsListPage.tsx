@@ -23,7 +23,7 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { useUrlFilter } from '@/lib/useUrlFilter';
 import { useTopics } from './api';
-import { TopicStatusBadge } from './components/TopicBadges';
+import { isTopicOpen, TopicStatusBadge } from './components/TopicStatusBadge';
 
 export function TopicsListPage() {
   const { t } = useTranslation();
@@ -166,14 +166,13 @@ function TopicRow({ topic }: { topic: TopicSummaryDto }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const path = topic.type === 'LIVE' ? 'live' : 'standard';
-  const isOpen = !topic.archivedAt && !topic.isDraft && !topic.isClosed;
   return (
     <EntryRow
       title={topic.name}
       to={`/topics/${topic.id}/${path}`}
       badges={
         <>
-          {!isOpen && <TopicStatusBadge topic={topic} />}
+          {!isTopicOpen(topic) && <TopicStatusBadge topic={topic} />}
           <CategoryBadge color={topic.category.color} name={topic.category.name} />
         </>
       }
