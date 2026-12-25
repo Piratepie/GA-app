@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { cn } from '@/lib/cn';
@@ -29,7 +29,13 @@ export function ActionBar({
   const { t } = useTranslation();
   const menuId = useId();
   const { container, button, isOpen, setIsOpen } = useMenu<HTMLDivElement>();
+  const menu = useRef<HTMLUListElement>(null);
   const actions = more.filter((action) => action !== false);
+
+  // Near the bottom of a phone, the last action would open below the screen.
+  useEffect(() => {
+    if (isOpen) menu.current?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen]);
 
   // Focus goes back to the button first, so that a dialog returns it there when it closes.
   const close = () => {
@@ -53,9 +59,10 @@ export function ActionBar({
             <ChevronDown className="h-4 w-4" aria-hidden="true" />
           </Button>
           <ul
+            ref={menu}
             id={menuId}
             hidden={!isOpen}
-            className="absolute inset-x-0 top-full z-40 mt-2 rounded-xl border border-border bg-background p-2 shadow-xl sm:right-auto sm:min-w-56"
+            className="absolute inset-x-0 top-full z-40 mt-2 scroll-mb-20 rounded-xl border border-border bg-background p-2 shadow-xl sm:right-auto sm:min-w-56"
           >
             {actions.map((action) => (
               <li key={action.label}>
