@@ -268,7 +268,7 @@ export class TopicsRepository {
     return this.prisma.application.findUnique({
       where: { id },
       include: {
-        opportunity: { select: { name: true } },
+        opportunity: { select: { id: true, name: true } },
         applicant: { select: USER_SUMMARY_SELECT },
         attachments: { include: { mediaFile: true }, orderBy: { expectedAttachmentName: 'asc' } },
       },
@@ -279,11 +279,31 @@ export class TopicsRepository {
     await this.prisma.mediaFile.createMany({ data });
   }
 
-  /** False when somebody else already made a topic of this application. */
-  async setPromotedTopic(applicationId: string, topicId: string): Promise<boolean> {
+  /**
+   * With `approval` it approves the application in the same step. False when the application is no
+   * longer the version in `application`, for example because somebody else made a topic of it.
+   */
+  async setPromotedTopic(
+    application: { id: string; updatedAt: Date },
+    topicId: string,
+    approval: { reviewMessage: string; reviewedByUserId: string } | null,
+  ): Promise<boolean> {
     const { count } = await this.prisma.application.updateMany({
-      where: { id: applicationId, promotedTopicId: null },
-      data: { promotedTopicId: topicId },
+      where: {
+        id: application.id,
+        updatedAt: application.updatedAt,
+        promotedTopicId: null,
+        status: approval ? 'PENDING' : 'APPROVED',
+      },
+      data: {
+        promotedTopicId: topicId,
+        ...(approval && {
+          status: 'APPROVED',
+          approvedAt: new Date(),
+          reviewMessage: approval.reviewMessage || null,
+          reviewedByUserId: approval.reviewedByUserId,
+        }),
+      },
     });
     return count > 0;
   }
