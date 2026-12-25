@@ -50,6 +50,7 @@ export function itemPath(item: CalendarItemDto, config: PublicConfiguration): st
     case 'PROPOSALS_AMENDMENT':
       return `/proposals?event=${item.eventId}`;
     case 'OPPORTUNITY':
+    case 'OPPORTUNITY_OPENS':
     case 'TOPIC':
     case 'TOPIC_OPENS':
     case 'LIVE_TOPIC': {
