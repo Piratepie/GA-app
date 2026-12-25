@@ -238,6 +238,13 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     ]);
     await login('delegate_nl');
     expect(await earned(nl)).toEqual([]);
+    // The real ESN Accounts writes the names with a capital
+    await bundle.prismaHandle.prisma.user.update({
+      where: { id: 'delegate_it' },
+      data: { roles: ['Local.alumnus', 'International.agmchair'] },
+    });
+    await login('delegate_it');
+    expect(await earned(it_)).toEqual(['CHAIRING_TEAM', 'GA_CHAIR']);
   });
 
   it('gives the badge of a team to members an administrator adds, and it stays afterwards', async () => {
