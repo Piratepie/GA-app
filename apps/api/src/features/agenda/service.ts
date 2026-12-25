@@ -63,7 +63,7 @@ export class AgendaService {
         // The sort is stable, so within a type it stays first come, first served.
         .sort((a, b) => PRIORITY[a.type] - PRIORITY[b.type])
         .map((row) => toSpeakerDto(row, actor)),
-      canPropose: actor.permissions.has('agenda.propose'),
+      canPropose: event ? await this.motions.canPropose(event.id, actor) : false,
       motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
       now: now.toISOString(),
     };

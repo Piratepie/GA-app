@@ -56,6 +56,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - A session is open or ended by the server clock on each request. No job has to close it.
 - Majorities are calculated with exact fractions in `packages/shared/src/voting`.
 - The **quorum** comes from the roll call of the same event in which somebody was checked in last (`features/voting/quorum.ts`). Seats are matched by their voter identifier. The app warns but never blocks, because the chair decides. What it was when voting started is stored with the results.
+- Several people represent a National Organisation, and one of them votes. The others see who (`countryVoter`), but not whether that person has voted.
 - Guests sign in with a one-time code. Only a hash of it is stored.
 
 ## National Organisations
@@ -85,6 +86,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - Somebody can wait with several requests, one for each question. Each has its own place in the order of asking, so requests that follow each other also get the floor after each other. The same title twice is refused, because it is a second tap, and so is a second response. One person can have 10 requests waiting for an item (`MAX_WAITING_REQUESTS`).
 - The speaking time counts from the clock of the server, so every screen shows the same.
 - A **procedural proposal** (point of order) is a `Motion` in the code, because "proposal" already means something else. It goes `WAITING`, `OPEN` (people can object), `VOTING` if needed, then `ADOPTED` or `REJECTED`. The chair can also dismiss it, and its author can withdraw it. The rules are in `features/agenda/motions.ts`.
+- Who may make one or object depends on the event: its confirmed delegates (`isConfirmedDelegate` in `core/delegations.ts`) and whoever has `agenda.propose`. The route cannot know that, so `AgendaMotions` checks it.
 - One motion is open at a time. It suspends the speakers' list, and whoever was speaking gets that time back.
 - A proposal to exclude somebody names a person. Until the chair takes it up only the chair and its author see it. The projector never shows the name.
 - The **live stream** is made elsewhere; the app only shows it. The chair pastes its address (`agendas.stream_url`). `packages/shared/src/stream/player.ts` turns a YouTube or Vimeo address into its player, and any other address becomes a button that opens it. To allow another player, add it there; the content policy follows.

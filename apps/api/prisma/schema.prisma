@@ -275,7 +275,7 @@ model AppConfiguration {
   appLogoMediaId              String?            @map("app_logo_media_id")
   appLogoDarkMediaId          String?            @map("app_logo_dark_media_id")
   timezone                    String             @default("Europe/Brussels") @map("timezone")
-  usersOriginDisplay          UsersOriginDisplay @default(section) @map("users_origin_display")
+  usersOriginDisplay          UsersOriginDisplay @default(country) @map("users_origin_display")
   hideQATopics                Boolean            @default(false) @map("hide_qa_topics")
   hideOpportunities           Boolean            @default(false) @map("hide_opportunities")
   hideVoting                  Boolean            @default(false) @map("hide_voting")
@@ -285,7 +285,7 @@ model AppConfiguration {
   hidePush                    Boolean            @default(false) @map("hide_push")
   enabledLanguages            String[]           @default(["en"]) @map("enabled_languages")
   defaultLanguage             String             @default("en") @map("default_language")
-  votingEntityLabel           String             @default("Section") @map("voting_entity_label")
+  votingEntityLabel           String             @default("Country") @map("voting_entity_label")
   allowedCountries            String[]           @default([]) @map("allowed_countries")
   allowedSections             String[]           @default([]) @map("allowed_sections")
   /// An administrator confirmed that everybody with an ESN account may sign in

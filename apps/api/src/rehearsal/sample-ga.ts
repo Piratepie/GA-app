@@ -3,7 +3,9 @@ import type {
   BallotInput,
   CreateTopicPayload,
   CreateVotingSessionPayload,
+  DelegationListDto,
   ProposalDto,
+  SaveDelegationPayload,
   SubmitProposalPayload,
 } from '@ga-app/shared';
 import { ensureDefaults } from '../core/db/defaults.js';
@@ -12,6 +14,7 @@ import type { AppDeps } from '../types.js';
 import {
   CHAIR_ID,
   emailOf,
+  PRACTICE_ORGANISATIONS,
   PRACTICE_PEOPLE,
   PRACTICE_SEATS,
   type PracticeSeat,
@@ -45,6 +48,13 @@ async function addPeople(prisma: PrismaClient): Promise<void> {
       isAdmin: person.kind === 'CHAIR',
       // Seats can only be given to people who signed in before
       lastLoginAt: new Date(),
+    })),
+  });
+  await prisma.nationalOrganisation.createMany({
+    data: PRACTICE_ORGANISATIONS.map(({ code, name, votes }) => ({
+      code,
+      name,
+      sectionCount: votes,
     })),
   });
 }
@@ -82,6 +92,24 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
   });
 }
 
+/** The organisation without people of its own gives a proxy; the one with a guest does not register. */
+async function registerDelegates(call: PracticeCall, eventId: string): Promise<void> {
+  const { organisations } = await call<DelegationListDto>('GET', `/delegations?eventId=${eventId}`);
+  for (const { id, name } of organisations) {
+    const people = PRACTICE_PEOPLE.filter(
+      ({ kind, country }) => country === name && (kind === 'DELEGATE' || kind === 'REPRESENTATIVE'),
+    );
+    const voter = people.find(({ kind }) => kind === 'DELEGATE');
+    const proxy = PRACTICE_SEATS.find((seat) => seat.label === `${name} (proxy)`);
+    if (!voter && !proxy) continue;
+    await call('PUT', `/delegations/${eventId}/${id}`, {
+      delegateIds: people.map((person) => person.id),
+      votingDelegateId: voter?.id ?? null,
+      proxyUserId: proxy?.holderUserId ?? null,
+    } satisfies SaveDelegationPayload);
+  }
+}
+
 const APPROVE_OR_REJECT = ['Approve', 'Reject'];
 
 async function prepareGa(call: PracticeCall): Promise<void> {
@@ -90,6 +118,7 @@ async function prepareGa(call: PracticeCall): Promise<void> {
     name: 'Practice GA',
     startsOn: published.slice(0, 10),
   });
+  await registerDelegates(call, event.id);
   const category = await call<{ id: string }>('POST', '/categories', {
     name: 'Practice',
     color: 'ESNorange',
@@ -168,7 +197,7 @@ async function prepareGa(call: PracticeCall): Promise<void> {
     rationale: 'Nobody can finish a coffee in ten minutes.',
     currentText: 'A break takes at least ten minutes.',
     proposedText: 'A break takes at least twenty minutes.',
-    proposerName: 'ESN Moonbase',
+    proposerName: 'Moonbase',
   } satisfies SubmitProposalPayload);
   await call('POST', `/proposals/${proposal.id}/review`, {
     decision: 'PUBLISH',
