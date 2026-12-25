@@ -7,7 +7,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -70,7 +70,7 @@ test.describe('Tier 4 — S11: Gamification & Member Profile Showcase + Celebrat
     const guard = attachZeroThirdPartyGuard(page);
 
     try {
-      await loginAs(page, PERSONAS.restrictedUser.id);
+      await loginViaCasUI(page, PERSONAS.restrictedUser.id);
       await page.goto(`${e2eEnv.baseUrl}/profile`);
       await assertWcagAA(page, 'S11 Profile Mobile');
       expect(

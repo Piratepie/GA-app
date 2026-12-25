@@ -5,7 +5,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   pastIso,
   test,
@@ -81,7 +81,7 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
     const adminGuard = attachZeroThirdPartyGuard(adminPage);
 
     try {
-      await loginAs(nlPage, PERSONAS.delegateNL.id);
+      await loginViaCasUI(nlPage, PERSONAS.delegateNL.id);
       await nlPage.goto(`${e2eEnv.baseUrl}/dashboard`);
       await expect(nlPage.getByText(`Plenary Update ${runId}`)).toBeVisible();
       await assertWcagAA(nlPage, 'S10 Dashboard Mobile');
@@ -96,7 +96,7 @@ test.describe('Tier 4 — S10: GA Communications Hub, Deadlines, Useful Links & 
         timeoutMs: 20_000,
       });
 
-      await loginAs(adminPage, PERSONAS.admin.id);
+      await loginViaCasUI(adminPage, PERSONAS.admin.id);
       await adminPage.goto(`${e2eEnv.baseUrl}/dashboard`);
       await assertWcagAA(adminPage, 'S10 Dashboard Desktop Admin');
       await adminPage.getByRole('link', { name: 'Open the statistics' }).click();

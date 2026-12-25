@@ -3,7 +3,6 @@ import {
   createCategory,
   e2eEnv,
   expect,
-  loginAs,
   loginViaCasUI,
   PERSONAS,
   test,
@@ -22,7 +21,7 @@ test.describe('Tier 1 — F50: Activity log', () => {
       color: 'ESNorange',
     });
     try {
-      await loginAs(page, PERSONAS.admin.id);
+      await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=activity`);
       await page.getByLabel('Name of a person or thing').fill(name);
       const changed = page.getByRole('listitem').filter({ hasText: 'Changed a category' });

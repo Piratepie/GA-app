@@ -2,7 +2,7 @@ import {
   assertWcagAA,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -18,7 +18,7 @@ test.describe('Tier 1 — F43: Privacy and legal', () => {
     try {
       const admin = await adminContext.newPage();
       const visitor = await visitorContext.newPage();
-      await loginAs(admin, PERSONAS.admin.id);
+      await loginViaCasUI(admin, PERSONAS.admin.id);
 
       await admin.goto(`${e2eEnv.baseUrl}/dashboard`);
       const menu = admin.getByRole('navigation', { name: 'Primary navigation' });

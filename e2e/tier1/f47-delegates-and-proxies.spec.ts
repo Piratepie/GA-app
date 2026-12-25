@@ -7,7 +7,6 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
   loginViaCasUI,
   PERSONAS,
   test,
@@ -67,7 +66,7 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       const phone = await phoneContext.newPage();
       await Promise.all([
         loginViaCasUI(page, PERSONAS.admin.id),
-        loginAs(phone, PERSONAS.dashMgr.id),
+        loginViaCasUI(phone, PERSONAS.dashMgr.id),
       ]);
 
       // The national board registers on a phone.

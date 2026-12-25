@@ -5,7 +5,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -41,7 +41,7 @@ test.describe('Tier 1 — F60: Asking a question starts with one field', () => {
     });
     try {
       expect((await adminClient.post(`/api/v1/topics/${live.id}/open`)).status).toBe(200);
-      await loginAs(page, PERSONAS.delegateNL.id);
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
       const summary = page.getByLabel('Your question in short');
       const explanation = page.getByLabel('More details (optional)');
 

@@ -4,7 +4,7 @@ import {
   createCategory,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -160,7 +160,7 @@ test.describe('Tier 1 — F11: Categories & Events CRUD', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginAs(page, PERSONAS.admin.id);
+      await loginViaCasUI(page, PERSONAS.admin.id);
 
       // Categories tab
       await page.goto(`${e2eEnv.baseUrl}/configurations/categories`);

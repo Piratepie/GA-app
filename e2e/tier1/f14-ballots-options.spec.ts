@@ -3,7 +3,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -199,7 +199,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginAs(page, PERSONAS.scrutineer.id);
+      await loginViaCasUI(page, PERSONAS.scrutineer.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
 
       await page.getByRole('tab', { name: /ballots/i }).click();

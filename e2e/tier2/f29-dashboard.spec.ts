@@ -3,7 +3,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   patchConfig,
   test,
@@ -135,7 +135,7 @@ test.describe
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
       try {
-        await loginAs(page, PERSONAS.delegateNL.id);
+        await loginViaCasUI(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/dashboard`);
         await page.getByText(`XssComm ${runId}`).click();
         await expect(
@@ -276,7 +276,7 @@ test.describe
           expect(comm.status).toBe(201);
           expect(comm.body.id).toBeTruthy();
 
-          await loginAs(page, PERSONAS.delegateNL.id);
+          await loginViaCasUI(page, PERSONAS.delegateNL.id);
           await page.goto(`${e2eEnv.baseUrl}/dashboard`);
           await expect(page.getByText(`DashNoVote ${runId}`)).toBeVisible();
           await expect(page.getByText(/votes? to cast/i)).toHaveCount(0);

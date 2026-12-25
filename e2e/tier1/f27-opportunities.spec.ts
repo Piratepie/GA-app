@@ -5,7 +5,7 @@ import {
   createPdfBuffer,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -228,7 +228,7 @@ test.describe('Tier 1 — F27: Opportunities CRUD & Lifecycle', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginAs(page, PERSONAS.delegateNL.id);
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/opportunities`);
       await expect(page.getByText(`Audit Committee Call ${runId}`)).toBeVisible();
       await assertWcagAA(page, 'Opportunities List');
@@ -259,7 +259,7 @@ test.describe('Tier 1 — F27: Opportunities CRUD & Lifecycle', () => {
     const context = await browser.newContext({ timezoneId: 'Asia/Tokyo', locale: 'en-GB' });
     const page = await context.newPage();
     try {
-      await loginAs(page, PERSONAS.oppMgr.id);
+      await loginViaCasUI(page, PERSONAS.oppMgr.id);
       await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
       await expect(page.getByText(/13 January 2099.*23:59/)).toBeVisible();
       await expect(page.getByText('Time zone: Europe/Brussels')).toBeVisible();

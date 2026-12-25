@@ -3,7 +3,7 @@ import {
   createPngBuffer,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   parseImageDimensions,
   patchConfig,
@@ -83,7 +83,7 @@ test.describe
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         try {
-          await loginAs(page, PERSONAS.delegateIT.id);
+          await loginViaCasUI(page, PERSONAS.delegateIT.id);
           await page.goto(`${e2eEnv.baseUrl}/profile`);
           await expect(page.getByRole('main').getByText('Italy - ESN Roma')).toBeVisible();
           await expect(page.getByRole('link', { name: `ESN Test ${runId}` })).toBeVisible();

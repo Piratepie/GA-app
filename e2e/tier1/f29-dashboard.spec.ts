@@ -6,7 +6,6 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
   loginViaCasUI,
   PERSONAS,
   parseImageDimensions,
@@ -283,7 +282,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginAs(page, PERSONAS.delegateNL.id);
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/dashboard`);
 
       await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
@@ -327,7 +326,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     const adminCtx = await browser.newContext();
     try {
       const delPage = await delCtx.newPage();
-      await loginAs(delPage, PERSONAS.delegateNL.id);
+      await loginViaCasUI(delPage, PERSONAS.delegateNL.id);
       await delPage.goto(`${e2eEnv.baseUrl}/dashboard`);
       await expect(delPage.getByRole('heading', { name: 'Next dates' })).toBeVisible();
       await expect(delPage.getByText(/statistics|engagement/i)).toHaveCount(0);
@@ -336,7 +335,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       await loginViaCasUI(dashPage, PERSONAS.dashboardMgr.id);
 
       const adminPage = await adminCtx.newPage();
-      await loginAs(adminPage, PERSONAS.admin.id);
+      await loginViaCasUI(adminPage, PERSONAS.admin.id);
       await adminPage.goto(`${e2eEnv.baseUrl}/dashboard`);
       await expect(adminPage.getByRole('heading', { name: 'Statistics' })).toBeVisible();
 

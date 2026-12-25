@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { assertWcagAA, e2eEnv, expect, loginAs, PERSONAS, test } from '../fixtures/index.js';
+import { assertWcagAA, e2eEnv, expect, loginViaCasUI, PERSONAS, test } from '../fixtures/index.js';
 
 const PHONE = { width: 360, height: 740 };
 
@@ -36,7 +36,7 @@ test.describe('Tier 1 — F42: Phone notifications', () => {
     );
     try {
       const phone = await context.newPage();
-      await loginAs(phone, PERSONAS.delegateNL.id);
+      await loginViaCasUI(phone, PERSONAS.delegateNL.id);
       await phone.goto(`${e2eEnv.baseUrl}/notifications`);
       const device = phone.getByRole('switch', { name: 'Notify me on this device' });
       await expect(device).not.toBeChecked();

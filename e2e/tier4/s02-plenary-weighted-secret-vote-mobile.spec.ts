@@ -6,7 +6,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   parseXlsxBuffer,
   test,
@@ -95,7 +95,7 @@ test.describe('Tier 4 — S02: Plenary Weighted Secret Vote on Mobile Phones', (
     const itGuard = attachZeroThirdPartyGuard(itPage);
 
     try {
-      await loginAs(scrutPage, PERSONAS.scrutineer.id);
+      await loginViaCasUI(scrutPage, PERSONAS.scrutineer.id);
       await scrutPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
       await assertWcagAA(scrutPage, 'S02 Manage Voting Session');
 
@@ -119,7 +119,7 @@ test.describe('Tier 4 — S02: Plenary Weighted Secret Vote on Mobile Phones', (
       expect(openMail.HTML).not.toContain('?token=');
 
       // Delegate NL casts both seats on Mobile 390x844
-      await loginAs(nlPage, PERSONAS.delegateNL.id);
+      await loginViaCasUI(nlPage, PERSONAS.delegateNL.id);
       await nlPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
       await assertWcagAA(nlPage, 'S02 Delegate Ballot Mobile');
       expect(
@@ -139,7 +139,7 @@ test.describe('Tier 4 — S02: Plenary Weighted Secret Vote on Mobile Phones', (
       }
 
       // Delegate IT votes on Mobile 390x844
-      await loginAs(itPage, PERSONAS.delegateIT.id);
+      await loginViaCasUI(itPage, PERSONAS.delegateIT.id);
       await itPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
       await itPage.getByRole('radio', { name: 'Reject' }).click();
       await itPage.getByRole('radio', { name: 'No' }).click();

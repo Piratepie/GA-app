@@ -6,7 +6,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   pastIso,
   test,
@@ -347,7 +347,7 @@ test.describe('Tier 2 — F26: Q&A Interactions Negative, Security & Concurrency
       });
       expect(xssPost.status).toBe(201);
 
-      await loginAs(page, PERSONAS.delegateIT.id);
+      await loginViaCasUI(page, PERSONAS.delegateIT.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${t.id}/standard`);
       await expect(page.getByText('x'.repeat(100))).toBeVisible();
       expect(

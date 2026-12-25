@@ -4,7 +4,7 @@ import {
   createEvent,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   withConfigBackup,
@@ -36,7 +36,10 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
     let sessionId: string | undefined;
     try {
       const phone = await phoneContext.newPage();
-      await Promise.all([loginAs(page, PERSONAS.admin.id), loginAs(phone, PERSONAS.dashMgr.id)]);
+      await Promise.all([
+        loginViaCasUI(page, PERSONAS.admin.id),
+        loginViaCasUI(phone, PERSONAS.dashMgr.id),
+      ]);
 
       // Without a first day there are no deadlines, so nobody can submit yet.
       await phone.goto(listUrl);
@@ -146,7 +149,7 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
           name: event.name,
           startsOn: dayFromNow(20),
         });
-        await loginAs(page, PERSONAS.admin.id);
+        await loginViaCasUI(page, PERSONAS.admin.id);
         await page.goto(`${e2eEnv.baseUrl}/proposals?event=${event.id}`);
         await expect(page.getByText('Closed since')).toHaveCount(2);
 

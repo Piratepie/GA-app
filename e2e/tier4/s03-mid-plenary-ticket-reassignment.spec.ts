@@ -6,7 +6,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   parseXlsxBuffer,
   test,
@@ -72,11 +72,11 @@ test.describe('Tier 4 — S03: Mid-Plenary Delegate Swap & Live Ticket Reassignm
     const deGuard = attachZeroThirdPartyGuard(dePage);
 
     try {
-      await loginAs(nlPage, PERSONAS.delegateNL.id);
+      await loginViaCasUI(nlPage, PERSONAS.delegateNL.id);
       await nlPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
       await expect(nlPage.getByText(`ESN Utrecht ${runId}`)).toBeVisible();
 
-      await loginAs(scrutPage, PERSONAS.scrutineer.id);
+      await loginViaCasUI(scrutPage, PERSONAS.scrutineer.id);
       await scrutPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
       await assertWcagAA(scrutPage, 'S03 Scrutineer Cockpit');
 
@@ -92,7 +92,7 @@ test.describe('Tier 4 — S03: Mid-Plenary Delegate Swap & Live Ticket Reassignm
         ).status,
       ).toBe(200);
 
-      await loginAs(dePage, PERSONAS.restrictedUser.id);
+      await loginViaCasUI(dePage, PERSONAS.restrictedUser.id);
       await dePage.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
       await dePage.getByRole('radio', { name: 'Yes' }).click();
       await dePage.getByRole('button', { name: /submit/i }).click();

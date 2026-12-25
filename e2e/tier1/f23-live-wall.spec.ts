@@ -6,7 +6,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   SseClient,
   test,
@@ -44,7 +44,7 @@ test.describe
         expect(topic.mustBeSigned).toBe(false);
         expect(topic.appreciations).toBe(true);
 
-        await loginAs(page, PERSONAS.delegateNL.id);
+        await loginViaCasUI(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
         await expect(page.getByText(/closed/i)).toBeVisible();
 

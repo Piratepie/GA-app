@@ -5,7 +5,6 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  loginAs,
   loginViaCasUI,
   PERSONAS,
   test,
@@ -34,7 +33,7 @@ test.describe('Tier 1 — F44: Register of decisions', () => {
     try {
       const phone = await phoneContext.newPage();
       await Promise.all([
-        loginAs(page, PERSONAS.admin.id),
+        loginViaCasUI(page, PERSONAS.admin.id),
         loginViaCasUI(phone, PERSONAS.dashMgr.id),
       ]);
 

@@ -3,7 +3,7 @@ import {
   createOpportunity,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -25,7 +25,7 @@ test.describe('Tier 1 — F63: Applying from the top of a long call', () => {
     });
     try {
       await page.setViewportSize({ width: 390, height: 844 });
-      await loginAs(page, PERSONAS.delegateNL.id);
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
       const apply = page.getByRole('button', { name: 'Apply', exact: true });
       await expect(apply.first()).toBeInViewport({ ratio: 1 });

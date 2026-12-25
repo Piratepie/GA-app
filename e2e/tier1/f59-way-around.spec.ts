@@ -5,7 +5,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -38,7 +38,7 @@ test.describe('Tier 1 — F59: The way around the app', () => {
     });
     try {
       await page.setViewportSize({ width: 390, height: 844 });
-      await loginAs(page, PERSONAS.admin.id);
+      await loginViaCasUI(page, PERSONAS.admin.id);
       for (const [path, link, list] of [
         [`/topics/${standard.id}/standard`, 'All topics', '/topics'],
         [`/topics/${live.id}/live`, 'All topics', '/topics'],

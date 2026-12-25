@@ -4,7 +4,7 @@ import {
   attachZeroThirdPartyGuard,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
 } from '../fixtures/index.js';
@@ -35,7 +35,7 @@ test.describe('Tier 1 — F43: National Organisations', () => {
     const codes = ['QA', 'QB'];
     await removeTestOrganisations(adminClient, codes);
     try {
-      await loginAs(page, PERSONAS.admin.id);
+      await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations`);
       await page.getByRole('main').getByRole('link', { name: 'National Organisations' }).click();
       for (const code of codes) {

@@ -5,7 +5,6 @@ import {
   createEvent,
   e2eEnv,
   expect,
-  loginAs,
   loginViaCasUI,
   PERSONAS,
   test,
@@ -33,7 +32,7 @@ test.describe('Tier 1 — F40: Draft minutes', () => {
     try {
       const delegate = await delegateContext.newPage();
       await Promise.all([
-        loginAs(page, PERSONAS.admin.id),
+        loginViaCasUI(page, PERSONAS.admin.id),
         loginViaCasUI(delegate, PERSONAS.delegateNL.id),
       ]);
       const url = `${e2eEnv.baseUrl}/agenda?event=${event.id}`;

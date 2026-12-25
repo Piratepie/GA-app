@@ -5,7 +5,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
 } from '../fixtures/index.js';
@@ -29,7 +29,7 @@ test.describe('Tier 1 — F41: Automatic badges', () => {
     });
     try {
       await setRule(null);
-      await loginAs(page, PERSONAS.admin.id);
+      await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=badges`);
       await expect(page.getByText('Ask 10 questions in topics.')).toBeVisible();
       await page.getByRole('button', { name: 'Edit Question Master' }).click();
@@ -58,7 +58,7 @@ test.describe('Tier 1 — F41: Automatic badges', () => {
       expect((await ask()).status).toBe(201);
 
       const phone = await phoneContext.newPage();
-      await loginAs(phone, member.id);
+      await loginViaCasUI(phone, member.id);
       await phone.goto(`${e2eEnv.baseUrl}/profile`);
       const card = phone.getByRole('listitem').filter({ hasText: 'Question Master' });
       await expect(card).toContainText('Ask 500 questions in topics.');

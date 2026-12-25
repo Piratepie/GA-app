@@ -2,7 +2,6 @@ import type { Browser, Page } from '@playwright/test';
 import {
   type ApiClient,
   assertWcagAA,
-  createAuthenticatedClient,
   createCategory,
   createEvent,
   createOpportunity,
@@ -11,7 +10,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -375,16 +374,12 @@ async function checkAll(
   sizes: { width: number; height: number }[],
   isMobile: boolean,
 ): Promise<string[]> {
-  const context = await browser.newContext({
-    viewport: sizes[0],
-    isMobile,
-    hasTouch: isMobile,
-  });
+  const context = await browser.newContext({ viewport: sizes[0], isMobile, hasTouch: isMobile });
   const problems: string[] = [];
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
-    await loginAs(page, PERSONAS.admin.id);
+    await loginViaCasUI(page, PERSONAS.admin.id);
     for (const path of paths) {
       await page.goto(`${e2eEnv.baseUrl}${path}`);
       await expect(page.locator('h1').first(), path).toBeVisible();
@@ -427,14 +422,10 @@ async function checkAll(
 /** Colours that were made for a white page are the usual mistake here. */
 async function checkDark(browser: Browser, paths: string[], isMobile: boolean): Promise<void> {
   const viewport = isMobile ? { width: 390, height: 844 } : { width: 1280, height: 800 };
-  const context = await browser.newContext({
-    viewport,
-    isMobile,
-    colorScheme: 'dark',
-  });
+  const context = await browser.newContext({ viewport, isMobile, colorScheme: 'dark' });
   try {
     const page = await context.newPage();
-    await loginAs(page, PERSONAS.admin.id);
+    await loginViaCasUI(page, PERSONAS.admin.id);
     for (const path of paths) {
       await page.goto(`${e2eEnv.baseUrl}${path}`);
       await expect(page.locator('h1').first(), path).toBeVisible();
@@ -447,53 +438,45 @@ async function checkDark(browser: Browser, paths: string[], isMobile: boolean): 
 }
 
 test.describe('Tier 1 — F38: Phones, tablets and laptops', () => {
-  let sharedAdmin: ApiClient | null = null;
-  let sharedContent: Awaited<ReturnType<typeof createContent>> | null = null;
-
-  test.beforeAll(async () => {
-    sharedAdmin = await createAuthenticatedClient(PERSONAS.admin.id, 'dev');
-    sharedContent = await createContent(sharedAdmin);
-  });
-
-  test.afterAll(async () => {
-    try {
-      await sharedContent?.remove();
-    } finally {
-      await sharedAdmin?.dispose();
-      sharedContent = null;
-      sharedAdmin = null;
-    }
-  });
-
   test('T1-F38-01: Every screen fits on every common size, with long names @m6 @ui', async ({
+    adminClient,
     browser,
   }) => {
     test.setTimeout(120_000);
-    if (!sharedContent) throw new Error('Shared F38 content was not initialized');
-    const { paths } = sharedContent;
-    const problems = await Promise.all([
-      checkAll(browser, paths, TOUCH_SIZES, true),
-      checkAll(browser, paths, LAPTOP_SIZES, false),
-    ]);
-    expect(problems.flat()).toEqual([]);
+    const { paths, remove } = await createContent(adminClient);
+    try {
+      const problems = await Promise.all([
+        checkAll(browser, paths, TOUCH_SIZES, true),
+        checkAll(browser, paths, LAPTOP_SIZES, false),
+      ]);
+      expect(problems.flat()).toEqual([]);
+    } finally {
+      await remove();
+    }
   });
 
-  test('T1-F38-02: Every screen is readable in dark mode @ui @wcag', async ({ browser }) => {
+  test('T1-F38-02: Every screen is readable in dark mode @ui @wcag', async ({
+    adminClient,
+    browser,
+  }) => {
     test.setTimeout(120_000);
-    if (!sharedContent) throw new Error('Shared F38 content was not initialized');
-    const { paths } = sharedContent;
-    // Half of the screens on a phone and half on a laptop: the colours are the same on both
-    await Promise.all([
-      checkDark(
-        browser,
-        paths.filter((_, index) => index % 2 === 0),
-        true,
-      ),
-      checkDark(
-        browser,
-        paths.filter((_, index) => index % 2 === 1),
-        false,
-      ),
-    ]);
+    const { paths, remove } = await createContent(adminClient);
+    try {
+      // Half of the screens on a phone and half on a laptop: the colours are the same on both
+      await Promise.all([
+        checkDark(
+          browser,
+          paths.filter((_, index) => index % 2 === 0),
+          true,
+        ),
+        checkDark(
+          browser,
+          paths.filter((_, index) => index % 2 === 1),
+          false,
+        ),
+      ]);
+    } finally {
+      await remove();
+    }
   });
 });

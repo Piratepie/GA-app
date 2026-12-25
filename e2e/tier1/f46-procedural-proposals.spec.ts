@@ -3,7 +3,7 @@ import {
   createEvent,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
 } from '../fixtures/index.js';
@@ -50,9 +50,9 @@ test.describe('Tier 1 — F46: Procedural proposals', () => {
       const [nl, it] = await Promise.all(contexts.map((context) => context.newPage()));
       if (!nl || !it) throw new Error('No phones');
       await Promise.all([
-        loginAs(page, PERSONAS.admin.id),
-        loginAs(nl, PERSONAS.delegateNL.id),
-        loginAs(it, PERSONAS.delegateIT.id),
+        loginViaCasUI(page, PERSONAS.admin.id),
+        loginViaCasUI(nl, PERSONAS.delegateNL.id),
+        loginViaCasUI(it, PERSONAS.delegateIT.id),
       ]);
       const url = `${e2eEnv.baseUrl}/now?event=${event.id}`;
       await Promise.all([page.goto(url), nl.goto(url), it.goto(url)]);

@@ -6,7 +6,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -55,7 +55,7 @@ test.describe('Tier 1 — F40: Overview of the Q&A', () => {
       });
 
       await page.setViewportSize(PHONE);
-      await loginAs(page, PERSONAS.delegateNL.id);
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
 
       // Everything on one page
       await page.goto(`${e2eEnv.baseUrl}/topics`);

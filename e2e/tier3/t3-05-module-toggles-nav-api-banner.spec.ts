@@ -2,7 +2,7 @@ import {
   assertCanonicalError,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   patchConfig,
   test,
@@ -44,7 +44,7 @@ test.describe
         const ctx = await browser.newContext();
         const page = await ctx.newPage();
         try {
-          await loginAs(page, PERSONAS.delegateNL.id);
+          await loginViaCasUI(page, PERSONAS.delegateNL.id);
           await page.goto(`${e2eEnv.baseUrl}/dashboard`);
           const nav = page.getByRole('navigation', { name: 'Primary navigation' });
           await expect(nav).toBeVisible();

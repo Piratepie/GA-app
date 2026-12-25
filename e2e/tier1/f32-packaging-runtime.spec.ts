@@ -4,7 +4,7 @@ import {
   attachZeroThirdPartyGuard,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
 } from '../fixtures/index.js';
@@ -30,7 +30,7 @@ test.describe('Tier 1 — F32: Packaging, Self-Host Deploy, CI/CD, Docs & Runtim
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     try {
-      await loginAs(page, PERSONAS.delegateNL.id);
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
       for (const route of ['/dashboard', '/topics', '/opportunities', '/voting', '/profile']) {
         const resp = await page.goto(`${e2eEnv.baseUrl}${route}`);
         expect(resp?.status()).toBe(200);
@@ -48,7 +48,7 @@ test.describe('Tier 1 — F32: Packaging, Self-Host Deploy, CI/CD, Docs & Runtim
     const page = await ctx.newPage();
     const guard = attachZeroThirdPartyGuard(page);
     try {
-      await loginAs(page, PERSONAS.admin.id);
+      await loginViaCasUI(page, PERSONAS.admin.id);
       for (const route of [
         '/dashboard',
         '/topics',
@@ -149,7 +149,7 @@ test.describe('Tier 1 — F32: Packaging, Self-Host Deploy, CI/CD, Docs & Runtim
     });
     const mobilePage = await mobileCtx.newPage();
     try {
-      await loginAs(mobilePage, PERSONAS.delegateNL.id);
+      await loginViaCasUI(mobilePage, PERSONAS.delegateNL.id);
       await mobilePage.goto(`${e2eEnv.baseUrl}/dashboard`);
       await expect(
         mobilePage.getByRole('navigation', { name: 'Mobile bottom navigation' }),

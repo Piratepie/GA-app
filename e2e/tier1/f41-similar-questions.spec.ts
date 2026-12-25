@@ -5,7 +5,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -58,7 +58,7 @@ test.describe('Tier 1 — F41: Similar questions', () => {
       });
 
       await page.setViewportSize(PHONE);
-      await loginAs(page, PERSONAS.delegateNL.id);
+      await loginViaCasUI(page, PERSONAS.delegateNL.id);
 
       const overflow = () =>
         page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

@@ -6,7 +6,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -53,11 +53,11 @@ test.describe
         const nlClient = await clientAs('delegateNL');
 
         try {
-          await loginAs(projPage, PERSONAS.admin.id);
+          await loginViaCasUI(projPage, PERSONAS.admin.id);
           await projPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live/projector`);
           await assertWcagAA(projPage, 'S07 Live Wall Projector 1920x1080');
 
-          await loginAs(nlPage, PERSONAS.delegateNL.id);
+          await loginViaCasUI(nlPage, PERSONAS.delegateNL.id);
           await nlPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
           await assertWcagAA(nlPage, 'S07 Live Wall Mobile');
           expect(

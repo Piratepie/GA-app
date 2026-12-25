@@ -7,7 +7,7 @@ import {
   createPdfBuffer,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -49,7 +49,7 @@ test.describe('Tier 4 — S09: Open Call Candidature Lifecycle: Apply, Review & 
 
     let promotedId: string | undefined;
     try {
-      await loginAs(candPage, PERSONAS.delegateIT.id);
+      await loginViaCasUI(candPage, PERSONAS.delegateIT.id);
       await candPage.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
       await expect(candPage.getByText(`Treasurer Call ${runId}`)).toBeVisible();
       await assertWcagAA(candPage, 'S09 Opportunity Apply Mobile');
@@ -80,7 +80,7 @@ test.describe('Tier 4 — S09: Open Call Candidature Lifecycle: Apply, Review & 
         ).body.applications,
       ).toEqual([]);
 
-      await loginAs(oppPage, PERSONAS.oppMgr.id);
+      await loginViaCasUI(oppPage, PERSONAS.oppMgr.id);
       await oppPage.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
       await assertWcagAA(oppPage, 'S09 Opportunity Manager View');
 

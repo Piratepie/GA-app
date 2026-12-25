@@ -5,7 +5,7 @@ import {
   createTopic,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   pastIso,
   SseClient,
@@ -358,7 +358,7 @@ test.describe('Tier 2 — F23: Live Wall Security, Bug #4, Invariants #7 & #8', 
         ).status,
       ).toBe(201);
 
-      await loginAs(page, PERSONAS.delegateIT.id);
+      await loginViaCasUI(page, PERSONAS.delegateIT.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
       await expect(page.getByText('a'.repeat(100))).toBeVisible();
       const xssFlag = await page.evaluate(

@@ -67,135 +67,22 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
   });
 
   afterAll(async () => {
-    for (const domain of restoreSqlByDomain.keys()) {
-      await bundle.prismaHandle.pool.query(`DROP SCHEMA IF EXISTS "matrix_snap_${domain}" CASCADE`);
-    }
     await bundle.cleanup();
   });
 
-  type SnapshotDomain =
-    | 'base'
-    | 'agenda'
-    | 'organisations'
-    | 'delegations'
-    | 'proposals'
-    | 'decisions'
-    | 'voting'
-    | 'topics'
-    | 'dashboard';
-
-  let scrutineerCookie = '';
-  let baseCategoryId = '';
-  let baseEventId = '';
-  let baseImageId = '';
-  let basePrivateAttachmentId = '';
-  let allPublicTables: Array<{ table: string; columns: string }> = [];
-
-  const restoreSqlByDomain = new Map<SnapshotDomain, string>();
-  const domainFixtures: {
-    agenda?: AgendaFixtures;
-    organisations?: OrganisationsFixtures;
-    delegations?: DelegationsFixtures;
-    proposals?: ProposalsFixtures;
-    decisions?: DecisionsFixtures;
-    voting?: VotingFixtures;
-    topics?: TopicsFixtures;
-    dashboard?: DashboardFixtures;
-  } = {};
-
-  let activeDomain: SnapshotDomain | null = null;
-  let activeDirty = true;
-
-  async function captureSnapshot(domain: SnapshotDomain): Promise<void> {
-    const { pool } = bundle.prismaHandle;
-    const schema = `matrix_snap_${domain}`;
-    const client = await pool.connect();
-    try {
-      if (allPublicTables.length === 0) {
-        const { rows } = await client.query<{ table_name: string; column_name: string }>(
-          `SELECT table_name, column_name
-           FROM information_schema.columns
-           WHERE table_schema = 'public'
-             AND table_name != '_prisma_migrations'
-             AND is_generated = 'NEVER'
-           ORDER BY table_name, ordinal_position`,
-        );
-        const byTable = new Map<string, string[]>();
-        for (const row of rows) {
-          const cols = byTable.get(row.table_name) ?? [];
-          cols.push(`"${row.column_name}"`);
-          byTable.set(row.table_name, cols);
-        }
-        allPublicTables = [...byTable.entries()].map(([table, cols]) => ({
-          table,
-          columns: cols.join(', '),
-        }));
-      }
-      await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE; CREATE SCHEMA "${schema}";`);
-      const populatedTables: Array<{ table: string; columns: string }> = [];
-      for (const entry of allPublicTables) {
-        const { rowCount } = await client.query(`SELECT 1 FROM public."${entry.table}" LIMIT 1`);
-        if (rowCount && rowCount > 0) {
-          await client.query(
-            `CREATE UNLOGGED TABLE "${schema}"."${entry.table}" AS SELECT ${entry.columns} FROM public."${entry.table}"`,
-          );
-          populatedTables.push(entry);
-        }
-      }
-      const sql = [
-        "SET LOCAL session_replication_role = 'replica';",
-        ...allPublicTables.map(({ table }) => `DELETE FROM public."${table}";`),
-        ...populatedTables.map(
-          ({ table, columns }) =>
-            `INSERT INTO public."${table}" (${columns}) SELECT ${columns} FROM "${schema}"."${table}";`,
-        ),
-      ].join('\n');
-      restoreSqlByDomain.set(domain, sql);
-    } finally {
-      client.release();
-    }
-  }
-
-  async function restoreSnapshot(domain: SnapshotDomain): Promise<void> {
-    const sql = restoreSqlByDomain.get(domain);
-    if (!sql) throw new Error(`Snapshot "${domain}" was not captured`);
-    const client = await bundle.prismaHandle.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(sql);
-      await client.query('COMMIT');
-    } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw err;
-    } finally {
-      client.release();
-    }
-  }
-
-  async function initBaseSnapshot(): Promise<void> {
-    if (restoreSqlByDomain.has('base')) return;
+  async function seedActorsAndFixtures(): Promise<FixtureIds> {
     await resetDatabase(bundle.prismaHandle.pool);
     await seedBaseFixtures(bundle.prismaHandle.pool);
 
-    const [
-      memberSession,
-      bannedSession,
-      dashSession,
-      oppSession,
-      adminSession,
-      scrutineerSession,
-      cat,
-      ev,
-    ] = await Promise.all([
-      createSessionCookie(bundle.prismaHandle.pool, 'delegate_nl'),
-      createSessionCookie(bundle.prismaHandle.pool, 'banned_user'),
-      createSessionCookie(bundle.prismaHandle.pool, 'dashboard_mgr'),
-      createSessionCookie(bundle.prismaHandle.pool, 'opp_mgr'),
-      createSessionCookie(bundle.prismaHandle.pool, 'admin'),
-      createSessionCookie(bundle.prismaHandle.pool, 'scrutineer'),
-      createCategoryRow(bundle.prismaHandle.pool, { name: 'Matrix Cat' }),
-      createGaEventRow(bundle.prismaHandle.pool, { name: 'Matrix Event' }),
-    ]);
+    const [memberSession, bannedSession, dashSession, oppSession, adminSession] = await Promise.all(
+      [
+        createSessionCookie(bundle.prismaHandle.pool, 'delegate_nl'),
+        createSessionCookie(bundle.prismaHandle.pool, 'banned_user'),
+        createSessionCookie(bundle.prismaHandle.pool, 'dashboard_mgr'),
+        createSessionCookie(bundle.prismaHandle.pool, 'opp_mgr'),
+        createSessionCookie(bundle.prismaHandle.pool, 'admin'),
+      ],
+    );
 
     cookies = {
       anon: null,
@@ -205,125 +92,92 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       oppMgr: oppSession.cookieHeader,
       admin: adminSession.cookieHeader,
     };
-    scrutineerCookie = scrutineerSession.cookieHeader;
-    baseCategoryId = cat.id;
-    baseEventId = ev.id;
 
-    const imgForm = new FormData();
-    imgForm.append(
-      'file',
-      new File([new Uint8Array(pngBuffer)], 'logo.png', { type: 'image/png' }),
-    );
-    const attForm = new FormData();
-    attForm.append(
-      'file',
-      new File([Buffer.from('%PDF-1.4\nhello')], 'private.pdf', { type: 'application/pdf' }),
-    );
-    attForm.append('kind', 'PRIVATE_ATTACHMENT');
+    const cat = await createCategoryRow(bundle.prismaHandle.pool, { name: 'Matrix Cat' });
+    const ev = await createGaEventRow(bundle.prismaHandle.pool, { name: 'Matrix Event' });
 
-    const [imgRes, attRes] = await Promise.all([
-      bundle.app.request('/api/v1/media/images', {
-        method: 'POST',
-        headers: { Cookie: adminSession.cookieHeader },
-        body: imgForm,
-      }),
-      bundle.app.request('/api/v1/media/attachments', {
-        method: 'POST',
-        headers: { Cookie: memberSession.cookieHeader },
-        body: attForm,
-      }),
-    ]);
-    expect(imgRes.status).toBe(201);
-    expect(attRes.status).toBe(201);
-    baseImageId = ((await imgRes.json()) as { id: string }).id;
-    basePrivateAttachmentId = ((await attRes.json()) as { id: string }).id;
-
-    await captureSnapshot('base');
-    activeDomain = 'base';
-    activeDirty = false;
-  }
-
-  async function ensureDomainSnapshot(domain: SnapshotDomain): Promise<FixtureIds> {
-    await initBaseSnapshot();
-    if (!restoreSqlByDomain.has(domain)) {
-      if (activeDomain !== 'base' || activeDirty) {
-        await restoreSnapshot('base');
-      }
-      switch (domain) {
-        case 'agenda':
-          domainFixtures.agenda = await createAgendaFixtures(bundle, baseEventId);
-          break;
-        case 'organisations':
-          domainFixtures.organisations = await createOrganisationsFixtures(bundle);
-          break;
-        case 'delegations':
-          domainFixtures.delegations = await createDelegationsFixtures(bundle, baseEventId);
-          break;
-        case 'proposals':
-          domainFixtures.proposals = await createProposalsFixtures(bundle, baseEventId);
-          break;
-        case 'decisions':
-          domainFixtures.decisions = await createDecisionsFixtures(bundle);
-          break;
-        case 'voting':
-          domainFixtures.voting = await createVotingFixtures(bundle);
-          break;
-        case 'topics':
-          domainFixtures.topics = await createTopicsFixtures(bundle);
-          break;
-        case 'dashboard':
-          domainFixtures.dashboard = await createDashboardFixtures(bundle);
-          break;
-        case 'base':
-          break;
-      }
-      await captureSnapshot(domain);
-      activeDomain = domain;
-      activeDirty = false;
-    } else if (activeDomain !== domain || activeDirty) {
-      await restoreSnapshot(domain);
-      activeDomain = domain;
-      activeDirty = false;
-    }
-
+    let imageId: Promise<string> | undefined;
+    let privateAttachmentId: Promise<string> | undefined;
+    let agenda: Promise<AgendaFixtures> | undefined;
+    let organisations: Promise<OrganisationsFixtures> | undefined;
+    let delegations: Promise<DelegationsFixtures> | undefined;
+    let proposals: Promise<ProposalsFixtures> | undefined;
+    let decisions: Promise<DecisionsFixtures> | undefined;
+    let voting: Promise<VotingFixtures> | undefined;
+    let topics: Promise<TopicsFixtures> | undefined;
+    let dashboard: Promise<DashboardFixtures> | undefined;
     return {
-      categoryId: baseCategoryId,
-      eventId: baseEventId,
+      categoryId: cat.id,
+      eventId: ev.id,
       pngBuffer,
-      imageId: async () => baseImageId,
-      privateAttachmentId: async () => basePrivateAttachmentId,
-      agenda: async () => {
-        if (!domainFixtures.agenda) throw new Error('agenda fixtures not initialized');
-        return domainFixtures.agenda;
+      imageId: () => {
+        imageId ??= (async () => {
+          const imgForm = new FormData();
+          imgForm.append(
+            'file',
+            new File([new Uint8Array(pngBuffer)], 'logo.png', { type: 'image/png' }),
+          );
+          const imgRes = await bundle.app.request('/api/v1/media/images', {
+            method: 'POST',
+            headers: { Cookie: adminSession.cookieHeader },
+            body: imgForm,
+          });
+          expect(imgRes.status).toBe(201);
+          const imgJson = (await imgRes.json()) as { id: string };
+          return imgJson.id;
+        })();
+        return imageId;
       },
-      organisations: async () => {
-        if (!domainFixtures.organisations)
-          throw new Error('organisations fixtures not initialized');
-        return domainFixtures.organisations;
+      privateAttachmentId: () => {
+        privateAttachmentId ??= (async () => {
+          const attForm = new FormData();
+          attForm.append(
+            'file',
+            new File([Buffer.from('%PDF-1.4\nhello')], 'private.pdf', { type: 'application/pdf' }),
+          );
+          attForm.append('kind', 'PRIVATE_ATTACHMENT');
+          const attRes = await bundle.app.request('/api/v1/media/attachments', {
+            method: 'POST',
+            headers: { Cookie: memberSession.cookieHeader },
+            body: attForm,
+          });
+          expect(attRes.status).toBe(201);
+          const attJson = (await attRes.json()) as { id: string };
+          return attJson.id;
+        })();
+        return privateAttachmentId;
       },
-      delegations: async () => {
-        if (!domainFixtures.delegations) throw new Error('delegations fixtures not initialized');
-        return domainFixtures.delegations;
+      agenda: () => {
+        agenda ??= createAgendaFixtures(bundle, ev.id);
+        return agenda;
       },
-      proposals: async () => {
-        if (!domainFixtures.proposals) throw new Error('proposals fixtures not initialized');
-        return domainFixtures.proposals;
+      organisations: () => {
+        organisations ??= createOrganisationsFixtures(bundle);
+        return organisations;
       },
-      decisions: async () => {
-        if (!domainFixtures.decisions) throw new Error('decisions fixtures not initialized');
-        return domainFixtures.decisions;
+      delegations: () => {
+        delegations ??= createDelegationsFixtures(bundle, ev.id);
+        return delegations;
       },
-      voting: async () => {
-        if (!domainFixtures.voting) throw new Error('voting fixtures not initialized');
-        return domainFixtures.voting;
+      proposals: () => {
+        proposals ??= createProposalsFixtures(bundle, ev.id);
+        return proposals;
       },
-      topics: async () => {
-        if (!domainFixtures.topics) throw new Error('topics fixtures not initialized');
-        return domainFixtures.topics;
+      decisions: () => {
+        decisions ??= createDecisionsFixtures(bundle);
+        return decisions;
       },
-      dashboard: async () => {
-        if (!domainFixtures.dashboard) throw new Error('dashboard fixtures not initialized');
-        return domainFixtures.dashboard;
+      voting: () => {
+        voting ??= createVotingFixtures(bundle);
+        return voting;
+      },
+      topics: () => {
+        topics ??= createTopicsFixtures(bundle);
+        return topics;
+      },
+      dashboard: () => {
+        dashboard ??= createDashboardFixtures(bundle);
+        return dashboard;
       },
     };
   }
@@ -372,7 +226,7 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     },
   });
 
-  const BASE_MATRIX: MatrixEntry[] = [
+  const MATRIX: MatrixEntry[] = [
     {
       routeKey: 'GET /health',
       buildRequest: async () => ({ method: 'GET', path: '/health' }),
@@ -952,29 +806,20 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
         admin: [200],
       },
     },
+    ...ROLES_MATRIX,
+    ...REHEARSAL_MATRIX,
+    ...ACTIVITY_MATRIX,
+    ...AGENDA_MATRIX,
+    ...ORGANISATIONS_MATRIX,
+    ...STARTING_ORGANISATION_MATRIX,
+    ...PROPOSALS_MATRIX,
+    ...DECISIONS_MATRIX,
+    ...DELEGATIONS_MATRIX,
+    ...VOTING_MATRIX,
+    ...TOPICS_MATRIX,
+    ...DASHBOARD_MATRIX,
+    ...NOTIFICATIONS_MATRIX,
   ];
-
-  const MATRIX_GROUPS: ReadonlyArray<{ domain: SnapshotDomain; entries: MatrixEntry[] }> = [
-    {
-      domain: 'base',
-      entries: [...BASE_MATRIX, ...ROLES_MATRIX, ...REHEARSAL_MATRIX, ...ACTIVITY_MATRIX],
-    },
-    { domain: 'agenda', entries: AGENDA_MATRIX },
-    {
-      domain: 'organisations',
-      entries: [...ORGANISATIONS_MATRIX, ...STARTING_ORGANISATION_MATRIX],
-    },
-    { domain: 'proposals', entries: [...PROPOSALS_MATRIX, ...NOTIFICATIONS_MATRIX] },
-    { domain: 'decisions', entries: DECISIONS_MATRIX },
-    { domain: 'delegations', entries: DELEGATIONS_MATRIX },
-    { domain: 'voting', entries: VOTING_MATRIX },
-    { domain: 'topics', entries: TOPICS_MATRIX },
-    { domain: 'dashboard', entries: DASHBOARD_MATRIX },
-  ];
-
-  const MATRIX: Array<MatrixEntry & { domain: SnapshotDomain }> = MATRIX_GROUPS.flatMap(
-    ({ domain, entries }) => entries.map((entry) => ({ ...entry, domain })),
-  );
 
   it('covers 100% of registered routes in app.routes (zero omitted routes)', () => {
     const inspected = inspectAppRoutePolicies(bundle.app);
@@ -992,158 +837,79 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     expect(missing).toEqual([]);
   });
 
-  const adminOnlyMatrix = MATRIX.filter(
-    (entry) =>
-      entry.expected.banned.includes(403) &&
-      !entry.expected.admin.includes(403) &&
-      [entry.expected.dashMgr, entry.expected.oppMgr].some((s) => s.includes(403)),
-  );
-
   it('enforces exact expected status codes for every role x route entry', async () => {
     const actors: ActorKey[] = ['anon', 'member', 'banned', 'dashMgr', 'oppMgr', 'admin'];
-
-    const runActorCheck = async (
-      entry: (typeof MATRIX)[number],
-      actor: ActorKey,
-      fixtures: FixtureIds,
-    ) => {
-      const req = await entry.buildRequest(fixtures);
-      const headers: Record<string, string> = { ...(req.headers ?? {}) };
-      const cookie = cookies[actor];
-      if (cookie) {
-        headers.Cookie = cookie;
-      }
-
-      const res = await bundle.app.request(req.path, {
-        method: req.method,
-        headers,
-        body: req.body,
-      });
-
-      if (req.method !== 'GET' && res.status !== 401 && res.status !== 403) {
-        activeDirty = true;
-      }
-
-      expect(
-        entry.expected[actor],
-        `Route [${entry.routeKey}] for actor [${actor}] returned ${res.status}`,
-      ).toContain(res.status);
-    };
+    let fixtures = await seedActorsAndFixtures();
+    let needsReseed = false;
 
     for (const entry of MATRIX) {
-      const isGet = entry.routeKey.startsWith('GET ');
-      const readOnlyActors = isGet
-        ? actors
-        : actors.filter((a) => entry.expected[a].every((s) => s === 401 || s === 403));
-      const mutatingActors = isGet
-        ? []
-        : actors.filter((a) => !entry.expected[a].every((s) => s === 401 || s === 403));
+      for (const actor of actors) {
+        if (needsReseed) {
+          fixtures = await seedActorsAndFixtures();
+          needsReseed = false;
+        }
+        const req = await entry.buildRequest(fixtures);
+        const headers: Record<string, string> = { ...(req.headers ?? {}) };
+        const cookie = cookies[actor];
+        if (cookie) {
+          headers.Cookie = cookie;
+        }
 
-      if (readOnlyActors.length > 0) {
-        const fixtures = await ensureDomainSnapshot(entry.domain);
-        await Promise.all(readOnlyActors.map((actor) => runActorCheck(entry, actor, fixtures)));
-      }
-      for (const actor of mutatingActors) {
-        const fixtures = await ensureDomainSnapshot(entry.domain);
-        await runActorCheck(entry, actor, fixtures);
+        const res = await bundle.app.request(req.path, {
+          method: req.method,
+          headers,
+          body: req.body,
+        });
+
+        // Re-seed before the next check whenever a non-GET request passed auth/RBAC middleware
+        if (req.method !== 'GET' && res.status !== 401 && res.status !== 403) {
+          needsReseed = true;
+        }
+
+        expect(
+          entry.expected[actor],
+          `Route [${entry.routeKey}] for actor [${actor}] returned ${res.status}`,
+        ).toContain(res.status);
       }
     }
   });
 
-  async function setScrutineerPermission(permission: (typeof PERMISSIONS)[number]): Promise<void> {
+  it.each(PERMISSIONS)('"%s" opens exactly the routes it is meant for', async (permission) => {
+    const USER = 'scrutineer';
     const { pool } = bundle.prismaHandle;
-    await pool.query(
-      `INSERT INTO permission_roles (id, name, permissions, esn_roles, updated_at)
-       VALUES ('test-perm-role', 'Role under test', $1, '{}', NOW())
-       ON CONFLICT (id) DO UPDATE SET permissions = EXCLUDED.permissions`,
-      [[permission]],
-    );
-    await pool.query(
-      `INSERT INTO permission_role_members (role_id, user_id)
-       VALUES ('test-perm-role', 'scrutineer')
-       ON CONFLICT DO NOTHING`,
-    );
-  }
+    const seed = async () => {
+      const fixtures = await seedActorsAndFixtures();
+      const headers = { Cookie: (await createSessionCookie(pool, USER)).cookieHeader };
+      await bundle.deps.prisma.permissionRole.create({
+        data: {
+          name: 'Role under test',
+          permissions: [permission],
+          members: { create: { userId: USER } },
+        },
+      });
+      return { fixtures, headers };
+    };
+    let { fixtures, headers } = await seed();
 
-  let openedByPermission: Map<(typeof PERMISSIONS)[number], string[]> | null = null;
-
-  async function evaluateAllPermissions(): Promise<Map<(typeof PERMISSIONS)[number], string[]>> {
-    if (openedByPermission) return openedByPermission;
-    const result = new Map<(typeof PERMISSIONS)[number], string[]>(PERMISSIONS.map((p) => [p, []]));
-    const byDomain = new Map<SnapshotDomain, typeof adminOnlyMatrix>();
-    for (const entry of adminOnlyMatrix) {
-      const list = byDomain.get(entry.domain) ?? [];
-      list.push(entry);
-      byDomain.set(entry.domain, list);
-    }
-
-    const expectedRouteSets = new Map(
-      PERMISSIONS.map((p) => [
-        p,
-        new Set(PERMISSION_ROUTES[p].map((key) => key.replace(' ', ' /api/v1'))),
-      ]),
-    );
-
-    const runEntry = async (
-      permission: (typeof PERMISSIONS)[number],
-      entry: (typeof adminOnlyMatrix)[number],
-      fixtures: FixtureIds,
-      opened: string[],
-    ) => {
+    const opened: string[] = [];
+    for (const entry of MATRIX) {
+      // Only what administrators can do and an ordinary member who did not write it cannot
+      if (!entry.expected.banned.includes(403) || entry.expected.admin.includes(403)) continue;
+      if (![entry.expected.dashMgr, entry.expected.oppMgr].some((s) => s.includes(403))) continue;
       const req = await entry.buildRequest(fixtures);
       const res = await bundle.app.request(req.path, {
         method: req.method,
-        headers: { ...req.headers, Cookie: scrutineerCookie },
+        headers: { ...req.headers, ...headers },
         body: req.body,
       });
-      if (res.status === 403) return;
-      expect(
-        entry.expected.admin,
-        `Permission "${permission}" on ${entry.routeKey} returned ${res.status}`,
-      ).toContain(res.status);
+      if (res.status === 403) continue;
+      expect(entry.expected.admin, `${entry.routeKey} returned ${res.status}`).toContain(
+        res.status,
+      );
       opened.push(entry.routeKey);
-      if (req.method !== 'GET') {
-        activeDirty = true;
-      }
-    };
-
-    for (const [domain, entries] of byDomain) {
-      for (const permission of PERMISSIONS) {
-        const expectedOpen = expectedRouteSets.get(permission) ?? new Set<string>();
-        const readOnlyEntries = entries.filter(
-          (e) => e.routeKey.startsWith('GET ') || !expectedOpen.has(e.routeKey),
-        );
-        const mutatingOpenEntries = entries.filter(
-          (e) => !e.routeKey.startsWith('GET ') && expectedOpen.has(e.routeKey),
-        );
-
-        const opened = result.get(permission) ?? [];
-        if (readOnlyEntries.length > 0) {
-          const fixtures = await ensureDomainSnapshot(domain);
-          await setScrutineerPermission(permission);
-          const BATCH_SIZE = 12;
-          for (let i = 0; i < readOnlyEntries.length; i += BATCH_SIZE) {
-            await Promise.all(
-              readOnlyEntries
-                .slice(i, i + BATCH_SIZE)
-                .map((entry) => runEntry(permission, entry, fixtures, opened)),
-            );
-          }
-        }
-        for (const entry of mutatingOpenEntries) {
-          const fixtures = await ensureDomainSnapshot(domain);
-          await setScrutineerPermission(permission);
-          await runEntry(permission, entry, fixtures, opened);
-        }
-      }
+      if (req.method !== 'GET') ({ fixtures, headers } = await seed());
     }
-    openedByPermission = result;
-    return result;
-  }
-
-  it.each(PERMISSIONS)('"%s" opens exactly the routes it is meant for', async (permission) => {
-    const opened = (await evaluateAllPermissions()).get(permission) ?? [];
-    expect([...opened].sort()).toEqual(
+    expect(opened.sort()).toEqual(
       PERMISSION_ROUTES[permission].map((key) => key.replace(' ', ' /api/v1')).sort(),
     );
   });

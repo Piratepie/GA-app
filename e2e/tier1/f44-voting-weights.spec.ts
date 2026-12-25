@@ -7,7 +7,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   test,
   uniqueRunId,
@@ -54,7 +54,7 @@ test.describe('Tier 1 — F44: Voting weights', () => {
     });
     const path = `${e2eEnv.baseUrl}/voting/weights?event=${event.id}`;
     try {
-      await loginAs(page, PERSONAS.admin.id);
+      await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(path);
       await expect(page.getByText('not published yet')).toBeVisible();
       await page.getByRole('button', { name: 'Publish weights' }).click();
@@ -87,7 +87,7 @@ test.describe('Tier 1 — F44: Voting weights', () => {
 
       const context = await browser.newContext();
       const memberPage = await context.newPage();
-      await loginAs(memberPage, PERSONAS.delegateNL.id);
+      await loginViaCasUI(memberPage, PERSONAS.delegateNL.id);
       await memberPage.goto(path);
       await expect(memberPage.getByRole('row', { name: /Testland QB/ })).toBeVisible();
       await expect(memberPage.getByRole('link', { name: 'Download Excel' })).toBeVisible();

@@ -6,7 +6,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   patchConfig,
   test,
@@ -165,7 +165,7 @@ test.describe
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
       try {
-        await loginAs(page, PERSONAS.delegateNL.id);
+        await loginViaCasUI(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/topics/${t.id}/standard`);
         await expect(page.getByText('Safe')).toBeVisible();
         const xssVal = await page.evaluate(

@@ -75,7 +75,6 @@ export {
   issueFakeCasTicket,
   loginApiViaCas,
   loginApiViaDev,
-  loginAs,
   loginViaCasUI,
 } from './cas.js';
 export { DbSecrecyInspector } from './db-secrecy.js';

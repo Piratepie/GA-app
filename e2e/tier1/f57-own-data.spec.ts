@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import { assertWcagAA, e2eEnv, expect, loginAs, PERSONAS, test } from '../fixtures/index.js';
+import { assertWcagAA, e2eEnv, expect, loginViaCasUI, PERSONAS, test } from '../fixtures/index.js';
 
 test.describe('Tier 1 — F57: Own data', () => {
   test('T1-F57-01: A delegate downloads their data from the profile page @m6 @ui @wcag', async ({
     page,
   }) => {
-    await loginAs(page, PERSONAS.delegateNL.id);
+    await loginViaCasUI(page, PERSONAS.delegateNL.id);
     await page.goto(`${e2eEnv.baseUrl}/profile`);
     await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible();
     await assertWcagAA(page, 'profile');

@@ -6,7 +6,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
-  loginAs,
+  loginViaCasUI,
   PERSONAS,
   pastIso,
   test,
@@ -81,12 +81,12 @@ test.describe('Tier 1 — F55: Starting country', () => {
 
     try {
       const firstCheck = await createSession('ROLL_CALL');
-      await loginAs(page, PERSONAS.admin.id);
+      await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(firstCheck);
       await expect(page.getByText('No starting country was picked')).toBeVisible();
 
       const projector = await context.newPage();
-      await loginAs(projector, PERSONAS.delegateNL.id);
+      await loginViaCasUI(projector, PERSONAS.delegateNL.id);
       await projector.goto(wheelUrl);
       await expect(projector.getByTestId('wheel')).toBeVisible();
       await expect(projector.getByRole('button', { name: 'Pick a country' })).toHaveCount(0);
@@ -163,7 +163,7 @@ test.describe('Tier 1 — F55: Starting country', () => {
       expect(refused.status).toBe(403);
 
       const page = await context.newPage();
-      await loginAs(page, PERSONAS.admin.id);
+      await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/starting-country?event=${event.id}`);
       await page.getByRole('button', { name: 'Pick a country' }).click();
       await expect(page.getByText('Picked at random from')).toBeVisible({ timeout: 3_000 });

@@ -32,7 +32,6 @@ export async function setup(): Promise<() => Promise<void>> {
 
   const adminUrl = new URL(connectionString);
   const templateDb = adminUrl.pathname.replace(/^\//, '') || 'assembly_test';
-  process.env.REHEARSAL_TEMPLATE_DB = templateDb;
   adminUrl.pathname = '/postgres';
   const adminPool = new pg.Pool({ connectionString: adminUrl.toString(), max: 1 });
   try {

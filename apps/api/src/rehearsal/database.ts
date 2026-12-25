@@ -43,26 +43,20 @@ async function withClient<T>(url: string, fn: (client: pg.Client) => Promise<T>)
 }
 
 interface Migrations {
-  combinedSql: string;
+  scripts: string[];
   fingerprint: string;
 }
 
-let cachedMigrations: Promise<Migrations> | undefined;
-
-function readMigrations(): Promise<Migrations> {
-  cachedMigrations ??= (async () => {
-    const entries = await fs.readdir(MIGRATIONS_DIR, { withFileTypes: true });
-    const folders = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
-    const scripts = await Promise.all(
-      folders
-        .sort()
-        .map((name) => fs.readFile(path.join(MIGRATIONS_DIR, name, 'migration.sql'), 'utf8')),
-    );
-    const combinedSql = scripts.join('\n');
-    const fingerprint = crypto.createHash('sha256').update(combinedSql).digest('hex');
-    return { combinedSql, fingerprint };
-  })();
-  return cachedMigrations;
+async function readMigrations(): Promise<Migrations> {
+  const entries = await fs.readdir(MIGRATIONS_DIR, { withFileTypes: true });
+  const folders = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  const scripts = await Promise.all(
+    folders
+      .sort()
+      .map((name) => fs.readFile(path.join(MIGRATIONS_DIR, name, 'migration.sql'), 'utf8')),
+  );
+  const fingerprint = crypto.createHash('sha256').update(scripts.join('\n')).digest('hex');
+  return { scripts, fingerprint };
 }
 
 export async function dropDatabase(realUrl: string): Promise<void> {
@@ -75,32 +69,13 @@ export async function dropDatabase(realUrl: string): Promise<void> {
 /** Replaces the practice database with an empty one that has the same tables as the real one. */
 export async function recreateDatabase(realUrl: string): Promise<RehearsalDatabase> {
   const target = rehearsalDatabaseOf(realUrl);
-  const templateDb = process.env.REHEARSAL_TEMPLATE_DB;
-  if (templateDb) {
-    await withClient(realUrl, async (client) => {
-      await client.query(
-        `DROP DATABASE IF EXISTS ${pg.escapeIdentifier(target.name)} WITH (FORCE)`,
-      );
-      await client.query(
-        `CREATE DATABASE ${pg.escapeIdentifier(target.name)} TEMPLATE ${pg.escapeIdentifier(templateDb)}`,
-      );
-    });
-    return target;
-  }
-  const { combinedSql } = await readMigrations();
-  await withClient(realUrl, async (client) => {
-    await client.query(`DROP DATABASE IF EXISTS ${pg.escapeIdentifier(target.name)} WITH (FORCE)`);
-    await client.query(`CREATE DATABASE ${pg.escapeIdentifier(target.name)}`);
-  });
+  const { scripts } = await readMigrations();
+  await dropDatabase(realUrl);
+  await withClient(realUrl, (client) =>
+    client.query(`CREATE DATABASE ${pg.escapeIdentifier(target.name)}`),
+  );
   await withClient(target.url, async (client) => {
-    await client.query('BEGIN');
-    try {
-      await client.query(combinedSql);
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK').catch(() => undefined);
-      throw error;
-    }
+    for (const script of scripts) await client.query(script);
   });
   return target;
 }
