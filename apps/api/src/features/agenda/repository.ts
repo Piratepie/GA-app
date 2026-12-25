@@ -1,5 +1,6 @@
 import type { SaveAgendaItemInput } from '@ga-app/shared';
 import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
+import { isConfirmedDelegate } from '../../core/delegations.js';
 import type {
   Agenda,
   GaEvent,
@@ -159,9 +160,11 @@ export class AgendaRepository {
     return tx.agendaItem.update({ where: { id: itemId }, data: { doneAt } });
   }
 
-  async isWaiting(tx: Tx, itemId: string, userId: string): Promise<boolean> {
-    const where = { itemId, userId, calledAt: null, finishedAt: null };
-    return (await tx.speakerRequest.count({ where })) > 0;
+  listWaitingOf(tx: Tx, itemId: string, userId: string) {
+    return tx.speakerRequest.findMany({
+      where: { itemId, userId, calledAt: null, finishedAt: null },
+      select: { type: true, title: true },
+    });
   }
 
   addSpeaker(tx: Tx, data: Prisma.SpeakerRequestUncheckedCreateInput): Promise<unknown> {
@@ -191,6 +194,10 @@ export class AgendaRepository {
   }
 
   // --- Procedural proposals --------------------------------------------------------------------
+
+  isConfirmedDelegate(eventId: string, userId: string): Promise<boolean> {
+    return isConfirmedDelegate(this.prisma, eventId, userId);
+  }
 
   /** What still has to be dealt with, and what was decided during this item. */
   listMotions(eventId: string, itemId: string): Promise<MotionRow[]> {

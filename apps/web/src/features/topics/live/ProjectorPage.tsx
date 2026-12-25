@@ -1,4 +1,4 @@
-import type { LiveMessageDto, TopicDto } from '@ga-app/shared';
+import { formatUserOrigin, type LiveMessageDto, type TopicDto } from '@ga-app/shared';
 import { ArrowLeft, ThumbsUp } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { type ReactNode, useState } from 'react';
@@ -7,6 +7,7 @@ import { Link, useParams } from 'react-router';
 import { ApiError } from '@/lib/api';
 import { BASE_PATH } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useLiveTopicUpdates, useMessages, useTopic } from '../api';
 import { sortMessages } from './sortMessages';
@@ -133,6 +134,7 @@ function Toggle({ label, onClick }: { label: string; onClick: () => void }) {
 
 function Column({ title, messages }: { title: string; messages: LiveMessageDto[] }) {
   const { t } = useTranslation();
+  const { config } = usePublicConfig();
   return (
     <section className="min-w-0 space-y-4">
       <h2 className="text-2xl font-semibold text-esn-cyan">{title}</h2>
@@ -158,7 +160,12 @@ function Column({ title, messages }: { title: string; messages: LiveMessageDto[]
               )}
               <p className="text-base text-muted-foreground lg:text-2xl">
                 {message.author
-                  ? `${message.author.name}, ${message.author.section}`
+                  ? [
+                      message.author.name,
+                      formatUserOrigin(message.author, config.usersOriginDisplay),
+                    ]
+                      .filter(Boolean)
+                      .join(', ')
                   : t('topics.live.anonymousAuthor')}
                 {message.completedAt && ` (${t('topics.live.completed')})`}
               </p>

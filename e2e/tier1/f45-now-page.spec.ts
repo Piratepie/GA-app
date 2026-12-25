@@ -83,8 +83,11 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       await setCurrent(0);
       await expect(phone.getByRole('heading', { name: '1. Opening' })).toBeVisible();
       await phone.getByRole('button', { name: 'Ask for the floor' }).click();
+      await phone.getByRole('radio', { name: 'Make a comment' }).check();
+      await phone.getByLabel('What do you want to speak about?').fill('The opening');
+      await phone.getByRole('button', { name: 'Join the list' }).click();
       await expect(phone.getByText('You are number 1')).toBeVisible();
-      await expect(observer.getByText('1 person waiting')).toBeVisible();
+      await expect(observer.getByText('1 request to speak')).toBeVisible();
       const { body } = await adminClient.get<{ waiting: { id: string }[] }>(
         `/api/v1/agenda?eventId=${event.id}`,
       );

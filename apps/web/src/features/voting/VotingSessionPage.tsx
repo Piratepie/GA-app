@@ -71,11 +71,14 @@ export function SessionBody({ session }: { session: VotingSessionDto }) {
   if (ownSeats.length > 0 && session.status === 'OPEN') {
     return <VotingBooth session={session} seats={ownSeats} />;
   }
-  if (session.type === 'ROLL_CALL') return <RollCallNotice seats={ownSeats} />;
+  if (session.type === 'ROLL_CALL') return <RollCallNotice session={session} seats={ownSeats} />;
 
   return (
     <div className="space-y-4">
-      <Alert variant="info">{t(noticeKey(session, ownSeats.length > 0))}</Alert>
+      <Alert variant="info">
+        <p>{t(noticeKey(session, ownSeats.length > 0))}</p>
+        <CountryVoter session={session} />
+      </Alert>
       {ownSeats.length > 0 && <SeatList seats={ownSeats} />}
       {session.ballots.map((ballot) => (
         <Card key={ballot.id} className="p-5">
@@ -100,6 +103,22 @@ function noticeKey(session: VotingSessionDto, hasSeat: boolean): string {
   return hasSeat ? 'voting.notice.notStarted' : 'voting.notice.notStartedNoSeat';
 }
 
+/** Tells somebody without a seat who votes for their country. */
+function CountryVoter({ session: { type, countryVoter } }: { session: VotingSessionDto }) {
+  const { t } = useTranslation();
+  if (!countryVoter) return null;
+  const { seat, name } = countryVoter;
+  if (!name) return <p>{t('voting.countryVoter.free', { seat })}</p>;
+  return (
+    <p>
+      {t(type === 'ROLL_CALL' ? 'voting.countryVoter.checksIn' : 'voting.countryVoter.votes', {
+        name,
+        seat,
+      })}
+    </p>
+  );
+}
+
 function SeatList({ seats }: { seats: VotingTicketDto[] }) {
   const { t } = useTranslation();
   return (
@@ -114,15 +133,24 @@ function SeatList({ seats }: { seats: VotingTicketDto[] }) {
   );
 }
 
-function RollCallNotice({ seats }: { seats: VotingTicketDto[] }) {
+function RollCallNotice({
+  session,
+  seats,
+}: {
+  session: VotingSessionDto;
+  seats: VotingTicketDto[];
+}) {
   const { t } = useTranslation();
   const isPresent = seats.some((seat) => seat.presentAt);
   return (
     <div className="space-y-4">
       <Alert variant={isPresent ? 'success' : 'info'}>
-        {isPresent
-          ? t('voting.rollCall.youArePresent')
-          : t(seats.length > 0 ? 'voting.rollCall.scanToCheckIn' : 'voting.rollCall.noSeat')}
+        <p>
+          {isPresent
+            ? t('voting.rollCall.youArePresent')
+            : t(seats.length > 0 ? 'voting.rollCall.scanToCheckIn' : 'voting.rollCall.noSeat')}
+        </p>
+        <CountryVoter session={session} />
       </Alert>
       {seats.length > 0 && <SeatList seats={seats} />}
     </div>

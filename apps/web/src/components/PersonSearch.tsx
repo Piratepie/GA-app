@@ -1,4 +1,4 @@
-import type { UserSummaryDto } from '@ga-app/shared';
+import { formatUserOrigin, type UserSummaryDto } from '@ga-app/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -66,7 +66,7 @@ export function PersonSearch({
               >
                 <span className="font-medium">{found.name}</span>
                 <span className="text-muted-foreground">
-                  {[found.id, found.section].filter(Boolean).join(', ')}
+                  {[found.id, formatUserOrigin(found, 'both')].filter(Boolean).join(', ')}
                 </span>
               </button>
             </li>

@@ -208,8 +208,10 @@ describe('Following and notifications', () => {
     );
     await expectOk(admin('PUT', path, { isPublished: true }));
     await expectOk(admin('PUT', `${path}/current`, { itemId: items[0]?.id }));
-    await expectOk(nl('POST', `${path}/speakers`, {}));
-    const { waiting } = await expectOk(it_<AgendaDto>('POST', `${path}/speakers`, {}));
+    await expectOk(nl('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'A question' }));
+    const { waiting } = await expectOk(
+      it_<AgendaDto>('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'A question' }),
+    );
     expect(await events(nl)).toEqual([]);
 
     await expectOk(admin('POST', `${path}/speakers/${waiting[0]?.id}/call`));
@@ -217,6 +219,12 @@ describe('Following and notifications', () => {
     expect((await inbox(it_)).notifications).toMatchObject([
       { event: 'speaking.next', title: 'Budget', path: `/agenda?event=${id}` },
     ]);
+
+    // With another question of the same person behind it, "you are next" would only be noise.
+    const again = { kind: 'QUESTION', title: 'Another question' };
+    await expectOk(it_('POST', `${path}/speakers`, again));
+    await expectOk(admin('POST', `${path}/speakers/${waiting[1]?.id}/call`));
+    expect((await events(it_)).sort()).toEqual(['speaking.floor x1', 'speaking.next x1']);
   });
 
   it('leaves out what somebody switched off', async () => {

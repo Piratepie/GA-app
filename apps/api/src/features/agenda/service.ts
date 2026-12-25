@@ -23,6 +23,8 @@ import { AgendaMotions } from './motions.js';
 import type { AgendaItemRow, AgendaRepository, SpeakerRow, Tx } from './repository.js';
 
 /** Low numbers first. */
+/** Per person and item, so that nobody can fill the list alone. */
+const MAX_WAITING_REQUESTS = 10;
 const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 1, SPEAK: 2 };
 
 export class AgendaService {
@@ -64,7 +66,7 @@ export class AgendaService {
         // The sort is stable, so within a type it stays first come, first served.
         .sort((a, b) => PRIORITY[a.type] - PRIORITY[b.type])
         .map((row) => toSpeakerDto(row, actor)),
-      canPropose: actor.permissions.has('agenda.propose'),
+      canPropose: event ? await this.motions.canPropose(event.id, actor) : false,
       motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
       now: now.toISOString(),
     };
@@ -174,18 +176,31 @@ export class AgendaService {
     }
     return this.change(eventId, actor, async (tx, agenda) => {
       const itemId = this.requireCurrentItem(agenda, canManage);
+      const { type, kind, title, context } = input;
+      // The chair can move on while somebody writes. Their question is not about the new item.
+      if (input.itemId && input.itemId !== itemId) {
+        throw conflict('ITEM_FINISHED', 'The assembly has moved on to another item');
+      }
+      const request = { itemId, type, kind, title, context };
       // A closed list takes no new speakers, but somebody who is named may always respond.
-      if (!agenda.isListOpen && input.type === 'SPEAK' && !canManage) {
+      if (!agenda.isListOpen && type === 'SPEAK' && !canManage) {
         throw conflict('SPEAKERS_LIST_CLOSED', "The speakers' list is closed");
       }
       if (input.name) {
-        await this.repo.addSpeaker(tx, { itemId, type: input.type, guestName: input.name });
+        await this.repo.addSpeaker(tx, { ...request, guestName: input.name });
         return;
       }
-      if (await this.repo.isWaiting(tx, itemId, actor.id)) {
-        throw conflict('ALREADY_WAITING', "You are already on the speakers' list");
+      // One request per question. The same one again is a second tap, and so is a second response.
+      const own = await this.repo.listWaitingOf(tx, itemId, actor.id);
+      const isSame = own.some(
+        (other) => other.type === type && (type === 'RESPONSE' || other.title === title),
+      );
+      if (isSame) throw conflict('ALREADY_WAITING', "This is already on the speakers' list");
+      const waiting = own.filter((other) => other.type === 'SPEAK');
+      if (type === 'SPEAK' && waiting.length >= MAX_WAITING_REQUESTS) {
+        throw conflict('TOO_MANY_REQUESTS_WAITING', 'You have too many requests waiting');
       }
-      await this.repo.addSpeaker(tx, { itemId, type: input.type, userId: actor.id });
+      await this.repo.addSpeaker(tx, { ...request, userId: actor.id });
     });
   }
 
@@ -241,7 +256,10 @@ export class AgendaService {
     if (speaking?.user) {
       await this.deps.notifier.notify({ ...news, event: 'speaking.floor' }, [speaking.user.id]);
     }
-    if (next) await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
+    // Whoever speaks now and asked for more than one turn does not need two messages at once.
+    if (next && next.id !== speaking?.user?.id) {
+      await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
+    }
   }
 
   private async change(
@@ -347,6 +365,9 @@ function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
     type: row.type,
     user,
     name: user?.name ?? row.guestName ?? '',
+    kind: row.kind,
+    title: row.title,
+    context: row.context,
     isOwn: row.userId === actor.id,
     calledAt: iso(row.calledAt),
   };
