@@ -8,6 +8,7 @@ import { Download, Printer } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
 import { Badge, CategoryBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -92,6 +93,7 @@ export function QaOverviewPage() {
 
   return (
     <div className="space-y-6">
+      <BackLink to="/topics">{t('topics.back')}</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>

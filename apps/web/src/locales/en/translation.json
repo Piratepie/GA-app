@@ -616,6 +616,7 @@
     "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message."
   },
   "voting": {
+    "back": "All votes",
     "title": "Voting",
     "newSession": "New voting session",
     "eventFilter": "Event",
@@ -1025,7 +1026,7 @@
     "title": "Topics",
     "new": "New topic",
     "empty": "There are no topics here yet.",
-    "backToList": "Back to all topics",
+    "back": "All topics",
     "types": {
       "STANDARD": "Questions and answers",
       "LIVE": "Live"
@@ -1241,6 +1242,7 @@
     }
   },
   "opportunities": {
+    "back": "All opportunities",
     "title": "Opportunities",
     "new": "New opportunity",
     "editTitle": "Edit opportunity",
@@ -1647,6 +1649,7 @@
   },
   "agenda": {
     "title": "Agenda",
+    "programme": "Programme",
     "manage": "Manage the agenda",
     "event": "Event",
     "noEvent": "There are no events yet. An administrator can add one in the settings.",
@@ -2195,7 +2198,6 @@
   },
   "delegations": {
     "title": "Delegates and proxies",
-    "back": "All votes",
     "intro": "Each National Organisation says here who represents it at the assembly and who casts its vote.",
     "until": "National Organisations can register until {{date}}.",
     "closed": "Registration closed on {{date}}. The GA team can still change it.",
@@ -2211,6 +2213,7 @@
       "RETURNED": "Sent back",
       "CONFIRMED": "Confirmed",
       "missing": "Not registered yet",
+      "own": "Your National Organisation",
       "others": "You also have a part in"
     },
     "status": {

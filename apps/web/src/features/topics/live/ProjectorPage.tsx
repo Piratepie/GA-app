@@ -36,7 +36,7 @@ export function ProjectorPage() {
         </h1>
         {!topic.isLoading && (
           <Link to="/topics" className="text-lg text-esn-cyan underline underline-offset-4">
-            {t('topics.backToList')}
+            {t('topics.back')}
           </Link>
         )}
       </div>

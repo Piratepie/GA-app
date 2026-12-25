@@ -92,7 +92,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 
 - [x] **M1 — Foundation, Schema, Auth, Core Platform & Configurations**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - 136 spec files / 459 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - About 140 spec files and 470 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs `pnpm check` and the E2E suite on every pull request.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.

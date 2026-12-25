@@ -47,6 +47,7 @@ export function AgendaItems({
 
   return (
     <>
+      <h2 className="sr-only">{t('agenda.programme')}</h2>
       {/* One list for all days, so that an item stays open when it moves to another day. */}
       <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
         {rows.map(({ item, newDay }, index) => (

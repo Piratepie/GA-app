@@ -2,6 +2,7 @@ import type { ProposalDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { BackLink } from '@/components/layout/BackLink';
 import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -44,12 +45,9 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
   return (
     <article className="mx-auto max-w-4xl space-y-6">
       <header className="space-y-3">
-        <Link
-          to={`/proposals?event=${proposal.event.id}`}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-esn-cyan-text hover:underline"
-        >
+        <BackLink to={`/proposals?event=${proposal.event.id}`}>
           {t('proposals.back', { event: proposal.event.name })}
-        </Link>
+        </BackLink>
         <ProposalBadges proposal={proposal} />
         <h1 className="text-2xl font-bold tracking-tight break-words">{proposal.title}</h1>
         <p className="text-sm text-muted-foreground">

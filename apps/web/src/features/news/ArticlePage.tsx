@@ -2,6 +2,7 @@ import type { CommunicationDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { BackLink } from '@/components/layout/BackLink';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
@@ -28,9 +29,7 @@ export function ArticlePage() {
   if (!data) return <Skeleton className="h-64 w-full" />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link to="/news" className="inline-flex min-h-11 items-center text-sm underline">
-        {t('news.back')}
-      </Link>
+      <BackLink to="/news">{t('news.back')}</BackLink>
       <article>
         <Card>
           {data.imageUrl && (

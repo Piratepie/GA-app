@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
+import { BackLink } from '@/components/layout/BackLink';
 import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
@@ -55,6 +56,7 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
 
   return (
     <div className="space-y-6">
+      <BackLink to="/topics">{t('topics.back')}</BackLink>
       <Card className="space-y-4 p-5">
         <TopicBadges topic={topic} />
         <h1 className="text-2xl font-bold tracking-tight break-words text-foreground">

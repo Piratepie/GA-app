@@ -7,6 +7,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
+import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -57,6 +58,7 @@ export function VotingWeightsPage() {
   return (
     <div className="space-y-6">
       <div>
+        <BackLink to="/voting">{t('voting.back')}</BackLink>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
           {t('voting.weights.title')}
         </h1>

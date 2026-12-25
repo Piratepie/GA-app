@@ -47,6 +47,7 @@ The app follows the setting of the device. Members can choose light or dark unde
 - For something that went well or wrong, use `success`, `warning` and `danger`. Each has a line or icon (`border-success`), a background (`bg-success-surface`) and the text on it (`text-success-text`). `bg-track` is the empty part of a bar.
 - Look at the screen in dark as well. Put the class `light` on a part that has to stay light, such as around a QR code.
 - For a list of things to open, use `EntryList` and `EntryRow`. The title comes first and is the largest; give a row a badge only for what sets it apart, and put the rest on the grey line.
+- A page that people open from a list starts with a `BackLink` to that list, so that they find the way back on a phone too.
 - For links use `text-esn-cyan-text`. The name is older than this style: it is dark blue on a light page and cyan on a dark one.
 - For a projector, put the class `dark` on the page and use the same tokens.
 - Give a new part of the app a colour in `sectionColor.ts`. Without one it is dark blue.

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type Ref, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigationType, useParams, useSearchParams } from 'react-router';
+import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ActivityLogPanel } from '@/features/activity';
@@ -69,13 +70,9 @@ export function ConfigurationsPage() {
       <div className={cn('min-w-0 space-y-6', !hasOverview && 'lg:col-span-2')}>
         <div>
           {hasOverview && (
-            <Link
-              to="/configurations"
-              className="-mt-2 mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-esn-cyan-text hover:underline lg:hidden"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            <BackLink to="/configurations" className="lg:hidden">
               {t('configurations.all')}
-            </Link>
+            </BackLink>
           )}
           <h1
             ref={title}
