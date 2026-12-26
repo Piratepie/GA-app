@@ -12,7 +12,7 @@ import type { CalendarRepository } from './repository.js';
 type Settings = Awaited<ReturnType<CalendarRepository['findSettings']>>;
 
 interface Moment {
-  source: Exclude<CalendarSource, 'MANUAL'>;
+  source: Exclude<CalendarSource, 'MANUAL' | 'GOOGLE'>;
   name: string;
   startsAt: Date;
   isAllDay?: boolean;
@@ -124,6 +124,7 @@ function grouped(moments: Moment[]): CalendarItemDto[] {
       actionColor: null,
       eventId: event?.id ?? null,
       eventName: event?.name ?? null,
+      calendarName: null,
       links: link ? [link] : [],
     });
   }

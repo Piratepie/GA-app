@@ -15,6 +15,7 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useCalendarEntry, useDeleteCalendarEntry } from './api';
 import { ItemFacts, LinkList, TypeBadge } from './components';
 import { daysOf } from './days';
+import { itemTitle } from './items';
 
 export function CalendarEntryPage() {
   const { id = '' } = useParams();
@@ -34,10 +35,10 @@ export function CalendarEntryPage() {
       <Card className="space-y-5 p-5 sm:p-8">
         <header className="space-y-3">
           <TypeBadge type={data.type} />
-          <h1 className="text-2xl font-bold tracking-tight break-words">{data.name}</h1>
+          <h1 className="text-2xl font-bold tracking-tight break-words">{itemTitle(data, t)}</h1>
           <ItemFacts item={data} />
         </header>
-        {can('calendar.manage') && <ManagerActions entry={data} />}
+        {can('calendar.manage') && data.source === 'MANUAL' && <ManagerActions entry={data} />}
         {data.description && <RichText html={data.description} />}
         {data.links.length > 0 && (
           <section aria-labelledby="entry-links">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, daysOf, itemsOn, weeksOf } from './days';
+import { addMonths, daysOf, formatHours, formatShortMonth, itemsOn, weeksOf } from './days';
 
 const ZONE = 'Europe/Brussels';
 const timed = (startsAt: string, endsAt: string | null = null) => ({
@@ -42,5 +42,21 @@ describe('calendar days', () => {
       '2027-05-15',
       '2027-05-16',
     ]);
+  });
+
+  it('says next to the day only what the day does not say', () => {
+    const day = { startsAt: '2027-05-13T00:00:00.000Z', endsAt: null, isAllDay: true };
+    expect(formatHours(day, ZONE)).toBe('Thu');
+    expect(formatHours(timed('2027-03-10T19:00:00.000Z'), ZONE)).toMatch(/^Wed 8:00\sPM$/);
+    const days = formatHours({ ...day, endsAt: '2027-05-16T00:00:00.000Z' }, ZONE);
+    expect(days).toContain('13');
+    expect(days).toContain('16');
+  });
+
+  it('adds the year to a month only when it could be another one', () => {
+    expect(formatShortMonth('2026-02-01', '2026-12-25')).toBe('Feb');
+    expect(formatShortMonth('2027-01-05', '2026-12-25')).toBe('Jan');
+    expect(formatShortMonth('2025-12-05', '2026-12-25')).toBe('Dec 2025');
+    expect(formatShortMonth('2027-12-05', '2026-12-25')).toBe('Dec 2027');
   });
 });

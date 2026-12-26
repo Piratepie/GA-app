@@ -21,12 +21,21 @@ export function NextDates() {
   const now = new Date();
   const today = dayIn(config.timezone, now);
   const { data, error, isLoading } = useCalendar(today, addDays(today, DAYS_AHEAD));
+  // Of a weekly meeting in a Google Calendar only the first time, or it would hide the deadlines
+  const seen = new Set<string>();
   const next = data?.items
     .filter((item) =>
       item.isAllDay
         ? daysOf(item, config.timezone).last >= today
         : new Date(item.endsAt ?? item.startsAt) >= now,
     )
+    .filter(({ source, name, calendarName }) => {
+      if (source !== 'GOOGLE') return true;
+      const key = `${calendarName}\n${name}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .slice(0, SHOWN);
 
   return (

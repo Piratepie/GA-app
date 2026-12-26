@@ -16,7 +16,7 @@ browser ── HTTPS ── Caddy ── app (Hono) ──┬── PostgreSQL 1
 `app.ts` puts the middleware and the feature routers together. For each request:
 
 1. The session cookie is looked up in the database, and the user's permissions are read fresh. A ban or a new role works at once.
-2. The route's **policy** (`core/permissions/policies.ts`) decides whether this user may go on, and its **module** whether the feature is switched on.
+2. The route's **policy** (`core/permissions/middleware.ts`) decides whether this user may go on, and its **module** whether the feature is switched on.
 3. Zod checks the input with a schema from `packages/shared`.
 4. `routes.ts` calls `service.ts` (the rules), which calls `repository.ts` (the database).
 5. Errors all have the same shape: `{ error: { code, message, details? } }`.
@@ -45,7 +45,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - Members of the GA Chairing Team are administrators because the team runs the assembly (Statutes 50.3). `core/permissions/administrators.ts` works this out from their ESN role on every request and stores nothing, so it ends with the role. ESN Accounts tells the roles only at login, so they have to sign in again after 30 days. Whoever also has a role in the International Board does not get it. `ga_ct_are_administrators` switches it off. `users.is_admin` is only for administrators who were added by name or through `BOOTSTRAP_ADMIN`, so do not use it alone to ask who is an administrator.
 - Somebody with `opportunities.create` becomes a manager of the calls they open, and sees no applications for others. `opportunities.manage` is for all calls.
 - Only administrators can change roles and the general settings. Otherwise a role could give itself more.
-- The five ready-made roles come from migration `0005_permission_roles`. They are examples: they can be changed or deleted, and no code depends on them.
+- The ten ready-made roles come from migrations, the first five from `0005_permission_roles`. They are examples that can be changed or deleted. Only the badges for teams look at who is in one of them (`core/badges/counters.ts`).
 
 **To add a permission:** add it to the catalog, use it in the policy of the routes, add its label and hint under `permissions` in the translation file, and add its routes to `apps/api/tests/invariants/matrix/permissions.ts`.
 
@@ -164,6 +164,15 @@ People can put the app on their home screen, dock or desktop (`apps/web/public/m
 
 The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone and a laptop both have room for seven places, "More" included. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.
 
+## Lists and search
+
+A list first shows only what matters now. Everything else stays within reach, but not in the way. Do the same for a new list:
+
+- `/topics` shows the current assembly (`lib/currentEvent.ts`): the one that is going on, or else the next, or else the last. `/voting` does the same, and always shows a vote that is open or has no event (`features/voting/mattersNow.ts`), because nobody may miss one.
+- `/opportunities` and `/news` show what is current.
+- Search, filters and older things of these four are on a page of their own, such as `/topics/search`, with a link below the list.
+- On the calendar, the decisions and the overview of questions and answers, the filters are behind a button (`FilterPanel` with `alwaysFolds`).
+
 ## News
 
 - In the API and the database an article is a **communication**; people see it as news at `/news`.
@@ -178,6 +187,26 @@ The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone
 - An entry for whole days has 00:00 UTC of its first and last day, so it is the same day in every time zone. Everything else is shown in the time zone of the app.
 - Members do not get the name of a linked draft. Only people with `calendar.manage` see that it is linked.
 - `calendar.manage` is enough to change entries. `dashboard.manage` includes it.
+
+**Linked Google Calendars** (`google_calendars`, `/calendar/google`). Whoever has `calendar.manage` pastes the address in iCal format, and everybody sees the events. The app only reads them.
+
+- `google-address.ts` takes the calendar ID out of what somebody pasted and makes a path at Google from it. The server only calls Google and follows no redirects, so an address cannot lead to something else in its network.
+- **A secret address opens the whole calendar.** Never put `google_calendars.path` in an answer, a log, an error or the activity log. To change it, unlink the calendar and link it again.
+- A job copies the events every 15 minutes, from a year back to two years ahead, with a row for each time of a repeating event. When Google does not answer, the copy stays for two weeks, and the team gets a warning on the calendar page.
+- Google does not say what is a deadline, so the team chooses one label for a whole calendar: event, deadline or to do.
+- `ical-worker.ts` reads the file in a thread of its own. A large file would otherwise make a vote wait, and some rules for repeating events never end.
+- Private and cancelled events, guests and pictures stay out.
+- A practice GA cannot link a calendar.
+
+**The calendar in other calendar apps** (`calendar_subscriptions`, `/calendar/subscribe`). Everybody can get one personal address that Google Calendar, Apple Calendar or Outlook reads again and again.
+
+- Those apps cannot sign in, so **the address is the key**. `core/loggable-path.ts` keeps it out of the log of the app. Caddy can still write it when it cannot reach the app. Whoever stops it and starts again gets a new one.
+- The file has what a member without extra rights sees, also for an administrator: no drafts and no names of linked drafts. Reading it does not count in the statistics.
+- An address stops for people who may not sign in any more (allowed countries and sections), and for people who have not signed in for a year. It works again after they do.
+- Everybody gets the same file, which stays in memory for a minute.
+- `feed.ts` writes the file. The titles of automatic dates are in `texts.ts`, because the server cannot use the translation file of the web app; a test checks that they are the same.
+- Google decides when it looks again, and that can take a day. The app cannot speed it up.
+- A practice GA has no addresses.
 
 ## Register of decisions
 
