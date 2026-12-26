@@ -287,7 +287,7 @@ The milestone [Version 1.0](https://github.com/Piratepie/GA-app/milestone/1) on 
 - **The newer login (OAuth):** it was built from a description by ESN Hungary and only tested against `fake-cas/`. Do [these checks](./oauth-login.md#test-it-before-you-tell-people) before anybody relies on it.
 - **Real phones:** a [test session](./test-session.md) with iPhones and Android phones, and phone notifications on both.
 - **The calendar in other apps:** try it in the real Google Calendar, Apple Calendar and Outlook, once the app has a public address.
-- **Votes by hand:** work out some results with pen and paper and compare them with the app.
+- **Votes by hand:** go through [Check the votes by hand](./check-votes.md) on a laptop and a phone. The expected results there come from the Statutes, not from the app.
 - **The load test** again, on the real server.
 - **A review by somebody who did not write the code**, of voting and login in particular.
 
