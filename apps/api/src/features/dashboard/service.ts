@@ -18,8 +18,6 @@ import type { AppDeps } from '../../types.js';
 import { NOTIFICATIONS_JOB } from './notifications.js';
 import type { CommunicationRow, DashboardRepository, UsefulLinkRow } from './repository.js';
 
-const CLOCK_DIFFERENCE_MS = 60_000;
-
 const imageUrl = (id: string | null) => (id ? `/api/v1/media/images/${id}` : null);
 
 function toCommunicationSummary(row: CommunicationRow): CommunicationSummaryDto {
@@ -148,13 +146,6 @@ export class DashboardService {
     if (input.imageMediaId && !(await this.repo.isImage(input.imageMediaId))) {
       throw badRequest('INVALID_IMAGE', 'The image does not exist');
     }
-    // A clock that runs a little ahead must not turn "publish now" into "publish later"
-    const now = Date.now();
-    const isNow = Date.parse(input.date) - now < CLOCK_DIFFERENCE_MS;
-    return {
-      ...input,
-      date: isNow ? new Date(Math.min(Date.parse(input.date), now)).toISOString() : input.date,
-      content: sanitizeRichText(input.content),
-    };
+    return { ...input, content: sanitizeRichText(input.content) };
   }
 }

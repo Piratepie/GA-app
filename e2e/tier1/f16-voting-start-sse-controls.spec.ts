@@ -1,8 +1,10 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  e2eEnv,
   expect,
   futureIso,
+  loginAs,
   PERSONAS,
   SseClient,
   test,
@@ -229,6 +231,41 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       expect(Date.parse(extRes.body.endsAt ?? '')).toBeGreaterThan(Date.parse(initialEnd));
     } finally {
       await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+    }
+  });
+
+  test('T1-F16-06: a laptop with a clock that is an hour behind runs a vote normally', async ({
+    adminClient,
+    page,
+  }) => {
+    const { session } = await setupPublishedVotingSession(adminClient, uniqueRunId('vst6'));
+    const path = `/api/v1/voting-sessions/${session.id}`;
+    const minutesOpen = async () => {
+      const { body } = await adminClient.get<VotingSessionDto>(path);
+      return (Date.parse(body.endsAt ?? '') - Date.parse(body.startsAt ?? '')) / 60_000;
+    };
+
+    try {
+      expect((await adminClient.put(path, { publishedSince: null })).status).toBe(200);
+      await loginAs(page, PERSONAS.admin.id);
+      await page.clock.install({ time: Date.now() - 60 * 60_000 });
+      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
+      const publish = page.getByRole('button', { name: 'Publish session' });
+      await publish.click();
+      await expect(publish).toBeHidden();
+      const { body } = await adminClient.get<VotingSessionDto>(path);
+      expect(Math.abs(Date.parse(body.publishedSince ?? '') - Date.now())).toBeLessThan(60_000);
+
+      await page.getByLabel('Keep voting open for').selectOption('15');
+      await page.getByRole('button', { name: 'Start voting' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Start voting' }).click();
+      await expect.poll(minutesOpen).toBe(15);
+
+      await page.getByRole('button', { name: '+5 min' }).click();
+      await expect.poll(minutesOpen).toBe(20);
+    } finally {
+      await adminClient.post(`${path}/stop`);
+      await adminClient.delete(path);
     }
   });
 

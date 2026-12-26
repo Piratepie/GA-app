@@ -211,7 +211,7 @@ export function useCreateMotionVote(eventId: string, motion: MotionDto) {
         type: motion.kind === 'EXCLUDE' ? 'FORM_SECRET' : 'FORM_PUBLIC',
         isWeighted: true,
         eventId,
-        publishedSince: new Date().toISOString(),
+        publishedSince: 'now',
       };
       const session = await apiPost<VotingSessionDto>('/voting-sessions', input);
       // Linked first: if the next step fails, the vote can still be found from the agenda.

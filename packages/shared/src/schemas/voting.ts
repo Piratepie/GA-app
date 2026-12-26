@@ -7,6 +7,7 @@ import {
   MIN_TICKET_WEIGHT,
 } from '../constants/index.js';
 import { SESSION_PERMISSIONS } from '../permissions/catalog.js';
+import { PublicationMomentSchema } from './publication.js';
 
 export const MajorityTypeSchema = z.enum(['RELATIVE', 'SIMPLE', 'TWO_THIRDS']);
 export type MajorityType = z.infer<typeof MajorityTypeSchema>;
@@ -166,7 +167,7 @@ const sessionFields = {
   name: z.string().trim().min(1, 'Session name is required').max(200),
   description: z.string().trim().max(10_000),
   eventId: z.string().min(1).nullable(),
-  publishedSince: isoDate.nullable(),
+  publishedSince: PublicationMomentSchema.nullable(),
   scrutineers: z.array(userId).max(100),
   helpers: z.array(z.object({ userId, roleId: z.string().min(1) })).max(200),
   majorityRulesOverride: MajorityRulesSchema.nullable(),
@@ -237,11 +238,21 @@ export type VoterRollDto = z.infer<typeof VoterRollResponseSchema>;
 
 export const ImportVotersFromSessionSchema = z.object({ sourceSessionId: z.string().min(1) });
 
-export const StartVotingSessionSchema = z.object({
-  endsAt: isoDate,
-  timezone: z.string().trim().min(1).max(100).optional(),
-  sendOpenEmail: z.boolean().default(false),
-});
+const MAX_VOTING_MINUTES = 366 * 24 * 60;
+
+export const StartVotingSessionSchema = z
+  .object({
+    /** Counted by the clock of the server. */
+    minutes: z.number().int().positive().max(MAX_VOTING_MINUTES).optional(),
+    /** Instead of `minutes`: a time that somebody typed. */
+    endsAt: isoDate.optional(),
+    timezone: z.string().trim().min(1).max(100).optional(),
+    sendOpenEmail: z.boolean().default(false),
+  })
+  .refine(({ minutes, endsAt }) => (minutes === undefined) !== (endsAt === undefined), {
+    path: ['endsAt'],
+    message: 'Send either minutes or endsAt',
+  });
 export type StartVotingSessionInput = z.infer<typeof StartVotingSessionSchema>;
 
 export const PlanVotingSchema = z.object({

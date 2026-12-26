@@ -215,7 +215,12 @@ export function SessionFormDialog({
               ))}
           </fieldset>
 
-          <PublishField id="session-publish" value={publishedSince} onChange={setPublishedSince} />
+          <PublishField
+            id="session-publish"
+            value={publishedSince}
+            isPublished={!['DRAFT', 'SCHEDULED'].includes(session?.status ?? 'DRAFT')}
+            onChange={setPublishedSince}
+          />
 
           {error && <Alert variant="error">{error}</Alert>}
           <div className="flex justify-end gap-2">

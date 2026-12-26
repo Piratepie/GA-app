@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PaginationMetaSchema, PaginationQuerySchema } from './common.js';
+import { PublicationMomentSchema } from './publication.js';
 
 const isoDate = z.iso.datetime({ offset: true });
 const eventId = z.string().min(1).nullable().optional();
@@ -53,7 +54,7 @@ export const SaveCommunicationSchema = z.object({
   brief: z.string().trim().max(500).default(''),
   content: z.string().trim().min(1).max(200_000),
   /** With a later date the article waits until then. */
-  date: isoDate,
+  date: PublicationMomentSchema,
   imageMediaId: z.string().min(1).nullable().optional(),
   eventId,
   /** When to e-mail everybody, but never before members can read it. `null` never does. */
