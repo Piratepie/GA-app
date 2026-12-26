@@ -5,6 +5,7 @@ import '@fontsource/oswald/600.css';
 import './index.css';
 import './lib/zod';
 import './lib/i18n';
+import './lib/install';
 import './lib/theme';
 
 import { StrictMode } from 'react';

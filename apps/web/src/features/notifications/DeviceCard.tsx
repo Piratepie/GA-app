@@ -4,6 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
+import { InstallRow } from '@/features/install';
+import { useInstallWay } from '@/lib/install';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { isPushOn, pushSupport, switchPushOff, switchPushOn } from '@/lib/push';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -17,6 +19,7 @@ export function DeviceCard() {
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const support = pushSupport();
+  const canInstall = useInstallWay() !== null;
   const { data: isOn = false } = useQuery({
     queryKey: PUSH_STATUS,
     queryFn: isPushOn,
@@ -55,9 +58,14 @@ export function DeviceCard() {
               <Label htmlFor="notify-device">{t('notifications.device.switch')}</Label>
             </div>
             <p className="text-xs text-muted-foreground">{t('notifications.device.privacy')}</p>
+            {isOn && <InstallRow text={t('notifications.device.installToo')} />}
           </>
+        ) : support === 'needs-home-screen' && canInstall ? (
+          <InstallRow text={t('notifications.device.needs-home-screen')} />
         ) : (
-          <p className="text-sm">{t(`notifications.device.${support}`)}</p>
+          <p className="text-sm">
+            {t(`notifications.device.${support === 'unsupported' ? support : 'open-in-safari'}`)}
+          </p>
         )}
       </CardContent>
     </Card>

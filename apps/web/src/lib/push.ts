@@ -1,6 +1,7 @@
 import type { PushKeyDto, PushStatusDto } from '@ga-app/shared';
 import { apiGet, apiPost, apiPut } from './api';
 import { IS_REHEARSAL } from './basePath';
+import { isIos } from './install';
 
 /** `needs-home-screen`: an iPhone or iPad only allows it for apps on the home screen. */
 export type PushSupport = 'supported' | 'needs-home-screen' | 'unsupported';
@@ -11,11 +12,7 @@ export function pushSupport(): PushSupport {
   if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
     return 'supported';
   }
-  // An iPad says that it is a Mac, but a Mac has no touch screen.
-  const isIos =
-    /iPhone|iPad/.test(navigator.userAgent) ||
-    (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  return isIos ? 'needs-home-screen' : 'unsupported';
+  return isIos() ? 'needs-home-screen' : 'unsupported';
 }
 
 async function currentSubscription(): Promise<PushSubscription | null> {

@@ -4,6 +4,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NextDates } from '@/features/calendar';
 import { SetupTasks } from '@/features/configurations';
+import { InstallHint } from '@/features/install';
 import { LatestNews } from '@/features/news';
 import { RehearsalInvitation } from '@/features/rehearsal';
 import { PendingVotesBanner } from '@/features/voting';
@@ -32,6 +33,7 @@ export function DashboardPage() {
       {!IS_REHEARSAL && isAdmin && <SetupTasks />}
       {!IS_REHEARSAL && can('rehearsal.join') && <RehearsalInvitation />}
       {!config.hideVoting && <PendingVotesBanner />}
+      <InstallHint />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
