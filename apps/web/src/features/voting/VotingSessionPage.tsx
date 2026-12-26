@@ -6,12 +6,11 @@ import { BackLink } from '@/components/layout/BackLink';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { LinkedDates } from '@/features/calendar';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useSubmitVote, useVotingResults, useVotingSession } from './api';
 import { BallotForm } from './components/BallotForm';
 import { ResultsView } from './components/ResultsView';
@@ -22,11 +21,9 @@ export function VotingSessionPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
   const { config } = usePublicConfig();
-  const errorMessage = useErrorMessage();
   const query = useVotingSession(id);
 
-  if (query.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (!query.data) return <Alert variant="error">{errorMessage(query.error)}</Alert>;
+  if (!query.data) return <NotLoaded error={query.error} />;
   const session = query.data;
 
   return (
@@ -245,9 +242,7 @@ function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: Vot
 }
 
 function Results({ id }: { id: string }) {
-  const errorMessage = useErrorMessage();
   const query = useVotingResults(id, true);
-  if (query.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (!query.data) return <Alert variant="error">{errorMessage(query.error)}</Alert>;
+  if (!query.data) return <NotLoaded error={query.error} />;
   return <ResultsView results={query.data} />;
 }

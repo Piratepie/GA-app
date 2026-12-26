@@ -12,8 +12,8 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { ImageField } from '@/components/ui/image-field';
 import { Input } from '@/components/ui/input';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
@@ -32,13 +32,11 @@ function useBadgeMutation<TInput, TOutput>(mutationFn: (input: TInput) => Promis
 }
 
 export function BadgesTab() {
-  const errorMessage = useErrorMessage();
   const { data, error } = useQuery({
     queryKey: [...BADGES, 'all'],
     queryFn: () => apiGet<{ badges: BadgeDto[] }>('/badges'),
   });
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-64 w-full" />;
+  if (!data) return <NotLoaded error={error} />;
   return (
     <div className="space-y-6">
       <AwardCard badges={data.badges} />

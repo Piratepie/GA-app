@@ -1,12 +1,14 @@
 import type { AuthUser, Permission } from '@ga-app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useCallback, useContext } from 'react';
-import { apiGet, apiPost } from './api';
+import { ApiError, apiGet, apiPost } from './api';
 import { switchPushOff } from './push';
 
 interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
+  /** The app could not find out who this is, which is not the same as signed out. */
+  error: Error | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
   /** Whether any role of the user allows this. Administrators can do everything. */
@@ -22,8 +24,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const query = useQuery<AuthUser | null, Error>({
     queryKey: ['auth', 'me'],
-    queryFn: async () => (await apiGet<{ user: AuthUser | null }>('/auth/session')).user,
-    retry: false,
+    queryFn: async () => {
+      try {
+        return (await apiGet<{ user: AuthUser | null }>('/auth/session')).user;
+      } catch (error) {
+        // The rehearsal refuses everybody who is not signed in to the real app
+        if (error instanceof ApiError && [401, 403].includes(error.status)) return null;
+        throw error;
+      }
+    },
   });
 
   const logout = useCallback(async () => {
@@ -45,7 +54,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        isLoading: query.isLoading,
+        // Also while the browser waits for a connection before it asks
+        isLoading: query.isPending,
+        error: query.data === undefined ? query.error : null,
         isAuthenticated: user !== null,
         isAdmin: Boolean(user?.isAdmin),
         can: (permission) => user?.permissions.includes(permission) ?? false,

@@ -247,6 +247,8 @@ A list first shows only what matters now. Everything else stays within reach, bu
 
 The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session, an agenda or the starting country of an event. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again. `lib/useEventSource.ts` keeps trying until it is connected, also after an error page or when no ping arrived for a minute.
 
+Fetching again can fail, for example while the app restarts. What is on the screen then stays, because somebody may be typing. So ask for the data and not for the error: `if (!data) return <NotLoaded error={error} />`. A test checks this.
+
 ## Drafts and planned moments
 
 - **Draft or published:** `publishedSince` is empty for a draft, and in the future for something that publishes itself. Until then only people who manage it can see it.

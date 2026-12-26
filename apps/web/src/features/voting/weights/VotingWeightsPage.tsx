@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
@@ -144,7 +145,6 @@ function Published({ data: { event, dates, published } }: { data: VotingWeightsD
 function PublishCard({ data: { event, dates, published } }: { data: VotingWeightsDto }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const errorMessage = useErrorMessage();
   const list = useNationalOrganisations();
   const publish = usePublishWeights(event.id);
   const withdraw = useWithdrawWeights(event.id);
@@ -155,8 +155,7 @@ function PublishCard({ data: { event, dates, published } }: { data: VotingWeight
   );
   const [dialog, setDialog] = useState<'publish' | 'withdraw' | null>(null);
 
-  if (list.error) return <Alert variant="error">{errorMessage(list.error)}</Alert>;
-  if (!list.data) return <Skeleton className="h-64 w-full" />;
+  if (!list.data) return <NotLoaded error={list.error} />;
   const { rows, totalWeight } = calculateVotingWeights(list.data.organisations);
   const isPublished = published !== null && isSame(rows, published.rows);
   const reference = dates && (hasOnlineVoting ? dates.referenceOnline : dates.reference);

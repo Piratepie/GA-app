@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { useToast } from '@/components/ui/toast';
 import { IS_REHEARSAL } from '@/lib/basePath';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -52,8 +52,7 @@ function Subscription() {
   const { data, error } = useCalendarSubscription();
   const start = useStartCalendarSubscription();
 
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-24 w-full" />;
+  if (!data) return <NotLoaded error={error} className="h-24" />;
   if (data.address) return <Address address={data.address} />;
   return (
     <div className="space-y-6">

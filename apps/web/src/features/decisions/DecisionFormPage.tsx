@@ -11,8 +11,8 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -25,10 +25,8 @@ export function NewDecisionPage() {
 
 export function EditDecisionPage() {
   const { id = '' } = useParams();
-  const errorMessage = useErrorMessage();
   const { data, error } = useDecision(id);
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-96 w-full" />;
+  if (!data) return <NotLoaded error={error} className="h-96" />;
   // The others are changed where they come from: the vote or the proposal.
   if (data.source !== 'PAST') return <Navigate to={`/decisions/${id}`} replace />;
   return <DecisionForm decision={data} />;

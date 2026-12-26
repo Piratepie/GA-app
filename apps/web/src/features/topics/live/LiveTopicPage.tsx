@@ -9,6 +9,7 @@ import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichText } from '@/components/ui/rich-text';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -27,12 +28,10 @@ import { type MessageOrder, sortMessages } from './sortMessages';
 
 export function LiveTopicPage() {
   const { id = '' } = useParams();
-  const errorMessage = useErrorMessage();
   const topic = useTopic(id);
   useLiveTopicUpdates(id, topic.data?.type === 'LIVE');
 
-  if (topic.error) return <Alert variant="error">{errorMessage(topic.error)}</Alert>;
-  if (!topic.data) return <Skeleton className="h-64 w-full" />;
+  if (!topic.data) return <NotLoaded error={topic.error} />;
   if (topic.data.type !== 'LIVE') return <Navigate to={`/topics/${id}/standard`} replace />;
   return <LiveTopic topic={topic.data} />;
 }
