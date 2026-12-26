@@ -143,6 +143,7 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
         <PublishField
           id="opportunity-publish"
           value={form.publishedSince}
+          isPublished={opportunity?.isDraft === false}
           onChange={(publishedSince) => change({ publishedSince })}
         />
         <div className="grid gap-5 sm:grid-cols-2">

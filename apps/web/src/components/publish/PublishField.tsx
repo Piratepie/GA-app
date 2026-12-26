@@ -6,32 +6,35 @@ import { Select } from '@/components/ui/select';
 
 type Mode = 'draft' | 'now' | 'date';
 
-function initialMode(value: string | null): Mode {
-  if (!value) return 'draft';
-  return Date.parse(value) <= Date.now() ? 'now' : 'date';
-}
-
-/** Chooses between a draft, publishing at once and publishing later. */
+/**
+ * Chooses between a draft (`null`), publishing at once (`'now'`, for which the server fills in its
+ * own time) and publishing later.
+ */
 export function PublishField({
   id,
   value,
+  isPublished,
   onChange,
 }: {
   id: string;
   value: string | null;
+  /** Whether the server says that the saved item is already public. */
+  isPublished: boolean;
   onChange: (publishedSince: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<Mode>(() => initialMode(value));
-  const [saved] = useState(value);
+  const [mode, setMode] = useState<Mode>(
+    value === null ? 'draft' : isPublished || value === 'now' ? 'now' : 'date',
+  );
+  // Both from the moment of opening: the item can be published while somebody edits it
+  const [publishedAt] = useState(isPublished ? value : null);
 
   const choose = (next: Mode) => {
     setMode(next);
-    const now = new Date();
     if (next === 'draft') onChange(null);
     // Something that is already public keeps its original publication time
-    if (next === 'now') onChange(initialMode(saved) === 'now' ? saved : now.toISOString());
-    if (next === 'date') onChange(new Date(now.getTime() + 24 * 60 * 60_000).toISOString());
+    if (next === 'now') onChange(publishedAt ?? 'now');
+    if (next === 'date') onChange(new Date(Date.now() + 24 * 60 * 60_000).toISOString());
   };
 
   return (

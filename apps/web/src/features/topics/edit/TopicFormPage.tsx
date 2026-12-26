@@ -199,6 +199,7 @@ function TopicForm({ topic }: { topic?: TopicDto }) {
         <PublishField
           id="topic-publish"
           value={form.publishedSince}
+          isPublished={topic?.isDraft === false}
           onChange={(publishedSince) => change({ publishedSince })}
         />
         <div className="grid gap-5 sm:grid-cols-2">

@@ -58,9 +58,7 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
         {canSetUp && (
           <Button
             disabled={updateSession.isPending}
-            onClick={() =>
-              updateSession.mutate({ publishedSince: new Date().toISOString() }, { onError })
-            }
+            onClick={() => updateSession.mutate({ publishedSince: 'now' }, { onError })}
           >
             {t('voting.control.publish')}
           </Button>

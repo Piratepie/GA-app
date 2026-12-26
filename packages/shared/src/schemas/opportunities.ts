@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AttachmentInputSchema, AttachmentLinkSchema } from './attachments.js';
 import { PaginationMetaSchema } from './common.js';
+import { PublicationMomentSchema } from './publication.js';
 import { UserSummarySchema } from './users.js';
 
 export const ApplicationStatusSchema = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
@@ -65,7 +66,7 @@ const opportunityFields = {
     .union([z.email(), z.literal('')])
     .nullable()
     .transform((value) => value || null),
-  publishedSince: isoDate.nullable(),
+  publishedSince: PublicationMomentSchema.nullable(),
   willOpenAt: isoDate.nullable(),
   willCloseAt: isoDate.nullable(),
   attachments: z.array(AttachmentInputSchema).max(50),

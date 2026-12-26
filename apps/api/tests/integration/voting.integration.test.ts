@@ -868,6 +868,31 @@ describe('Voting (PostgreSQL 18)', () => {
       expect([start.status, start.body.error.code]).toEqual([400, 'MAY_NOT_REPRESENT']);
     });
 
+    it('publishes and starts by its own clock', async () => {
+      const vote = await createVote(admin, { seats: SEATS, start: false });
+      const path = `/voting-sessions/${vote.id}`;
+      const before = Date.now();
+      const isBetween = (time: string | null, minutes: number) => {
+        const start = Date.parse(time ?? '') - minutes * 60_000;
+        expect(start).toBeGreaterThanOrEqual(before);
+        expect(start).toBeLessThanOrEqual(Date.now());
+      };
+
+      const published = await expectOk(
+        admin<VotingSessionDto>('PUT', path, { publishedSince: 'now' }),
+      );
+      expect(published.status).toBe('READY');
+      isBetween(published.publishedSince, 0);
+
+      for (const end of [{}, { minutes: 30, endsAt: inMinutes(30) }, { minutes: 5 }]) {
+        expect((await admin('POST', `${path}/start`, end)).status).toBe(400);
+      }
+      isBetween(
+        (await expectOk(admin<VotingSessionDto>('POST', `${path}/start`, { minutes: 30 }))).endsAt,
+        30,
+      );
+    });
+
     it('caps a manual count at the seats that took part, and never at the roll call', async () => {
       const session = await createVote(admin, {
         type: 'IMMEDIATE',

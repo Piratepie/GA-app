@@ -4,6 +4,7 @@ import { AttachmentInputSchema, AttachmentLinkSchema } from './attachments.js';
 import { UserRoleSchema } from './auth.js';
 import { PaginationMetaSchema } from './common.js';
 import { ReviewApplicationSchema } from './opportunities.js';
+import { PublicationMomentSchema } from './publication.js';
 import { UserSummarySchema } from './users.js';
 
 export const MAX_SUMMARY_LENGTH = 100;
@@ -101,7 +102,7 @@ const topicFields = {
   content: z.string().max(200_000),
   categoryId: z.string().min(1),
   eventId: z.string().min(1),
-  publishedSince: isoDate.nullable(),
+  publishedSince: PublicationMomentSchema.nullable(),
   willOpenAt: isoDate.nullable(),
   willCloseAt: isoDate.nullable(),
   acceptAnswersUntil: isoDate.nullable(),
