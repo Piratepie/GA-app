@@ -127,13 +127,14 @@ pnpm check
 
 What `pnpm check` runs:
 
-| Command            | Tool                                      | Purpose                                                                                      |
-| ------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `pnpm lint`        | Biome (`biome check .`)                   | Formatting, import organization, and lint rules                                              |
-| `pnpm db:validate` | Prisma 7 (`prisma validate`)              | Schema syntax & relational integrity                                                         |
-| `pnpm typecheck`   | TypeScript (`pnpm -r typecheck`)          | Strict type checking across all workspaces                                                   |
-| `pnpm lint:deps`   | `dependency-cruiser`                      | Module boundary & circular dependency enforcement                                            |
-| `pnpm test`        | Vitest (`test:unit` + `test:integration`) | Unit tests, Route-Policy Walker, PG 18 integration tests, and Role × Route Permission Matrix |
+| Command            | Tool                                      | Purpose                                                                                         |
+| ------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `pnpm lint`        | Biome (`biome check .`)                   | Formatting, import organization, and lint rules                                                 |
+| `pnpm db:validate` | Prisma 7 (`prisma validate`)              | Schema syntax & relational integrity                                                            |
+| `pnpm typecheck`   | TypeScript (`pnpm -r typecheck`)          | Strict type checking across all workspaces                                                      |
+| `pnpm lint:deps`   | `dependency-cruiser`                      | Module boundary & circular dependency enforcement                                               |
+| `pnpm lint:docs`   | `scripts/check-docs.mjs`                  | Links, and names of files, code, settings and screens in the documentation that no longer exist |
+| `pnpm test`        | Vitest (`test:unit` + `test:integration`) | Unit tests, Route-Policy Walker, PG 18 integration tests, and Role × Route Permission Matrix    |
 
 Additional commands:
 

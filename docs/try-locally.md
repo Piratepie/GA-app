@@ -80,10 +80,10 @@ Ada does everything, unless it says somebody else. Use the event **Spring Genera
 
 ## When something is wrong
 
-| What you see                                             | What to do                                                                                               |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `docker` is not recognized                               | Install Docker Desktop, then open a new terminal.                                                        |
-| `cannot connect to the Docker daemon` or `docker_engine` | Docker Desktop is not running. Open it and wait until the engine is running.                             |
-| `no configuration file` or `no such file`                | The terminal is in the wrong folder. Open it in the folder with `compose.local.yml`.                     |
-| `port is already allocated` or `address already in use`  | Another program uses port 3000, 8080 or 8025. Close it, or stop its container in Docker Desktop.         |
-| The page does not open                                   | Wait for the `Ready` line. If it does not come, copy the last 30 lines of the terminal and ask for help. |
+| What you see                                                      | What to do                                                                                               |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `docker` is not recognized                                        | Install Docker Desktop, then open a new terminal.                                                        |
+| `cannot connect to the Docker daemon` or `//./pipe/docker_engine` | Docker Desktop is not running. Open it and wait until the engine is running.                             |
+| `no configuration file` or `no such file`                         | The terminal is in the wrong folder. Open it in the folder with `compose.local.yml`.                     |
+| `port is already allocated` or `address already in use`           | Another program uses port 3000, 8080 or 8025. Close it, or stop its container in Docker Desktop.         |
+| The page does not open                                            | Wait for the `Ready` line. If it does not come, copy the last 30 lines of the terminal and ask for help. |
