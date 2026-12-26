@@ -4,6 +4,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -135,7 +136,7 @@ test.describe
           expect(voteRes.body.recorded).toBe(true);
         } finally {
           sse.close();
-          await adminClient.delete(`/api/v1/voting-sessions/${vote.id}`);
+          await deleteVotingSession(adminClient, vote.id);
           await adminClient.delete(`/api/v1/topics/${live.id}`);
           await adminClient.delete(`/api/v1/topics/${std.id}`);
           await adminClient.delete(`/api/v1/categories/${cat.id}`);

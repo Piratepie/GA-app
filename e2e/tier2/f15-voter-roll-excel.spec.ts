@@ -3,6 +3,7 @@ import {
   assertCanonicalError,
   buildVoterRollCsv,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -37,7 +38,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
         assertCanonicalError(res);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -76,7 +77,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
       expect([400, 409]).toContain(dupLabel.status);
       assertCanonicalError(dupLabel);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -131,7 +132,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
       expect(roll.body.tickets).toHaveLength(1);
       expect(roll.body.tickets[0]?.voterIdentifier).toBe(`KEEP-${runId}`);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -192,7 +193,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
           .status,
       ).toBe(409);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -227,7 +228,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
       expect(roll.status).toBe(200);
       expect(roll.body.tickets).toHaveLength(1_050);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -255,7 +256,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
         expect(roll.body.tickets[0]?.weight).toBe(1);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

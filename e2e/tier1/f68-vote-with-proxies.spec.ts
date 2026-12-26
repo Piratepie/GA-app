@@ -3,6 +3,7 @@ import {
   assertWcagAA,
   createEvent,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -118,7 +119,7 @@ test.describe('Tier 1 — F68: Voting with proxies', () => {
       ]);
     } finally {
       await phoneContext.close();
-      await adminClient.delete(path);
+      await deleteVotingSession(adminClient, vote.id);
       const { body } = await adminClient.get<{ delegations: { id: string }[] }>(
         `/api/v1/delegations?eventId=${event.id}`,
       );

@@ -13,6 +13,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   destructive = false,
+  disabled = false,
   onConfirm,
   onClose,
   children,
@@ -22,6 +23,8 @@ export function ConfirmDialog({
   description?: string;
   confirmLabel: string;
   destructive?: boolean;
+  /** While something in `children` still has to be filled in. */
+  disabled?: boolean;
   onConfirm: () => Promise<unknown>;
   onClose: () => void;
   children?: ReactNode;
@@ -65,7 +68,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             variant={destructive ? 'destructive' : 'default'}
-            disabled={busy}
+            disabled={busy || disabled}
             onClick={() => void confirm()}
           >
             {confirmLabel}

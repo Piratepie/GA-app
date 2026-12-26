@@ -187,8 +187,8 @@ export class VotingRepository {
     return count > 0;
   }
 
-  async deleteSession(id: string): Promise<void> {
-    await this.prisma.votingSession.delete({ where: { id } });
+  async deleteSession(id: string, tx: Tx): Promise<void> {
+    await tx.votingSession.delete({ where: { id } });
   }
 
   listBallots(sessionId: string, tx: Tx = this.prisma): Promise<BallotRow[]> {

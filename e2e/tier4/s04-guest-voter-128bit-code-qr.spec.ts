@@ -3,6 +3,7 @@ import {
   assertWcagAA,
   attachZeroThirdPartyGuard,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -101,7 +102,7 @@ test.describe('Tier 4 — S04: External Guest Voter 128-Bit One-Time Code & QR F
       guestGuard.detach();
       await scrutCtx.close();
       await guestCtx.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

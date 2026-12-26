@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -109,7 +110,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
       expect(b1Res?.options.find((o) => o.optionId === yesOpt)?.weight).toBe(7);
       expect(b2Res?.abstainWeight).toBe(7);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -191,7 +192,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
       expect(results.status).toBe(200);
       expect(results.body.ballots[0]?.options.find((o) => o.optionId === yesOpt)?.weight).toBe(10);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -290,7 +291,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
       expect(noRow?.weight).toBe(6);
       expect(noRow?.voters).toContain(`ESN Roma ${runId}`);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -386,7 +387,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
       expect(results.body.ballots[0]?.options.find((o) => o.optionId === yesOpt)?.weight).toBe(5);
       expect(results.body.ballots[0]?.options.find((o) => o.optionId === noOpt)?.weight).toBe(3);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -452,7 +453,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
       expect(voteRes.status).toBe(200);
       expect(voteRes.body.recorded).toBe(true);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

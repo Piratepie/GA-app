@@ -119,6 +119,12 @@ export async function createEvent(
   return res.body;
 }
 
+/** Cleans up. The app refuses to delete a vote that is still open, so this stops it first. */
+export async function deleteVotingSession(adminClient: ApiClient, id: string): Promise<void> {
+  await adminClient.post(`/api/v1/voting-sessions/${id}/stop`);
+  await adminClient.delete(`/api/v1/voting-sessions/${id}`);
+}
+
 export async function createVotingSession(
   adminClient: ApiClient,
   payload: Record<string, unknown>,

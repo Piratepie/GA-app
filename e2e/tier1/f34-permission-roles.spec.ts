@@ -4,6 +4,7 @@ import {
   assertWcagAA,
   attachZeroThirdPartyGuard,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -129,7 +130,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
         await assertWcagAA(page, 'Managing a vote with read access');
       });
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -188,8 +189,8 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       await expect(page.getByRole('button', { name: 'Edit details' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /publish/i })).toHaveCount(0);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${mine.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${other.id}`);
+      await deleteVotingSession(adminClient, mine.id);
+      await deleteVotingSession(adminClient, other.id);
     }
   });
 

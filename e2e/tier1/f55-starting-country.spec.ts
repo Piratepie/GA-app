@@ -4,6 +4,7 @@ import {
   attachZeroThirdPartyGuard,
   createEvent,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -137,7 +138,7 @@ test.describe('Tier 1 — F55: Starting country', () => {
       guard.assertNoThirdPartyRequests();
     } finally {
       await context.close();
-      for (const id of sessions) await adminClient.delete(`/api/v1/voting-sessions/${id}`);
+      for (const id of sessions) await deleteVotingSession(adminClient, id);
       await adminClient.delete(`/api/v1/events/${event.id}`);
       await removeTestOrganisations(adminClient);
     }

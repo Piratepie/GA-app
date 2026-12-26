@@ -2,6 +2,7 @@ import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -107,7 +108,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       expect(res.body.ballots[0]?.validWeight).toBe(100);
       expect(res.body.ballots[0]?.winnerOptionId).toBeNull();
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -208,7 +209,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
         b50?.options[0]?.id,
       );
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -276,8 +277,8 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       expect(rEmpty.body.ballots[0]?.winnerOptionId).toBeNull();
       expect(rEmpty.rawText).not.toContain('NaN');
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${sAbst.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${sEmpty.id}`);
+      await deleteVotingSession(adminClient, sAbst.id);
+      await deleteVotingSession(adminClient, sEmpty.id);
     }
   });
 
@@ -355,7 +356,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       expect(res.body.ballots[0]?.winnerOptionId).toBeNull();
       expect(res.body.ballots[0]?.metThreshold).toBe(false);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -416,7 +417,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       expect(res.body.ballots[0]?.options[0]?.weight).toBe(2_999_997);
       expect(res.body.ballots[0]?.options[1]?.weight).toBe(1_999_998);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -485,7 +486,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       expect(auditAfter.status).toBe(403);
       assertCanonicalError(auditAfter);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -532,7 +533,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       );
       expect([200, 409]).toContain(second.status);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

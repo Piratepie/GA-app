@@ -3,6 +3,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -54,7 +55,7 @@ test.describe('Tier 1 — F59: The way around the app', () => {
         await expect(page).toHaveURL(`${e2eEnv.baseUrl}${list}`);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${vote.id}`);
+      await deleteVotingSession(adminClient, vote.id);
       for (const { id } of [standard, live]) await adminClient.delete(`/api/v1/topics/${id}`);
       await adminClient.delete(`/api/v1/categories/${category.id}`);
       await adminClient.delete(`/api/v1/events/${event.id}`);

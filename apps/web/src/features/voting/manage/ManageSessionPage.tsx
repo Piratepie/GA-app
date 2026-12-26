@@ -7,7 +7,9 @@ import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
@@ -96,6 +98,52 @@ function ManageSession({ session }: { session: VotingSessionDto }) {
   );
 }
 
+/** Votes are part of the record of the GA, so deleting them takes one more step. */
+function DeleteSessionDialog({
+  session,
+  onClose,
+}: {
+  session: VotingSessionDto;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const deleteSession = useDeleteSession(session.id);
+  const [agreed, setAgreed] = useState(false);
+  // The count of a show of hands is only known in its own tab
+  const mayHaveVotes =
+    session.type === 'IMMEDIATE' ||
+    session.status === 'ENDED' ||
+    session.status === 'PUBLISHED' ||
+    session.tickets.some((ticket) => ticket.votedAt || ticket.presentAt);
+
+  return (
+    <ConfirmDialog
+      open
+      title={t('voting.manage.deleteTitle')}
+      description={t(
+        mayHaveVotes ? 'voting.manage.deleteVotesDescription' : 'voting.manage.deleteDescription',
+        { name: session.name },
+      )}
+      confirmLabel={t('common.delete')}
+      destructive
+      disabled={mayHaveVotes && !agreed}
+      onConfirm={async () => {
+        await deleteSession.mutateAsync();
+        navigate('/voting');
+      }}
+      onClose={onClose}
+    >
+      {mayHaveVotes && (
+        <div className="mt-4 flex items-center gap-3">
+          <Switch id="delete-agreed" checked={agreed} onCheckedChange={setAgreed} />
+          <Label htmlFor="delete-agreed">{t('voting.manage.deleteAgree')}</Label>
+        </div>
+      )}
+    </ConfirmDialog>
+  );
+}
+
 function SessionActions({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   const { can } = useAuth();
@@ -106,7 +154,6 @@ function SessionActions({ session }: { session: VotingSessionDto }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const updateSession = useUpdateSession(session.id);
-  const deleteSession = useDeleteSession(session.id);
   const action = useSessionAction(session.id);
   const isEditable = !session.startsAt && !session.resultsPublished;
 
@@ -134,11 +181,12 @@ function SessionActions({ session }: { session: VotingSessionDto }) {
               label: t(session.archivedAt ? 'common.unarchive' : 'common.archive'),
               onSelect: () => void run(session.archivedAt ? 'unarchive' : 'archive'),
             },
-          can('voting.delete') && {
-            label: t('common.delete'),
-            onSelect: () => setDeleting(true),
-            isDestructive: true,
-          },
+          can('voting.delete') &&
+            session.status !== 'OPEN' && {
+              label: t('common.delete'),
+              onSelect: () => setDeleting(true),
+              isDestructive: true,
+            },
         ]}
       >
         <Link to={`/voting/${session.id}`} className={buttonVariants({ variant: 'outline' })}>
@@ -157,18 +205,7 @@ function SessionActions({ session }: { session: VotingSessionDto }) {
           onSave={(input) => updateSession.mutateAsync(input as never)}
         />
       )}
-      <ConfirmDialog
-        open={deleting}
-        title={t('voting.manage.deleteTitle')}
-        description={t('voting.manage.deleteDescription', { name: session.name })}
-        confirmLabel={t('common.delete')}
-        destructive
-        onConfirm={async () => {
-          await deleteSession.mutateAsync();
-          navigate('/voting');
-        }}
-        onClose={() => setDeleting(false)}
-      />
+      {deleting && <DeleteSessionDialog session={session} onClose={() => setDeleting(false)} />}
     </>
   );
 }

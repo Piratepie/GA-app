@@ -2,6 +2,7 @@ import type { AuthUserDto, VotingSessionDto } from '../fixtures/index.js';
 import {
   ApiClient,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   loginApiViaCas,
@@ -108,7 +109,7 @@ test.describe
             await nlClient.dispose();
           }
         } finally {
-          await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+          await deleteVotingSession(adminClient, session.id);
         }
       });
     });

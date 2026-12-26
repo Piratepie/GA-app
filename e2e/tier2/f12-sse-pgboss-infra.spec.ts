@@ -1,6 +1,7 @@
 import {
   assertCanonicalError,
   createVotingSession,
+  deleteVotingSession,
   expect,
   PERSONAS,
   SseClient,
@@ -35,7 +36,7 @@ test.describe('Tier 2 — F12: Realtime SSE Hub & Route Policy Security', () => 
         }
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 

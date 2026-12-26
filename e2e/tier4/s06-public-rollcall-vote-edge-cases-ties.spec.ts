@@ -3,6 +3,7 @@ import {
   assertWcagAA,
   attachZeroThirdPartyGuard,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -138,7 +139,7 @@ test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fracti
     } finally {
       nlGuard.detach();
       await nlCtx.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

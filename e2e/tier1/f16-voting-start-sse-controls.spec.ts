@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -111,7 +112,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       });
     } finally {
       userSse.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -146,7 +147,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
         expect(combined).not.toContain('voterId=');
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -196,7 +197,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       expect(voteFrame.rawData).not.toContain('guestCodeHash');
     } finally {
       scrutSse.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -228,7 +229,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       expect(extRes.status).toBe(200);
       expect(Date.parse(extRes.body.endsAt ?? '')).toBeGreaterThan(Date.parse(initialEnd));
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -268,7 +269,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       });
       expect([403, 409]).toContain(lateVote.status);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -319,7 +320,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       const preview = await scrutClient.get(`/api/v1/voting-sessions/${session.id}/results`);
       expect(preview.status).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

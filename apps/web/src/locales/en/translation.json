@@ -767,7 +767,9 @@
       "done": "Done.",
       "locked": "This can no longer be changed, because voting has started or the results are public.",
       "deleteTitle": "Delete this voting session?",
-      "deleteDescription": "\"{{name}}\" will be deleted with its voter roll, votes and results. This cannot be undone. Archive it instead if you want to keep the results."
+      "deleteDescription": "\"{{name}}\" will be deleted with its ballots and voter roll. This cannot be undone.",
+      "deleteVotesDescription": "\"{{name}}\" will be deleted with all its votes and results, for everybody and also in the decision register. This cannot be undone. Archive it instead to keep them.",
+      "deleteAgree": "Delete the votes and results for good"
     },
     "ballots": {
       "add": "Add ballot",

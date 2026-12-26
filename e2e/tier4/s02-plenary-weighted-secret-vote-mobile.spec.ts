@@ -3,6 +3,7 @@ import {
   attachZeroThirdPartyGuard,
   buildVoterRollXlsx,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -181,7 +182,7 @@ test.describe('Tier 4 — S02: Plenary Weighted Secret Vote on Mobile Phones', (
       await scrutCtx.close();
       await nlCtx.close();
       await itCtx.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

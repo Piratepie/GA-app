@@ -1,6 +1,7 @@
 import {
   assertWcagAA,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -74,7 +75,7 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
       await expect(page.getByText('0 of 1 voted')).toBeVisible();
     } finally {
       await member.close();
-      await adminClient.delete(path);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -94,7 +95,7 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
     await page.getByRole('button', { name: 'Create' }).click();
     await expect(page).toHaveURL(/\/manage$/);
     await expect(page.getByText(/Members will see this session from .+9:00/)).toBeVisible();
-    const id = page.url().split('/').at(-2);
-    await adminClient.delete(`/api/v1/voting-sessions/${id}`);
+    const id = page.url().split('/').at(-2) ?? '';
+    await deleteVotingSession(adminClient, id);
   });
 });

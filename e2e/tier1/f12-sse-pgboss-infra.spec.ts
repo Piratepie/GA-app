@@ -3,6 +3,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   expect,
   PERSONAS,
   patchConfig,
@@ -125,7 +126,7 @@ test.describe
           sse.close();
         }
       } finally {
-        await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+        await deleteVotingSession(adminClient, session.id);
       }
     });
 

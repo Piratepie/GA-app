@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -125,8 +126,8 @@ test.describe('Tier 3 — T3-10: Roll Call Rotating-QR Non-Gating × Active FORM
       expect(voteRes.body.recorded).toBe(true);
     } finally {
       sse.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${rc.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${vote.id}`);
+      await deleteVotingSession(adminClient, rc.id);
+      await deleteVotingSession(adminClient, vote.id);
     }
   });
 });

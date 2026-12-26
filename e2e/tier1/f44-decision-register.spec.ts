@@ -3,6 +3,7 @@ import {
   assertWcagAA,
   createEvent,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -121,7 +122,7 @@ test.describe('Tier 1 — F44: Register of decisions', () => {
       for (const { id } of body.decisions.filter((entry) => entry.source === 'PAST')) {
         await adminClient.delete(`/api/v1/decisions/${id}`);
       }
-      await adminClient.delete(`/api/v1/voting-sessions/${vote.id}`);
+      await deleteVotingSession(adminClient, vote.id);
       await adminClient.delete(`/api/v1/events/${event.id}`);
     }
   });

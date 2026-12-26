@@ -4,6 +4,7 @@ import {
   buildVoterRollCsv,
   buildVoterRollXlsx,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   loginApiViaCas,
@@ -90,8 +91,8 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       expect(listU.status).toBe(200);
       expect(listU.body.tickets.reduce((acc, t) => acc + t.weight, 0)).toBe(2);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${sW.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${sU.id}`);
+      await deleteVotingSession(adminClient, sW.id);
+      await deleteVotingSession(adminClient, sU.id);
     }
   });
 
@@ -156,7 +157,7 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       expect(entry?.tickets).toHaveLength(2);
       expect(entry?.tickets.every((t) => t.votedAt === null)).toBe(true);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -203,7 +204,7 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       const seat = roll.body.tickets.find((t) => t.voterIdentifier === `AUTO-${runId}`);
       expect(seat?.holderUserId).toBe(PERSONAS.restrictedUser.id);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -290,8 +291,8 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       const firstSheet = parsedExp.sheets[firstSheetName];
       expect(firstSheet?.rows.length).toBe(3);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${s1.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${s2.id}`);
+      await deleteVotingSession(adminClient, s1.id);
+      await deleteVotingSession(adminClient, s2.id);
     }
   });
 
@@ -351,8 +352,8 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
         true,
       );
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${sOld.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${sNew.id}`);
+      await deleteVotingSession(adminClient, sOld.id);
+      await deleteVotingSession(adminClient, sNew.id);
     }
   });
 
@@ -392,7 +393,7 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       expect(roll.status).toBe(200);
       expect(roll.body.tickets).toHaveLength(1);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

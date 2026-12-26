@@ -2,6 +2,7 @@ import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -34,7 +35,7 @@ test.describe('Tier 2 — F14: Ballots & Options Boundary & Negative', () => {
         assertCanonicalError(res);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -55,7 +56,7 @@ test.describe('Tier 2 — F14: Ballots & Options Boundary & Negative', () => {
       expect(res.status).toBe(400);
       assertCanonicalError(res);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -108,7 +109,7 @@ test.describe('Tier 2 — F14: Ballots & Options Boundary & Negative', () => {
       expect(mutate.status).toBe(409);
       assertCanonicalError(mutate);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -129,7 +130,7 @@ test.describe('Tier 2 — F14: Ballots & Options Boundary & Negative', () => {
       expect(res.status).toBe(400);
       assertCanonicalError(res);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -162,7 +163,7 @@ test.describe('Tier 2 — F14: Ballots & Options Boundary & Negative', () => {
       expect(detail.body.ballots?.[0]?.text).toBe(`Ballot #1 ${runId}`);
       expect(detail.body.ballots?.[54]?.text).toBe(`Ballot #55 ${runId}`);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

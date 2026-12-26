@@ -4,6 +4,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   expect,
   PERSONAS,
   test,
@@ -95,7 +96,7 @@ test.describe('Tier 2 — F11: Categories & Events Negative & Security', () => {
 
       expect((await adminClient.get(`/api/v1/events/${evt.id}`)).status).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
       await adminClient.delete(`/api/v1/events/${evt.id}`);
     }
   });

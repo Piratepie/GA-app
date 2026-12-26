@@ -3,6 +3,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -122,7 +123,7 @@ test.describe
             });
             expect(resetMail.HTML).not.toContain(`CUSTOM_MARKER_${runId}`);
           } finally {
-            await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+            await deleteVotingSession(adminClient, session.id);
             await adminClient.delete(`/api/v1/topics/${topic.id}`);
             await adminClient.delete(`/api/v1/categories/${cat.id}`);
             await adminClient.delete(`/api/v1/events/${evt.id}`);

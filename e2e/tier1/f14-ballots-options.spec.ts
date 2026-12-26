@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -54,7 +55,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       expect(getRes.body.ballots?.[1]?.majorityType).toBe('SIMPLE');
       expect(getRes.body.ballots?.[2]?.majorityType).toBe('TWO_THIRDS');
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -103,7 +104,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       expect(fetched.body.ballots?.map((b) => b.text)).toEqual(['B3', 'B1', 'B2']);
       expect(fetched.body.ballots?.[1]?.options.map((o) => o.label)).toEqual(['Opt2', 'Opt1']);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -149,7 +150,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       expect(fetched.body.ballots?.[0]?.text).toBe('Updated B1');
       expect(fetched.body.ballots?.[0]?.options).toHaveLength(3);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -180,7 +181,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       expect(ballot?.allowMultiple).toBeUndefined();
       expect(ballot?.maxSelections).toBeUndefined();
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -217,7 +218,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       await expect(page.getByText(`Statute Motion ${runId}`)).toBeVisible();
     } finally {
       await context.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

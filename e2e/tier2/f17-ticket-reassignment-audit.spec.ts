@@ -2,6 +2,7 @@ import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -79,7 +80,7 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
       expect(staleVote.status).toBe(403);
       assertCanonicalError(staleVote);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -120,7 +121,7 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
       expect(reassignAdmin.status).toBe(409);
       assertCanonicalError(reassignAdmin);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -142,7 +143,7 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
         assertCanonicalError(res);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -175,7 +176,7 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
       });
       expect(proxyCheat.status).toBe(403);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -212,7 +213,7 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
       expect([400, 409]).toContain(afterEnd.status);
       assertCanonicalError(afterEnd);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });
