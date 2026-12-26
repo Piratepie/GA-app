@@ -1,4 +1,4 @@
-export { useVotingSession } from './api';
+export { usePendingVotes, useVotingSession } from './api';
 export { useCurrentVotes } from './useCurrentVotes';
 
 import { lazy } from 'react';
