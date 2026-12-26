@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useCallingOrder } from '@/features/starting-organisation';
@@ -53,11 +53,9 @@ export function ImmediateTab({ session }: { session: VotingSessionDto }) {
 }
 
 function Counting({ session }: { session: VotingSessionDto }) {
-  const errorMessage = useErrorMessage();
   const results = useVotingResults(session.id, true);
 
-  if (results.isLoading) return <Skeleton className="h-48 w-full" />;
-  if (!results.data) return <Alert variant="error">{errorMessage(results.error)}</Alert>;
+  if (!results.data) return <NotLoaded error={results.error} className="h-48" />;
   return (
     <div className="space-y-4">
       <CurrentQuorum session={session} />

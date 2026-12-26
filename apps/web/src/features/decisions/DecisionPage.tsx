@@ -9,8 +9,8 @@ import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { BallotResult } from '@/features/voting';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -24,11 +24,9 @@ const LINK =
 
 export function DecisionPage() {
   const { id = '' } = useParams();
-  const errorMessage = useErrorMessage();
   const { data: decision, error } = useDecision(id);
   if (decision) return <Decision key={decision.id} decision={decision} />;
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  return <Skeleton className="h-96 w-full" />;
+  return <NotLoaded error={error} className="h-96" />;
 }
 
 function Decision({ decision }: { decision: DecisionDto }) {

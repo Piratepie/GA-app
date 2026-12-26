@@ -1,8 +1,17 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError } from './api';
 
 export function createAppQueryClient(): QueryClient {
   return new QueryClient({
+    queryCache: new QueryCache({
+      // Kept while the server cannot be reached, but not once it says that this was deleted or is
+      // no longer for this person. The page then shows that instead.
+      onError: (error, query) => {
+        if (error instanceof ApiError && [403, 404].includes(error.status)) {
+          query.setState({ data: undefined });
+        }
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,

@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
@@ -443,12 +444,16 @@ function ReassignDialog({ sessionId, ticket, onClose }: SeatDialogProps) {
 function HistoryDialog({ sessionId, ticket, onClose }: SeatDialogProps) {
   const { t } = useTranslation();
   const history = useTicketHistory(sessionId, ticket.id);
-  const changes = history.data?.changes ?? [];
+  const changes = history.data?.changes;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogTitle>{t('voting.voters.historyTitle', { seat: ticket.label })}</DialogTitle>
-        {changes.length === 0 ? (
+        {!changes ? (
+          <div className="mt-4">
+            <NotLoaded error={history.error} className="h-16" />
+          </div>
+        ) : changes.length === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">{t('voting.voters.noHistory')}</p>
         ) : (
           <ol className="mt-4 divide-y divide-border text-sm">

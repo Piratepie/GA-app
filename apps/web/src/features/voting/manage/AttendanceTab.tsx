@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useCallingOrder } from '@/features/starting-organisation';
@@ -31,10 +32,8 @@ export function AttendanceTab({ session }: { session: VotingSessionDto }) {
 }
 
 function PublishedAttendance({ id }: { id: string }) {
-  const errorMessage = useErrorMessage();
   const results = useVotingResults(id, true);
-  if (results.isLoading) return <Skeleton className="h-48 w-full" />;
-  if (!results.data) return <Alert variant="error">{errorMessage(results.error)}</Alert>;
+  if (!results.data) return <NotLoaded error={results.error} className="h-48" />;
   return <ResultsView results={results.data} />;
 }
 

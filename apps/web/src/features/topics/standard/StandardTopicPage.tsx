@@ -9,6 +9,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Pagination } from '@/components/ui/pagination';
 import { RichText } from '@/components/ui/rich-text';
 import { Select } from '@/components/ui/select';
@@ -36,14 +37,12 @@ import { QuestionForm } from './QuestionForm';
 export function StandardTopicPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const topic = useTopic(id);
   const [params] = useSearchParams();
   const linkedQuestion = params.get('question');
   useStandardTopicUpdates(id);
 
-  if (topic.error) return <Alert variant="error">{errorMessage(topic.error)}</Alert>;
-  if (!topic.data) return <Skeleton className="h-64 w-full" />;
+  if (!topic.data) return <NotLoaded error={topic.error} />;
   if (topic.data.type === 'LIVE') return <Navigate to={`/topics/${id}/live`} replace />;
   return (
     <div className="space-y-6">

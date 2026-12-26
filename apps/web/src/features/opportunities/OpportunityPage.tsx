@@ -12,8 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichText } from '@/components/ui/rich-text';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
@@ -36,15 +36,13 @@ import { ReviewList } from './ReviewList';
 export function OpportunityPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const opportunity = useOpportunity(id);
   const applications = useApplications(id);
   const { user } = useAuth();
   const [applying, setApplying] = useState(false);
   const error = opportunity.error ?? applications.error;
 
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!opportunity.data || !applications.data) return <Skeleton className="h-64 w-full" />;
+  if (!opportunity.data || !applications.data) return <NotLoaded error={error} />;
   const { isClosed, isDraft } = opportunity.data;
   const hasApplied = applications.data.applications.some((application) => application.isOwn);
   const canApply = !isClosed && !isDraft && !hasApplied && !user?.isBanned;

@@ -5,7 +5,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { useToast } from '@/components/ui/toast';
 import { formatDateTime } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -21,8 +21,7 @@ export function RehearsalSettings() {
   const end = useEndRehearsal();
   const [confirming, setConfirming] = useState<'startOver' | 'end' | null>(null);
 
-  if (status.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (!status.data) return <Alert variant="error">{errorMessage(status.error)}</Alert>;
+  if (!status.data) return <NotLoaded error={status.error} />;
   const { isRunning, startedAt } = status.data;
 
   const startNow = async () => {

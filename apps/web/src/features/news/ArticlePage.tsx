@@ -5,12 +5,11 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { BackLink } from '@/components/layout/BackLink';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { ActionBar } from '@/components/ui/action-bar';
-import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichText } from '@/components/ui/rich-text';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
@@ -22,11 +21,9 @@ export function ArticlePage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
   const { can } = useAuth();
-  const errorMessage = useErrorMessage();
   const { data, error } = useArticle(id);
 
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-64 w-full" />;
+  if (!data) return <NotLoaded error={error} />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <BackLink to="/news">{t('news.back')}</BackLink>

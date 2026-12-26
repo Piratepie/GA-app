@@ -11,8 +11,8 @@ import { Field } from '@/components/ui/field';
 import { ImageField } from '@/components/ui/image-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/AuthContext';
@@ -26,10 +26,8 @@ export function NewArticlePage() {
 
 export function EditArticlePage() {
   const { id = '' } = useParams();
-  const errorMessage = useErrorMessage();
   const { data, error } = useArticle(id);
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-64 w-full" />;
+  if (!data) return <NotLoaded error={error} />;
   return <ArticleForm key={data.id} article={data} />;
 }
 
