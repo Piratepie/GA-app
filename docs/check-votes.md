@@ -30,7 +30,8 @@ Under **Configurations > National Organisations**, fill in these Sections. Switc
 ### The weights
 
 1. Under **Configurations > Events**, make the event **Vote check**, with a first day about two months from now.
-2. Go to **Voting > Voting weights**, choose **Vote check** and publish the weights.
+2. On the same screen, choose **Archive** for **Spring General Assembly (demo)**. The app always shows the assembly that is going on, or else the next one. While the one of the demo is there, the **Voting** page leaves out most of your votes.
+3. Go to **Voting > Voting weights**, choose **Vote check** and publish the weights.
 
 Compare them with this table:
 
@@ -130,7 +131,7 @@ Dissolving the association needs at least four fifths of the countries (73.2). S
 3. On the phone, as Paula, vote **Approve** for Spain only.
 4. As Ada, stop the voting and publish the results.
 
-Expected: 13 votes for and none against, and still **no valid decision**, because there was no quorum (33.6). Neither the results nor the **Decisions** page may present it as adopted.
+Expected: 13 votes for and none against, and still **no valid decision**, because there was no quorum (33.6). The results say **Quorum not reached** next to the question, without a winner. The **Decisions** page says that nothing was decided.
 
 ## Part 3: The majorities
 
