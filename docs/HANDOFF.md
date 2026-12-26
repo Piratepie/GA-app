@@ -291,7 +291,7 @@ The milestone [Version 1.0](https://github.com/Piratepie/GA-app/milestone/1) on 
 - **Real phones:** a [test session](./test-session.md) with iPhones and Android phones, and phone notifications on both.
 - **The calendar in other apps:** try it in the real Google Calendar, Apple Calendar and Outlook, once the app has a public address.
 - **Votes by hand:** go through [Check the votes by hand](./check-votes.md) on a laptop and a phone. The expected results there come from the Statutes, not from the app.
-- **The load test** again, on the real server.
+- **The load test** on the real server, with 500 people and 100 vote holders. See [load-tests](../load-tests/README.md).
 - **A review by somebody who did not write the code**, of voting and login in particular.
 
 Whoever runs the app for an assembly has a list of their own: [Data protection](./data-protection.md#before-you-go-live) and [Before an assembly](./install.md#before-an-assembly).

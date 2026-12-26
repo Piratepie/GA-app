@@ -173,7 +173,7 @@ packages/shared/     used by both: Zod schemas, permissions, vote maths
 packages/test-utils/ helpers for tests
 fake-cas/            a fake ESN Accounts to sign in with
 e2e/                 browser tests (Playwright)
-load-tests/          1,000 voters at once (k6)
+load-tests/          500 people in a plenary, 100 of them voting (k6)
 deploy/              what a server needs: Docker Compose, Caddy, setup and backup scripts
 .devcontainer/       GitHub Codespaces: for development, and the online demo in demo/
 docs/                see "Find your way" in README.md
