@@ -81,4 +81,4 @@ This deletes this copy with all accounts in it. Other copies of the app on your 
 | Your section, country or roles are empty                          | ESN Accounts names them differently from what we expected. Report which ones.                                                       |
 | You are not an administrator in test 2                            | The username is not exactly the one on your profile, or you did not sign in again.                                                  |
 | `port is already allocated`                                       | Another copy of the app is running. Stop it, for example in Docker Desktop.                                                         |
-| `cannot connect to the Docker daemon` or `docker_engine`          | Docker Desktop is not running. Open it and wait until the engine is running.                                                        |
+| `cannot connect to the Docker daemon` or `//./pipe/docker_engine` | Docker Desktop is not running. Open it and wait until the engine is running.                                                        |

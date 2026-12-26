@@ -20,6 +20,7 @@
     "format": "biome format --write .",
     "lint": "biome check .",
     "lint:deps": "depcruise --config .dependency-cruiser.cjs apps packages",
+    "lint:docs": "node --test scripts/check-docs.test.mjs && node scripts/check-docs.mjs",
     "typecheck": "pnpm build:packages && pnpm -r typecheck",
     "build": "pnpm build:packages && pnpm --parallel --filter @ga-app/api --filter @ga-app/web build",
     "test:unit:run": "pnpm --parallel --filter @ga-app/shared --filter @ga-app/api --filter @ga-app/web test:unit",
@@ -29,7 +30,7 @@
     "e2e": "scripts/e2e.sh",
     "smoke": "pnpm --filter @ga-app/web test:smoke",
     "check": "pnpm check:fast && pnpm --filter @ga-app/api test:integration",
-    "check:fast": "pnpm lint && pnpm db:validate && pnpm db:generate && pnpm build:packages && pnpm -r typecheck && pnpm lint:deps && pnpm test:unit:run"
+    "check:fast": "pnpm lint && pnpm lint:docs && pnpm db:validate && pnpm db:generate && pnpm build:packages && pnpm -r typecheck && pnpm lint:deps && pnpm test:unit:run"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

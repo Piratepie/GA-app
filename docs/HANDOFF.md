@@ -12,7 +12,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 - **Explicitly included in this build**:
   - Rotating-QR `ROLL_CALL` self check-in (informational attendance tracking only; does **not** hard-gate voting).
   - Optional `"voting is open"` email notification (`notify-voting-open`, plain notification with **no** personal link or secret token).
-  - v1 `IMMEDIATE` (in-room keyboard show-of-hands) voting mode, secured behind `requireSessionManager`.
+  - v1 `IMMEDIATE` (in-room keyboard show-of-hands) voting mode, for whoever may run the vote (`voting.run`).
   - v1 Badges (19 built-in badges with original clean-room EUPL-1.2 SVGs + custom badge CRUD + all 7 automatic award triggers) and Pseudonymised Engagement Statistics. There are more badges now, see "Automatic badges" below.
 - **Explicitly deferred (out of scope for v2.0)**:
   - S3 object storage driver (build `StorageAdapter` abstraction with `LocalStorageAdapter` first).
@@ -87,7 +87,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 ### Working agreements
 
 - **Clean-room EUPL-1.2 rule**: Never copy code, templates, or SVGs from legacy CC BY-NC-SA 4.0 `esn-assembly`.
-- **Single-instance-per-NO tenancy**: No `tenant_id`; singleton `AppConfiguration` row (`id = 1`).
+- **Single-instance-per-NO tenancy**: No table has a column for the organisation; singleton `AppConfiguration` row (`id = 1`).
 - **Node.js 24 LTS**: Required (`>=24.0.0`, `pnpm >=10.0.0`). Production containers use `node:24-slim`.
 - **Few browser tests at once**: Keep `E2E_WORKERS=1` (Playwright default), because they share one database. The database tests run four files at a time, each with a database of its own. If a small machine runs out of memory, add `--maxWorkers=1`: `pnpm --filter @ga-app/api test:integration --maxWorkers=1`.
 - **Git**: Work on a branch and merge it with `git merge --no-ff`; [CONTRIBUTING.md](../CONTRIBUTING.md#2-git-workflow--branching-conventions) has the rest.

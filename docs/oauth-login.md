@@ -48,7 +48,7 @@ The two logins use different names for the same role. The older one says `nation
 So after signing in with the newer login, people can miss rights that came from their role, such as sending in proposals, or being an administrator as a member of the GA Chairing Team. Rights that you gave to a person by name stay. To solve it:
 
 1. Ask somebody with the role to sign in with the newer login. Their profile shows how ESN Accounts names their roles.
-2. Add those names under **Configurations > Sign-in & Administrators > Advanced**, next to the ones that are there. A `*` at the end means "everything that starts with this".
+2. Add those names under **Configurations > Sign-in & Administrators**, under **Advanced**, next to the ones that are there. A `*` at the end means "everything that starts with this".
 
 Three team badges, for the GA Chair, Administrator and Secretary, look at the older names only.
 
