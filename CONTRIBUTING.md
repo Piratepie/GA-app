@@ -165,6 +165,8 @@ E2E_WORKERS=1 pnpm --filter e2e test:all
 
 ## 4. Architecture & Coding Standards
 
+How to write code, comments and documentation that the next team can read is in the [writing guide](./docs/writing-guide.md).
+
 ### Where Everything Is
 
 ```text

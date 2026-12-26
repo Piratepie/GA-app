@@ -5,6 +5,7 @@ ESN Assembly: topics, live wall, opportunities and statutory voting for ESN Gene
 - [docs/architecture.md](./docs/architecture.md): how it fits together. Read this before changing code.
 - [docs/HANDOFF.md](./docs/HANDOFF.md): decisions that are final, status, and choices worth knowing.
 - [docs/visual-style.md](./docs/visual-style.md): colours, fonts and logo, after ESN's Visual Identity Manual. Read this before building a screen.
+- [docs/writing-guide.md](./docs/writing-guide.md): code, comments and docs that a newcomer can follow. Read this before you write any of them.
 - [CONTRIBUTING.md](./CONTRIBUTING.md): setup, git workflow, code style.
 
 ## Commands
@@ -32,6 +33,7 @@ CONTRIBUTING.md has the separate commands and the environment variables they nee
 11. **All text that people see is in `apps/web/src/locales/en/translation.json`**, so that it can be translated.
 12. **Do not copy code, templates or images from the old `esn-assembly`.** Its licence does not allow it.
 13. **Keep secrets and `.env` files out of git.** This repository is public.
+14. **Search before you write.** Use the helper, component or rule that is already there. When you repair a mistake, search for the same mistake elsewhere and repair the shared cause.
 
 Changes to voting, authentication, permissions and the database schema need a review by a person (see `.github/CODEOWNERS`).
 
@@ -40,6 +42,6 @@ Changes to voting, authentication, permissions and the database schema need a re
 - `scripts/check.sh --all` passes, and so do the browser tests of the part you changed. If you cannot run something, say so.
 - You tried it in the running app, if people can notice the change: see [the verify skill](./.claude/skills/verify/SKILL.md).
 - New behaviour has a test that fails without your change.
-- Names say what they mean.
+- You read the whole change once more as a newcomer, and removed what it no longer needs.
 - `docs/` still tells the truth. If the app stores, shows or sends new personal data, or deletes it differently, update the tables in [docs/data-protection.md](./docs/data-protection.md).
 - The pull request uses the headings of `.github/pull_request_template.md`. Tools that open one through the API do not fill it in by themselves.

@@ -2,7 +2,7 @@
 
 Three things that the code does not tell you: which decisions are final, which rules every change has to keep, and what was built with the choices behind it. [What is left](#what-is-left-before-the-first-release) is at the end. [How it was built](./history.md) has the milestones of the first version.
 
-When you build something, add it to [the list of what is built](#what-is-built-and-choices-worth-knowing), with the choices somebody could wonder about later.
+When you build something, add it to [the list of what is built](#what-is-built-and-choices-worth-knowing), with the choices somebody could wonder about later. How it works goes in [architecture.md](./architecture.md).
 
 ## Decisions that are final
 
@@ -96,7 +96,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 
 - [x] **M1 — Foundation, Schema, Auth, Core Platform & Configurations**
 - [x] **E2E Phase B — Opaque-Box Playwright/API Suite**
-  - About 150 spec files and 480 tests in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
+  - The browser tests are in `e2e/`. Run them with `pnpm e2e` (builds, starts the app, runs everything) or `scripts/e2e.sh --grep @m2`.
 - [x] **CI** — `.github/workflows/ci.yml` runs everything in `pnpm check` and the E2E suite on every pull request, split over parallel jobs. A step added to `pnpm check` runs there only if it is in `check:fast` or among the files of `tests/integration`; otherwise add it to the workflow too.
 - [x] **M2 — In-App Voting**
   - API in `apps/api/src/features/voting/`, screens in `apps/web/src/features/voting/`, invariants #3, #4 and #6 in `apps/api/tests/integration/voting.integration.test.ts`.
