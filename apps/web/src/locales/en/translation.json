@@ -1312,7 +1312,7 @@
     "open": "Reopen",
     "close": "Close",
     "deleteTitle": "Delete this opportunity?",
-    "deleteText": "All applications are deleted too. This cannot be undone. Archive it instead to keep them.",
+    "deleteText": "All applications are deleted too, and their documents also disappear from the topics made from them. This cannot be undone. Archive it instead to keep them.",
     "apply": "Apply",
     "send": "Send application",
     "resubmit": "Send again",

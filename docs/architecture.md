@@ -264,6 +264,8 @@ Fetching again can fail, for example while the app restarts. What is on the scre
 
 `pg-boss` runs jobs from PostgreSQL inside the app process: opening planned votes, opening and closing topics and opportunities, notification e-mails, and a nightly clean-up of old login sessions, drafts, statistics, unused files and old personal data. A deadline is also checked on each request, so a late job never lets something through.
 
+The clean-up deletes an uploaded file after a week when its id is in no other table (`core/files.ts`). It looks in all text columns, so a new feature with files or rich text needs nothing extra. The public copy of a document from an application has `copyOfId` and disappears together with the original.
+
 ## Old personal data
 
 `core/personal-data.ts` holds everything about the deletion of old personal data. The nightly clean-up runs it.

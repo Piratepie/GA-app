@@ -4,6 +4,7 @@ import type {
   NotificationListDto,
   OpportunityDto,
   TicketHistoryDto,
+  TopicDto,
 } from '@ga-app/shared';
 import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,7 @@ import { PersonalDataKeeper } from '../../src/core/personal-data.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+import { createTopicContext } from '../setup/topics.js';
 import { createVote, inMinutes, seatOf } from '../setup/voting.js';
 
 interface ErrorBody {
@@ -171,12 +173,23 @@ describe('Personal data (PostgreSQL 18)', () => {
         publishedSince: inMinutes(-1),
       }),
     );
-    await expectOk(
+    const application = await expectOk(
       nl<ApplicationDto>('POST', `/opportunities/${opportunity.id}/applications`, {
         motivation: 'Ready',
         attachments: [{ expectedAttachmentName: 'CV', mediaFileId: cvId }],
       }),
     );
+    const topic = await expectOk(
+      admin<TopicDto>('POST', '/topics/from-application', {
+        applicationId: application.id,
+        ...(await createTopicContext(admin)),
+        publicFileIds: [cvId],
+        approval: { reviewMessage: '' },
+      }),
+    );
+    const copy = await prisma.mediaFile.findUniqueOrThrow({
+      where: { id: topic.attachments[0]?.mediaFileId },
+    });
     const event = await prisma.gaEvent.create({ data: { name: 'GA Erase Test' } });
     const org = await prisma.nationalOrganisation.create({
       data: { code: 'NL', name: 'ESN Netherlands' },
@@ -201,6 +214,10 @@ describe('Personal data (PostgreSQL 18)', () => {
     expect(await prisma.mediaFile.findUnique({ where: { id: unattachedId } })).toBeNull();
     expect(await storage.exists(cvRow.storageKey)).toBe(false);
     expect(await storage.exists(unattachedRow.storageKey)).toBe(false);
+    // Also the public copy, although the topic stays
+    expect(await storage.exists(copy.storageKey)).toBe(false);
+    const left = await expectOk(admin<TopicDto>('GET', `/topics/${topic.id}`));
+    expect(left.attachments).toEqual([]);
 
     // Signed delegation letter stays intact with owner cleared
     const keptDelegation = await prisma.mediaFile.findUnique({ where: { id: delegationDocId } });

@@ -6,6 +6,7 @@ import {
   toUserSummary,
   USER_SUMMARY_SELECT,
 } from '../../core/db/users.js';
+import { deleteFiles } from '../../core/files.js';
 import { findTeamAdministrators } from '../../core/permissions/index.js';
 import type { StorageAdapter } from '../../core/storage/index.js';
 import type { Prisma, PrismaClient, User } from '../../generated/prisma/client.js';
@@ -58,7 +59,7 @@ export class UsersRepository {
     onlyIf?: Prisma.UserWhereInput,
   ): Promise<'removed' | 'not-found' | 'is-admin'> {
     if (id === FORMER_MEMBER_ID) return 'not-found';
-    let privateFiles: Array<{ id: string; storageKey: string }> = [];
+    let privateFiles: Array<{ id: string }> = [];
     const result = await this.prisma.$transaction(async (tx) => {
       // Locked, so that nothing new can be posted under this name halfway.
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${id} FOR UPDATE`;
@@ -79,10 +80,10 @@ export class UsersRepository {
         data: { submittedById: FORMER_MEMBER_ID },
       });
       await tx.application.deleteMany({ where: { userId: id } });
-      // Such as a CV. The signed letter of a delegation belongs to the National Organisation.
+      // Such as a CV, with its public copy. The signed letter of a delegation belongs to the National Organisation.
       privateFiles = await tx.mediaFile.findMany({
         where: { ownerUserId: id, kind: 'PRIVATE_ATTACHMENT', delegations: { none: {} } },
-        select: { id: true, storageKey: true },
+        select: { id: true },
       });
       await tx.topicSubject.updateMany({
         where: { userId: id },
@@ -113,19 +114,13 @@ export class UsersRepository {
       await tx.user.delete({ where: { id } });
       return 'removed';
     });
-    if (result === 'removed') await this.deletePrivateFiles(privateFiles);
+    if (result === 'removed') {
+      // What cannot be deleted now belongs to nobody any more, so the nightly clean-up tries again
+      await deleteFiles(
+        { prisma: this.prisma, storage: this.storage },
+        privateFiles.map((file) => file.id),
+      );
+    }
     return result;
-  }
-
-  /** What cannot be deleted now belongs to nobody any more, and the nightly clean-up tries again. */
-  private async deletePrivateFiles(
-    files: ReadonlyArray<{ id: string; storageKey: string }>,
-  ): Promise<void> {
-    await Promise.allSettled(
-      files.map(async ({ id, storageKey }) => {
-        await this.storage.delete(storageKey);
-        await this.prisma.mediaFile.delete({ where: { id } });
-      }),
-    );
   }
 }

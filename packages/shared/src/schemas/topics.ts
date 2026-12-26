@@ -143,8 +143,8 @@ export const TopicFromApplicationSchema = z.object({
   applicationId: z.string().min(1),
   categoryId: z.string().min(1),
   eventId: z.string().min(1),
-  /** The files of the application that members may see. Leaving this out makes all of them public. */
-  publicFileIds: z.array(z.string().min(1)).max(20).optional(),
+  /** The files of the application that members may see. */
+  publicFileIds: z.array(z.string().min(1)).max(20),
   /** Also approves an application that nobody has reviewed yet, once the topic is there. */
   approval: ReviewApplicationSchema.optional(),
 });

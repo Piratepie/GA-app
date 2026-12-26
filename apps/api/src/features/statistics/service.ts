@@ -5,7 +5,8 @@ import type {
   StatisticsQuery,
 } from '@ga-app/shared';
 import { badRequest } from '../../core/errors.js';
-import { PersonalDataKeeper } from '../../core/personal-data.js';
+import { deleteUnusedFiles } from '../../core/files.js';
+import { isNearEvent, PersonalDataKeeper } from '../../core/personal-data.js';
 import { computeHourBucket } from '../../core/statistics/recorder.js';
 import type { AppDeps } from '../../types.js';
 import { mergeSmallGroups } from './privacy.js';
@@ -110,23 +111,17 @@ export class StatisticsService {
     );
     const personalData = await new PersonalDataKeeper(this.deps).run(now);
     await this.deps.activity.removeOldPersonalData(now);
-    const files = await this.repo.findUnusedPrivateFiles(
-      new Date(now.getTime() - UNUSED_FILE_DAYS * DAY_MS),
-    );
-    let privateFiles = 0;
-    for (const { id, storageKey } of files) {
-      try {
-        await this.deps.storage.delete(storageKey);
-        await this.repo.deleteFile(id);
-        privateFiles += 1;
-      } catch (err) {
-        this.deps.logger.warn(
-          { err, id },
-          'Could not delete an unused file; trying again tomorrow',
-        );
-      }
+    // Also the documents in topics of which the application is gone, so never during an assembly
+    const { deleted: files, failed } = (await isNearEvent(this.deps.prisma, now))
+      ? { deleted: 0, failed: [] }
+      : await deleteUnusedFiles(this.deps, new Date(now.getTime() - UNUSED_FILE_DAYS * DAY_MS));
+    if (failed.length > 0) {
+      this.deps.logger.warn(
+        { ids: failed },
+        'Could not delete unused files; trying again tomorrow',
+      );
     }
-    const result = { ...deleted, ...personalData, privateFiles };
+    const result = { ...deleted, ...personalData, files };
     this.deps.logger.info(result, 'Retention clean-up finished');
     return result;
   }

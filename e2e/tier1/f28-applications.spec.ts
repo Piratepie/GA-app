@@ -354,6 +354,7 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
         applicationId: app.body.id,
         categoryId: cat.id,
         eventId: evt.id,
+        publicFileIds: [privUp.body.id],
       });
       expect(promo.status).toBe(201);
       promotedTopicId = promo.body.id;

@@ -225,7 +225,12 @@ describe('Permission roles (PostgreSQL 18)', () => {
       expectOk(admin<{ id: string }>('POST', '/categories', { name: 'C', color: 'dark' })),
       expectOk(admin<{ id: string }>('POST', '/events', { name: 'E' })),
     ]);
-    const input = { applicationId: id, categoryId: category.id, eventId: event.id };
+    const input = {
+      applicationId: id,
+      categoryId: category.id,
+      eventId: event.id,
+      publicFileIds: [],
+    };
     expect((await sam('POST', '/topics/from-application', input)).status).toBe(403);
 
     await createRole({

@@ -14,6 +14,7 @@ import { sendDueNotifications } from '../../src/features/dashboard/notifications
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+import { createTopicContext } from '../setup/topics.js';
 import { inMinutes } from '../setup/voting.js';
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -217,12 +218,12 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
     expect(body.usersByCountry).toEqual({ [SMALL_GROUPS]: 2 });
   });
 
-  it('cleans up expired data and unused private files, and keeps everything else', async () => {
+  it('cleans up expired data and unused files, and keeps everything else', async () => {
     const { prisma } = bundle.prismaHandle;
     const old = new Date(Date.now() - 10 * DAY_MS);
     const file = (
       id: string,
-      kind: 'PRIVATE_ATTACHMENT' | 'PUBLIC_ATTACHMENT',
+      kind: 'PRIVATE_ATTACHMENT' | 'PUBLIC_ATTACHMENT' | 'IMAGE',
       createdAt: Date,
     ) => ({
       id,
@@ -239,8 +240,34 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
         file('old-private', 'PRIVATE_ATTACHMENT', old),
         file('new-private', 'PRIVATE_ATTACHMENT', new Date()),
         file('old-public', 'PUBLIC_ATTACHMENT', old),
+        file('old-image', 'IMAGE', old),
+        file('attached', 'PUBLIC_ATTACHMENT', old),
+        file('in-a-text', 'IMAGE', old),
+        file('logo', 'IMAGE', old),
+        { ...file('its-copy', 'PUBLIC_ATTACHMENT', old), copyOfId: 'old-private' },
       ],
     });
+    const { storage } = bundle.deps;
+    for (const id of ['old-private', 'its-copy', 'attached']) {
+      await storage.put(`attachments/${id}.pdf`, Buffer.from('%PDF'), {
+        contentType: 'application/pdf',
+      });
+    }
+    await prisma.appConfiguration.update({ where: { id: 1 }, data: { appLogoMediaId: 'logo' } });
+    await expectOk(
+      admin('POST', '/topics', {
+        type: 'STANDARD',
+        name: 'Budget',
+        subjects: [{ type: 'SECTION', name: 'ESN Leiden' }],
+        content: '<p><img src="/api/v1/media/images/in-a-text" alt="" /></p>',
+        ...(await createTopicContext(admin)),
+        attachments: [
+          { mediaFileId: 'attached', label: 'Budget' },
+          // Still in a topic, but the application it comes from is gone
+          { mediaFileId: 'its-copy', label: 'CV' },
+        ],
+      }),
+    );
     await prisma.userDraft.createMany({
       data: [old, new Date(Date.now() + DAY_MS)].map((expiresAt) => ({
         userId: 'delegate_nl',
@@ -265,22 +292,31 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
       ],
     });
 
+    // Not around an assembly
+    const event = await prisma.gaEvent.create({ data: { name: 'GA', startsOn: new Date() } });
+    await expectOk(admin('POST', '/statistics/cleanup'));
+    expect(await prisma.mediaFile.count()).toBe(8);
+    await prisma.gaEvent.delete({ where: { id: event.id } });
+
     const { body } = await admin<CleanupResultDto>('POST', '/statistics/cleanup');
     expect(body).toEqual({
       sessions: 0,
-      drafts: 1,
+      drafts: 0,
       statistics: 0,
-      notifications: 1,
+      notifications: 0,
       applications: 0,
       delegations: 0,
       motions: 0,
       speakerRequests: 0,
       voterAddresses: 0,
       voterEmails: 0,
-      privateFiles: 1,
+      files: 4,
     });
     const files = await prisma.mediaFile.findMany({ orderBy: { id: 'asc' } });
-    expect(files.map(({ id }) => id)).toEqual(['new-private', 'old-public']);
+    expect(files.map(({ id }) => id)).toEqual(['attached', 'in-a-text', 'logo', 'new-private']);
+    expect(await storage.exists('attachments/attached.pdf')).toBe(true);
+    expect(await storage.exists('attachments/old-private.pdf')).toBe(false);
+    expect(await storage.exists('attachments/its-copy.pdf')).toBe(false);
     expect(await prisma.userDraft.count()).toBe(1);
     expect(await prisma.notification.count()).toBe(1);
   });

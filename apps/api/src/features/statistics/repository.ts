@@ -72,21 +72,4 @@ export class StatisticsRepository {
     });
     return config.statisticsSmallestGroup;
   }
-
-  /** Private files that belong to nothing, for example because an application was withdrawn. */
-  findUnusedPrivateFiles(uploadedBefore: Date) {
-    return this.prisma.mediaFile.findMany({
-      where: {
-        kind: 'PRIVATE_ATTACHMENT',
-        createdAt: { lt: uploadedBefore },
-        applicationAttachments: { none: {} },
-        delegations: { none: {} },
-      },
-      select: { id: true, storageKey: true },
-    });
-  }
-
-  async deleteFile(id: string): Promise<void> {
-    await this.prisma.mediaFile.delete({ where: { id } });
-  }
 }
