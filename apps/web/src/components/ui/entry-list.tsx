@@ -23,6 +23,7 @@ export function EntryRow({
   title,
   to,
   headingLevel = 2,
+  leading,
   badges,
   facts = [],
   actions,
@@ -32,6 +33,8 @@ export function EntryRow({
   /** Makes the whole row clickable. */
   to?: string | null;
   headingLevel?: 2 | 3 | 4;
+  /** In front of the title, such as the day of a date. */
+  leading?: ReactNode;
   badges?: ReactNode;
   /** Shown on one grey line. Empty ones are left out. */
   facts?: (string | false | null | undefined)[];
@@ -43,10 +46,13 @@ export function EntryRow({
   return (
     <div
       className={cn(
-        'relative flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between',
+        'relative flex gap-3 p-4',
+        // The day stays next to the title on a phone too
+        leading ? 'items-start' : 'flex-col sm:flex-row sm:items-center sm:justify-between',
         to && 'transition-colors focus-within:bg-surface hover:bg-surface',
       )}
     >
+      {leading}
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Heading className="min-w-0 font-sans text-lg leading-snug font-semibold break-words">

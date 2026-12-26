@@ -7,6 +7,7 @@ import {
   createVotingSession,
   e2eEnv,
   expect,
+  loginAs,
   loginViaCasUI,
   PERSONAS,
   test,
@@ -33,7 +34,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       });
       expect(added.status).toBe(201);
 
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=privacy`);
       await page.getByLabel(/find a member/i).fill(runId);
       await page.getByRole('button', { name: new RegExp(runId) }).click();
@@ -61,7 +62,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       const context = await browser.newContext();
       const page = await context.newPage();
       try {
-        await loginViaCasUI(page, PERSONAS.admin.id);
+        await loginAs(page, PERSONAS.admin.id);
         await page.goto(`${e2eEnv.baseUrl}/configurations?tab=privacy`);
         const period = page.getByLabel('Personal data', { exact: true });
         await expect(period).toHaveValue('12');
@@ -100,8 +101,8 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics`);
+      await loginAs(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/topics/search`);
       await page.getByLabel('Search').fill(runId);
       await page.getByLabel('Type').selectOption('LIVE');
       await expect(page).toHaveURL(new RegExp(`search=${runId}`));
@@ -111,7 +112,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       await expect(page.getByLabel('Search')).toHaveValue(runId);
       await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
 
-      await page.goto(`${e2eEnv.baseUrl}/voting`);
+      await page.goto(`${e2eEnv.baseUrl}/voting/search`);
       await page.getByLabel('Search').fill(runId.toUpperCase());
       await expect(page.getByRole('heading', { level: 2 })).toHaveText([`Vote ${runId}`]);
       await page.getByLabel('Search').fill('no such vote');
@@ -137,7 +138,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
       await page.getByRole('tab', { name: 'Ballots' }).click();
       await page.getByRole('button', { name: 'Add ballot' }).click();
@@ -172,7 +173,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       const labels = page
         .getByRole('navigation', { name: 'Mobile bottom navigation' })
         .locator('span');
-      await expect(labels).toHaveCount(6);
+      await expect(labels).toHaveCount(7);
       const cutOff = await labels.evaluateAll((spans) =>
         spans.filter((span) => span.scrollWidth > span.clientWidth).map((span) => span.textContent),
       );
@@ -188,8 +189,8 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
     const page = await context.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics`);
+      await loginAs(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/topics/search`);
       await expect(page.getByLabel('Search')).toBeVisible();
       await expect(page.getByLabel('Type')).toBeHidden();
       await page.getByRole('button', { name: 'Filters' }).click();
@@ -227,7 +228,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
         ballots,
       });
       expect(saved.status).toBe(200);
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting`);
       await page.getByRole('main').getByRole('link', { name: 'Manage' }).first().click();
       await expect(page.getByRole('heading', { name: `Unsaved ${runId}` })).toBeVisible();

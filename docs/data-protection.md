@@ -8,7 +8,7 @@ This page explains what the app stores and what you have to do. You need no tech
 
 ## Who is responsible
 
-**The organisation that runs a copy is responsible for the data in it.** The GDPR calls that the controller. The makers of this app cannot see your copy or its data, and cannot answer requests, report a data leak or delete anything for you.
+**The organisation that runs a copy is responsible for the data in it.** The GDPR calls that the controller. This repository is a blueprint: a National Organisation, ESN International or anybody else can run its own copy, and then makes its own choices and writes its own texts. This page gives advice and links, but nobody here can approve those for you. The makers of this app cannot see your copy or its data, and cannot answer requests, report a data leak or delete anything for you.
 
 The app protects people where it can: it deletes old data by itself and reminds administrators of what is missing. That does not replace you. Software gets outdated, people change jobs, and only you can answer a request or publish a privacy policy. The checklists below keep the work small: a few hours before you start, and about an hour after each assembly.
 
@@ -62,6 +62,8 @@ Is there no assembly for a long time? Then still update the app every month, or 
 | Who is banned                                                                                                                                                         | To keep out people who misuse the app                                                             | Administrators                                                                                                                         | When an administrator lifts the ban or removes the member                                                                                                                                         |
 | Badges                                                                                                                                                                | A bit of fun                                                                                      | The person and the team that manages badges                                                                                            | Together with the account                                                                                                                                                                         |
 | Follows, notifications and devices for phone notifications                                                                                                            | To tell people what changed                                                                       | Only the person                                                                                                                        | Notifications after 90 days. A device when the person switches it off or signs out                                                                                                                |
+| Events of linked Google Calendars: title, time, place and description. Not the guests, and no private events                                                          | To show them in the calendar                                                                      | Members                                                                                                                                | When somebody unlinks the calendar, deletes the event at Google or stopped sharing it two weeks ago. Otherwise a year after the event                                                             |
+| Personal address to show the calendar in another calendar app                                                                                                         | To show the dates of the app there                                                                | Only the person. Whoever has the address can read the calendar                                                                         | When the person stops it, or together with the account. It stops working after a year without signing in                                                                                          |
 | Reading statistics, with a code instead of a name                                                                                                                     | To see how many people read something                                                             | People with that permission, as numbers only                                                                                           | After 3 years and 1 month                                                                                                                                                                         |
 | Activity log: who did or changed what, and when people with extra rights signed in                                                                                    | To find mistakes and misuse                                                                       | Administrators and the Audit Commission role                                                                                           | Names and details after 36 months. You can change this to 24 months or more                                                                                                                       |
 | E-mails waiting to be sent, with the address                                                                                                                          | To send them                                                                                      | Nobody                                                                                                                                 | About a week after sending                                                                                                                                                                        |
@@ -74,6 +76,8 @@ Whoever manages the server can read the whole database and all files. Keep that 
 - **ESN Accounts** checks who signs in, and so knows that somebody signs in to your app.
 - **Your e-mail provider** gets the address and the text of each e-mail.
 - **Google, Apple, Mozilla or Microsoft** deliver notifications to phones and laptops, only for people who switch them on. They see when a device gets something, but not what it says. You can switch this off for everybody under **Configurations > Parts of the App**.
+- **Google** sees that your server asks for a Google Calendar, only if your team links one. It learns nothing about your members.
+- **Google, Apple, Microsoft or another calendar service** reads the calendar, only for people who add it to their own. It gets the same dates that every member sees, including those of linked Google Calendars.
 - **YouTube or Vimeo** see the IP address of people who press play on the live stream. The app loads nothing from them before that.
 
 Some of these companies are outside the EEA. The EDPB explains [what you have to check then](https://www.edpb.europa.eu/sme/be-compliant/international-data-transfers_en).
@@ -96,6 +100,16 @@ Write for the people who use the app, in plain language. Tell them ([GDPR, artic
 Also mention two things that people do not expect: the **activity log**, and that the database remembers **who wrote an anonymous message** until 30 days after the topic closed.
 
 **Legal basis** means the reason why the law lets you use the data. There are [six](https://www.edpb.europa.eu/sme/be-compliant/process-personal-data-lawfully_en). For running an assembly, associations often look at "legitimate interests", or at a legal obligation where the law tells them to keep something. Consent fits things people can freely refuse, such as phone notifications. You have to choose, and write down why.
+
+### Where to start writing
+
+Do not start with an empty page:
+
+- **Look at what your organisation already has**, such as the privacy policy of its website. Often you only have to add this app to it.
+- **Your national data protection authority** may have examples in your own language that follow your own law. The EDPB [lists practical help for small organisations per country](https://www.edpb.europa.eu/sme/find-practical-info/practical-resources-for-smes_en).
+- **[GDPR.eu has an example text](https://gdpr.eu/privacy-notice/)** in English that you can fill in. It is written for companies and is not an official website, so take out what does not fit.
+
+Then fill it in with [what the app stores](#what-the-app-stores), [what leaves your server](#what-leaves-your-server) and [how long you keep it](#how-long-to-keep-data). Take out the parts of the app that you switched off. Have it approved by the person responsible for data protection in your organisation before you publish it.
 
 ## How long to keep data
 
@@ -128,7 +142,7 @@ People can ask what you have about them, or ask you to correct or delete it. **Y
 
 - **To see or receive their data.** Everybody can use **Download my data** on their own profile page. It does not have what others wrote about them, files on your own computers, or what is in backups. For people without an account, such as guests in a vote, collect it by hand with [the table](#what-the-app-stores) as a list. Leave out the data of other people.
 - **To correct it.** Name, e-mail address and section come from ESN Accounts. The person changes them there and signs in again.
-- **To delete it.** Use **Configurations > Privacy > Remove a member's data**. It deletes the account, applications, drafts and badges. Questions and answers stay under the name "Former member", and votes stay counted.
+- **To delete it.** Use **Configurations > Privacy > Remove a member's data**. It deletes the account, applications with their files, drafts and badges. A signed letter of a delegation stays. Questions and answers stay under the name "Former member", and votes stay counted.
 
 After removing somebody, check these by hand:
 

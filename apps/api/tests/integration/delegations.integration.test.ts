@@ -4,6 +4,7 @@ import type {
   RegisteredVotersDto,
   SaveDelegationPayload,
   UserSummaryDto,
+  VotingResultsDto,
   VotingSessionDto,
 } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
@@ -18,7 +19,7 @@ import {
 import { expectOk } from '../setup/expect-ok.js';
 import { dayFromNow } from '../setup/proposals.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
-import { createVote, seatOf } from '../setup/voting.js';
+import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
 
 interface ErrorBody {
   error?: { code: string };
@@ -132,8 +133,7 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
   });
 
   it('refuses who may not represent an organisation', async () => {
-    // `scrutineer` is in the GA CT, `admin` in the International Board.
-    for (const id of ['scrutineer', 'admin']) {
+    for (const id of ['ga_secretary', 'board_member']) {
       expect(await codeOf(trySave(admin, 'NL', votingDelegate(id)))).toBe('MAY_NOT_REPRESENT');
       expect(await codeOf(trySave(admin, 'NL', { delegateIds: [], proxyUserId: id }))).toBe(
         'MAY_NOT_REPRESENT',
@@ -216,6 +216,53 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
         { newHolderUserId: 'delegate_nl', changedByUserId: 'admin', reason: 'Proxy: Netherlands' },
       ]);
     }
+  });
+
+  it('counts the own vote of a proxy holder and both proxies, each with its own choice', async () => {
+    Object.assign(no, await createOrganisations(bundle, { PT: 'Portugal', EE: 'Estonia' }));
+    await save(admin, 'ES', votingDelegate('proxy_es', 'rep_es'));
+    await save(admin, 'PT', proxyTo('ES'));
+    await save(admin, 'EE', proxyTo('ES'));
+    await save(admin, 'DE', votingDelegate('voter_de', 'rep_de'));
+    const seats = [
+      { voterIdentifier: 'ES', label: 'Spain', weight: 5 },
+      { voterIdentifier: 'PT', label: 'Portugal', weight: 3 },
+      { voterIdentifier: 'EE', label: 'Estonia', weight: 1 },
+      { voterIdentifier: 'DE', label: 'Germany', weight: 4 },
+    ];
+    const { id } = await createVote(admin, { seats, isWeighted: true, start: false });
+    const url = `/voting-sessions/${id}`;
+    await expectOk(admin('PUT', url, { eventId }));
+    await expectOk(admin('POST', `${url}/registered-voters`));
+    await expectOk(admin('POST', `${url}/start`, { endsAt: inMinutes(30) }));
+
+    const [holder, colleague] = await Promise.all([
+      apiAs(bundle, 'proxy_es'),
+      apiAs(bundle, 'rep_es'),
+    ]);
+    const vote = await expectOk(holder<VotingSessionDto>('GET', url));
+    expect(vote.tickets.map((seat) => seat.label).sort()).toEqual(['Estonia', 'Portugal', 'Spain']);
+    const cast = (client: ApiClient, code: string, option: number) =>
+      client('POST', `${url}/vote`, {
+        ticketId: seatOf(vote, code),
+        idempotencyKey: `vote-of-${code}`,
+        choices: choicesFor(vote, option),
+      });
+    // Being from the same country is not enough
+    expect((await cast(colleague, 'PT', 0)).status).toBe(403);
+    await expectOk(cast(holder, 'ES', 0));
+    await expectOk(cast(holder, 'PT', 1));
+    await expectOk(cast(holder, 'EE', 0));
+
+    await expectOk(admin('POST', `${url}/stop`));
+    await expectOk(admin('POST', `${url}/publish-results`));
+    const results = await expectOk(colleague<VotingResultsDto>('GET', `${url}/results`));
+    expect(results.ballots[0]?.options).toMatchObject([
+      { label: 'Approve', weight: 6 },
+      { label: 'Reject', weight: 3 },
+    ]);
+    // It is a secret vote: the result names neither the holder nor the countries
+    expect(JSON.stringify(results)).not.toMatch(/proxy_es|Paula|Portugal/);
   });
 
   it('does not use what the team has not confirmed yet', async () => {

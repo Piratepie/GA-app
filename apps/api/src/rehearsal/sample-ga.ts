@@ -74,6 +74,8 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
         roleMapping: copied.roleMapping as Prisma.InputJsonValue,
         votingRules: copied.votingRules as Prisma.InputJsonValue,
         gaRules: copied.gaRules as Prisma.InputJsonValue,
+        // Only the practice chair leads the practice GA, although the scrutineer is in the team too
+        gaCtAreAdministrators: false,
         allowedCountries: [],
         allowedSections: [],
       },
@@ -92,7 +94,7 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
   });
 }
 
-/** The organisation without people of its own gives a proxy; the one with a guest does not register. */
+/** Organisations without people of their own give a proxy; the one with a guest does not register. */
 async function registerDelegates(call: PracticeCall, eventId: string): Promise<void> {
   const { organisations } = await call<DelegationListDto>('GET', `/delegations?eventId=${eventId}`);
   for (const { id, name } of organisations) {

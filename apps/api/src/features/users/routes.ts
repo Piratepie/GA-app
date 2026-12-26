@@ -90,6 +90,7 @@ export function createUsersRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
           'Take away the administrator role of this member before you remove their data',
         );
       }
+      deps.realtime.evictUser(c.req.valid('param').id);
       return c.body(null, 204);
     },
   );

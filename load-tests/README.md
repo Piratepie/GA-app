@@ -21,5 +21,5 @@ Run it against a **test installation**, never against one that people use. The p
    k6 run -e TOKEN="$TOKEN" -e BASE_URL=https://test.example.org load-tests/voting.js
    ```
 
-   `-e VOTERS=200` runs a smaller version. `-e APP_ORIGIN=…` is only needed when `BASE_URL` differs from the app's own address.
+   `-e VOTERS=200` runs a smaller version. `-e APP_ORIGIN=…` is only needed when `BASE_URL` differs from the app's own address. A production build without HTTPS also needs `-e COOKIE=__Host-ga_session`.
 4. Remove the test users with `load-tests/cleanup.sql`, in the same way as step 2.

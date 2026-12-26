@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { assertWcagAA, e2eEnv, expect, loginViaCasUI, PERSONAS, test } from '../fixtures/index.js';
+import { assertWcagAA, e2eEnv, expect, loginAs, PERSONAS, test } from '../fixtures/index.js';
 
 const SMALL_PHONE = { width: 360, height: 740 };
 const HOME = `${e2eEnv.baseUrl}/rehearsal/`;
@@ -33,10 +33,7 @@ test.describe('Tier 1 — F39: Rehearsal', () => {
     const phoneContext = await browser.newContext({ viewport: SMALL_PHONE });
     try {
       const phone = await phoneContext.newPage();
-      await Promise.all([
-        loginViaCasUI(page, PERSONAS.admin.id),
-        loginViaCasUI(phone, PERSONAS.admin.id),
-      ]);
+      await Promise.all([loginAs(page, PERSONAS.admin.id), loginAs(phone, PERSONAS.admin.id)]);
 
       // Before the start there is nothing to join.
       await phone.goto(HOME);
@@ -118,7 +115,7 @@ test.describe('Tier 1 — F39: Rehearsal', () => {
     await page.goto(HOME);
     await page.getByRole('link', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/auth\?returnTo=%2Frehearsal/);
-    await loginViaCasUI(page, PERSONAS.delegateNL.id);
+    await loginAs(page, PERSONAS.delegateNL.id);
     await expect(page.getByRole('link', { name: 'Join the rehearsal' })).toHaveCount(0);
     await page.goto(HOME);
     await expect(page.getByText('You cannot take part in rehearsals yet.')).toBeVisible();

@@ -23,9 +23,8 @@ export function groupsToHide(
 }
 
 /**
- * Puts the small groups together under one name, so that nothing says which they are.
- * Uses complementary suppression via `groupsToHide`, omits `SMALL_GROUPS` if its combined
- * total is still below `minimum`, and suppresses per-interval buckets below `minimum`.
+ * Puts the small groups together under one name, so that nothing says which they are. The sums stay
+ * right, because the chart adds up the groups of each interval.
  */
 export function mergeSmallGroups(
   wholePeriod: readonly SeriesRow[],
@@ -41,27 +40,8 @@ export function mergeSmallGroups(
     const key = small.has(name) ? SMALL_GROUPS : name;
     totals[key] = (totals[key] ?? 0) + users;
   }
-  const dropSmallGroups =
-    minimum > 1 && SMALL_GROUPS in totals && (totals[SMALL_GROUPS] ?? 0) < minimum;
-  if (dropSmallGroups) {
-    delete totals[SMALL_GROUPS];
-  }
-
-  const aggregated = new Map<string, SeriesRow>();
-  for (const row of series) {
-    const name = small.has(row.name) ? SMALL_GROUPS : row.name;
-    if (dropSmallGroups && name === SMALL_GROUPS) continue;
-    const key = `${name}\0${row.interval}`;
-    const existing = aggregated.get(key);
-    if (existing) {
-      existing.users += row.users;
-    } else {
-      aggregated.set(key, { interval: row.interval, name, users: row.users });
-    }
-  }
-
   return {
     totals,
-    series: [...aggregated.values()].filter(({ users }) => minimum <= 1 || users >= minimum),
+    series: series.map((row) => (small.has(row.name) ? { ...row, name: SMALL_GROUPS } : row)),
   };
 }

@@ -2,7 +2,7 @@ import {
   createPngBuffer,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -53,7 +53,7 @@ test.describe('Tier 3 — T3-17: Custom Badge Creation + Award × Owner-Only fir
       expect(adminInspect.status).toBe(200);
       expect(adminInspect.body.firstSeenAt).toBeNull();
 
-      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/profile`);
       await page.getByText(`Badge ${runId}`).first().click();
 

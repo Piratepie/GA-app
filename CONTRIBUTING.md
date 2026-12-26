@@ -72,16 +72,25 @@ The app does not read a `.env` file by itself, so export the variables in each n
 
 | Username          | Who                                                          | From                        |
 | ----------------- | ------------------------------------------------------------ | --------------------------- |
-| `admin`           | Administrator                                                | Belgium, ESN International  |
+| `admin`           | Administrator, in the GA Chairing Team                       | Belgium, ESN International  |
 | `dashboard_mgr`   | Dashboard manager, on a national board                       | Netherlands, ESN Amsterdam  |
 | `opp_mgr`         | Opportunities manager                                        | Italy, ESN Milano           |
 | `scrutineer`      | Scrutineer                                                   | Netherlands, ESN Utrecht    |
 | `voter_nl`        | National board, votes for the country in the guided tour     | Netherlands, ESN Groningen  |
 | `rep_nl`          | National board, represents the same country without the vote | Netherlands, ESN Maastricht |
 | `voter_it`        | National board, votes for the country in the guided tour     | Italy, ESN Bologna          |
+| `rep_it`          | National board, represents the same country without the vote | Italy, ESN Torino           |
+| `proxy_es`        | National board, votes for the country and holds two proxies  | Spain, ESN Valencia         |
+| `rep_es`          | National board, represents the same country without the vote | Spain, ESN Sevilla          |
+| `voter_de`        | National board, votes for the country in the online demo     | Germany, ESN Hamburg        |
+| `rep_de`          | National board, represents the same country without the vote | Germany, ESN Köln           |
+| `voter_fr`        | National board, votes for the country in the online demo     | France, ESN Lyon            |
+| `voter_pl`        | National board, votes for the country in the online demo     | Poland, ESN Kraków          |
 | `delegate_nl`     | From a local section                                         | Netherlands, ESN Leiden     |
 | `delegate_it`     | From a local section                                         | Italy, ESN Roma             |
 | `banned_user`     | Banned member                                                | Spain, ESN Madrid           |
+| `ga_secretary`    | In the GA Chairing Team, so administrator after signing in   | Belgium, ESN International  |
+| `board_member`    | In the International Board: own open calls, the calendar     | Belgium, ESN International  |
 | `restricted_user` | Delegate, to test filters by country                         | Germany, ESN Berlin         |
 
 Stop local Docker services when finished:
@@ -132,7 +141,7 @@ Additional commands:
 pnpm format            # Apply Biome formatting fixes
 pnpm build             # Build @ga-app/shared, @ga-app/api, and @ga-app/web
 pnpm test:unit         # Fast unit + Route-Policy Walker tests
-pnpm test:integration  # Integration + Permission Matrix (uses Testcontainers PG 18, maxWorkers: 1)
+pnpm test:integration  # Integration + Permission Matrix (uses Testcontainers PG 18, 4 files at a time)
 pnpm smoke             # Quick browser test of the main pages, with an app that already runs
 ```
 
@@ -170,6 +179,7 @@ deploy/              what a server needs: Docker Compose, Caddy, setup and backu
 docs/                see "Find your way" in README.md
 compose.dev.yml      PostgreSQL, Mailpit and the fake ESN Accounts, for development
 compose.local.yml    the whole app, to try it out
+compose.esn-login.yml  the whole app with the real ESN Accounts, to test the login
 ```
 
 ### TypeScript & Biome Rules

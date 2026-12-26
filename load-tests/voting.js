@@ -7,6 +7,8 @@ import { Rate } from 'k6/metrics';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
 const TOKEN = __ENV.TOKEN;
+// A server with HTTPS, and every production build, gives the cookie this prefix
+const COOKIE = __ENV.COOKIE || (BASE_URL.startsWith('https:') ? '__Host-ga_session' : 'ga_session');
 const VOTERS = Number(__ENV.VOTERS || 1000);
 const CONNECT_SECONDS = 20;
 const VOTE_SECONDS = 30;
@@ -46,7 +48,7 @@ function params(user, name, extra) {
     {
       headers: {
         'content-type': 'application/json',
-        cookie: `ga_session=${TOKEN}-${user}`,
+        cookie: `${COOKIE}=${TOKEN}-${user}`,
         origin: __ENV.APP_ORIGIN || BASE_URL,
       },
       tags: { name },

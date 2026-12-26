@@ -93,8 +93,7 @@ describe('Statistics of the whole app (PostgreSQL 18)', () => {
     await readers('Malta', 'ESN Malta', 1);
 
     const { countries, sections, smallestGroup, ...rest } = await overview();
-    // Only unsuppressed groups count towards readerCountries / readerSections.
-    expect(rest).toMatchObject({ people: 17, readerCountries: 1, readerSections: 1 });
+    expect(rest).toMatchObject({ people: 17, readerCountries: 3, readerSections: 5 });
     const people = (rows: ReadonlyArray<{ name: string; people: number | null }>, name: string) =>
       rows.find((row) => row.name === name)?.people;
     expect(smallestGroup).toBe(3);
@@ -110,49 +109,10 @@ describe('Statistics of the whole app (PostgreSQL 18)', () => {
     const one = await expectOk(
       admin<StatisticsDto>('GET', `/statistics?${query({ entityType: 'TOPICS' })}`),
     );
-    // Complementary suppression merges Spain with Malta so Malta's exact count is not isolated.
     expect(one.usersByCountry).toEqual({ Italy: 12, [SMALL_GROUPS]: 5 });
     expect(JSON.stringify(one)).not.toContain('Malta');
     expect(JSON.stringify(one)).not.toContain('Spain');
     expect(one.totals).toEqual({ users: 17, countries: 3, sections: 5 });
-  });
-
-  it('omits SMALL_GROUPS when the combined small groups are still below smallestGroup', async () => {
-    await readers('Malta', 'ESN Malta', 1);
-    await readers('Cyprus', 'ESN Nicosia', 1);
-
-    const { readerCountries, readerSections } = await overview();
-    expect({ readerCountries, readerSections }).toEqual({ readerCountries: 0, readerSections: 0 });
-
-    const stats = await expectOk(
-      admin<StatisticsDto>('GET', `/statistics?${query({ entityType: 'TOPICS' })}`),
-    );
-    expect(stats.usersByCountry).toEqual({});
-    expect(stats.byCountry).toEqual({});
-    expect(stats.usersBySection).toEqual({});
-    expect(stats.bySection).toEqual({});
-  });
-
-  it('suppresses hourly buckets below smallestGroup even for large countries', async () => {
-    const now = new Date();
-    const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60_000);
-    await readers('Italy', 'ESN Roma', 1, { at: twoHoursAgo });
-    await readers('Italy', 'ESN Bari', 3, { at: now });
-
-    const stats = await expectOk(
-      admin<StatisticsDto>(
-        'GET',
-        `/statistics?${query({
-          entityType: 'TOPICS',
-          since: twoHoursAgo.toISOString(),
-          to: now.toISOString(),
-          granularity: 'HOURLY',
-        })}`,
-      ),
-    );
-    expect(stats.usersByCountry).toEqual({ Italy: 4 });
-    // The 1-reader hour is suppressed to 0; only the 3-reader hour is shown.
-    expect(stats.byCountry.Italy).toEqual([0, 0, 3]);
   });
 
   it('names every group when an administrator sets the limit to one', async () => {
@@ -161,15 +121,8 @@ describe('Statistics of the whole app (PostgreSQL 18)', () => {
       where: { id: 1 },
       data: { statisticsSmallestGroup: 1 },
     });
-    const { countries, readerCountries, readerSections } = await overview();
+    const { countries } = await overview();
     expect(countries.find(({ name }) => name === 'Malta')?.people).toBe(1);
-    expect({ readerCountries, readerSections }).toEqual({ readerCountries: 1, readerSections: 1 });
-
-    const stats = await expectOk(
-      admin<StatisticsDto>('GET', `/statistics?${query({ entityType: 'TOPICS' })}`),
-    );
-    expect(stats.usersByCountry).toEqual({ Malta: 1 });
-    expect(stats.byCountry.Malta?.at(-1)).toBe(1);
   });
 
   it('counts the members who signed in per country', async () => {

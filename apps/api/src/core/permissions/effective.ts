@@ -9,6 +9,7 @@ import {
   toPermissionSet,
 } from '@ga-app/shared';
 import type { Prisma, PrismaClient, User } from '../../generated/prisma/client.js';
+import { isAdminThroughTeam } from './administrators.js';
 
 /** The signed-in user, with everything they may do across the whole app. */
 export type CurrentUser = User & { permissions: ReadonlySet<Permission> };
@@ -18,7 +19,16 @@ export type CurrentUser = User & { permissions: ReadonlySet<Permission> };
  * that somebody who has a role through ESN Accounts can be stopped here as well.
  */
 export async function withPermissions(prisma: PrismaClient, user: User): Promise<CurrentUser> {
-  if (user.isAdmin) return { ...user, permissions: new Set(PERMISSIONS) };
+  const config =
+    user.isAdmin || user.roles.length === 0
+      ? null
+      : await prisma.appConfiguration.findUnique({
+          where: { id: 1 },
+          select: { gaCtAreAdministrators: true, roleMapping: true },
+        });
+  if (user.isAdmin || isAdminThroughTeam(user, config)) {
+    return { ...user, isAdmin: true, permissions: new Set(PERMISSIONS) };
+  }
 
   const names: string[] = [];
   if (!user.isBanned) {
@@ -32,8 +42,8 @@ export async function withPermissions(prisma: PrismaClient, user: User): Promise
         members: { where: { userId: user.id }, select: { userId: true } },
       },
     });
-    const needsEsnRoles = roles.some((role) => role.members.length === 0);
-    const esnRoles: readonly string[] = needsEsnRoles ? await esnRolesOf(prisma, user) : [];
+    const mapping = RoleMappingSchema.safeParse(config?.roleMapping).data;
+    const esnRoles: readonly string[] = resolveAppRoles(user.roles, mapping);
     for (const role of roles) {
       if (role.members.length > 0 || role.esnRoles.some((name) => esnRoles.includes(name))) {
         names.push(...role.permissions);
@@ -41,14 +51,6 @@ export async function withPermissions(prisma: PrismaClient, user: User): Promise
     }
   }
   return { ...user, permissions: toPermissionSet(names) };
-}
-
-async function esnRolesOf(prisma: PrismaClient, user: User): Promise<string[]> {
-  const config = await prisma.appConfiguration.findUnique({
-    where: { id: 1 },
-    select: { roleMapping: true },
-  });
-  return resolveAppRoles(user.roles, RoleMappingSchema.safeParse(config?.roleMapping).data);
 }
 
 type Actor = Pick<CurrentUser, 'id' | 'isAdmin' | 'isBanned' | 'permissions'>;

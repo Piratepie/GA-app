@@ -25,6 +25,8 @@ export function ProfilePage() {
 
   if (!user) return null;
 
+  // "Anybody on local level" and the like only help to choose who may take part in something
+  const teams = user.appRoles.filter((role) => !role.endsWith('_LEVEL'));
   const origin = formatUserOrigin(
     { country: user.country, section: user.section },
     config.usersOriginDisplay,
@@ -106,25 +108,21 @@ export function ProfilePage() {
               )}
 
               <div>
-                <h3 className="mb-2 font-sans text-sm font-semibold">{t('profile.mappedRoles')}</h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {user.appRoles.length > 0 ? (
-                    user.appRoles.map((role) => (
+                <h3 className="mb-2 font-sans text-sm font-semibold">{t('profile.roles')}</h3>
+                {teams.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-1.5">
+                    {teams.map((role) => (
                       <Badge key={role} variant="secondary">
                         {t(`roles.${role}`)}
                       </Badge>
-                    ))
-                  ) : (
-                    <span className="text-sm text-muted-foreground">
-                      {t('profile.noMappedRoles')}
-                    </span>
-                  )}
-                </div>
-                {user.roles.length > 0 && (
-                  <p className="mt-2 break-words text-xs text-muted-foreground">
-                    {t('profile.rolesInEsnAccounts', { roles: user.roles.join(', ') })}
-                  </p>
+                    ))}
+                  </div>
                 )}
+                <p className="break-words text-sm text-muted-foreground">
+                  {user.roles.length > 0
+                    ? t('profile.rolesInEsnAccounts', { roles: user.roles.join(', ') })
+                    : t('profile.noRoles')}
+                </p>
               </div>
             </CardContent>
           </Card>

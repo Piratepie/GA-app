@@ -144,7 +144,7 @@ export class AgendaMotions {
             if (!session) {
               throw badRequest('LINK_NOT_FOUND', 'The linked vote does not exist any more');
             }
-            // Statutes 34.5 & 38.6: votes on individuals must be secret; challenges to a secret-vote request must be public.
+            // Statutes 38.6: a vote about a person is secret, and a vote on having a secret vote is public
             if (motion.kind === 'EXCLUDE' && session.type !== 'FORM_SECRET') {
               throw badRequest(
                 'WRONG_SESSION_TYPE',

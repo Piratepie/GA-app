@@ -6,6 +6,7 @@ import {
   toUserSummary,
   USER_SUMMARY_SELECT,
 } from '../../core/db/users.js';
+import { findTeamAdministrators } from '../../core/permissions/index.js';
 import type { StorageAdapter } from '../../core/storage/index.js';
 import type { Prisma, PrismaClient, User } from '../../generated/prisma/client.js';
 
@@ -14,7 +15,7 @@ const MAX_RESULTS = 20;
 export class UsersRepository {
   constructor(
     private readonly prisma: PrismaClient,
-    private readonly storage?: StorageAdapter,
+    private readonly storage: StorageAdapter,
   ) {}
 
   updatePreferences(id: string, input: UpdatePreferencesInput): Promise<User> {
@@ -57,14 +58,15 @@ export class UsersRepository {
     onlyIf?: Prisma.UserWhereInput,
   ): Promise<'removed' | 'not-found' | 'is-admin'> {
     if (id === FORMER_MEMBER_ID) return 'not-found';
+    let privateFiles: Array<{ id: string; storageKey: string }> = [];
     const result = await this.prisma.$transaction(async (tx) => {
       // Locked, so that nothing new can be posted under this name halfway.
-      const [member] = await tx.$queryRaw<Array<{ is_admin: boolean }>>`
-        SELECT is_admin FROM users WHERE id = ${id} FOR UPDATE`;
-      if (!member) return { status: 'not-found' as const, keysToDelete: [] as string[] };
-      if (member.is_admin) return { status: 'is-admin' as const, keysToDelete: [] as string[] };
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${id} FOR UPDATE`;
+      const member = await tx.user.findUnique({ where: { id } });
+      if (!member) return 'not-found';
+      if (member.isAdmin || (await findTeamAdministrators(tx)).includes(id)) return 'is-admin';
       if (onlyIf && !(await tx.user.findFirst({ where: { AND: [{ id }, onlyIf] } }))) {
-        return { status: 'not-found' as const, keysToDelete: [] as string[] };
+        return 'not-found';
       }
 
       await ensureFormerMember(tx);
@@ -77,20 +79,11 @@ export class UsersRepository {
         data: { submittedById: FORMER_MEMBER_ID },
       });
       await tx.application.deleteMany({ where: { userId: id } });
-      // Erase personal private uploads (e.g. CVs) immediately; keep signed delegation letters.
-      const privateFiles = await tx.mediaFile.findMany({
-        where: {
-          ownerUserId: id,
-          kind: 'PRIVATE_ATTACHMENT',
-          delegations: { none: {} },
-        },
-        select: { id: true, storageKey: true, thumbnailKey: true },
+      // Such as a CV. The signed letter of a delegation belongs to the National Organisation.
+      privateFiles = await tx.mediaFile.findMany({
+        where: { ownerUserId: id, kind: 'PRIVATE_ATTACHMENT', delegations: { none: {} } },
+        select: { id: true, storageKey: true },
       });
-      if (privateFiles.length > 0) {
-        await tx.mediaFile.deleteMany({
-          where: { id: { in: privateFiles.map((file) => file.id) } },
-        });
-      }
       await tx.topicSubject.updateMany({
         where: { userId: id },
         data: { userId: null, externalId: FORMER_MEMBER_ID, email: null, avatarUrl: null },
@@ -118,22 +111,21 @@ export class UsersRepository {
       });
       await removeMemberFromActivityLog(tx, id);
       await tx.user.delete({ where: { id } });
-      return {
-        status: 'removed' as const,
-        keysToDelete: privateFiles.flatMap((file) =>
-          file.thumbnailKey ? [file.storageKey, file.thumbnailKey] : [file.storageKey],
-        ),
-      };
+      return 'removed';
     });
+    if (result === 'removed') await this.deletePrivateFiles(privateFiles);
+    return result;
+  }
 
-    if (result.status === 'removed' && this.storage) {
-      for (const key of result.keysToDelete) {
-        await this.storage.delete(key).catch((err: unknown) => {
-          if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') throw err;
-        });
-      }
-    }
-
-    return result.status;
+  /** What cannot be deleted now belongs to nobody any more, and the nightly clean-up tries again. */
+  private async deletePrivateFiles(
+    files: ReadonlyArray<{ id: string; storageKey: string }>,
+  ): Promise<void> {
+    await Promise.allSettled(
+      files.map(async ({ id, storageKey }) => {
+        await this.storage.delete(storageKey);
+        await this.prisma.mediaFile.delete({ where: { id } });
+      }),
+    );
   }
 }

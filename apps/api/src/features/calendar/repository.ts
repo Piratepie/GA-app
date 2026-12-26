@@ -30,6 +30,13 @@ const LINK_COLUMN = {
   COMMUNICATION: 'communicationId',
 } as const satisfies Record<CalendarLinkType, keyof Prisma.CalendarLinkUncheckedCreateInput>;
 
+const GOOGLE_EVENT = {
+  calendar: { select: { name: true, type: true } },
+} as const satisfies Prisma.GoogleCalendarEventInclude;
+
+type GoogleEventDetails = Prisma.GoogleCalendarEventGetPayload<{ include: typeof GOOGLE_EVENT }>;
+export type GoogleEventRow = Omit<GoogleEventDetails, 'description'>;
+
 interface Period {
   from: Date;
   to: Date;
@@ -50,19 +57,35 @@ const toLinks = (links: SaveCalendarEntryInput['links']) => ({
   create: links.map(({ type, id }, sortOrder) => ({ sortOrder, [LINK_COLUMN[type]]: id })),
 });
 
+/** Everything that touches the period, also what started before it. */
+const during = ({ from, to }: Period) => ({
+  startsAt: { lt: to },
+  OR: [{ startsAt: { gte: from } }, { endsAt: { gte: from } }],
+});
+
 export class CalendarRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  /** Everything that touches the period, also what started before it. */
-  listEntries({ from, to }: Period): Promise<CalendarEntryRow[]> {
+  listEntries(period: Period): Promise<CalendarEntryRow[]> {
     return this.prisma.calendarEntry.findMany({
-      where: {
-        startsAt: { lt: to },
-        OR: [{ startsAt: { gte: from } }, { endsAt: { gte: from } }],
-      },
+      where: during(period),
       orderBy: [...ORDER],
       include: ENTRY,
     });
+  }
+
+  listGoogleEvents(period: Period): Promise<GoogleEventRow[]> {
+    return this.prisma.googleCalendarEvent.findMany({
+      where: during(period),
+      orderBy: [...ORDER],
+      include: GOOGLE_EVENT,
+      // A list does not show it, and it can be long
+      omit: { description: true },
+    });
+  }
+
+  findGoogleEvent(id: string): Promise<GoogleEventDetails | null> {
+    return this.prisma.googleCalendarEvent.findUnique({ where: { id }, include: GOOGLE_EVENT });
   }
 
   listLinkedTo(type: CalendarLinkType, id: string): Promise<CalendarEntryRow[]> {

@@ -102,8 +102,12 @@ export function createApp(deps: AppDeps) {
   // The session cookie also travels along from other sites under the same domain (*.esn.org)
   app.use('/api/*', rejectForeignOrigin(deps.env.APP_ORIGIN));
 
-  // Live DB session loader on all routes
-  app.use('*', sessionLoaderMiddleware(deps.prisma, deps.env));
+  // Live DB session loader on API routes only (skip static assets and /health)
+  const loadSession = sessionLoaderMiddleware(deps.prisma, deps.env);
+  app.use('/api/*', loadSession);
+  if (deps.rehearsal) {
+    app.use(`${REHEARSAL_PATH}/api/*`, loadSession);
+  }
 
   // Writes down who changes what; needs the user from the line above
   app.use('/api/*', activityMiddleware(deps));
@@ -208,15 +212,16 @@ export function createApp(deps: AppDeps) {
     },
   });
 
+  let openApiDoc: ReturnType<typeof mounted.getOpenAPI31Document> | null = null;
   mounted.openapi(openApiRoute, (c) => {
-    const doc = mounted.getOpenAPI31Document({
+    openApiDoc ??= mounted.getOpenAPI31Document({
       openapi: '3.1.0',
       info: {
         title: 'ESN Assembly v2 API',
         version: '2.0.0',
       },
     });
-    return c.json(doc, 200);
+    return c.json(openApiDoc, 200);
   });
 
   // Error & 404 handlers
@@ -238,14 +243,15 @@ export function createApp(deps: AppDeps) {
   if (deps.env.STATIC_WEB_DIR) {
     const staticRoot = path.resolve(deps.env.STATIC_WEB_DIR);
     if (fs.existsSync(staticRoot)) {
+      const indexPath = path.join(staticRoot, 'index.html');
+      const indexHtml = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, 'utf8') : null;
       mounted.use('/*', webCacheHeaders, serveStatic({ root: staticRoot }));
       mounted.get('*', (c) => {
         if (c.req.path === '/api' || c.req.path.startsWith('/api/')) {
           return c.json({ error: { code: 'NOT_FOUND', message: 'API route not found' } }, 404);
         }
-        const indexPath = path.join(staticRoot, 'index.html');
-        if (fs.existsSync(indexPath)) {
-          return c.html(fs.readFileSync(indexPath, 'utf8'));
+        if (indexHtml !== null) {
+          return c.html(indexHtml);
         }
         return c.json({ error: { code: 'NOT_FOUND', message: 'Not found' } }, 404);
       });

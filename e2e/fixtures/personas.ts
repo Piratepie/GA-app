@@ -20,8 +20,8 @@ const ADMIN: Persona = {
   sectionCode: 'BE-BRUS-INT',
   section: 'ESN International',
   country: 'Belgium',
-  roles: ['international.president', 'international.cnradmin'],
-  expectedAppRoles: ['INTERNATIONAL_BOARD', 'INTERNATIONAL_GA_CT', 'INTERNATIONAL_LEVEL'],
+  roles: ['international.cnradmin'],
+  expectedAppRoles: ['INTERNATIONAL_GA_CT', 'INTERNATIONAL_LEVEL'],
 };
 
 const DASHBOARD_MGR: Persona = {
@@ -56,13 +56,8 @@ const SCRUTINEER: Persona = {
   sectionCode: 'NL-UTRE-ESN',
   section: 'ESN Utrecht',
   country: 'Netherlands',
-  roles: ['international.cnrsecretary', 'national.regularboardmember'],
-  expectedAppRoles: [
-    'INTERNATIONAL_GA_CT',
-    'INTERNATIONAL_LEVEL',
-    'NATIONAL_BOARD',
-    'NATIONAL_LEVEL',
-  ],
+  roles: ['international.itcom', 'national.regularboardmember'],
+  expectedAppRoles: ['INTERNATIONAL_LEVEL', 'NATIONAL_BOARD', 'NATIONAL_LEVEL'],
 };
 
 const DELEGATE_NL: Persona = {
@@ -113,8 +108,57 @@ const RESTRICTED_USER: Persona = {
   expectedAppRoles: ['LOCAL_BOARD', 'LOCAL_LEVEL'],
 };
 
+/** Administrator only because of the role in ESN Accounts. */
+const GA_SECRETARY: Persona = {
+  id: 'ga_secretary',
+  email: 'secretary@esn.org',
+  firstName: 'Gemma',
+  lastName: 'Secretary',
+  sectionCode: 'BE-BRUS-INT',
+  section: 'ESN International',
+  country: 'Belgium',
+  roles: ['international.cnrsecretary'],
+  expectedAppRoles: ['INTERNATIONAL_GA_CT', 'INTERNATIONAL_LEVEL'],
+};
+
+const BOARD_MEMBER: Persona = {
+  id: 'board_member',
+  email: 'board@esn.org',
+  firstName: 'Ivo',
+  lastName: 'International',
+  sectionCode: 'BE-BRUS-INT',
+  section: 'ESN International',
+  country: 'Belgium',
+  roles: ['international.president'],
+  expectedAppRoles: ['INTERNATIONAL_BOARD', 'INTERNATIONAL_LEVEL'],
+};
+
+const PROXY_ES: Persona = {
+  id: 'proxy_es',
+  email: 'proxy@esn.es',
+  firstName: 'Paula',
+  lastName: 'Proxy',
+  sectionCode: 'ES-VALE-ESN',
+  section: 'ESN Valencia',
+  country: 'Spain',
+  roles: ['national.regularboardmember'],
+  expectedAppRoles: ['NATIONAL_BOARD', 'NATIONAL_LEVEL'],
+};
+
+const REP_ES: Persona = {
+  id: 'rep_es',
+  email: 'representative@esn.es',
+  firstName: 'Sergio',
+  lastName: 'Representative',
+  sectionCode: 'ES-SEVI-ESN',
+  section: 'ESN Sevilla',
+  country: 'Spain',
+  roles: ['national.regularboardmember'],
+  expectedAppRoles: ['NATIONAL_BOARD', 'NATIONAL_LEVEL'],
+};
+
 export const PERSONAS = {
-  // Exact 8 seeded & Fake CAS users
+  // Seeded & Fake CAS users
   admin: ADMIN,
   dashboardMgr: DASHBOARD_MGR,
   oppMgr: OPP_MGR,
@@ -124,7 +168,14 @@ export const PERSONAS = {
   bannedUser: BANNED_USER,
   restrictedUser: RESTRICTED_USER,
 
-  // Semantic aliases mapped cleanly to the 8 real seeded/Fake CAS users
+  gaSecretary: GA_SECRETARY,
+  boardMember: BOARD_MEMBER,
+
+  // Two people of one country: the first votes, also for the countries that gave a proxy
+  proxyES: PROXY_ES,
+  repES: REP_ES,
+
+  // Semantic aliases mapped cleanly to the real seeded/Fake CAS users
   dashMgr: DASHBOARD_MGR,
   foreignUser: RESTRICTED_USER,
   delegateDE: RESTRICTED_USER,
@@ -154,4 +205,13 @@ export const SEEDED_PERSONA_IDS = [
   'voter_nl',
   'rep_nl',
   'voter_it',
+  'ga_secretary',
+  'board_member',
+  'rep_it',
+  'proxy_es',
+  'rep_es',
+  'voter_de',
+  'rep_de',
+  'voter_fr',
+  'voter_pl',
 ] as const;

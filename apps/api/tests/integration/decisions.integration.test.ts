@@ -328,7 +328,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
     expect(role?.permissions).toContain('decisions.manage');
   });
 
-  it('excludes published votes whose quorum was not reached', async () => {
+  it('keeps a vote without a quorum, and says that it decided nothing', async () => {
     const rollCall = await createVote(admin, {
       type: 'ROLL_CALL',
       seats: SEATS,
@@ -344,7 +344,10 @@ describe('Register of decisions (PostgreSQL 18)', () => {
     const session = await holdVote('FORM_SECRET');
     await publishResults(session);
 
-    expect((await list(nl)).total).toBe(0);
-    expect((await list(admin)).total).toBe(0);
+    const { decisions } = await list(nl);
+    expect(decisions.length).toBeGreaterThan(0);
+    for (const decision of decisions) {
+      expect(decision).toMatchObject({ isWithoutQuorum: true, result: null });
+    }
   });
 });

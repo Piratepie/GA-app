@@ -6,7 +6,7 @@ import type {
   TicketHistoryDto,
 } from '@ga-app/shared';
 import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PersonalDataKeeper } from '../../src/core/personal-data.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
@@ -138,6 +138,12 @@ describe('Personal data (PostgreSQL 18)', () => {
   it('refuses to remove administrators and unknown members', async () => {
     const own = await admin<ErrorBody>('DELETE', '/users/admin');
     expect([own.status, own.body.error.code]).toEqual([409, 'USER_IS_ADMIN']);
+    await bundle.prismaHandle.prisma.user.update({
+      where: { id: 'ga_secretary' },
+      data: { lastLoginAt: new Date() },
+    });
+    const team = await admin<ErrorBody>('DELETE', '/users/ga_secretary');
+    expect([team.status, team.body.error.code]).toEqual([409, 'USER_IS_ADMIN']);
     expect((await admin('DELETE', '/users/nobody')).status).toBe(404);
     expect((await admin('DELETE', '/users/__former_member__')).status).toBe(404);
   });
@@ -201,6 +207,23 @@ describe('Personal data (PostgreSQL 18)', () => {
     expect(keptDelegation).not.toBeNull();
     expect(keptDelegation?.ownerUserId).toBeNull();
     expect(await storage.exists(delegationRow.storageKey)).toBe(true);
+  });
+
+  it('removes a member also when a file cannot be deleted, and leaves the file to the clean-up', async () => {
+    const { prisma } = bundle.prismaHandle;
+    const form = new FormData();
+    form.append('file', new File(['%PDF-1.4\ncv'], 'cv.pdf', { type: 'application/pdf' }));
+    form.append('kind', 'PRIVATE_ATTACHMENT');
+    const { id } = await expectOk(nl<{ id: string }>('POST', '/media/attachments', form));
+    const broken = vi
+      .spyOn(bundle.deps.storage, 'delete')
+      .mockRejectedValueOnce(new Error('Disk is read-only'));
+
+    expect((await admin('DELETE', '/users/delegate_nl')).status).toBe(204);
+    broken.mockRestore();
+    expect(await prisma.mediaFile.findUnique({ where: { id } })).toMatchObject({
+      ownerUserId: null,
+    });
   });
 
   describe('that is old', () => {

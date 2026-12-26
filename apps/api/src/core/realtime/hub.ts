@@ -1,7 +1,7 @@
 import { tooManyRequests } from '../errors.js';
 
 export interface RealtimeSubscriber {
-  send: (event: string, payload: unknown) => Promise<void> | void;
+  send: (event: string, payload: unknown, serialized?: string) => Promise<void> | void;
   close: () => void;
   userId?: string;
   sessionId?: string;
@@ -12,8 +12,9 @@ export interface RealtimeHubOptions {
   maxTotal?: number;
 }
 
-export const DEFAULT_MAX_SSE_PER_USER = 20;
-export const DEFAULT_MAX_SSE_TOTAL = 2000;
+const DEFAULT_MAX_SSE_PER_USER = 20;
+/** Every open page has two or three streams, so an assembly of 1,000 people needs about 3,000. */
+const DEFAULT_MAX_SSE_TOTAL = 10_000;
 
 export const realtimeChannels = {
   user: (userId: string) => `user:${userId}`,
@@ -127,49 +128,33 @@ export class RealtimeHub {
     }
   }
 
+  /** After signing out, so that a stream does not outlive its session. */
   evictSession(sessionId: string): number {
-    const subscribers = this.sessionSubscribers.get(sessionId);
-    if (!subscribers || subscribers.size === 0) return 0;
-    let closedCount = 0;
-    for (const subscriber of [...subscribers]) {
-      const channel = this.subscriberChannel.get(subscriber);
-      if (channel && this.removeSubscriber(channel, subscriber)) {
-        closedCount += 1;
-        try {
-          subscriber.close();
-        } catch {
-          // Ignore errors while closing evicted subscriber
-        }
-      }
-    }
-    return closedCount;
+    return this.evictAll(this.sessionSubscribers.get(sessionId));
   }
 
+  /** After somebody was removed. */
   evictUser(userId: string): number {
-    const subscribers = this.userSubscribers.get(userId);
-    if (!subscribers || subscribers.size === 0) return 0;
-    let closedCount = 0;
-    for (const subscriber of [...subscribers]) {
+    return this.evictAll(this.userSubscribers.get(userId));
+  }
+
+  private evictAll(subscribers: ReadonlySet<RealtimeSubscriber> = new Set()): number {
+    const evicted = [...subscribers];
+    for (const subscriber of evicted) {
       const channel = this.subscriberChannel.get(subscriber);
-      if (channel && this.removeSubscriber(channel, subscriber)) {
-        closedCount += 1;
-        try {
-          subscriber.close();
-        } catch {
-          // Ignore errors while closing evicted subscriber
-        }
-      }
+      if (channel) this.evictSubscriber(channel, subscriber);
     }
-    return closedCount;
+    return evicted.length;
   }
 
   publish(channel: string, event: string, payload: unknown): void {
     const subscribers = this.channels.get(channel);
     if (!subscribers || subscribers.size === 0) return;
 
-    for (const subscriber of [...subscribers]) {
+    const serialized = JSON.stringify(payload);
+    for (const subscriber of subscribers) {
       try {
-        const res = subscriber.send(event, payload);
+        const res = subscriber.send(event, payload, serialized);
         if (res && typeof (res as Promise<void>).catch === 'function') {
           void (res as Promise<void>).catch(() => {
             this.evictSubscriber(channel, subscriber);

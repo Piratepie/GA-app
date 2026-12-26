@@ -2,6 +2,7 @@ import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { Logger } from 'pino';
 import { ZodError, z } from 'zod';
+import { loggablePath } from './loggable-path.js';
 
 export class AppError extends Error {
   readonly status: ContentfulStatusCode;
@@ -111,7 +112,7 @@ export function handleAppError(err: unknown, c: Context, logger: Logger): Respon
     {
       reqId: c.get('reqId'),
       method: c.req.method,
-      path: c.req.path,
+      path: loggablePath(c.req.path),
       err,
     },
     'Unhandled error',

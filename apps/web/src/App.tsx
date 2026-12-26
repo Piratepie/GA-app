@@ -17,13 +17,14 @@ import { AuthErrorPage } from '@/features/auth/AuthErrorPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { LegalLayout } from '@/features/legal/LegalLayout';
-import { ProfilePage } from '@/features/profile/ProfilePage';
 import { PracticePeoplePage, RehearsalBar } from '@/features/rehearsal';
 import { AuthProvider } from '@/lib/AuthContext';
 import { BASE_PATH, IS_REHEARSAL } from '@/lib/basePath';
 import { lazyPage } from '@/lib/lazyPage';
 import { PublicConfigProvider } from '@/lib/PublicConfigContext';
 import { queryClient } from '@/lib/queryClient';
+
+const ProfilePage = lazyPage(() => import('@/features/profile/ProfilePage'), 'ProfilePage');
 
 // Loaded on demand, so a delegate on a phone does not download the administration screens.
 const ConfigurationsPage = lazyPage(
@@ -41,6 +42,10 @@ const StartingOrganisationPage = lazyPage(
   'StartingOrganisationPage',
 );
 const VotingListPage = lazyPage(() => import('@/features/voting/VotingListPage'), 'VotingListPage');
+const VotingSearchPage = lazyPage(
+  () => import('@/features/voting/VotingSearchPage'),
+  'VotingSearchPage',
+);
 const VotingSessionPage = lazyPage(
   () => import('@/features/voting/VotingSessionPage'),
   'VotingSessionPage',
@@ -89,6 +94,10 @@ const EditDecisionPage = lazyPage(
   'EditDecisionPage',
 );
 const TopicsListPage = lazyPage(() => import('@/features/topics/TopicsListPage'), 'TopicsListPage');
+const TopicSearchPage = lazyPage(
+  () => import('@/features/topics/TopicSearchPage'),
+  'TopicSearchPage',
+);
 const QaOverviewPage = lazyPage(() => import('@/features/topics/QaOverviewPage'), 'QaOverviewPage');
 const TopicRedirectPage = lazyPage(
   () => import('@/features/topics/TopicRedirectPage'),
@@ -118,6 +127,10 @@ const OpportunitiesListPage = lazyPage(
 const OpportunityPage = lazyPage(
   () => import('@/features/opportunities/OpportunityPage'),
   'OpportunityPage',
+);
+const OpportunitySearchPage = lazyPage(
+  () => import('@/features/opportunities/OpportunitySearchPage'),
+  'OpportunitySearchPage',
 );
 const NewOpportunityPage = lazyPage(
   () => import('@/features/opportunities/OpportunityFormPage'),
@@ -154,6 +167,14 @@ const CalendarEntryPage = lazyPage(
   () => import('@/features/calendar/CalendarEntryPage'),
   'CalendarEntryPage',
 );
+const CalendarSubscriptionPage = lazyPage(
+  () => import('@/features/calendar/CalendarSubscriptionPage'),
+  'CalendarSubscriptionPage',
+);
+const GoogleCalendarsPage = lazyPage(
+  () => import('@/features/calendar/GoogleCalendarsPage'),
+  'GoogleCalendarsPage',
+);
 const NewCalendarEntryPage = lazyPage(
   () => import('@/features/calendar/CalendarFormPage'),
   'NewCalendarEntryPage',
@@ -164,6 +185,7 @@ const EditCalendarEntryPage = lazyPage(
 );
 const NewsPage = lazyPage(() => import('@/features/news/NewsPage'), 'NewsPage');
 const ArticlePage = lazyPage(() => import('@/features/news/ArticlePage'), 'ArticlePage');
+const NewsSearchPage = lazyPage(() => import('@/features/news/NewsSearchPage'), 'NewsSearchPage');
 const NewArticlePage = lazyPage(() => import('@/features/news/ArticleFormPage'), 'NewArticlePage');
 const EditArticlePage = lazyPage(
   () => import('@/features/news/ArticleFormPage'),
@@ -305,9 +327,12 @@ function AppRoutes() {
             <Route path="/legal/:id/edit" element={<EditLegalDocumentPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/calendar/new" element={<NewCalendarEntryPage />} />
+            <Route path="/calendar/subscribe" element={<CalendarSubscriptionPage />} />
+            <Route path="/calendar/google" element={<GoogleCalendarsPage />} />
             <Route path="/calendar/:id" element={<CalendarEntryPage />} />
             <Route path="/calendar/:id/edit" element={<EditCalendarEntryPage />} />
             <Route path="/news" element={<NewsPage />} />
+            <Route path="/news/search" element={<NewsSearchPage />} />
             <Route path="/news/new" element={<NewArticlePage />} />
             <Route path="/news/:id" element={<ArticlePage />} />
             <Route path="/news/:id/edit" element={<EditArticlePage />} />
@@ -329,6 +354,7 @@ function AppRoutes() {
                   </RequirePermission>
                 }
               />
+              <Route path="search" element={<TopicSearchPage />} />
               <Route path="overview" element={<QaOverviewPage />} />
               <Route path=":id" element={<TopicRedirectPage />} />
               <Route path=":id/standard" element={<StandardTopicPage />} />
@@ -351,6 +377,7 @@ function AppRoutes() {
               }
             >
               <Route index element={<OpportunitiesListPage />} />
+              <Route path="search" element={<OpportunitySearchPage />} />
               <Route path="new" element={<NewOpportunityPage />} />
               <Route path=":id" element={<OpportunityPage />} />
               <Route path=":id/edit" element={<EditOpportunityPage />} />
@@ -364,6 +391,7 @@ function AppRoutes() {
               }
             >
               <Route index element={<VotingListPage />} />
+              <Route path="search" element={<VotingSearchPage />} />
               <Route path="delegates" element={<DelegatesPage />} />
               <Route
                 path="delegates/edit"

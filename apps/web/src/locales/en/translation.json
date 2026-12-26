@@ -105,9 +105,9 @@
     "email": "Email",
     "section": "Section",
     "country": "Country",
-    "mappedRoles": "Your roles",
-    "noMappedRoles": "You have no extra role.",
-    "rolesInEsnAccounts": "Your roles as ESN Accounts names them: {{roles}}",
+    "roles": "Your roles",
+    "noRoles": "ESN Accounts gives you no role.",
+    "rolesInEsnAccounts": "In ESN Accounts: {{roles}}",
     "privileges": "What you may do here",
     "adminBadge": "Administrator",
     "dashboardManagerBadge": "Dashboard Manager",
@@ -182,13 +182,13 @@
     },
     "access": {
       "administrators": "Administrators",
-      "atLeastOneAdminError": "At least one administrator is required.",
+      "atLeastOneAdminError": "Keep at least one administrator here by name, so that somebody can always get in.",
       "dashboardManagers": "Dashboard managers",
       "opportunitiesManagers": "Opportunities managers",
       "bannedUsers": "Blocked members",
       "addUserPlaceholder": "ESN username, or search by name",
       "allowedCountries": "Allowed countries",
-      "allowedCountriesPlaceholder": "e.g. Netherlands",
+      "allowedCountriesPlaceholder": "e.g. ESN the Netherlands",
       "allowedSections": "Allowed sections",
       "allowedSectionsPlaceholder": "e.g. ESN Amsterdam or its code",
       "roleMappingTitle": "Advanced: which roles in ESN Accounts count as which group",
@@ -196,9 +196,12 @@
       "roleMappingEmptyError": "Fill in at least one name from ESN Accounts for: {{roles}}.",
       "resetRoleMapping": "Reset to ESN defaults",
       "signInTitle": "Who can sign in",
-      "signInText": "With no country and no section filled in, everybody with an ESN account can sign in. Administrators always can.",
+      "signInText": "With no country and no section filled in, everybody with an ESN account can sign in. Administrators always can. Write names exactly as on the profile of somebody from there.",
       "managersTitle": "Administrators and managers",
-      "managersText": "Administrators can do and change everything, so two or three are enough. Give others a role under Team Roles."
+      "gaCtAdministrators": "The GA Chairing Team administers the app",
+      "gaCtAdministratorsHint": "Everybody with that role in ESN Accounts is an administrator, until the role ends. The app learns about roles when somebody signs in, so it asks the team to sign in again every 30 days. Switch this off if another team runs this app.",
+      "teamAdministrators": "Now through the team: {{names}}. To keep somebody out, add them to the blocked members.",
+      "managersText": "People you add here stay until you remove them. Administrators can do and change everything, so two or three are enough. Give others a role under Team Roles."
     },
     "emails": {
       "editTemplate": "Edit template",
@@ -506,7 +509,7 @@
     }
   },
   "errors": {
-    "AT_LEAST_ONE_ADMIN_REQUIRED": "At least one administrator must remain configured.",
+    "AT_LEAST_ONE_ADMIN_REQUIRED": "First add at least one administrator by name, under Sign-in & Administrators. Somebody can then always get in, also when ESN Accounts does not tell the app who is in the GA Chairing Team.",
     "CATEGORY_IN_USE": "Cannot delete this category because it is currently used by one or more topics. Archive it instead.",
     "EVENT_IN_USE": "Cannot delete this event because it is used by topics, voting sessions, voting weights, proposals or an agenda. Archive it instead.",
     "LOGIN_RESTRICTED": "Your ESN Accounts country or section is not permitted to sign in to this instance.",
@@ -616,11 +619,20 @@
     "REHEARSAL_NOT_RUNNING": "There is no rehearsal at the moment.",
     "REHEARSAL_BUSY": "The rehearsal is being started or ended right now. Try again in a moment.",
     "REHEARSAL_FAILED": "The rehearsal could not be started. Ask whoever maintains the server to look at the log.",
-    "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message."
+    "AUTHOR_UNKNOWN": "The app no longer knows who wrote this, so it cannot block them. You can still delete the message.",
+    "NO_GOOGLE_CALENDAR": "This is not the address of a Google Calendar. It starts with https://calendar.google.com/calendar/ical/.",
+    "GOOGLE_CALENDAR_LINKED": "This calendar is linked already.",
+    "GOOGLE_CALENDAR_NOT_FOUND": "Google does not know this calendar, or it is not public. Use the secret address.",
+    "GOOGLE_CALENDAR_UNREACHABLE": "Google did not answer. Try again in a few minutes.",
+    "GOOGLE_CALENDAR_UNREADABLE": "The app cannot read this calendar. It may be too large.",
+    "TOO_MANY_GOOGLE_CALENDARS": "You can link 10 calendars at most. Unlink one first.",
+    "NOT_IN_REHEARSAL": "This does not work in a practice GA.",
+    "SUBSCRIPTION_NOT_FOUND": "This address does not work any more."
   },
   "voting": {
-    "back": "All votes",
+    "back": "Voting",
     "title": "Voting",
+    "searchAll": "Search all votes",
     "newSession": "New voting session",
     "eventFilter": "Event",
     "allEvents": "All events",
@@ -1044,7 +1056,8 @@
     "title": "Topics",
     "new": "New topic",
     "empty": "There are no topics here yet.",
-    "back": "All topics",
+    "back": "Topics",
+    "searchAll": "Search all topics",
     "types": {
       "STANDARD": "Questions and answers",
       "LIVE": "Live"
@@ -1268,6 +1281,7 @@
   "opportunities": {
     "back": "All opportunities",
     "title": "Opportunities",
+    "searchAll": "Search all opportunities",
     "new": "New opportunity",
     "editTitle": "Edit opportunity",
     "empty": "There are no opportunities here.",
@@ -1336,6 +1350,7 @@
     "attachmentsHint": "For example templates, or more information about the call. Everybody who sees the opportunity can open them.",
     "managers": "Additional managers (ESN usernames)",
     "managersHint": "They can edit this opportunity and review its applications.",
+    "ownManagersHint": "They can edit this opportunity and review its applications, like you. Add your colleagues now, because only administrators can change this later.",
     "expectedFiles": "Documents to ask for",
     "expectedFilesHint": "For example an application form or a support letter. Applicants upload one file for each, and cannot apply without the required ones. They always write a motivation, so you do not have to ask for it.",
     "expectedFileName": "Name of requested document {{number}}",
@@ -1568,9 +1583,13 @@
       }
     },
     "opportunities": {
+      "create": {
+        "label": "Open their own calls",
+        "hint": "Create opportunities, and read and decide on the applications for these only."
+      },
       "manage": {
         "label": "Manage opportunities",
-        "hint": "Create opportunities, and read and decide on all applications."
+        "hint": "Create, change and delete all opportunities, and read and decide on all applications."
       }
     },
     "dashboard": {
@@ -2041,6 +2060,7 @@
   },
   "news": {
     "title": "News",
+    "searchAll": "Search all news",
     "latest": "Latest news",
     "all": "All news",
     "empty": "There is no news.",
@@ -2140,6 +2160,73 @@
       "PROPOSAL": "Proposal",
       "VOTE": "Vote",
       "COMMUNICATION": "News"
+    },
+    "manageCalendar": "Manage the calendar",
+    "google": {
+      "title": "Google Calendars",
+      "intro": "Everybody who can sign in sees the events of these calendars. You change them in Google Calendar; the app follows within about 15 minutes.",
+      "noTitle": "Event without a title",
+      "from": "From the Google Calendar “{{name}}”",
+      "link": "Link a Google Calendar",
+      "linkButton": "Link calendar",
+      "linking": "Asking Google...",
+      "address": "Address of the calendar",
+      "addressHint": "The app never shows this address again, because a secret address opens the whole calendar.",
+      "name": "Name in the app",
+      "label": "Label of its events",
+      "labelHint": "Everything in this calendar gets this label, because Google does not say what is a deadline.",
+      "labelled": "The label of “{{name}}” is changed.",
+      "help": {
+        "title": "Where do I find the address?",
+        "open": "On a computer, open the settings of Google Calendar.",
+        "choose": "On the left, choose the calendar, and then “Integrate calendar”.",
+        "copy": "Copy the “Secret address in iCal format” and paste it here. If the calendar is public, the public address works too.",
+        "missing": "Is there no secret address? With a work or school account, the administrator of that account may have switched it off.",
+        "private": "Events that are marked as private in Google Calendar stay out of the app, and so do the names of guests."
+      },
+      "linkedNow": "“{{name}}” is linked.",
+      "refreshedAt": "Last updated {{date}}",
+      "refresh": "Update now",
+      "refreshOf": "Update now: {{name}}",
+      "refreshed": "“{{name}}” is up to date.",
+      "unlink": "Unlink",
+      "unlinkOf": "Unlink {{name}}",
+      "unlinkTitle": "Unlink “{{name}}”?",
+      "unlinkText": "Its events disappear from the app. Nothing changes in Google Calendar.",
+      "problems": {
+        "NOT_FOUND": "Google does not know this address any more. Somebody may have changed it, or stopped sharing the calendar. Unlink it and link it again with the new address. After two weeks, its events disappear from the app.",
+        "UNREACHABLE": "Google did not answer the last time. The app tries again by itself.",
+        "UNREADABLE": "The app could not read what Google sent. The app tries again by itself."
+      },
+      "warning": "The app cannot update these Google Calendars, so their events may be out of date: {{names}}.",
+      "warningLink": "See what is wrong",
+      "linkAnother": "Link another calendar",
+      "notUpdated": "Not up to date"
+    },
+    "subscribe": {
+      "title": "Show in my own calendar",
+      "intro": "See the dates of the app next to your own. New and changed dates follow by themselves.",
+      "start": "Get my address",
+      "starting": "One moment...",
+      "google": "Add to Google Calendar",
+      "other": "Open in Apple Calendar or Outlook",
+      "address": "Your address",
+      "addressHint": "Copy this and look in your calendar app for “Subscribe” or “Add from URL”.",
+      "copy": "Copy address",
+      "help": {
+        "title": "Good to know",
+        "slow": "Google decides how often it looks for changes. That can take a day, so check the app itself for last-minute changes.",
+        "computer": "On a phone, Google Calendar cannot add an address. Do it once on a computer, and it also shows on your phone.",
+        "personal": "The address is only yours. Whoever has it can read the calendar without signing in, but nothing else in the app. It keeps working as long as you sign in to the app at least once a year."
+      },
+      "stop": "Stop sharing",
+      "stopTitle": "Stop sharing the calendar?",
+      "stopText": "Your address stops working everywhere. Calendars that use it get no more changes, so remove it there too. You can get a new address afterwards.",
+      "stopped": "Your address does not work any more.",
+      "copied": "Address copied. Whoever has it can read the calendar, so keep it to yourself.",
+      "copyFailed": "Your browser does not allow copying. Select the address and copy it yourself.",
+      "another": "Another calendar app",
+      "stopButton": "Stop my address"
     }
   },
   "decisions": {
@@ -2163,6 +2250,7 @@
     },
     "winner": "“{{name}}” won the vote.",
     "noWinner": "No option got the majority it needed.",
+    "noQuorum": "The quorum was not reached, so nothing was decided.",
     "leftOut": "Not in the register",
     "text": "Text that was decided on",
     "previousText": "Text before",
@@ -2447,7 +2535,10 @@
         "linkDeleted": "Deleted a useful link",
         "deadlineCreated": "Added something to the calendar",
         "deadlineChanged": "Changed something in the calendar",
-        "deadlineDeleted": "Deleted something from the calendar"
+        "deadlineDeleted": "Deleted something from the calendar",
+        "googleCalendarLinked": "Linked a Google Calendar",
+        "googleCalendarLabelled": "Changed the label of a Google Calendar",
+        "googleCalendarUnlinked": "Unlinked a Google Calendar"
       },
       "agenda": {
         "changed": "Changed the agenda",
@@ -2633,7 +2724,7 @@
       "CHAIR": "Can do everything: lead the agenda, run votes and change settings.",
       "SCRUTINEER": "Runs the votes and the roll call.",
       "DELEGATE": "Votes for {{country}}.",
-      "DELEGATE_PROXY": "Votes for {{country}}, and for Neverland as a proxy.",
+      "DELEGATE_PROXY": "Votes for {{country}}, and as a proxy for {{proxies}}.",
       "REPRESENTATIVE": "Also represents {{country}}, but does not have its vote. Can speak and propose.",
       "OBSERVER": "Is from a local section in {{country}}. Can speak, but not propose or vote."
     },

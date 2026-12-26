@@ -1,11 +1,15 @@
 import { ApiErrorSchema, sanitizeReturnTo } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import type { CookieOptions } from 'hono/utils/cookie';
+import { deleteCookie, setCookie } from 'hono/cookie';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { AppError } from '../errors.js';
-import { defineRoute, isSecureCookieEnv, publicRoute } from '../permissions/index.js';
+import {
+  defineRoute,
+  getHostCookie,
+  hostCookieOptions,
+  publicRoute,
+} from '../permissions/index.js';
 import { matchOAuthAccount } from './oauth-account.js';
 import type { OAuthProvider } from './oauth-provider.js';
 import type { AuthenticatedProfile } from './provider.js';
@@ -13,6 +17,7 @@ import { getCallbackUrl, prefersJson, signIn } from './sign-in.js';
 
 const COOKIE_NAME = 'ga_oauth';
 
+/** Kept in the browser instead of the database, because most of these are used once within a minute. */
 const PendingLoginSchema = z.object({
   state: z.string().min(1),
   codeVerifier: z.string().min(1),
@@ -21,22 +26,11 @@ const PendingLoginSchema = z.object({
 
 type PendingLogin = z.infer<typeof PendingLoginSchema>;
 
-/**
- * Kept in the browser instead of the database, because most of these are used once within a minute.
- * With HTTPS the name gets the prefix __Host-, so that another site on the same domain cannot set it.
- */
-function cookieOptions(deps: AppDeps): CookieOptions {
-  const common = { httpOnly: true, sameSite: 'Lax', path: '/' } as const;
-  return isSecureCookieEnv(deps.env) ? { ...common, secure: true, prefix: 'host' } : common;
-}
-
 /** Works once: whatever happens next, the same answer of ESN Accounts cannot be used again. */
 function takePendingLogin(c: Context<AppEnv>, deps: AppDeps): PendingLogin | null {
-  const raw = isSecureCookieEnv(deps.env)
-    ? getCookie(c, COOKIE_NAME, 'host')
-    : getCookie(c, COOKIE_NAME);
+  const raw = getHostCookie(c, COOKIE_NAME, deps.env);
   if (!raw) return null;
-  deleteCookie(c, COOKIE_NAME, cookieOptions(deps));
+  deleteCookie(c, COOKIE_NAME, hostCookieOptions(deps.env));
   try {
     return PendingLoginSchema.parse(JSON.parse(raw));
   } catch {
@@ -64,7 +58,10 @@ export function createOAuthRoutes(deps: AppDeps, provider: OAuthProvider): OpenA
       ...attempt,
       returnTo: sanitizeReturnTo(c.req.query('returnTo')),
     };
-    setCookie(c, COOKIE_NAME, JSON.stringify(pending), { ...cookieOptions(deps), maxAge: 600 });
+    setCookie(c, COOKIE_NAME, JSON.stringify(pending), {
+      ...hostCookieOptions(deps.env),
+      maxAge: 600,
+    });
     return c.redirect(url, 302);
   });
 

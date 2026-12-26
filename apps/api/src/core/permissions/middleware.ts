@@ -9,6 +9,7 @@ import type { AppEnv } from '../../types.js';
 import { getClientIp } from '../client-ip.js';
 import { forbidden, tooManyRequests, unauthorized } from '../errors.js';
 import { FixedWindowLimiter } from '../rate-limit.js';
+import { isLoginTooOldForTeam } from './administrators.js';
 import { SESSION_ACCESS_INCLUDE, sessionPermissionsOf, withPermissions } from './effective.js';
 import { tagPolicyMiddleware } from './policies.js';
 
@@ -67,14 +68,18 @@ export function sessionLoaderMiddleware(prisma: PrismaClient, env: Env): Middlew
     }
 
     const now = new Date();
-    if (session.expiresAt.getTime() <= now.getTime()) {
+    const user = await withPermissions(prisma, session.user);
+    // An administrator through the GA Chairing Team has to sign in again now and then
+    const isTeamRoleOutdated =
+      user.isAdmin && !session.user.isAdmin && isLoginTooOldForTeam(user, now);
+    if (session.expiresAt.getTime() <= now.getTime() || isTeamRoleOutdated) {
       await prisma.session.deleteMany({ where: { id: session.id } });
       deleteCookie(c, env.SESSION_COOKIE_NAME, hostCookieOptions(env));
       await next();
       return;
     }
 
-    c.set('user', await withPermissions(prisma, session.user));
+    c.set('user', user);
     c.set('session', session);
 
     if (now.getTime() - session.lastSeenAt.getTime() > SLIDING_REFRESH_THROTTLE_MS) {

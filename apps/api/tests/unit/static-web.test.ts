@@ -1,7 +1,7 @@
 import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { ActivityLog } from '../../src/core/activity/index.js';
 import { CasProvider } from '../../src/core/auth/cas-provider.js';
@@ -120,5 +120,38 @@ describe('STATIC_WEB_DIR SPA fallback routing', () => {
 
     expect((await post('https://other.esn.org')).status).toBe(403);
     expect((await post(deps.env.APP_ORIGIN)).status).toBe(404);
+  });
+
+  it('skips session DB lookups for static assets, SPA routes, and /health, and caches index.html', async () => {
+    const staticDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ga-static-web-'));
+    tempDirs.push(staticDir);
+    await fsp.mkdir(path.join(staticDir, 'assets'));
+    const spaHtml = '<!doctype html><html><body>cached</body></html>';
+    await fsp.writeFile(path.join(staticDir, 'index.html'), spaHtml, 'utf8');
+    await fsp.writeFile(path.join(staticDir, 'assets', 'app-123.js'), 'console.log(1);', 'utf8');
+
+    const findSession = vi.fn();
+    const queryRaw = vi.fn().mockResolvedValue([1]);
+    const deps = makeStaticTestDeps(staticDir);
+    deps.prisma = {
+      session: { findUnique: findSession },
+      $queryRaw: queryRaw,
+    } as unknown as PrismaClient;
+
+    const { app } = createApp(deps);
+    // Remove index.html from disk to verify the SPA fallback serves the in-memory copy
+    await fsp.unlink(path.join(staticDir, 'index.html'));
+
+    const cookieHeader = { cookie: `${deps.env.SESSION_COOKIE_NAME}=fake-session-token` };
+    expect((await app.request('/assets/app-123.js', { headers: cookieHeader })).status).toBe(200);
+    const spaRes = await app.request('/dashboard', { headers: cookieHeader });
+    expect(spaRes.status).toBe(200);
+    expect(await spaRes.text()).toBe(spaHtml);
+    expect((await app.request('/health', { headers: cookieHeader })).status).toBe(200);
+    expect(findSession).not.toHaveBeenCalled();
+
+    // API routes still load the session from PostgreSQL
+    await app.request('/api/v1/does-not-exist', { headers: cookieHeader });
+    expect(findSession).toHaveBeenCalledTimes(1);
   });
 });

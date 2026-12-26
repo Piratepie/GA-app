@@ -2,7 +2,12 @@ import type {
   CalendarEntryDto,
   CalendarItemsDto,
   CalendarLinkType,
+  CalendarSubscriptionDto,
   CommunicationsListDto,
+  GoogleCalendarDto,
+  GoogleCalendarsDto,
+  LabelGoogleCalendarInput,
+  LinkGoogleCalendarInput,
   OpportunitiesListDto,
   ProposalListDto,
   SaveCalendarEntryPayload,
@@ -61,6 +66,67 @@ export function useDeleteCalendarEntry(id: string) {
           queryClient.invalidateQueries({ queryKey: [...KEY, part] }),
         ),
       ),
+  });
+}
+
+const GOOGLE = [...KEY, 'google'] as const;
+
+export function useGoogleCalendars({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: GOOGLE,
+    queryFn: () => apiGet<GoogleCalendarsDto>('/calendar/google'),
+    enabled,
+  });
+}
+
+/** Links, refreshes or unlinks one. All of them change what is in the calendar. */
+function useGoogleMutation<Input, Result>(mutationFn: (input: Input) => Promise<Result>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+export const useLinkGoogleCalendar = () =>
+  useGoogleMutation((input: LinkGoogleCalendarInput) =>
+    apiPost<GoogleCalendarDto>('/calendar/google', input),
+  );
+
+export const useRefreshGoogleCalendar = () =>
+  useGoogleMutation((id: string) =>
+    apiPost<GoogleCalendarDto>(`/calendar/google/${id}/refresh`, {}),
+  );
+
+export const useLabelGoogleCalendar = () =>
+  useGoogleMutation(({ id, ...input }: LabelGoogleCalendarInput & { id: string }) =>
+    apiPut<GoogleCalendarDto>(`/calendar/google/${id}`, input),
+  );
+
+export const useUnlinkGoogleCalendar = () =>
+  useGoogleMutation((id: string) => apiDelete(`/calendar/google/${id}`));
+
+const SUBSCRIPTION = [...KEY, 'subscription'] as const;
+
+export const useCalendarSubscription = () =>
+  useQuery({
+    queryKey: SUBSCRIPTION,
+    queryFn: () => apiGet<CalendarSubscriptionDto>('/calendar/subscription'),
+  });
+
+export function useStartCalendarSubscription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<CalendarSubscriptionDto>('/calendar/subscription', {}),
+    onSuccess: (subscription) => queryClient.setQueryData(SUBSCRIPTION, subscription),
+  });
+}
+
+export function useStopCalendarSubscription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiDelete('/calendar/subscription'),
+    onSuccess: () => queryClient.setQueryData(SUBSCRIPTION, { address: null }),
   });
 }
 

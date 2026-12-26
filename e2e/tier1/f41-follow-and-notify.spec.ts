@@ -7,7 +7,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -43,7 +43,7 @@ test.describe('Tier 1 — F41: Follow and notify', () => {
     const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
     try {
       const phone = await context.newPage();
-      await loginViaCasUI(phone, PERSONAS.delegateNL.id);
+      await loginAs(phone, PERSONAS.delegateNL.id);
       // Other tests can leave notifications behind for the same person.
       await phone.goto(`${e2eEnv.baseUrl}/notifications`);
       await expect(phone.getByRole('heading', { name: 'Notifications' })).toBeVisible();

@@ -14,6 +14,7 @@ import {
   ensureAppConfiguration,
 } from '../db/app-configuration.js';
 import { forbidden } from '../errors.js';
+import { isAdminThroughTeam } from '../permissions/administrators.js';
 import { type CurrentUser, withPermissions } from '../permissions/effective.js';
 import type { AuthenticatedProfile } from './provider.js';
 import { createSession } from './session-service.js';
@@ -53,6 +54,40 @@ export function toAuthUserDto(
   };
 }
 
+/** Refuses people from countries and sections that the administrators did not choose. */
+export function checkMayLogIn(
+  config: Pick<AppConfiguration, 'allowedCountries' | 'allowedSections'>,
+  person: Pick<User, 'country' | 'section' | 'sectionCode'>,
+): void {
+  if (config.allowedCountries.length > 0) {
+    const countryMatch = config.allowedCountries.some(
+      (allowed) => allowed.trim().toLowerCase() === person.country.trim().toLowerCase(),
+    );
+    if (!countryMatch) {
+      throw forbidden(
+        'LOGIN_RESTRICTED',
+        'Your ESN country is not permitted to sign in to this instance.',
+      );
+    }
+  }
+
+  if (config.allowedSections.length > 0) {
+    const sectionMatch = config.allowedSections.some((allowed) => {
+      const norm = allowed.trim().toLowerCase();
+      return (
+        norm === person.section.trim().toLowerCase() ||
+        norm === person.sectionCode.trim().toLowerCase()
+      );
+    });
+    if (!sectionMatch) {
+      throw forbidden(
+        'LOGIN_RESTRICTED',
+        'Your ESN section is not permitted to sign in to this instance.',
+      );
+    }
+  }
+}
+
 export async function completeLogin(
   prisma: PrismaClient,
   env: Env,
@@ -65,36 +100,18 @@ export async function completeLogin(
   const isBootstrapAdmin = Boolean(
     env.BOOTSTRAP_ADMIN && profile.userId === env.BOOTSTRAP_ADMIN.toLowerCase(),
   );
-  const willBeAdmin = isBootstrapAdmin || Boolean(existingUser?.isAdmin);
+  const willBeAdmin =
+    isBootstrapAdmin ||
+    Boolean(existingUser?.isAdmin) ||
+    isAdminThroughTeam({ roles: profile.roles, isBanned: existingUser?.isBanned ?? false }, config);
 
   if (!willBeAdmin) {
-    if (config.allowedCountries.length > 0) {
-      const countryMatch = config.allowedCountries.some(
-        (allowed) => allowed.trim().toLowerCase() === profile.country.trim().toLowerCase(),
-      );
-      if (!countryMatch) {
-        throw forbidden(
-          'LOGIN_RESTRICTED',
-          'Your ESN country is not permitted to sign in to this instance.',
-        );
-      }
-    }
-
-    if (config.allowedSections.length > 0) {
-      const sectionMatch = config.allowedSections.some((allowed) => {
-        const norm = allowed.trim().toLowerCase();
-        return (
-          norm === profile.section.trim().toLowerCase() ||
-          norm === profile.sectionCode.trim().toLowerCase()
-        );
-      });
-      if (!sectionMatch) {
-        throw forbidden(
-          'LOGIN_RESTRICTED',
-          'Your ESN section is not permitted to sign in to this instance.',
-        );
-      }
-    }
+    // Also when they may not sign in below: other devices must not keep the rights of an old role
+    await prisma.user.updateMany({
+      where: { id: profile.userId },
+      data: { roles: profile.roles },
+    });
+    checkMayLogIn(config, profile);
   }
 
   const now = new Date();

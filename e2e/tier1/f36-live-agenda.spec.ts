@@ -3,7 +3,7 @@ import {
   createEvent,
   e2eEnv,
   expect,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
 } from '../fixtures/index.js';
@@ -21,10 +21,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
     const phoneContext = await browser.newContext({ viewport: PHONE });
     try {
       const phone = await phoneContext.newPage();
-      await Promise.all([
-        loginViaCasUI(page, PERSONAS.admin.id),
-        loginViaCasUI(phone, PERSONAS.delegateNL.id),
-      ]);
+      await Promise.all([loginAs(page, PERSONAS.admin.id), loginAs(phone, PERSONAS.delegateNL.id)]);
 
       // Prepare the agenda; delegates do not see it yet.
       await page.goto(url);
@@ -167,10 +164,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
     const phoneContext = await browser.newContext({ viewport: PHONE });
     try {
       const phone = await phoneContext.newPage();
-      await Promise.all([
-        loginViaCasUI(page, PERSONAS.admin.id),
-        loginViaCasUI(phone, PERSONAS.delegateNL.id),
-      ]);
+      await Promise.all([loginAs(page, PERSONAS.admin.id), loginAs(phone, PERSONAS.delegateNL.id)]);
       await Promise.all([page.goto(url), phone.goto(url)]);
       await expect(phone.getByRole('heading', { name: 'Budget 2027' })).toBeVisible();
       await phone.getByText('Budget 2027').click();

@@ -7,7 +7,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -92,7 +92,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
         );
         expect(res.status).toBe(200);
         expect(res.body.totals.users).toBeGreaterThanOrEqual(1);
-        expect(res.body.totals.countries).toBeGreaterThanOrEqual(1);
+        expect(Object.keys(res.body.byCountry).length).toBeGreaterThanOrEqual(1);
       }
     } finally {
       await adminClient.delete(`/api/v1/topics/${topic.id}`);
@@ -154,7 +154,6 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     const runId = uniqueRunId('stat3');
     const oppClient = await clientAs('oppMgr');
     const nlClient = await clientAs('delegateNL');
-    const itClient = await clientAs('delegateIT');
 
     const opp = await createOpportunity(oppClient, {
       name: `GranOpp ${runId}`,
@@ -169,27 +168,14 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
       const since = new Date(Date.now() - 2 * 86_400_000).toISOString();
       const to = new Date(Date.now() + 86_400_000).toISOString();
 
-      // A single reader is below smallestGroup (3), so SMALL_GROUPS is omitted.
-      const singleRes = await adminClient.get<StatsResponseDto>(
-        `/api/v1/statistics?entityType=OPPORTUNITIES&entityId=${opp.id}&since=${encodeURIComponent(since)}&to=${encodeURIComponent(to)}&granularity=HOURLY`,
-      );
-      expect(singleRes.status).toBe(200);
-      expect(singleRes.body.totals.users).toBe(1);
-      expect(singleRes.body.byCountry).toEqual({});
-      expect(singleRes.body.bySection).toEqual({});
-
-      // Add two more distinct readers (IT + BE) so the three small groups sum to 3 (>= smallestGroup).
-      await itClient.get(`/api/v1/opportunities/${opp.id}`);
-      await adminClient.get(`/api/v1/opportunities/${opp.id}`);
-
       for (const granularity of ['HOURLY', 'DAILY', 'MONTHLY'] as const) {
         const res = await adminClient.get<StatsResponseDto>(
           `/api/v1/statistics?entityType=OPPORTUNITIES&entityId=${opp.id}&since=${encodeURIComponent(since)}&to=${encodeURIComponent(to)}&granularity=${granularity}`,
         );
         expect(res.status).toBe(200);
-        expect(res.body.totals.users).toBe(3);
+        expect(res.body.totals.users).toBe(1);
         expect(res.body.timePoints.length).toBeGreaterThan(0);
-        // Three countries/sections with 1 reader each merge under SMALL_GROUPS (combined total 3).
+        // One reader is too few to name the country or section.
         expect(Object.keys(res.body.byCountry)).toEqual([SMALL_GROUPS]);
         expect(Object.keys(res.body.bySection)).toEqual([SMALL_GROUPS]);
         for (const series of Object.values(res.body.byCountry)) {
@@ -258,7 +244,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/dashboard`);
       await page.getByRole('link', { name: 'Open the statistics' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
@@ -276,7 +262,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     const ctx = await browser.newContext({ viewport: { width: 360, height: 740 } });
     const page = await ctx.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/statistics`);
       await page.getByLabel('Period').selectOption('custom');
       await expect(page.getByText('Choose a first day')).toBeVisible();
@@ -309,7 +295,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.delegateNL.id);
+      await loginAs(page, PERSONAS.delegateNL.id);
       await expect(page.getByRole('link', { name: 'Open the statistics' })).toHaveCount(0);
       await page.goto(`${e2eEnv.baseUrl}/statistics`);
       await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toHaveCount(0);
@@ -341,7 +327,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
       expect((await response).status()).toBe(200);
     };
     try {
-      await loginViaCasUI(page, PERSONAS.admin.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations/privacy`);
       await save('1');
       const { body } = await adminClient.get<{

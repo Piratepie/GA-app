@@ -90,8 +90,8 @@ describe('Permission roles (PostgreSQL 18)', () => {
   });
 
   it('gives a role to everybody with an ESN role, but not to who is banned', async () => {
-    // "scrutineer" is international.cnrsecretary and a national board member in ESN Accounts
-    await giveRole('role-international-board', { esnRoles: ['NATIONAL_BOARD'] });
+    // "scrutineer" is a national board member in ESN Accounts
+    await giveRole('role-chairing-team', { esnRoles: ['NATIONAL_BOARD'] });
     expect(await permissionsOf(sam)).toContain('topics.manage');
     expect(await permissionsOf(await apiAs(bundle, 'delegate_nl'))).toEqual([]);
 
@@ -100,6 +100,15 @@ describe('Permission roles (PostgreSQL 18)', () => {
       data: { isBanned: true },
     });
     expect(await permissionsOf(sam)).toEqual([]);
+  });
+
+  it('gives the International Board its own open calls and the calendar, and nothing else', async () => {
+    await giveRole('role-international-board', { esnRoles: ['INTERNATIONAL_BOARD'] });
+    const board = await apiAs(bundle, 'board_member');
+    expect((await permissionsOf(board)).sort()).toEqual([
+      'calendar.manage',
+      'opportunities.create',
+    ]);
   });
 
   it('lets the Audit Commission look at everything in a vote and change nothing', async () => {

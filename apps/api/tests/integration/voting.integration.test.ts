@@ -19,6 +19,7 @@ import { realtimeChannels } from '../../src/core/realtime/hub.js';
 import { eraseVoteTrails } from '../../src/features/voting/jobs.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { createOrganisations } from '../setup/delegations.js';
+import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
 
@@ -759,7 +760,61 @@ describe('Voting (PostgreSQL 18)', () => {
       ]);
     });
 
-    it('caps immediate manual counts at participantSeatIds or active roll-call presentWeight', async () => {
+    it('counts a seat with a choice as taking part, also when its box was not ticked', async () => {
+      const session = await createVote(admin, {
+        type: 'IMMEDIATE',
+        seats: SEATS,
+        isWeighted: true,
+        start: false,
+      });
+      const options = ['Yes', 'No'];
+      const { ballots } = await expectOk(
+        admin<VotingSessionDto>('PUT', `/voting-sessions/${session.id}/ballots`, {
+          ballots: [
+            { text: 'Per seat', majorityType: 'SIMPLE', options },
+            { text: 'In total', majorityType: 'SIMPLE', options },
+          ],
+        }),
+      );
+      const [perSeat, inTotal] = ballots;
+      const saved = await admin('POST', `/voting-sessions/${session.id}/immediate-results`, {
+        publish: false,
+        participantSeatIds: [seatOf(session, 'NL')],
+        ballotCounts: [
+          {
+            ballotId: perSeat?.id,
+            optionWeights: {},
+            abstainWeight: 0,
+            seatChoices: { [seatOf(session, 'IT')]: perSeat?.options[0]?.id },
+          },
+          {
+            ballotId: inTotal?.id,
+            optionWeights: { [inTotal?.options[0]?.id ?? '']: 3 },
+            abstainWeight: 0,
+          },
+        ],
+      });
+      expect(saved.status).toBe(200);
+    });
+
+    it('lets the chair repair one seat while another one still breaks a rule', async () => {
+      const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA 2027' });
+      const session = await createVote(admin, { seats: SEATS, start: false });
+      await expectOk(admin('PUT', `/voting-sessions/${session.id}`, { eventId }));
+      // Two wrong holders, from before the rule or because somebody got a new role afterwards
+      await bundle.deps.prisma.votingTicket.updateMany({
+        where: { sessionId: session.id },
+        data: { holderUserId: 'admin' },
+      });
+      const repaired = await admin(
+        'POST',
+        `/voting-sessions/${session.id}/tickets/${seatOf(session, 'NL')}/reassign`,
+        { newHolderUserId: 'delegate_nl', reason: 'Right person' },
+      );
+      expect(repaired.status).toBe(200);
+    });
+
+    it('caps a manual count at the seats that took part, and never at the roll call', async () => {
       const session = await createVote(admin, {
         type: 'IMMEDIATE',
         seats: SEATS,
@@ -809,7 +864,7 @@ describe('Voting (PostgreSQL 18)', () => {
       );
       expect(withinParticipants.status).toBe(200);
 
-      // With no participantSeatIds, an active roll call (IT present, weight 2) caps counts at 2.
+      // Nobody ticked, and only IT (2 of 3 votes) at the roll call: somebody can have come in later.
       const rollCall = await createVote(admin, {
         type: 'ROLL_CALL',
         seats: SEATS,
@@ -821,24 +876,7 @@ describe('Voting (PostgreSQL 18)', () => {
         `/voting-sessions/${rollCall.id}/tickets/${seatOf(rollCall, 'IT')}/presence`,
         { present: true },
       );
-      const overRollCall = await admin<ErrorBody>(
-        'POST',
-        `/voting-sessions/${session.id}/immediate-results`,
-        {
-          publish: false,
-          participantSeatIds: [],
-          ballotCounts: [
-            {
-              ballotId: ballot?.id,
-              optionWeights: { [approve]: 3, [reject]: 0 },
-              abstainWeight: 0,
-            },
-          ],
-        },
-      );
-      expect([overRollCall.status, overRollCall.body.error.code]).toEqual([400, 'INVALID_COUNTS']);
-
-      const withinRollCall = await admin(
+      const moreThanRollCall = await admin(
         'POST',
         `/voting-sessions/${session.id}/immediate-results`,
         {
@@ -847,13 +885,13 @@ describe('Voting (PostgreSQL 18)', () => {
           ballotCounts: [
             {
               ballotId: ballot?.id,
-              optionWeights: { [approve]: 1, [reject]: 1 },
+              optionWeights: { [approve]: 2, [reject]: 1 },
               abstainWeight: 0,
             },
           ],
         },
       );
-      expect(withinRollCall.status).toBe(200);
+      expect(moreThanRollCall.status).toBe(200);
     });
   });
 });

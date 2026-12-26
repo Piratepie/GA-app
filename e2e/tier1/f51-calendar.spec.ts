@@ -4,7 +4,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -39,14 +39,20 @@ test.describe('Tier 1 — F51: Calendar', () => {
     const page = await managerContext.newPage();
     const phone = await memberContext.newPage();
     try {
-      await loginViaCasUI(page, PERSONAS.dashboardMgr.id);
+      await loginAs(page, PERSONAS.dashboardMgr.id);
       await page.goto(`${e2eEnv.baseUrl}/calendar?day=${DAY}`);
       const month = page.getByRole('table', { name: /August 2031/ });
       // The app adds this one by itself
       await expect(
         month.getByRole('link', { name: `Applications close: ${position}` }),
       ).toBeVisible();
+      // The filters stay out of the way, also on a laptop
+      await expect(page.getByLabel('Type')).toBeHidden();
+      await page.getByRole('button', { name: 'Filters' }).click();
+      await page.getByLabel('Type').selectOption('Deadline');
+      await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
       await assertWcagAA(page, 'Month on a laptop');
+      await page.getByLabel('Type').selectOption('');
 
       await page.getByRole('link', { name: 'Add to calendar' }).click();
       await page.getByLabel('Type').selectOption('Deadline');
@@ -62,7 +68,7 @@ test.describe('Tier 1 — F51: Calendar', () => {
       await page.getByRole('link', { name: 'Back to the calendar' }).click();
       await expect(month.getByRole('link', { name })).toBeVisible();
 
-      await loginViaCasUI(phone, PERSONAS.delegateNL.id);
+      await loginAs(phone, PERSONAS.delegateNL.id);
       await phone.goto(`${e2eEnv.baseUrl}/dashboard`);
       const phoneNav = phone.getByRole('navigation', { name: 'Mobile bottom navigation' });
       await phoneNav.getByRole('button', { name: 'More' }).click();

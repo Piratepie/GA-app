@@ -146,19 +146,12 @@ export class VotingResultsService {
       const tickets = await this.repo.listTickets(id, {}, tx);
       assertKnownSeats(tickets, participants);
       const ballots = await this.repo.listBallots(id, tx);
-      const totalWeight = tickets.reduce((sum, ticket) => sum + ticket.weight, 0);
-      const maxAllowedWeight = await this.manualCountCap(
-        tx,
-        session,
-        tickets,
-        input.participantSeatIds,
-        totalWeight,
-      );
-      await this.repo.replaceTotals(
-        tx,
-        id,
-        toOptionTotals(ballots, input.ballotCounts, maxAllowedWeight),
-      );
+      // Statutes 33.8(a): not more votes than of the seats that took part, when those were ticked.
+      const counted = new Set(input.participantSeatIds.length > 0 ? participants : []);
+      const maxWeight = tickets
+        .filter((ticket) => counted.size === 0 || counted.has(ticket.id))
+        .reduce((sum, ticket) => sum + ticket.weight, 0);
+      await this.repo.replaceTotals(tx, id, toOptionTotals(ballots, input.ballotCounts, maxWeight));
       await this.repo.replaceSeatChoices(
         tx,
         id,
@@ -249,15 +242,19 @@ export class VotingResultsService {
     const session = await this.repo.findSession(id);
     if (!session) return;
     if (session.type !== 'ROLL_CALL') {
-      const team = [...session.scrutineers, ...session.helpers].map(({ userId }) => userId);
-      for (const userId of new Set(team)) {
-        await this.badges.awardIfEligible(userId, 'SCRUTINEER', 'MASTER_COUNTER');
-      }
+      const team = [
+        ...new Set([...session.scrutineers, ...session.helpers].map(({ userId }) => userId)),
+      ];
+      await runInBatches(team, (userId) =>
+        this.badges.awardIfEligible(userId, 'SCRUTINEER', 'MASTER_COUNTER'),
+      );
       return;
     }
     const seats = await this.repo.listTickets(id);
-    const present = seats.flatMap((seat) => (seat.presentAt && seat.holderUserId) || []);
-    for (const userId of new Set(present)) await this.badges.awardIfEligible(userId, 'PRESENT');
+    const present = [
+      ...new Set(seats.flatMap((seat) => (seat.presentAt && seat.holderUserId) || [])),
+    ];
+    await runInBatches(present, (userId) => this.badges.awardIfEligible(userId, 'PRESENT'));
   }
 
   private async assertMayCheckIn(id: string, actor: Actor): Promise<void> {
@@ -292,29 +289,6 @@ export class VotingResultsService {
     if (session.resultsPublished) {
       throw conflict('RESULTS_ALREADY_PUBLISHED', 'The results have already been published');
     }
-  }
-
-  /**
-   * Statutes 33.8(a): a manual count cannot exceed the weight of eligible voters present or
-   * represented. Uses `participantSeatIds` when provided, else the active roll call's present
-   * weight (when > 0), falling back to total roll weight only when neither is present.
-   */
-  private async manualCountCap(
-    tx: Tx,
-    session: VotingSession,
-    tickets: readonly TicketRow[],
-    participantSeatIds: readonly string[],
-    totalWeight: number,
-  ): Promise<number> {
-    if (participantSeatIds.length > 0) {
-      const selected = new Set(participantSeatIds);
-      return tickets
-        .filter((ticket) => selected.has(ticket.id))
-        .reduce((sum, ticket) => sum + ticket.weight, 0);
-    }
-    const quorum = await findQuorum(this.repo, session, tx);
-    if (quorum && quorum.presentWeight > 0) return quorum.presentWeight;
-    return totalWeight;
   }
 
   // --- Excel exports ---------------------------------------------------------------------------
@@ -482,7 +456,7 @@ function toSeatChoices(
 function toOptionTotals(
   ballots: readonly BallotRow[],
   counts: ImmediateResultsInput['ballotCounts'],
-  totalWeight: number,
+  maxWeight: number,
 ): OptionTotal[] {
   const byBallot = new Map(counts.map((count) => [count.ballotId, count]));
   const known = new Set(ballots.map((ballot) => ballot.id));
@@ -505,12 +479,21 @@ function toOptionTotals(
         option.isAbstain ? (count?.abstainWeight ?? 0) : (count?.optionWeights[option.id] ?? 0),
       ),
     }));
-    if (totals.reduce((sum, total) => sum + total.totalWeight, 0n) > BigInt(totalWeight)) {
+    if (totals.reduce((sum, total) => sum + total.totalWeight, 0n) > BigInt(maxWeight)) {
       throw badRequest(
         'INVALID_COUNTS',
-        `The counts for "${ballot.text}" are higher than the total of ${totalWeight} votes`,
+        `The counts for "${ballot.text}" are higher than the ${maxWeight} votes of the seats that took part`,
       );
     }
     return totals;
   });
+}
+
+/** Few, because everybody shares ten database connections and members may be voting. */
+const BADGE_BATCH_SIZE = 3;
+
+async function runInBatches<T>(items: readonly T[], fn: (item: T) => Promise<void>): Promise<void> {
+  for (let i = 0; i < items.length; i += BADGE_BATCH_SIZE) {
+    await Promise.all(items.slice(i, i + BADGE_BATCH_SIZE).map(fn));
+  }
 }

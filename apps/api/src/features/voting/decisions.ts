@@ -9,6 +9,8 @@ export interface VoteDecision {
   name: string;
   assembly: string | null;
   heldAt: Date;
+  /** Statutes 33.6: without a quorum the assembly cannot take decisions. */
+  isWithoutQuorum: boolean;
   ballots: Array<{
     kind: DecisionKind;
     isIncluded: boolean;
@@ -64,7 +66,7 @@ export async function listVoteDecisions(prisma: PrismaClient): Promise<VoteDecis
   const totalWeights = new Map(seats.map((seat) => [seat.sessionId, seat._sum.weight ?? 0]));
   const choicesOf = Map.groupBy(choices, (choice) => choice.sessionId);
 
-  return sessions.flatMap((session) => {
+  return sessions.map((session) => {
     const publicChoices = (choicesOf.get(session.id) ?? []).map(
       ({ ticket, ...choice }): PublicChoice => ({ ...choice, weight: ticket.weight }),
     );
@@ -82,21 +84,18 @@ export async function listVoteDecisions(prisma: PrismaClient): Promise<VoteDecis
         remaining: 0,
       },
     });
-    // Statutes 33.6, 70.3, 73.2: a body without quorum cannot take a valid decision.
-    if (quorum && !quorum.isMet) return [];
     const rows = new Map(session.ballots.map((ballot) => [ballot.id, ballot]));
-    return [
-      {
-        id: session.id,
-        name: session.name,
-        assembly: session.event?.name ?? null,
-        heldAt: session.startsAt ?? session.publishedAt ?? session.createdAt,
-        ballots: ballots.map((result) => ({
-          ...registerFieldsOf(rows.get(result.ballotId)),
-          result: withoutVoters(result),
-        })),
-      },
-    ];
+    return {
+      id: session.id,
+      name: session.name,
+      assembly: session.event?.name ?? null,
+      heldAt: session.startsAt ?? session.publishedAt ?? session.createdAt,
+      isWithoutQuorum: quorum?.isMet === false,
+      ballots: ballots.map((result) => ({
+        ...registerFieldsOf(rows.get(result.ballotId)),
+        result: withoutVoters(result),
+      })),
+    };
   });
 }
 

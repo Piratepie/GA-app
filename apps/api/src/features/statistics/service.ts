@@ -49,11 +49,7 @@ export function listIntervals(since: Date, to: Date, granularity: StatisticGranu
   }
 }
 
-export function toSeries(
-  rows: readonly SeriesRow[],
-  intervals: readonly string[],
-  minimum: number,
-) {
+function toSeries(rows: readonly SeriesRow[], intervals: readonly string[]) {
   const position = new Map(intervals.map((interval, index) => [interval, index]));
   const series = new Map<string, number[]>();
   for (const { name, interval, users } of rows) {
@@ -62,20 +58,6 @@ export function toSeries(
     const values = series.get(name) ?? intervals.map(() => 0);
     values[index] = (values[index] ?? 0) + users;
     series.set(name, values);
-  }
-  if (minimum > 1) {
-    for (const [name, values] of series) {
-      let hasVisible = false;
-      for (let i = 0; i < values.length; i += 1) {
-        const count = values[i] ?? 0;
-        if (count < minimum) {
-          values[i] = 0;
-        } else {
-          hasVisible = true;
-        }
-      }
-      if (!hasVisible) series.delete(name);
-    }
   }
   return Object.fromEntries(series);
 }
@@ -112,8 +94,8 @@ export class StatisticsService {
     return {
       timePoints: intervals.map((interval) => interval + INTERVAL_START_SUFFIX[granularity]),
       totals,
-      byCountry: toSeries(byCountry.series, intervals, smallestGroup),
-      bySection: toSeries(bySection.series, intervals, smallestGroup),
+      byCountry: toSeries(byCountry.series, intervals),
+      bySection: toSeries(bySection.series, intervals),
       usersByCountry: byCountry.totals,
       usersBySection: bySection.totals,
       smallestGroup,

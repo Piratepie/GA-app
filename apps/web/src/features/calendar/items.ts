@@ -20,6 +20,13 @@ export const TYPE_STYLES: Record<CalendarEntryType, string> = {
   TASK: 'border-input-border bg-background text-foreground',
 };
 
+/** The colour of the icon where the type is a word next to it, on a plain background. */
+export const TYPE_ICON_COLORS: Record<CalendarEntryType, string> = {
+  EVENT: 'text-esn-cyan-text',
+  DEADLINE: 'text-esn-orange-text',
+  TASK: 'text-muted-foreground',
+};
+
 const LINK_PATHS: Record<CalendarLinkType, string> = {
   OPPORTUNITY: '/opportunities',
   TOPIC: '/topics',
@@ -34,6 +41,7 @@ export const linkPath = ({ type, id }: { type: CalendarLinkType; id: string }) =
 /** Automatic items get their name here, so that it can be translated. */
 export function itemTitle(item: CalendarItemDto, t: TFunction): string {
   if (item.source === 'MANUAL') return item.name;
+  if (item.source === 'GOOGLE') return item.name || t('calendar.google.noTitle');
   const count = item.links.length || 1;
   return t(`calendar.automatic.${item.source}`, { name: item.name, count });
 }
@@ -42,6 +50,7 @@ export function itemTitle(item: CalendarItemDto, t: TFunction): string {
 export function itemPath(item: CalendarItemDto, config: PublicConfiguration): string | null {
   switch (item.source) {
     case 'MANUAL':
+    case 'GOOGLE':
       return `/calendar/${item.id}`;
     case 'ASSEMBLY':
       return config.hideAgenda ? null : `/agenda?event=${item.eventId}`;

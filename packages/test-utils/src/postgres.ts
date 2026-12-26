@@ -17,6 +17,7 @@ export interface TestPostgresContext {
 }
 
 const APPLICATION_TABLES = [
+  'calendar_subscriptions',
   'push_devices',
   'push_keys',
   'notifications',
@@ -27,6 +28,7 @@ const APPLICATION_TABLES = [
   'useful_links',
   'legal_documents',
   'calendar_links',
+  'google_calendars',
   'calendar_entries',
   'communications',
   'voting_public_choices',
@@ -67,7 +69,31 @@ const APPLICATION_TABLES = [
   'users',
 ] as const;
 
-export async function resetDatabase(pool: pg.Pool): Promise<void> {
+const deleteSqlByPool = new WeakMap<pg.Pool, string>();
+let useTruncateFallback = false;
+
+async function getDeleteSql(client: pg.PoolClient, pool: pg.Pool): Promise<string> {
+  const cached = deleteSqlByPool.get(pool);
+  if (cached) return cached;
+
+  const { rows } = await client.query<{ tablename: string }>(
+    `SELECT tablename FROM pg_tables
+     WHERE schemaname = 'public'
+       AND tablename NOT IN ('_prisma_migrations', 'permission_roles')
+     ORDER BY tablename`,
+  );
+  const deletes = rows.map(({ tablename }) => `DELETE FROM "${tablename}";`).join('\n');
+  const sql = [
+    "SET LOCAL session_replication_role = 'replica';",
+    deletes,
+    `DELETE FROM "permission_roles" WHERE id NOT LIKE 'role-%';`,
+    `UPDATE "permission_roles" SET esn_roles = '{}';`,
+  ].join('\n');
+  deleteSqlByPool.set(pool, sql);
+  return sql;
+}
+
+async function resetDatabaseWithTruncate(pool: pg.Pool): Promise<void> {
   const quoted = APPLICATION_TABLES.map((t) => `"${t}"`).join(', ');
   await pool.query(`TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE;`);
   // The roles that come with the app are part of a migration, so they stay.
@@ -75,11 +101,49 @@ export async function resetDatabase(pool: pg.Pool): Promise<void> {
   await pool.query(`UPDATE permission_roles SET esn_roles = '{}'`);
 }
 
+export async function resetDatabase(pool: pg.Pool): Promise<void> {
+  if (useTruncateFallback) {
+    await resetDatabaseWithTruncate(pool);
+    return;
+  }
+
+  const client = await pool.connect();
+  try {
+    const sql = await getDeleteSql(client, pool);
+    await client.query('BEGIN');
+    await client.query(sql);
+    await client.query('COMMIT');
+  } catch (err: unknown) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    // Non-superuser roles cannot set session_replication_role; fall back to TRUNCATE.
+    if (typeof err === 'object' && err !== null && 'code' in err && err.code === '42501') {
+      useTruncateFallback = true;
+      client.release();
+      await resetDatabaseWithTruncate(pool);
+      return;
+    }
+    throw err;
+  } finally {
+    if (!useTruncateFallback) {
+      client.release();
+    }
+  }
+}
+
 export async function startTestPostgres(): Promise<TestPostgresContext> {
   const container = await new PostgreSqlContainer('postgres:18')
     .withDatabase('assembly_test')
     .withUsername('assembly')
     .withPassword('assembly')
+    .withCommand([
+      'postgres',
+      '-c',
+      'fsync=off',
+      '-c',
+      'synchronous_commit=off',
+      '-c',
+      'full_page_writes=off',
+    ])
     .start();
 
   const connectionString = container.getConnectionUri();

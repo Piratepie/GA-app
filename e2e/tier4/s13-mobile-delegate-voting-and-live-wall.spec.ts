@@ -8,7 +8,7 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  loginViaCasUI,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -106,7 +106,7 @@ test.describe('Tier 4 — S13: Mobile Delegate Plenary Journey Across Live Wall 
         ).status,
       ).toBe(200);
 
-      await loginViaCasUI(mobilePage, PERSONAS.delegateNL.id);
+      await loginAs(mobilePage, PERSONAS.delegateNL.id);
       await mobilePage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
       await expect(mobilePage.getByText(`MobilePlenary ${runId}`)).toBeVisible();
       await assertWcagAA(mobilePage, 'S13 Mobile Live Wall');

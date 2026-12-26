@@ -25,12 +25,14 @@ check() { # check <what> <text> <pattern it must contain>
 }
 
 # Sign in the way a browser does, except that curl goes to localhost instead of to GitHub
-to_accounts=$(location http://localhost:3000/api/v1/auth/cas/login)
+headers=$(fetch --output /dev/null --dump-header - http://localhost:3000/api/v1/auth/cas/login)
+to_accounts=$(grep -i '^location:' <<<"$headers" | tr -d '\r' | cut -d ' ' -f 2)
+started=$(grep -o '__Host-ga_return_to=[^;]*' <<<"$headers" || true)
 check "sign-in stays on the address of the demo" "$to_accounts" "/login?service=https%3A%2F%2Fsmoke-3000"
 back=$(location "http://localhost:3000$to_accounts&user=admin")
-check "the fake ESN Accounts sends people back" "$back" "$app/api/v1/auth/cas/callback?ticket="
-session=$(fetch --output /dev/null --dump-header - "${back/$app/http://localhost:3000}" |
-  grep -o 'ga_session=[^;]*' || true)
+check "the fake ESN Accounts sends people back" "$back" "$app/api/v1/auth/cas/callback?nonce="
+session=$(fetch --output /dev/null --dump-header - --header "Cookie: $started" \
+  "${back/$app/http://localhost:3000}" | grep -o '__Host-ga_session=[^;]*' || true)
 check "somebody can sign in" "$session" "ga_session="
 
 change() { # change <origin>
