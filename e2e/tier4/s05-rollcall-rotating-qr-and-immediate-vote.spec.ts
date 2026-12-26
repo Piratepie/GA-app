@@ -3,6 +3,7 @@ import {
   assertWcagAA,
   attachZeroThirdPartyGuard,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -157,8 +158,8 @@ test.describe('Tier 4 — S05: Plenary Roll Call (30s Rotating QR) + In-Room IMM
       nlGuard.detach();
       await scrutCtx.close();
       await nlCtx.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${rc.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${imm.id}`);
+      await deleteVotingSession(adminClient, rc.id);
+      await deleteVotingSession(adminClient, imm.id);
     }
   });
 });

@@ -2,6 +2,7 @@ import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createEvent,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -84,7 +85,7 @@ test.describe('Tier 1 — F22: ROLL_CALL & 30s Rotating-QR Self Check-In', () =>
       );
       expect(checkIn.status).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -124,7 +125,7 @@ test.describe('Tier 1 — F22: ROLL_CALL & 30s Rotating-QR Self Check-In', () =>
       expect(frame.rawData).toContain(t1);
     } finally {
       sse.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -185,7 +186,7 @@ test.describe('Tier 1 — F22: ROLL_CALL & 30s Rotating-QR Self Check-In', () =>
       expect(roll.status).toBe(200);
       expect(roll.body.tickets.every((t) => t.presentAt !== null)).toBe(true);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -213,7 +214,7 @@ test.describe('Tier 1 — F22: ROLL_CALL & 30s Rotating-QR Self Check-In', () =>
       expect(results.rawText).toContain(`ESN NL ${runId}`);
       expect(results.rawText).toContain(`ESN IT ${runId}`);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -284,8 +285,8 @@ test.describe('Tier 1 — F22: ROLL_CALL & 30s Rotating-QR Self Check-In', () =>
       expect(voteRes.status).toBe(200);
       expect(voteRes.body.recorded).toBe(true);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${voteSession.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${rcSession.id}`);
+      await deleteVotingSession(adminClient, voteSession.id);
+      await deleteVotingSession(adminClient, rcSession.id);
       await adminClient.delete(`/api/v1/events/${evt.id}`);
     }
   });

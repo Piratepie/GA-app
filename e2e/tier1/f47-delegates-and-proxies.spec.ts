@@ -4,6 +4,7 @@ import {
   attachZeroThirdPartyGuard,
   createEvent,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -121,7 +122,7 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       guard.assertNoThirdPartyRequests();
     } finally {
       await phoneContext.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${vote.id}`);
+      await deleteVotingSession(adminClient, vote.id);
       const { body } = await adminClient.get<{ delegations: { id: string }[] }>(
         `/api/v1/delegations?eventId=${event.id}`,
       );

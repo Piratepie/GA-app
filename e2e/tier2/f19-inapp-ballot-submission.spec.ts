@@ -3,6 +3,7 @@ import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -88,7 +89,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       expect(results.status).toBe(200);
       expect(results.body.ballots[0]?.options.find((o) => o.optionId === yesId)?.weight).toBe(13);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -149,7 +150,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       expect(second.status).toBe(409);
       assertCanonicalError(second);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -219,7 +220,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       });
       expect(valid.status).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -282,7 +283,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       expect(dupB1.status).toBe(400);
       assertCanonicalError(dupB1);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -368,7 +369,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       expect(audStr).not.toContain(`OptAlpha_${runId}`);
       expect(audStr).not.toContain(optAlphaId);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -431,7 +432,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
         expect(newLogs).not.toContain('"choices"');
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -509,7 +510,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       expect([403, 409]).toContain(postEnd.status);
       assertCanonicalError(postEnd);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

@@ -1,6 +1,7 @@
 import {
   assertWcagAA,
   createEvent,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -118,7 +119,7 @@ test.describe('Tier 1 — F46: Procedural proposals', () => {
       await expect(nl.getByText('From Ivan')).toHaveCount(0);
     } finally {
       await Promise.all(contexts.map((context) => context.close()));
-      for (const id of votes) await adminClient.delete(`/api/v1/voting-sessions/${id}`);
+      for (const id of votes) await deleteVotingSession(adminClient, id);
       for (const { id } of body.items) await adminClient.delete(`/api/v1/agenda/items/${id}`);
       await adminClient.delete(`/api/v1/permission-roles/${role.body.id}`);
       await adminClient.delete(`/api/v1/events/${event.id}`);

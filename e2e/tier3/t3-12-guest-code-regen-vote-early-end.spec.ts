@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -119,7 +120,7 @@ test.describe('Tier 3 — T3-12: Guest Code Regen × Old Code Invalidation × Gu
         (await scrutClient.post(`/api/v1/voting-sessions/${session.id}/check-early-end`)).status,
       ).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

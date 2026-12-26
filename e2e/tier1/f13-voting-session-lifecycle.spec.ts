@@ -1,8 +1,13 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
+  assertWcagAA,
   createEvent,
   createVotingSession,
+  deleteVotingSession,
+  e2eEnv,
   expect,
+  futureIso,
+  loginAs,
   PERSONAS,
   test,
   uniqueRunId,
@@ -47,7 +52,7 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       }
     } finally {
       for (const id of createdIds) {
-        await adminClient.delete(`/api/v1/voting-sessions/${id}`);
+        await deleteVotingSession(adminClient, id);
       }
     }
   });
@@ -105,7 +110,7 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       expect(delPubList.body.sessions.some((s) => s.id === session.id)).toBe(true);
       expect((await delClient.get(`/api/v1/voting-sessions/${session.id}`)).status).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -139,7 +144,7 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       expect(updateRes.status).toBe(200);
       expect(updateRes.body.name).toBe(`Updated ${runId}`);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -207,8 +212,8 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       expect(clone.body.ballots?.length).toBe(2);
       expect(clone.body.tickets?.every((t) => t.votedAt === null)).toBe(true);
     } finally {
-      if (cloneId) await adminClient.delete(`/api/v1/voting-sessions/${cloneId}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      if (cloneId) await deleteVotingSession(adminClient, cloneId);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -281,9 +286,55 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       expect(filtered.body.sessions.some((s) => s.id === sWithEvt.id)).toBe(true);
       expect(filtered.body.sessions.some((s) => s.id === sNullEvt.id)).toBe(false);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${sWithEvt.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${sNullEvt.id}`);
+      await deleteVotingSession(adminClient, sWithEvt.id);
+      await deleteVotingSession(adminClient, sNullEvt.id);
       await adminClient.delete(`/api/v1/events/${evt.id}`);
+    }
+  });
+
+  test('T1-F13-07: A vote that was held is only deleted after an extra step @m2 @ui @wcag', async ({
+    adminClient,
+    page,
+  }) => {
+    const { id } = await createVotingSession(adminClient, {
+      name: uniqueRunId('Held'),
+      type: 'FORM_SECRET',
+      publishedSince: new Date().toISOString(),
+    });
+    const path = `/api/v1/voting-sessions/${id}`;
+    const openMenu = () => page.getByRole('button', { name: 'More actions' }).click();
+    const deleteItem = page.getByRole('button', { name: 'Delete', exact: true });
+    try {
+      await adminClient.put(`${path}/ballots`, {
+        ballots: [{ text: 'Approve?', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
+      });
+      await adminClient.post(`${path}/voters`, {
+        voters: [{ voterIdentifier: 'NL', label: 'ESN Netherlands', weight: 1 }],
+      });
+      const started = await adminClient.post(`${path}/start`, { endsAt: futureIso(30) });
+      expect(started.status, started.rawText).toBe(200);
+
+      await loginAs(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting/${id}/manage`);
+      await openMenu();
+      await expect(page.getByRole('button', { name: 'Duplicate' })).toBeVisible();
+      await expect(deleteItem).toHaveCount(0);
+
+      await adminClient.post(`${path}/stop`);
+      await page.reload();
+      await openMenu();
+      await deleteItem.click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText('with all its votes and results')).toBeVisible();
+      const confirm = dialog.getByRole('button', { name: 'Delete' });
+      await expect(confirm).toBeDisabled();
+      await assertWcagAA(page, 'Deleting a vote that was held');
+      await dialog.getByRole('switch', { name: 'Delete the votes and results for good' }).click();
+      await confirm.click();
+      await expect(page).toHaveURL(/\/voting$/);
+      expect((await adminClient.get(path)).status).toBe(404);
+    } finally {
+      await deleteVotingSession(adminClient, id);
     }
   });
 });

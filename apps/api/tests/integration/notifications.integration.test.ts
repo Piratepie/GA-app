@@ -196,6 +196,7 @@ describe('Following and notifications', () => {
     expect(await inbox(it_)).toMatchObject({
       notifications: [{ event: 'voting.opened', title: session.name }],
     });
+    await expectOk(admin('POST', `/voting-sessions/${session.id}/stop`));
     await expectOk(admin('DELETE', `/voting-sessions/${session.id}`));
     expect(await events(nl)).toEqual([]);
   });

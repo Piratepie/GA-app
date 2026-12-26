@@ -2,6 +2,7 @@ import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   createVotingSession,
+  deleteVotingSession,
   expect,
   PERSONAS,
   test,
@@ -73,7 +74,7 @@ test.describe('Tier 2 — F21: IMMEDIATE Voting Security & Bug #1 Regression', (
       );
       expect(check.body.resultsPublished).toBe(false);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -99,7 +100,7 @@ test.describe('Tier 2 — F21: IMMEDIATE Voting Security & Bug #1 Regression', (
       expect(res.status).toBe(403);
       assertCanonicalError(res);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -131,7 +132,7 @@ test.describe('Tier 2 — F21: IMMEDIATE Voting Security & Bug #1 Regression', (
         assertCanonicalError(res);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -169,7 +170,7 @@ test.describe('Tier 2 — F21: IMMEDIATE Voting Security & Bug #1 Regression', (
       expect(overwrite.status).toBe(409);
       assertCanonicalError(overwrite);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -199,8 +200,8 @@ test.describe('Tier 2 — F21: IMMEDIATE Voting Security & Bug #1 Regression', (
         assertCanonicalError(res);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${sFs.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${sRc.id}`);
+      await deleteVotingSession(adminClient, sFs.id);
+      await deleteVotingSession(adminClient, sRc.id);
     }
   });
 });

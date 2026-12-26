@@ -2,6 +2,7 @@ import {
   createOpportunity,
   createPdfBuffer,
   createVotingSession,
+  deleteVotingSession,
   expect,
   PERSONAS,
   test,
@@ -119,8 +120,8 @@ test.describe('Tier 3 — T3-21: Scoped Additional Manager & Scoped Voting Scrut
     } finally {
       await adminClient.delete(`/api/v1/opportunities/${o1.id}`);
       await adminClient.delete(`/api/v1/opportunities/${o2.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${v1.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${v2.id}`);
+      await deleteVotingSession(adminClient, v1.id);
+      await deleteVotingSession(adminClient, v2.id);
     }
   });
 });

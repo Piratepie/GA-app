@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -122,8 +123,8 @@ test.describe('Tier 3 — T3-11: FORM_PUBLIC vs FORM_SECRET Side-by-Side × DB S
       expect(await dbSecrecy.countPublicChoicesForSession(pub.id)).toBe(3);
       expect(await dbSecrecy.countPublicChoicesForSession(sec.id)).toBe(0);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${pub.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${sec.id}`);
+      await deleteVotingSession(adminClient, pub.id);
+      await deleteVotingSession(adminClient, sec.id);
     }
   });
 });

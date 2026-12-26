@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -101,7 +102,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
       expect(voteRes.body.recorded).toBe(true);
       expect(voteRes.body.votedAt).toBeTruthy();
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -150,7 +151,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
       expect(hist.body.changes[1]?.newHolderUserId).toBe(PERSONAS.restrictedUser.id);
       expect(hist.body.changes[1]?.changedByUserId).toBe(PERSONAS.admin.id);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -182,7 +183,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
       expect(frame.rawData).toContain(session.id);
     } finally {
       sse.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -227,7 +228,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
         ).status,
       ).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -271,7 +272,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
       expect(allText).toContain(PERSONAS.delegateIT.id);
       expect(allText).toContain(`AuditReason ${runId}`);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

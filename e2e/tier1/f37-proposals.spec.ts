@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import {
   assertWcagAA,
   createEvent,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -131,7 +132,7 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await phoneContext.close();
       // An event with published proposals cannot be deleted.
       await adminClient.post(`/api/v1/events/${event.id}/archive`);
-      if (sessionId) await adminClient.delete(`/api/v1/voting-sessions/${sessionId}`);
+      if (sessionId) await deleteVotingSession(adminClient, sessionId);
     }
   });
 

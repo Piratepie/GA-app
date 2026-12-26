@@ -2,6 +2,7 @@ import {
   assertWcagAA,
   createEvent,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -75,8 +76,8 @@ test.describe('Tier 1 — F35: Quorum', () => {
       await adminClient.post(`/api/v1/voting-sessions/${vote.id}/stop`);
       await expect(page.getByText('100 of 100 votes are present (100%).')).toBeVisible();
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${vote.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${rollCall.id}`);
+      await deleteVotingSession(adminClient, vote.id);
+      await deleteVotingSession(adminClient, rollCall.id);
       await adminClient.delete(`/api/v1/events/${event.id}`);
     }
   });

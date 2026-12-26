@@ -17,7 +17,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { completeLogin } from '../../src/core/auth/service.js';
 import { realtimeChannels } from '../../src/core/realtime/hub.js';
-import { eraseVoteTrails } from '../../src/features/voting/jobs.js';
+import { eraseVoteTrails } from '../../src/features/voting/vote-trails.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { createOrganisations } from '../setup/delegations.js';
 import { expectOk } from '../setup/expect-ok.js';
@@ -258,6 +258,21 @@ describe('Voting (PostgreSQL 18)', () => {
         expect(await linkedSeats(allRowsOnDisk)).toEqual([]);
       });
 
+      it('leaves nothing of a vote that is deleted right after it was stopped', async () => {
+        const session = await createVote(admin, { seats: SEATS });
+        await vote(nl, session, 'NL', 0);
+        await vote(it_, session, 'IT', 0);
+        const { pool } = bundle.prismaHandle;
+        const seats = await pool.query('SELECT xmin::text AS stamp FROM voting_tickets');
+        const seatStamps = seats.rows.map(({ stamp }) => stamp);
+        const stampsOnDisk = async () => (await pool.query(allRowsOnDisk)).rows.map((r) => r.stamp);
+        expect(await stampsOnDisk()).toEqual(expect.arrayContaining(seatStamps));
+
+        await expectOk(admin('POST', `/voting-sessions/${session.id}/stop`));
+        expect((await admin('DELETE', `/voting-sessions/${session.id}`)).status).toBe(204);
+        expect((await stampsOnDisk()).filter((stamp) => seatStamps.includes(stamp))).toEqual([]);
+      });
+
       it('leaves nothing either while something else in the database takes long', async () => {
         const session = await createVote(admin, { seats: SEATS });
         const other = await bundle.prismaHandle.pool.connect();
@@ -296,6 +311,16 @@ describe('Voting (PostgreSQL 18)', () => {
         await eraseVoteTrails(bundle.deps);
         expect(await linkedSeats(allRowsOnDisk)).toEqual([]);
       });
+    });
+
+    it('does not delete a vote while it is open', async () => {
+      const { id } = await createVote(admin, { seats: SEATS });
+      const path = `/voting-sessions/${id}`;
+      const refused = await admin<ErrorBody>('DELETE', path);
+      expect([refused.status, refused.body.error.code]).toEqual([409, 'SESSION_ACTIVE']);
+      await expectOk(admin('POST', `${path}/stop`));
+      expect((await admin('DELETE', path)).status).toBe(204);
+      expect((await admin('DELETE', path)).status).toBe(404);
     });
 
     it('does not reveal interim results to anybody, administrators included', async () => {

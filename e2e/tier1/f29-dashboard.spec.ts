@@ -3,6 +3,7 @@ import {
   createEvent,
   createPngBuffer,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -315,7 +316,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       await expect(page.getByText(/votes? to cast/i)).toHaveCount(0);
     } finally {
       await context.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 

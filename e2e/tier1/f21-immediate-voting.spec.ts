@@ -2,6 +2,7 @@ import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   assertWcagAA,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -110,7 +111,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
       const delAttempt = await delClient.get(`/api/v1/voting-sessions/${session.id}/results`);
       expect(delAttempt.status).toBe(403);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -153,7 +154,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
       expect(results.body.ballots[0]?.abstainWeight).toBe(10);
       expect(results.body.ballots[0]?.winnerOptionId).toBe(yesId);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -191,7 +192,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
       expect(res.status).toBe(200);
       expect(res.body.ballots[0]?.winnerOptionId).toBe(yesId);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -226,7 +227,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
       const wb = await parseXlsxBuffer(dl.buffer);
       expect(JSON.stringify(wb.sheets)).toContain(`Show of Hands ${runId}`);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -248,7 +249,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
       await expect(page.getByText(`Show of Hands ${runId}`)).toBeVisible();
     } finally {
       await context.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -289,7 +290,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
       await expect(page.getByText(`S3 ${runId}`)).toBeVisible();
     } finally {
       await context.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

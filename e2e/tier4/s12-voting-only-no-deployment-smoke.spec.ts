@@ -2,6 +2,7 @@ import {
   assertWcagAA,
   attachZeroThirdPartyGuard,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -98,7 +99,7 @@ test.describe
         } finally {
           guard.detach();
           await mobileCtx.close();
-          await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+          await deleteVotingSession(adminClient, session.id);
         }
       });
     });

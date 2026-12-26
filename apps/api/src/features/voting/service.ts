@@ -51,6 +51,7 @@ import {
   type VotingRepository,
 } from './repository.js';
 import { createQrSecret } from './roll-call-qr.js';
+import { eraseVoteTrails } from './vote-trails.js';
 import { assertUniqueSeats } from './voter-roll.js';
 
 const ABSTAIN_LABEL = 'Abstain';
@@ -88,12 +89,15 @@ function endOfVoting({ minutes, endsAt }: StartVotingSessionInput, now: Date): D
     : new Date(now.getTime() + minutes * 60_000);
 }
 
+const hasVoteTrail = (session: VotingSession | null): boolean =>
+  session?.type === 'FORM_SECRET' && session.startsAt !== null && session.trailErasedAt === null;
+
 export class VotingSessionsService {
   constructor(
     private readonly repo: VotingRepository,
     private readonly deps: Pick<
       AppDeps,
-      'env' | 'jobs' | 'mail' | 'realtime' | 'logger' | 'notifier'
+      'env' | 'jobs' | 'mail' | 'realtime' | 'logger' | 'notifier' | 'prisma'
     >,
   ) {}
 
@@ -276,8 +280,21 @@ export class VotingSessionsService {
   }
 
   async delete(id: string): Promise<void> {
-    if (!(await this.repo.findSession(id))) throw this.sessionNotFound();
-    await this.repo.deleteSession(id);
+    // The job that does this every minute only finds votes that still exist
+    if (hasVoteTrail(await this.repo.findSession(id))) await eraseVoteTrails(this.deps);
+    await this.repo.withLockedSession(id, async (tx, session) => {
+      if (!session) throw this.sessionNotFound();
+      if (sessionStatus(session, new Date()) === 'OPEN') {
+        throw conflict('SESSION_ACTIVE', 'Stop the voting before deleting the session');
+      }
+      if (hasVoteTrail(session)) {
+        throw conflict(
+          'SESSION_IN_USE',
+          'The database is still busy with this vote. Try again in a minute',
+        );
+      }
+      await this.repo.deleteSession(id, tx);
+    });
     await this.deps.notifier.forget({ type: 'votingSession', id });
     this.deps.realtime.publish(realtimeChannels.votingSession(id), 'session.deleted', {
       sessionId: id,

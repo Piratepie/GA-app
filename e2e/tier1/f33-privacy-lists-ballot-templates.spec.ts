@@ -5,6 +5,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -50,7 +51,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       expect(after.body.tickets).toHaveLength(1);
     } finally {
       await context.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -122,7 +123,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       await adminClient.delete(`/api/v1/topics/${topic.id}`);
       await adminClient.delete(`/api/v1/categories/${category.id}`);
       await adminClient.delete(`/api/v1/events/${event.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -161,7 +162,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       ]);
     } finally {
       await context.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -251,7 +252,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       await expect(page).toHaveURL(/\/topics$/);
     } finally {
       await context.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

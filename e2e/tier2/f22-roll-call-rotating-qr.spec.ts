@@ -2,6 +2,7 @@ import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   createVotingSession,
+  deleteVotingSession,
   expect,
   PERSONAS,
   test,
@@ -62,7 +63,7 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
       );
       expect(checkIn.status).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -91,8 +92,8 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
         assertCanonicalError(res);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${rc1.session.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${rc2.session.id}`);
+      await deleteVotingSession(adminClient, rc1.session.id);
+      await deleteVotingSession(adminClient, rc2.session.id);
     }
   });
 
@@ -117,7 +118,7 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
       expect(res.status).toBe(403);
       assertCanonicalError(res);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -144,7 +145,7 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
         ).toBe(403);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -176,7 +177,7 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
       expect(second.status).toBe(200);
       expect(second.body.presentAt).toBe(first.body.presentAt);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -211,7 +212,7 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
       expect(lateScan.status).toBe(409);
       assertCanonicalError(lateScan);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

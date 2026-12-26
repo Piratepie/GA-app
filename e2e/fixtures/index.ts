@@ -99,6 +99,7 @@ export {
   createOpportunity,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   futureIso,
   pastIso,
 } from './domain-helpers.js';

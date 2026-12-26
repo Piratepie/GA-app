@@ -4,6 +4,7 @@ import {
   createEvent,
   createOpportunity,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -113,7 +114,7 @@ test.describe('Tier 1 — F44: Links to agenda items, applications and voting ta
     } finally {
       await Promise.all([chair.close(), member.close()]);
       for (const id of itemIds) await adminClient.delete(`/api/v1/agenda/items/${id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${vote.id}`);
+      await deleteVotingSession(adminClient, vote.id);
       await adminClient.delete(`/api/v1/opportunities/${opportunity.id}`);
       await adminClient.post(`/api/v1/events/${event.id}/archive`);
     }

@@ -4,6 +4,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   expect,
   PERSONAS,
   test,
@@ -57,12 +58,12 @@ test.describe('Tier 3 — T3-06: Categories & Events 409 Guards × Null-Event Vo
       expect(filtered.body.sessions.some((s) => s.id === v2.id)).toBe(false);
 
       await adminClient.delete(`/api/v1/topics/${t1.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${v1.id}`);
+      await deleteVotingSession(adminClient, v1.id);
 
       expect((await adminClient.delete(`/api/v1/categories/${cat.id}`)).status).toBe(204);
       expect((await adminClient.delete(`/api/v1/events/${evt.id}`)).status).toBe(204);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${v2.id}`);
+      await deleteVotingSession(adminClient, v2.id);
     }
   });
 });

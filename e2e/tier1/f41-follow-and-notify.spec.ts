@@ -4,6 +4,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -103,7 +104,7 @@ test.describe('Tier 1 — F41: Follow and notify', () => {
       await expect(topics).toBeEnabled();
     } finally {
       await context.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${vote.id}`);
+      await deleteVotingSession(adminClient, vote.id);
       await adminClient.delete(`/api/v1/topics/${topic.id}`);
       await adminClient.delete(`/api/v1/categories/${category.id}`);
       await adminClient.delete(`/api/v1/events/${event.id}`);

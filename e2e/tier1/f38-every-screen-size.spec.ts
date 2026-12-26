@@ -8,6 +8,7 @@ import {
   createOpportunity,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -364,7 +365,7 @@ async function createContent(admin: ApiClient) {
       await admin.delete(`/api/v1/communications/${article.body.id}`);
       await admin.delete(`/api/v1/decisions/${decision.body.id}`);
       await admin.delete(`/api/v1/proposals/${proposal.body.id}`);
-      for (const id of votes) await admin.delete(`/api/v1/voting-sessions/${id}`);
+      for (const id of votes) await deleteVotingSession(admin, id);
       await admin.delete(`/api/v1/opportunities/${opportunity.id}`);
       for (const { id } of [standard, live]) await admin.delete(`/api/v1/topics/${id}`);
       await admin.delete(`/api/v1/categories/${category.id}`);

@@ -2,6 +2,7 @@ import {
   assertWcagAA,
   createEvent,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -71,7 +72,7 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
         await expect(page.getByRole('button', { name: `${label} ${runId}` })).toBeVisible();
       }
     } finally {
-      await adminClient.delete(path);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -115,7 +116,7 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       await page.goto(`${e2eEnv.baseUrl}/voting?eventId=${earlier.id}`);
       await expect(page).toHaveURL(`${e2eEnv.baseUrl}/voting/search?eventId=${earlier.id}`);
     } finally {
-      for (const { id } of votes) await adminClient.delete(`/api/v1/voting-sessions/${id}`);
+      for (const { id } of votes) await deleteVotingSession(adminClient, id);
       for (const { id } of [current, earlier]) await adminClient.delete(`/api/v1/events/${id}`);
     }
   });

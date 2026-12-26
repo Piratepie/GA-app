@@ -2,6 +2,7 @@ import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -78,7 +79,7 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
       }
       expect(codes.size).toBe(10);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -116,7 +117,7 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
       expect([401, 409]).toContain(reuse.status);
       assertCanonicalError(reuse);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -152,7 +153,7 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
       expect(regen.status).toBe(409);
       assertCanonicalError(regen);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -178,7 +179,7 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
       }
       expect(saw429).toBe(true);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -213,8 +214,8 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
       expect([401, 404]).toContain(crossPost.status);
       assertCanonicalError(crossPost);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${s1.session.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${s2.session.id}`);
+      await deleteVotingSession(adminClient, s1.session.id);
+      await deleteVotingSession(adminClient, s2.session.id);
     }
   });
 
@@ -236,7 +237,7 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
         assertCanonicalError(res);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

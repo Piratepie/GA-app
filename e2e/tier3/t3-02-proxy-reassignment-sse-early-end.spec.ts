@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -165,7 +166,7 @@ test.describe('Tier 3 — T3-02: Proxy Multi-Seat × Reassignment × SSE Banner 
     } finally {
       scrutSse.close();
       deSse.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

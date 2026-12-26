@@ -5,6 +5,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -162,7 +163,7 @@ test.describe('Tier 4 — S13: Mobile Delegate Plenary Journey Across Live Wall 
     } finally {
       mobileGuard.detach();
       await mobileCtx.close();
-      if (sessionId) await adminClient.delete(`/api/v1/voting-sessions/${sessionId}`);
+      if (sessionId) await deleteVotingSession(adminClient, sessionId);
       if (topicId) await adminClient.delete(`/api/v1/topics/${topicId}`);
       await adminClient.delete(`/api/v1/categories/${cat.id}`);
       await adminClient.delete(`/api/v1/events/${evt.id}`);

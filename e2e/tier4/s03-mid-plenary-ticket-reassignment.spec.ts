@@ -3,6 +3,7 @@ import {
   assertWcagAA,
   attachZeroThirdPartyGuard,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -131,7 +132,7 @@ test.describe('Tier 4 — S03: Mid-Plenary Delegate Swap & Live Ticket Reassignm
       await scrutCtx.close();
       await nlCtx.close();
       await deCtx.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

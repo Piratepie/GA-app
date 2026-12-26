@@ -3,6 +3,7 @@ import {
   assertCanonicalError,
   createEvent,
   createVotingSession,
+  deleteVotingSession,
   expect,
   futureIso,
   PERSONAS,
@@ -61,7 +62,7 @@ test.describe('Tier 2 — F13: Voting Session Lifecycle Negative & Security', ()
         expect((await client.delete(`/api/v1/voting-sessions/${session.id}`)).status).toBe(403);
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -90,7 +91,7 @@ test.describe('Tier 2 — F13: Voting Session Lifecycle Negative & Security', ()
       expect(reread.body.isWeighted).toBe(true);
       expect(reread.body.type).toBe('FORM_SECRET');
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -144,7 +145,7 @@ test.describe('Tier 2 — F13: Voting Session Lifecycle Negative & Security', ()
       expect(editRes.status).toBe(409);
       assertCanonicalError(editRes);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -175,7 +176,7 @@ test.describe('Tier 2 — F13: Voting Session Lifecycle Negative & Security', ()
       );
       expect((await scrutClient.get(`/api/v1/voting-sessions/${session.id}`)).status).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -215,8 +216,8 @@ test.describe('Tier 2 — F13: Voting Session Lifecycle Negative & Security', ()
       expect(empty.status).toBe(200);
       expect(empty.body.sessions).toEqual([]);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${s1.id}`);
-      await adminClient.delete(`/api/v1/voting-sessions/${s2.id}`);
+      await deleteVotingSession(adminClient, s1.id);
+      await deleteVotingSession(adminClient, s2.id);
       await adminClient.delete(`/api/v1/events/${evt.id}`);
     }
   });

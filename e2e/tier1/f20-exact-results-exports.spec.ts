@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -155,7 +156,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       expect(tieRes?.validWeight).toBe(100);
       expect(tieRes?.winnerOptionId).toBeNull();
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -271,7 +272,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       );
       expect(res.body.ballots.find((b) => b.ballotId === bShort?.id)?.winnerOptionId).toBeNull();
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -367,7 +368,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       expect(res.body.ballots[0]?.validWeight).toBe(100);
       expect(res.body.ballots[0]?.winnerOptionId).toBe(b?.options[0]?.id);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -458,7 +459,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
         await context.close();
       }
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -550,7 +551,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       expect(JSON.stringify(audWb.sheets)).toContain(`ESN NL ${runId}`);
       expect(JSON.stringify(audWb.sheets)).toContain(`ESN IT ${runId}`);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

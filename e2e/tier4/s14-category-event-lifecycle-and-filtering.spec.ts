@@ -7,6 +7,7 @@ import {
   createEvent,
   createTopic,
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
@@ -136,7 +137,7 @@ test.describe('Tier 4 — S14: Category & Event Lifecycle, Cross-Entity Filterin
       delGuard.detach();
       await adminCtx.close();
       await delCtx.close();
-      if (sessionAId) await adminClient.delete(`/api/v1/voting-sessions/${sessionAId}`);
+      if (sessionAId) await deleteVotingSession(adminClient, sessionAId);
       if (topicAId) await adminClient.delete(`/api/v1/topics/${topicAId}`);
       if (topicBId) await adminClient.delete(`/api/v1/topics/${topicBId}`);
       await adminClient.delete(`/api/v1/categories/${catA.id}`);

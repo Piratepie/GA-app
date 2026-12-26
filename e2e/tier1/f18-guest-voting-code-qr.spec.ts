@@ -1,6 +1,7 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
+  deleteVotingSession,
   e2eEnv,
   expect,
   futureIso,
@@ -89,7 +90,7 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
       expect(statusRes.rawText).not.toContain(genRes.body.code);
       expect(statusRes.rawText).not.toContain('guestCodeHash');
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -131,7 +132,7 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
       expect(voteRes.body.recorded).toBe(true);
       expect(voteRes.body.votedAt).toBeTruthy();
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -171,7 +172,7 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
       await expect(page.getByText(/your vote was recorded/i)).toBeVisible();
     } finally {
       await context.close();
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -213,7 +214,7 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
       });
       expect(newVote.status).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 
@@ -254,7 +255,7 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
       });
       expect(voteRes.status).toBe(200);
     } finally {
-      await adminClient.delete(`/api/v1/voting-sessions/${session.id}`);
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });
