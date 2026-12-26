@@ -493,7 +493,8 @@ export const MAX_VOTERS_PER_SESSION = 10_000;
 export const MIN_BALLOT_OPTIONS = 2;
 export const MAX_BALLOT_OPTIONS = 100;
 export const MIN_SESSION_DURATION_MINUTES = 10;
-export const ROLL_CALL_QR_WINDOW_SECONDS = 30;
+export const ROLL_CALL_QR_WINDOW_SECONDS = 10;
+export const ROLL_CALL_NUMBER_LENGTH = 4;
 
 export const MAX_UPLOAD_SIZE_BYTES = 50 * 1024 * 1024;
 export const THUMBNAIL_MAX_PX = 600;

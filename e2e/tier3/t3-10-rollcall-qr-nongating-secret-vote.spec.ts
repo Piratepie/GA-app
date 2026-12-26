@@ -5,6 +5,7 @@ import {
   expect,
   futureIso,
   PERSONAS,
+  readCheckInCode,
   SseClient,
   test,
   uniqueRunId,
@@ -82,19 +83,13 @@ test.describe('Tier 3 — T3-10: Roll Call Rotating-QR Non-Gating × Active FORM
     );
     try {
       await sse.waitForEvent((f) => f.event === 'connected', 5_000);
-      const qr = await scrutClient.get<{ token: string }>(
-        `/api/v1/voting-sessions/${rc.id}/roll-call/qr-token`,
-      );
-      expect(qr.status).toBe(200);
+      const code = await readCheckInCode(scrutClient, rc.id);
 
       await sse.measureLatency(
         async () => {
           expect(
-            (
-              await nlClient.post(`/api/v1/voting-sessions/${rc.id}/roll-call/check-in`, {
-                token: qr.body.token,
-              })
-            ).status,
+            (await nlClient.post(`/api/v1/voting-sessions/${rc.id}/roll-call/check-in`, code))
+              .status,
           ).toBe(200);
         },
         (f) => f.rawData.includes(PERSONAS.delegateNL.id) || f.rawData.includes('present'),
@@ -105,6 +100,7 @@ test.describe('Tier 3 — T3-10: Roll Call Rotating-QR Non-Gating × Active FORM
         (
           await nlClient.post(`/api/v1/voting-sessions/${rc.id}/roll-call/check-in`, {
             token: 'invalid-hmac-token',
+            number: '1234',
           })
         ).status,
       );

@@ -2,16 +2,17 @@ import {
   type ImmediateResultsInput,
   lacksQuorum,
   type QuorumDto,
-  ROLL_CALL_QR_WINDOW_SECONDS,
   type RollCallCheckInDto,
+  type RollCallCheckInInput,
   type RollCallQrTokenDto,
   type VotingResultsDto,
   type VotingSessionDto,
   type VotingTicketDto,
 } from '@ga-app/shared';
 import type { BadgeAwarder } from '../../core/badges/awarder.js';
-import { badRequest, conflict, forbidden } from '../../core/errors.js';
+import { badRequest, conflict, forbidden, tooManyRequests } from '../../core/errors.js';
 import { sessionPermissionsOf } from '../../core/permissions/index.js';
+import { FixedWindowLimiter } from '../../core/rate-limit.js';
 import { buildXlsx, type SheetSpec } from '../../core/spreadsheet.js';
 import { Prisma, type VotingSession } from '../../generated/prisma/client.js';
 import { holderName, resolveRules, sessionStatus, toTicketDto } from './mappers.js';
@@ -26,8 +27,18 @@ import type {
   VotingRepository,
 } from './repository.js';
 import { loadResults } from './results-loader.js';
-import { issueQrToken, verifyQrToken } from './roll-call-qr.js';
+import { issueQrCode, verifyCheckIn } from './roll-call-qr.js';
 import type { Actor, VotingSessionsService } from './service.js';
+
+/** Few enough that nobody can guess the number on the screen. */
+const MAX_CHECK_IN_TRIES = 5;
+const CHECK_IN_WINDOW_MS = 60_000;
+
+const CHECK_IN_ERRORS = {
+  INVALID_QR_TOKEN: 'This QR code has expired. Scan the current one.',
+  CHECK_IN_NUMBER_TOO_EARLY: 'Type the number that comes after the QR code you scanned.',
+  WRONG_CHECK_IN_NUMBER: 'This number is not on the screen now.',
+} as const;
 
 const MAJORITY_LABELS = {
   RELATIVE: 'Relative majority',
@@ -47,6 +58,8 @@ function mayPreview(session: SessionRow, actor: Actor): boolean {
 }
 
 export class VotingResultsService {
+  private readonly checkInTries = new FixedWindowLimiter(MAX_CHECK_IN_TRIES, CHECK_IN_WINDOW_MS);
+
   constructor(
     private readonly repo: VotingRepository,
     private readonly sessions: VotingSessionsService,
@@ -173,22 +186,30 @@ export class VotingResultsService {
     if (!session) throw this.sessions.sessionNotFound();
     const secret = this.requireRollCallSecret(session);
     this.assertNotPublished(session);
-    const { token, expiresAt } = issueQrToken(secret, id, new Date());
+    const now = new Date();
+    const { token, number, expiresAt } = issueQrCode(secret, id, now);
     return {
       token,
       checkInUrl: `${this.sessions.webOrigin()}/voting/${id}/check-in?token=${token}`,
+      number,
       expiresAt: expiresAt.toISOString(),
-      windowSeconds: ROLL_CALL_QR_WINDOW_SECONDS,
+      now: now.toISOString(),
     };
   }
 
-  async checkIn(id: string, token: string, actor: Actor): Promise<RollCallCheckInDto> {
+  async checkIn(
+    id: string,
+    input: RollCallCheckInInput,
+    actor: Actor,
+  ): Promise<RollCallCheckInDto> {
     const session = await this.sessions.requireVisible(id, actor);
     const secret = this.requireRollCallSecret(session);
     this.assertNotPublished(session);
-    if (!verifyQrToken(secret, id, token, new Date())) {
-      throw badRequest('INVALID_QR_TOKEN', 'This QR code has expired. Scan the current one.');
+    if (!this.checkInTries.hit(`${id}:${actor.id}`)) {
+      throw tooManyRequests('TOO_MANY_CHECK_INS', 'Too many attempts. Wait a minute.');
     }
+    const outcome = verifyCheckIn(secret, id, input, new Date());
+    if (outcome !== 'OK') throw badRequest(outcome, CHECK_IN_ERRORS[outcome]);
     await this.changePresence(id, (tx) =>
       this.repo.markPresent(tx, { sessionId: id, holderUserId: actor.id }, new Date()),
     );

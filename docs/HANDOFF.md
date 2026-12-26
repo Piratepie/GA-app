@@ -35,6 +35,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
   - `TWO_THIRDS` qualified majority: `> 2/3` (`3n * W_top > 2n * W_valid`). _Changed on 2026-12-22 from `>= 2/3`: ESN Statutes 33.2(c) require "more than two-thirds (2/3) of the votes cast", and v1 behaves the same way. To reverse it, set `twoThirdsInclusive` back to `true` in `DEFAULT_VOTING_RULES`; organisations can also change it in Configurations or per session._
   - `RELATIVE` plurality: strict unique leader (`W_top > 0n`, ties yield no winner).
 - **Roll call QR**: Attendance tracking only (informational for scrutineers; never hard-gates casting a ballot).
+  - Since December 2026 people also type the number that appears after the code they scanned, so that a forwarded picture is never enough. Somebody in the room who also passes on the next number within seconds, by message or in a video call, can still check somebody in who is not there. Where that matters, call out the countries and tick them off by hand.
 
 ### Decision 4 — Repository, Git Format, Licence & Container Registry
 

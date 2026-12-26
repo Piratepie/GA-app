@@ -529,6 +529,9 @@
     "TOO_MANY_REQUESTS": "Too many attempts. Wait a few minutes and try again.",
     "RATE_LIMITED": "Too many attempts. Wait a few minutes and try again.",
     "INVALID_QR_TOKEN": "This QR code has expired. Scan the code on the screen again.",
+    "CHECK_IN_NUMBER_TOO_EARLY": "This number was already on the screen when you scanned the code. Type the one that comes after it.",
+    "WRONG_CHECK_IN_NUMBER": "This number is not on the screen now. Type the number that you see there.",
+    "TOO_MANY_CHECK_INS": "Too many attempts. Wait a minute, or ask the people who run the roll call to mark you as present.",
     "VOTING_NOT_STARTED": "Voting has not started yet.",
     "VOTING_SESSION_NOT_FOUND": "This voting session does not exist, or is not visible to you.",
     "USER_BANNED": "Your account is not allowed to do this. Contact the organisers.",
@@ -731,7 +734,11 @@
       "publishTitle": "Publish the attendance?",
       "publishText": "Members will see who was present. Nobody can check in afterwards.",
       "qrTitle": "Check-in QR code",
-      "qrHint": "Scan this code with your phone to check in. It changes every 30 seconds.",
+      "qrHint": "Scan this code with your phone, then type the next number that appears here. Both change every {{seconds}} seconds.",
+      "numberNow": "Number",
+      "nextNumber": "The next number on the screen",
+      "nextNumberHint": "Look at the screen in the room. When the number changes, type the new one here.",
+      "confirmPresent": "I am present",
       "fullScreen": "Show full screen"
     },
     "form": {

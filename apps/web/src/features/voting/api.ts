@@ -11,6 +11,7 @@ import type {
   QuorumDto,
   RegisteredVotersDto,
   RollCallCheckInDto,
+  RollCallCheckInInput,
   RollCallQrTokenDto,
   StartVotingSessionInput,
   SubmitVoteInput,
@@ -253,18 +254,17 @@ export function useRollCallQr(id: string) {
     staleTime: 0,
     gcTime: 0,
     refetchInterval: (query) => {
-      const expiresAt = query.state.data?.expiresAt;
-      if (!expiresAt) return 5_000;
-      // The previous code stays valid for one more window, so a second of delay is harmless.
-      return Math.min(Math.max(Date.parse(expiresAt) - Date.now() + 250, 1_000), 30_000);
+      const qr = query.state.data;
+      if (!qr || query.state.status === 'error') return 1_000;
+      return Date.parse(qr.expiresAt) - Date.parse(qr.now) + 100;
     },
     refetchIntervalInBackground: true,
   });
 }
 
 export function useCheckIn(id: string) {
-  return useVotingMutation((token: string) =>
-    apiPost<RollCallCheckInDto>(`${base(id)}/roll-call/check-in`, { token }),
+  return useVotingMutation((input: RollCallCheckInInput) =>
+    apiPost<RollCallCheckInDto>(`${base(id)}/roll-call/check-in`, input),
   );
 }
 

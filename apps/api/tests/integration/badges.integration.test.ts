@@ -18,7 +18,7 @@ import { expectOk } from '../setup/expect-ok.js';
 import { publishProposal, submitProposal } from '../setup/proposals.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { createLiveTopic, createStandardTopic, createTopicContext } from '../setup/topics.js';
-import { choicesFor, createVote, seatOf } from '../setup/voting.js';
+import { choicesFor, createVote, readCheckInCode, seatOf } from '../setup/voting.js';
 
 interface ErrorBody {
   error: { code: string };
@@ -166,10 +166,8 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     expect(await earned(nl)).toEqual([]);
 
     const { id, tickets } = await createVote(admin, { type: 'ROLL_CALL', seats, start: false });
-    const { token } = await expectOk(
-      admin<{ token: string }>('GET', `/voting-sessions/${id}/roll-call/qr-token`),
-    );
-    await expectOk(nl('POST', `/voting-sessions/${id}/roll-call/check-in`, { token }));
+    const code = await readCheckInCode(bundle.prismaHandle.prisma, id);
+    await expectOk(nl('POST', `/voting-sessions/${id}/roll-call/check-in`, code));
     expect(await earned(nl)).toEqual(['PRESENT']);
 
     // Ticked off by hand: only once the list is final.
