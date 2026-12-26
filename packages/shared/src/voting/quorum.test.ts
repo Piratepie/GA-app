@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateQuorum } from './quorum.js';
+import { evaluateQuorum, lacksQuorum } from './quorum.js';
 
 const seats = (...list: Array<[weight: number, isPresent: boolean]>) =>
   list.map(([weight, isPresent]) => ({ weight, isPresent }));
@@ -34,5 +34,14 @@ describe('evaluateQuorum', () => {
     expect(evaluateQuorum('HALF_OF_SEATS', []).isMet).toBe(false);
     expect(evaluateQuorum('FOUR_FIFTHS_OF_SEATS', []).isMet).toBe(false);
     expect(evaluateQuorum('NONE', []).isMet).toBe(true);
+  });
+});
+
+describe('lacksQuorum', () => {
+  it('is only certain when every seat was on the roll call', () => {
+    expect(lacksQuorum({ isMet: false, seatsNotOnRollCall: 0 })).toBe(true);
+    expect(lacksQuorum({ isMet: false, seatsNotOnRollCall: 1 })).toBe(false);
+    expect(lacksQuorum({ isMet: true, seatsNotOnRollCall: 0 })).toBe(false);
+    expect(lacksQuorum(null)).toBe(false);
   });
 });

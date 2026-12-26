@@ -25,28 +25,46 @@ import { ensureAppConfiguration, toAuthUserDto } from './service.js';
 import { clearSessionCookie, RETURN_TO_COOKIE_NAME, sanitizeReturnTo } from './session-service.js';
 import { getCallbackUrl, prefersJson, signIn } from './sign-in.js';
 
-const PendingCasLoginSchema = z.object({
-  nonce: z.string().min(1),
-  returnTo: z.string(),
-});
+/** One for each tab in which somebody started to sign in, the newest last. */
+const PendingCasLoginsSchema = z.array(
+  z.object({ nonce: z.string().min(1), returnTo: z.string() }),
+);
+type PendingCasLogins = z.infer<typeof PendingCasLoginsSchema>;
+const MAX_PENDING_LOGINS = 5;
 
-type PendingCasLogin = z.infer<typeof PendingCasLoginSchema>;
-
-function takePendingCasLogin(c: Context<AppEnv>, env: Env): PendingCasLogin | null {
-  const raw = getHostCookie(c, RETURN_TO_COOKIE_NAME, env);
-  if (!raw) return null;
-  deleteCookie(c, RETURN_TO_COOKIE_NAME, hostCookieOptions(env));
+function readPendingLogins(c: Context<AppEnv>, env: Env): PendingCasLogins {
   try {
-    return PendingCasLoginSchema.parse(JSON.parse(raw));
+    return PendingCasLoginsSchema.parse(
+      JSON.parse(getHostCookie(c, RETURN_TO_COOKIE_NAME, env) ?? '[]'),
+    );
   } catch {
-    return null;
+    return [];
   }
 }
 
-function constantTimeEquals(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+function writePendingLogins(c: Context<AppEnv>, env: Env, logins: PendingCasLogins): void {
+  if (logins.length === 0) {
+    deleteCookie(c, RETURN_TO_COOKIE_NAME, hostCookieOptions(env));
+    return;
+  }
+  setCookie(c, RETURN_TO_COOKIE_NAME, JSON.stringify(logins.slice(-MAX_PENDING_LOGINS)), {
+    ...hostCookieOptions(env),
+    maxAge: 600,
+  });
+}
+
+/** Works once, and leaves the sign-ins of other tabs alone. */
+function takePendingLogin(c: Context<AppEnv>, env: Env, nonce: string | null) {
+  const logins = readPendingLogins(c, env);
+  const found = logins.find((login) => login.nonce === nonce);
+  if (found) {
+    writePendingLogins(
+      c,
+      env,
+      logins.filter((login) => login !== found),
+    );
+  }
+  return found;
 }
 
 export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
@@ -94,11 +112,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   router.openapi(casLoginRoute, (c) => {
     const returnTo = sanitizeReturnTo(c.req.query('returnTo'));
     const nonce = crypto.randomBytes(32).toString('base64url');
-    const pending: PendingCasLogin = { nonce, returnTo };
-    setCookie(c, RETURN_TO_COOKIE_NAME, JSON.stringify(pending), {
-      ...hostCookieOptions(deps.env),
-      maxAge: 600,
-    });
+    writePendingLogins(c, deps.env, [...readPendingLogins(c, deps.env), { nonce, returnTo }]);
     const serviceUrl = new URL(getCallbackUrl(deps, 'cas'));
     serviceUrl.searchParams.set('nonce', nonce);
     return c.redirect(deps.casProvider.getLoginUrl(serviceUrl.toString()), 302);
@@ -125,12 +139,11 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   router.openapi(casCallbackRoute, async (c) => {
     const url = new URL(c.req.url);
     const appOrigin = deps.env.APP_ORIGIN.replace(/\/+$/, '');
-    const pending = takePendingCasLogin(c, deps.env);
-    const queryNonce = url.searchParams.get('nonce')?.trim() ?? '';
+    const pending = takePendingLogin(c, deps.env, url.searchParams.get('nonce'));
 
     try {
-      if (!pending || !queryNonce || !constantTimeEquals(queryNonce, pending.nonce)) {
-        throw unauthorized('CAS_VALIDATION_FAILED', 'CAS login state is missing or invalid');
+      if (!pending) {
+        throw unauthorized('CAS_VALIDATION_FAILED', 'The login was not started in this browser');
       }
       const returnTo = sanitizeReturnTo(pending.returnTo);
       const serviceUrl = new URL(getCallbackUrl(deps, 'cas'));

@@ -162,6 +162,30 @@ describe('Auth Integration (Fake CAS, HttpOnly Cookie, Live Admin Promotion, Log
     expect(mismatchRes.headers.get('set-cookie') ?? '').not.toContain('ga_session=');
   });
 
+  it('lets somebody finish signing in from two tabs, each back to its own page, and only once', async () => {
+    const serviceOf = (res: Response) =>
+      new URL(res.headers.get('location') ?? '').searchParams.get('service') ?? '';
+    const finish = async (service: string, cookie: string) => {
+      const ticket = await getCasCallbackTicket(fakeCas.url, service, 'delegate_nl');
+      const { pathname, search } = new URL(service);
+      return bundle.app.request(`${pathname}${search}&ticket=${ticket}`, {
+        headers: { Cookie: cookie },
+      });
+    };
+    const first = await bundle.app.request('/api/v1/auth/cas/login?returnTo=/voting');
+    const second = await bundle.app.request('/api/v1/auth/cas/login?returnTo=/topics', {
+      headers: { Cookie: extractCookiePair(first.headers.get('set-cookie')) },
+    });
+    const both = extractCookiePair(second.headers.get('set-cookie'));
+
+    const fromSecond = await finish(serviceOf(second), both);
+    expect(fromSecond.headers.get('location')).toBe('http://localhost:5173/topics');
+    const left = extractCookiePair(fromSecond.headers.get('set-cookie'));
+    expect((await finish(serviceOf(second), left)).headers.get('location')).toContain('error=');
+    const fromFirst = await finish(serviceOf(first), left);
+    expect(fromFirst.headers.get('location')).toBe('http://localhost:5173/voting');
+  });
+
   it('auto-promotes BOOTSTRAP_ADMIN user on CAS login', async () => {
     const { cbRes } = await performCasLogin(bundle.app, fakeCas.url, 'delegate_it');
     expect(cbRes.status).toBe(302);

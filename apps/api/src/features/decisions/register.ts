@@ -83,7 +83,8 @@ function fromProposal(
   timezone: string,
 ): Decision {
   return {
-    ...resultOf(ballot, vote),
+    // What a person recorded counts more than the roll call in the app
+    ...resultOf(ballot, vote?.isWithoutQuorum === true && !proposal.outcome),
     id: `proposal-${proposal.id}`,
     source: 'PROPOSAL',
     reference: proposalReference(proposal),
@@ -115,7 +116,7 @@ function fromBallot(
   timezone: string,
 ): Decision {
   return {
-    ...resultOf(result, vote),
+    ...resultOf(result, vote.isWithoutQuorum),
     id: `vote-${result.ballotId}`,
     source: 'VOTE',
     reference: null,
@@ -135,8 +136,8 @@ function fromBallot(
   };
 }
 
-function resultOf(ballot: DecisionBallotDto | undefined, vote: PublishedVote | undefined) {
-  const isWithoutQuorum = ballot !== undefined && vote?.isWithoutQuorum === true;
+function resultOf(ballot: DecisionBallotDto | undefined, withoutQuorum: boolean) {
+  const isWithoutQuorum = ballot !== undefined && withoutQuorum;
   const winner = isWithoutQuorum
     ? undefined
     : ballot?.options.find((option) => option.optionId === ballot.winnerOptionId);

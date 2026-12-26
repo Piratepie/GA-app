@@ -207,12 +207,16 @@ export class VotingSessionsService {
     if (!current) throw this.sessionNotFound();
     this.assertMayChangeTeam(current, input, actor);
     if (input.helpers) await this.assertRolesExist(input.helpers);
-    await this.editSetup(id, async (tx) => {
+    await this.editSetup(id, async (tx, session) => {
       const { scrutineers, helpers, publishedSince, majorityRulesOverride, ...plain } = input;
-      if (scrutineers || plain.eventId) {
+      // The form sends everything, also what did not change
+      const before = current.scrutineers.map(({ userId }) => userId);
+      const addedScrutineers = scrutineers?.filter((userId) => !before.includes(userId)) ?? [];
+      const isOtherEvent = Boolean(plain.eventId) && plain.eventId !== session.eventId;
+      if (addedScrutineers.length > 0 || isOtherEvent) {
         const holders = holdersOf(await this.repo.listTickets(id, {}, tx));
-        if (scrutineers) await this.assertNoVoterCounts(tx, scrutineers, holders);
-        if (plain.eventId) await this.assertMayVoteAtAssembly(tx, holders, holders);
+        await this.assertNoVoterCounts(tx, addedScrutineers, holders);
+        if (isOtherEvent) await this.assertMayVoteAtAssembly(tx, holders, holders);
       }
       await this.repo.updateSession(
         id,
@@ -356,6 +360,9 @@ export class VotingSessionsService {
       if ((await this.repo.ticketTotals(id, tx)).remaining === 0) {
         throw badRequest('NO_VOTERS', 'Add at least one voter before starting');
       }
+      // Once more: roles change, and a copied vote has the seats of the old one
+      const holders = holdersOf(await this.repo.listTickets(id, {}, tx));
+      await this.assertMayHoldSeats(tx, session, holders, holders);
       await this.repo.updateSession(
         id,
         {

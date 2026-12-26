@@ -15,6 +15,7 @@ import {
   seedBaseFixtures,
 } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { completeLogin } from '../../src/core/auth/service.js';
 import { realtimeChannels } from '../../src/core/realtime/hub.js';
 import { eraseVoteTrails } from '../../src/features/voting/jobs.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
@@ -797,6 +798,48 @@ describe('Voting (PostgreSQL 18)', () => {
       expect(saved.status).toBe(200);
     });
 
+    it('does not give a scrutineer or a board member the seat with their e-mail address at sign-in', async () => {
+      const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA 2027' });
+      const holderAfterSignIn = async (body: object, roles: string[]) => {
+        const { id } = await expectOk(
+          admin<VotingSessionDto>('POST', '/voting-sessions', {
+            name: 'By e-mail',
+            type: 'FORM_SECRET',
+            ...body,
+          }),
+        );
+        await expectOk(
+          admin('POST', `/voting-sessions/${id}/voters`, {
+            voters: [{ voterIdentifier: 'NL', label: 'NL', holderEmail: 'anna@esn.test' }],
+          }),
+        );
+        await completeLogin(
+          bundle.deps.prisma,
+          bundle.deps.env,
+          {
+            userId: 'anna',
+            email: 'anna@esn.test',
+            firstName: 'Anna',
+            lastName: 'New',
+            roles,
+            sectionCode: 'NL-AMST-ESN',
+            section: 'ESN Amsterdam',
+            country: 'Netherlands',
+            avatarUrl: null,
+          },
+          { ipAddress: null, userAgent: null },
+        );
+        const [seat] = await bundle.deps.prisma.votingTicket.findMany({ where: { sessionId: id } });
+        await bundle.deps.prisma.user.update({ where: { id: 'anna' }, data: { email: '' } });
+        return seat?.holderUserId;
+      };
+      const board = ['international.president'];
+      expect(await holderAfterSignIn({ scrutineers: ['anna'] }, [])).toBeNull();
+      expect(await holderAfterSignIn({ eventId }, board)).toBeNull();
+      expect(await holderAfterSignIn({}, board)).toBe('anna');
+      expect(await holderAfterSignIn({ eventId }, [])).toBe('anna');
+    });
+
     it('lets the chair repair one seat while another one still breaks a rule', async () => {
       const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA 2027' });
       const session = await createVote(admin, { seats: SEATS, start: false });
@@ -812,6 +855,17 @@ describe('Voting (PostgreSQL 18)', () => {
         { newHolderUserId: 'delegate_nl', reason: 'Right person' },
       );
       expect(repaired.status).toBe(200);
+      // The form sends the event along, also when only the name changed
+      const renamed = await admin('PUT', `/voting-sessions/${session.id}`, {
+        name: 'New',
+        eventId,
+      });
+      expect(renamed.status).toBe(200);
+
+      const start = await admin<ErrorBody>('POST', `/voting-sessions/${session.id}/start`, {
+        endsAt: inMinutes(30),
+      });
+      expect([start.status, start.body.error.code]).toEqual([400, 'MAY_NOT_REPRESENT']);
     });
 
     it('caps a manual count at the seats that took part, and never at the roll call', async () => {

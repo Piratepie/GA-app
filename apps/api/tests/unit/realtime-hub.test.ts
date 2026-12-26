@@ -156,14 +156,15 @@ describe('RealtimeHub broken subscriber cleanup', () => {
 });
 
 describe('RealtimeHub connection caps and eviction', () => {
-  it('enforces per-user connection cap and frees capacity on unsubscribe', () => {
+  it('closes the oldest stream of somebody with too many, and leaves other people alone', () => {
     const hub = new RealtimeHub({ maxPerUser: 2, maxTotal: 10 });
 
+    const closeOldest = vi.fn();
     const unsub1 = hub.subscribe('user:alice', {
       userId: 'alice',
       sessionId: 'sess-1',
       send: vi.fn(),
-      close: vi.fn(),
+      close: closeOldest,
     });
     hub.subscribe('topic:t1', {
       userId: 'alice',
@@ -173,14 +174,15 @@ describe('RealtimeHub connection caps and eviction', () => {
     });
 
     expect(hub.userSubscriberCount('alice')).toBe(2);
-    expect(() =>
-      hub.subscribe('topic:t2', {
-        userId: 'alice',
-        sessionId: 'sess-1',
-        send: vi.fn(),
-        close: vi.fn(),
-      }),
-    ).toThrowError(expect.objectContaining({ status: 429, code: 'TOO_MANY_CONNECTIONS' }));
+    hub.subscribe('topic:t2', {
+      userId: 'alice',
+      sessionId: 'sess-1',
+      send: vi.fn(),
+      close: vi.fn(),
+    });
+    expect(closeOldest).toHaveBeenCalledTimes(1);
+    expect(hub.subscriberCount('user:alice')).toBe(0);
+    expect(hub.userSubscriberCount('alice')).toBe(2);
 
     // Another user can still subscribe
     hub.subscribe('user:bob', {
@@ -191,15 +193,8 @@ describe('RealtimeHub connection caps and eviction', () => {
     });
     expect(hub.totalSubscriberCount()).toBe(3);
 
-    // After unsubscribing one connection, alice can subscribe again
+    // Its own cleanup runs afterwards and must not count twice
     unsub1();
-    expect(hub.userSubscriberCount('alice')).toBe(1);
-    hub.subscribe('topic:t2', {
-      userId: 'alice',
-      sessionId: 'sess-1',
-      send: vi.fn(),
-      close: vi.fn(),
-    });
     expect(hub.userSubscriberCount('alice')).toBe(2);
   });
 

@@ -8,7 +8,7 @@ const HEARTBEAT_INTERVAL_MS = 25_000;
 export function createSseResponse(c: Context<AppEnv>, hub: RealtimeHub, channel: string): Response {
   const userId = c.get('user')?.id;
   const sessionId = c.get('session')?.id;
-  hub.assertCanSubscribe(userId);
+  hub.assertCanSubscribe();
 
   c.header('Cache-Control', 'no-cache, no-transform');
   c.header('X-Accel-Buffering', 'no');

@@ -12,7 +12,7 @@ export interface RealtimeHubOptions {
   maxTotal?: number;
 }
 
-const DEFAULT_MAX_SSE_PER_USER = 20;
+const DEFAULT_MAX_SSE_PER_USER = 50;
 /** Every open page has two or three streams, so an assembly of 1,000 people needs about 3,000. */
 const DEFAULT_MAX_SSE_TOTAL = 10_000;
 
@@ -37,23 +37,31 @@ export class RealtimeHub {
     this.maxTotal = options.maxTotal ?? DEFAULT_MAX_SSE_TOTAL;
   }
 
-  assertCanSubscribe(userId?: string): void {
+  assertCanSubscribe(): void {
     if (this.subscriberChannel.size >= this.maxTotal) {
       throw tooManyRequests(
         'TOO_MANY_CONNECTIONS',
         'Server realtime connection limit reached; please try again shortly',
       );
     }
-    if (userId && (this.userSubscribers.get(userId)?.size ?? 0) >= this.maxPerUser) {
-      throw tooManyRequests(
-        'TOO_MANY_CONNECTIONS',
-        'Too many active realtime connections for this account',
-      );
-    }
+  }
+
+  /**
+   * Makes room for a new stream of somebody by closing their oldest. Refusing the new one would
+   * leave a phone that lost its connection without live updates, because the server notices only
+   * after a while that the old streams are gone, and a browser does not try again after an error.
+   */
+  private closeOldest(userId: string): void {
+    const streams = this.userSubscribers.get(userId);
+    const [oldest] = streams ?? [];
+    if (!streams || !oldest || streams.size < this.maxPerUser) return;
+    const channel = this.subscriberChannel.get(oldest);
+    if (channel) this.evictSubscriber(channel, oldest);
   }
 
   subscribe(channel: string, subscriber: RealtimeSubscriber): () => void {
-    this.assertCanSubscribe(subscriber.userId);
+    if (subscriber.userId) this.closeOldest(subscriber.userId);
+    this.assertCanSubscribe();
 
     let set = this.channels.get(channel);
     if (!set) {
@@ -133,7 +141,7 @@ export class RealtimeHub {
     return this.evictAll(this.sessionSubscribers.get(sessionId));
   }
 
-  /** After somebody was removed. */
+  /** After somebody was removed or banned. Whoever may still use the app connects again by itself. */
   evictUser(userId: string): number {
     return this.evictAll(this.userSubscribers.get(userId));
   }

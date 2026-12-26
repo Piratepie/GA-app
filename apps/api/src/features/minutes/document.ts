@@ -1,5 +1,6 @@
 import {
   type BallotResultDto,
+  lacksQuorum,
   type MajorityType,
   type QuorumDto,
   type QuorumRule,
@@ -423,7 +424,7 @@ function quorumLine(quorum: QuorumDto | null): Block {
 function ballotBlocks(ballot: BallotResultDto, quorum: QuorumDto | null): Block[] {
   const total = BigInt(ballot.castWeight) + BigInt(ballot.absentWeight);
   const ofAll = (weight: number) => percent(toPercentage(BigInt(weight), total));
-  const hasQuorum = quorum?.isMet !== false;
+  const hasQuorum = !lacksQuorum(quorum);
   // Only public votes and shows of hands have voters. A secret vote never gets here with names.
   const breakdown = [
     ...ballot.options.map(({ label, voters }) => ({ label, voters })),
@@ -471,7 +472,7 @@ function ballotBlocks(ballot: BallotResultDto, quorum: QuorumDto | null): Block[
 }
 
 function outcomeOf(ballot: BallotResultDto, quorum: QuorumDto | null): string {
-  if (quorum && !quorum.isMet) return 'Quorum not reached — no valid decision.';
+  if (lacksQuorum(quorum)) return 'Quorum not reached — no valid decision.';
   const winner = ballot.options.find((option) => option.optionId === ballot.winnerOptionId);
   if (winner) return `“${winner.label}” won with ${percent(winner.validPercent)}.`;
   if (ballot.isTie) return 'Tied, so no option won.';

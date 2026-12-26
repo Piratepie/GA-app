@@ -1,4 +1,4 @@
-import type { BallotResultDto, VotingResultsDto } from '@ga-app/shared';
+import { type BallotResultDto, lacksQuorum, type VotingResultsDto } from '@ga-app/shared';
 import { CheckCircle2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -147,7 +147,7 @@ export function ResultsView({ results }: { results: VotingResultsDto }) {
         <BallotResult
           key={ballot.ballotId}
           ballot={ballot}
-          isWithoutQuorum={results.quorum?.isMet === false}
+          isWithoutQuorum={lacksQuorum(results.quorum)}
         />
       ))}
     </section>

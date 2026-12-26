@@ -1,4 +1,4 @@
-import type { DecisionBallotDto, DecisionKind } from '@ga-app/shared';
+import { type DecisionBallotDto, type DecisionKind, lacksQuorum } from '@ga-app/shared';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { resolveRules } from './mappers.js';
 import type { BallotRow, PublicChoice } from './repository.js';
@@ -90,7 +90,7 @@ export async function listVoteDecisions(prisma: PrismaClient): Promise<VoteDecis
       name: session.name,
       assembly: session.event?.name ?? null,
       heldAt: session.startsAt ?? session.publishedAt ?? session.createdAt,
-      isWithoutQuorum: quorum?.isMet === false,
+      isWithoutQuorum: lacksQuorum(quorum),
       ballots: ballots.map((result) => ({
         ...registerFieldsOf(rows.get(result.ballotId)),
         result: withoutVoters(result),

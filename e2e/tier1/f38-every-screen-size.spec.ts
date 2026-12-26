@@ -152,7 +152,8 @@ async function createContent(admin: ApiClient) {
       name: `${LONG_NAME} ${run}`,
       type: 'FORM_PUBLIC',
       isWeighted: true,
-      eventId: event.id,
+      // The admin is in the GA CT, which cannot vote at an assembly, but has to see the open ballot
+      ...(started ? {} : { eventId: event.id }),
       publishedSince: now,
     });
     await admin.put(`/api/v1/voting-sessions/${vote.id}/ballots`, {
@@ -163,7 +164,7 @@ async function createContent(admin: ApiClient) {
         voterIdentifier: `${letter}-${run}-a-long-identifier`,
         label: `${LONG_NAME} ${letter}`,
         weight: 50,
-        holderUserId: PERSONAS.admin.id,
+        holderUserId: started ? PERSONAS.admin.id : PERSONAS.delegateNL.id,
       })),
     });
     if (started) {

@@ -13,6 +13,16 @@ export interface QuorumCount {
   totalWeight: number;
 }
 
+/**
+ * Whether it is certain that too few were present, so that nothing was decided (Statutes 33.6).
+ * With seats that were not on the roll call at all, the app cannot know, and only warns.
+ */
+export function lacksQuorum(
+  quorum: { isMet: boolean; seatsNotOnRollCall: number } | null | undefined,
+): boolean {
+  return quorum?.isMet === false && quorum.seatsNotOnRollCall === 0;
+}
+
 /** Counts who is present and compares it with the rule, in whole numbers only. */
 export function evaluateQuorum(rule: QuorumRule, seats: readonly QuorumSeat[]): QuorumCount {
   const present = seats.filter((seat) => seat.isPresent);

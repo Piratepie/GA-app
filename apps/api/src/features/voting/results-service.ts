@@ -1,5 +1,6 @@
 import {
   type ImmediateResultsInput,
+  lacksQuorum,
   type QuorumDto,
   ROLL_CALL_QR_WINDOW_SECONDS,
   type RollCallCheckInDto,
@@ -297,7 +298,7 @@ export class VotingResultsService {
     const session = await this.sessions.requireVisible(id, actor);
     this.assertMayReadResults(session, actor);
     const results = await loadResults(this.repo, session);
-    const hasQuorum = results.quorum?.isMet !== false;
+    const hasQuorum = !lacksQuorum(results.quorum);
 
     const sheets: SheetSpec[] = [
       {

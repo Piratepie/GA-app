@@ -200,6 +200,7 @@ export class ConfigurationsService {
       bannedUsers,
     });
 
+    for (const userId of bannedUsers) this.realtime.evictUser(userId);
     this.realtime.broadcastByPrefix('user:', 'config.updated', {
       updatedAt: updated.updatedAt.toISOString(),
     });

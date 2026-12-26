@@ -124,6 +124,7 @@ export class LiveMessagesService {
     await this.repo.deleteMessageAndBan(id, message.authorUserId, new Date());
     this.topics.publish(topicId, 'message.deleted', { messageId: id });
     this.deps.realtime.publish(realtimeChannels.user(message.authorUserId), 'user.updated', {});
+    this.deps.realtime.evictUser(message.authorUserId);
   }
 
   async setUpvote(
