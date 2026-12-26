@@ -9,9 +9,11 @@ export function CurrentQuorum({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   const { data } = useQuorum(session.id);
   if (!data) return null;
-  return data.quorum ? (
-    <QuorumNotice quorum={data.quorum} />
-  ) : (
-    <Alert variant="info">{t('voting.quorum.unknown')}</Alert>
+  if (data.quorum) return <QuorumNotice quorum={data.quorum} />;
+  if (session.quorumRule === 'NONE') return <Alert>{t('voting.quorum.notNeeded')}</Alert>;
+  return (
+    <Alert variant="info">
+      {t(session.eventId ? 'voting.quorum.unknown' : 'voting.quorum.noEvent')}
+    </Alert>
   );
 }

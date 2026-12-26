@@ -100,10 +100,7 @@ export class VotingRepository {
   }
 
   /** The roll call of the event in which somebody was checked in last. */
-  async findCurrentRollCall(
-    eventId: string | null,
-    tx: Tx = this.prisma,
-  ): Promise<VotingSession | null> {
+  async findCurrentRollCall(eventId: string, tx: Tx = this.prisma): Promise<VotingSession | null> {
     const lastCheckIn = await tx.votingTicket.findFirst({
       where: {
         presentAt: { not: null },
