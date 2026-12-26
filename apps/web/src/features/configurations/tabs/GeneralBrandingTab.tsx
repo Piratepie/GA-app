@@ -1,6 +1,6 @@
 import type { AdminConfiguration, UsersOriginDisplay } from '@ga-app/shared';
 import { RotateCcw, Upload } from 'lucide-react';
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,8 +12,22 @@ import { ApiError, apiUploadImage } from '@/lib/api';
 import { apiUrl } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
 import { getSupportedTimezones } from '@/lib/timezones';
-import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
+import { useUpdateConfig } from '../api';
 import { SettingGroup, SettingRow } from '../SettingRows';
+
+type General = Pick<
+  AdminConfiguration,
+  | 'appTitle'
+  | 'appSubtitle'
+  | 'supportEmail'
+  | 'timezone'
+  | 'usersOriginDisplay'
+  | 'votingEntityLabel'
+  | 'legalEntityName'
+  | 'privacyPolicyUrl'
+  | 'appLogoMediaId'
+  | 'appLogoDarkMediaId'
+>;
 
 export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
   const { t } = useTranslation();
@@ -21,46 +35,19 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
   const updateConfig = useUpdateConfig();
   const timezones = useMemo(() => getSupportedTimezones(), []);
 
-  const [appTitle, setAppTitle] = useState(config.appTitle);
-  const [appSubtitle, setAppSubtitle] = useState(config.appSubtitle);
-  const [supportEmail, setSupportEmail] = useState(config.supportEmail);
-  const [timezone, setTimezone] = useState(config.timezone);
-  const [usersOriginDisplay, setUsersOriginDisplay] = useState<UsersOriginDisplay>(
-    config.usersOriginDisplay,
-  );
-  const [votingEntityLabel, setVotingEntityLabel] = useState(config.votingEntityLabel);
-  const [legalEntityName, setLegalEntityName] = useState(config.legalEntityName);
-  const [privacyPolicyUrl, setPrivacyPolicyUrl] = useState(config.privacyPolicyUrl);
-  const [appLogoMediaId, setAppLogoMediaId] = useState<string | null>(config.appLogoMediaId);
-  const [appLogoDarkMediaId, setAppLogoDarkMediaId] = useState<string | null>(
-    config.appLogoDarkMediaId,
-  );
+  // Only what somebody changed here, so that another administrator's change stays.
+  const [changes, setChanges] = useState<Partial<General>>({});
+  const values = { ...config, ...changes };
+  const change = (patch: Partial<General>) => setChanges((prev) => ({ ...prev, ...patch }));
   const [uploadingSlot, setUploadingSlot] = useState<'light' | 'dark' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    setAppTitle(config.appTitle);
-    setAppSubtitle(config.appSubtitle);
-    setSupportEmail(config.supportEmail);
-    setTimezone(config.timezone);
-    setUsersOriginDisplay(config.usersOriginDisplay);
-    setVotingEntityLabel(config.votingEntityLabel);
-    setLegalEntityName(config.legalEntityName);
-    setPrivacyPolicyUrl(config.privacyPolicyUrl);
-    setAppLogoMediaId(config.appLogoMediaId);
-    setAppLogoDarkMediaId(config.appLogoDarkMediaId);
-  }, [config]);
 
   const uploadLogo = async (slot: 'light' | 'dark', file: File) => {
     setErrorMessage(null);
     setUploadingSlot(slot);
     try {
       const uploaded = await apiUploadImage(file);
-      if (slot === 'light') {
-        setAppLogoMediaId(uploaded.id);
-      } else {
-        setAppLogoDarkMediaId(uploaded.id);
-      }
+      change({ [slot === 'light' ? 'appLogoMediaId' : 'appLogoDarkMediaId']: uploaded.id });
       notify(t('configurations.general.logoUploaded'), 'info');
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Logo upload failed');
@@ -73,26 +60,14 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!appTitle.trim()) {
+    if (!values.appTitle.trim()) {
       setErrorMessage('Application title is required.');
       return;
     }
 
     try {
-      await updateConfig.mutateAsync(
-        toUpdateConfigurationPayload(config, {
-          appTitle: appTitle.trim(),
-          appSubtitle: appSubtitle.trim(),
-          supportEmail: supportEmail.trim(),
-          timezone,
-          usersOriginDisplay,
-          votingEntityLabel: votingEntityLabel.trim() || 'Country',
-          legalEntityName: legalEntityName.trim(),
-          privacyPolicyUrl: privacyPolicyUrl.trim(),
-          appLogoMediaId,
-          appLogoDarkMediaId,
-        }),
-      );
+      await updateConfig.mutateAsync(changes);
+      setChanges({});
       notify(t('configurations.savedSuccess'), 'success');
     } catch (err) {
       if (err instanceof ApiError) {
@@ -114,8 +89,8 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
         >
           <Input
             id="cfg-app-title"
-            value={appTitle}
-            onChange={(event) => setAppTitle(event.target.value)}
+            value={values.appTitle}
+            onChange={(event) => change({ appTitle: event.target.value })}
             required
             maxLength={120}
           />
@@ -128,26 +103,26 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
         >
           <Input
             id="cfg-app-subtitle"
-            value={appSubtitle}
-            onChange={(event) => setAppSubtitle(event.target.value)}
+            value={values.appSubtitle}
+            onChange={(event) => change({ appSubtitle: event.target.value })}
             maxLength={240}
           />
         </SettingRow>
         <LogoRow
           name={t('configurations.general.lightLogo')}
-          mediaId={appLogoMediaId}
+          mediaId={values.appLogoMediaId}
           previewClassName="bg-white"
           isUploading={uploadingSlot !== null}
           onUpload={(file) => void uploadLogo('light', file)}
-          onReset={() => setAppLogoMediaId(null)}
+          onReset={() => change({ appLogoMediaId: null })}
         />
         <LogoRow
           name={t('configurations.general.darkLogo')}
-          mediaId={appLogoDarkMediaId}
+          mediaId={values.appLogoDarkMediaId}
           previewClassName="dark bg-background"
           isUploading={uploadingSlot !== null}
           onUpload={(file) => void uploadLogo('dark', file)}
-          onReset={() => setAppLogoDarkMediaId(null)}
+          onReset={() => change({ appLogoDarkMediaId: null })}
         />
       </SettingGroup>
 
@@ -163,8 +138,8 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
         >
           <Input
             id="cfg-legal-entity"
-            value={legalEntityName}
-            onChange={(event) => setLegalEntityName(event.target.value)}
+            value={values.legalEntityName}
+            onChange={(event) => change({ legalEntityName: event.target.value })}
             maxLength={160}
           />
         </SettingRow>
@@ -176,8 +151,8 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
         >
           <Input
             id="cfg-support-email"
-            value={supportEmail}
-            onChange={(event) => setSupportEmail(event.target.value)}
+            value={values.supportEmail}
+            onChange={(event) => change({ supportEmail: event.target.value })}
             type="email"
             placeholder="assembly@example.org"
           />
@@ -190,8 +165,8 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
         >
           <Input
             id="cfg-privacy-url"
-            value={privacyPolicyUrl}
-            onChange={(event) => setPrivacyPolicyUrl(event.target.value)}
+            value={values.privacyPolicyUrl}
+            onChange={(event) => change({ privacyPolicyUrl: event.target.value })}
             type="url"
             placeholder="https://example.org/privacy"
           />
@@ -207,8 +182,8 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
         >
           <Select
             id="cfg-timezone"
-            value={timezone}
-            onChange={(event) => setTimezone(event.target.value)}
+            value={values.timezone}
+            onChange={(event) => change({ timezone: event.target.value })}
           >
             {timezones.map((tz) => (
               <option key={tz} value={tz}>
@@ -225,8 +200,10 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
         >
           <Select
             id="cfg-origin-display"
-            value={usersOriginDisplay}
-            onChange={(event) => setUsersOriginDisplay(event.target.value as UsersOriginDisplay)}
+            value={values.usersOriginDisplay}
+            onChange={(event) =>
+              change({ usersOriginDisplay: event.target.value as UsersOriginDisplay })
+            }
           >
             <option value="section">{t('configurations.general.originSection')}</option>
             <option value="country">{t('configurations.general.originCountry')}</option>
@@ -241,8 +218,8 @@ export function GeneralBrandingTab({ config }: { config: AdminConfiguration }) {
         >
           <Input
             id="cfg-voting-entity"
-            value={votingEntityLabel}
-            onChange={(event) => setVotingEntityLabel(event.target.value)}
+            value={values.votingEntityLabel}
+            onChange={(event) => change({ votingEntityLabel: event.target.value })}
             required
             maxLength={60}
           />

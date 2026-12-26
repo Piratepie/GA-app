@@ -150,10 +150,9 @@ describe('Activity log (PostgreSQL 18)', () => {
     it('says who got rights, apart from the other settings', async () => {
       const config = await expectOk(admin<AdminConfiguration>('GET', '/configurations'));
       await expectOk(
-        admin('PUT', '/configurations', {
-          ...config,
+        admin('PATCH', '/configurations', {
           appTitle: 'GA 2027',
-          administrators: [...config.administrators, 'delegate_it'],
+          administrators: { add: ['delegate_it'] },
         }),
       );
       const [access, settings] = await entries();
@@ -170,8 +169,12 @@ describe('Activity log (PostgreSQL 18)', () => {
       ]);
 
       await markStart();
-      const same = await expectOk(admin<AdminConfiguration>('GET', '/configurations'));
-      await expectOk(admin('PUT', '/configurations', same));
+      await expectOk(
+        admin('PATCH', '/configurations', {
+          appTitle: 'GA 2027',
+          administrators: { add: ['delegate_it'] },
+        }),
+      );
       expect(await entries()).toEqual([]);
     });
 
@@ -427,9 +430,8 @@ describe('Activity log (PostgreSQL 18)', () => {
     });
 
     it('does not accept a period short enough to hide something', async () => {
-      const config = await expectOk(admin<AdminConfiguration>('GET', '/configurations'));
       const save = (activityLogMonths: number) =>
-        admin('PUT', '/configurations', { ...config, activityLogMonths });
+        admin('PATCH', '/configurations', { activityLogMonths });
       expect((await save(1)).status).toBe(400);
       expect((await save(24)).status).toBe(200);
     });

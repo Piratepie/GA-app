@@ -297,7 +297,7 @@ model AppConfiguration {
   gaCtAreAdministrators       Boolean            @default(true) @map("ga_ct_are_administrators")
   roleMapping                 Json               @map("role_mapping")
   votingRules                 Json               @map("voting_rules")
-  /// Deadlines, majorities and other numbers; what is missing has the default of GaRulesSchema
+  /// Deadlines, majorities and other numbers; what is missing has its default of DEFAULT_GA_RULES
   gaRules                     Json               @default("{}") @map("ga_rules")
   privacyPolicyUrl            String             @default("") @map("privacy_policy_url")
   legalEntityName             String             @default("") @map("legal_entity_name")

@@ -4,54 +4,78 @@ import { MajorityTypeSchema } from './voting.js';
 const daysBefore = z.number().int().min(0).max(365);
 
 /**
- * The numbers of the assembly that administrators can change. The defaults come from the ESN
- * Statutes of July 2026. A new rule needs a default here, and then also works for apps that
- * already saved their rules.
+ * The numbers of the assembly that administrators can change. A new rule also needs a default
+ * below, and then also works for apps that already saved their rules.
  */
 export const GaRulesSchema = z.object({
   /** Statutes 70.1a: the International Board changes the Statutes or Internal Rules (71.1). */
-  boardSubmitDays: daysBefore.default(61),
-  boardPublishDays: daysBefore.default(60),
+  boardSubmitDays: daysBefore,
+  boardPublishDays: daysBefore,
   /** Statutes 70.1b: National Organisations; 72.1: all other proposals. */
-  submitDays: daysBefore.default(31),
-  publishDays: daysBefore.default(30),
+  submitDays: daysBefore,
+  publishDays: daysBefore,
   /** Statutes 70.2: changes to a proposal that somebody else submitted. */
-  amendmentSubmitDays: daysBefore.default(16),
-  amendmentPublishDays: daysBefore.default(15),
+  amendmentSubmitDays: daysBefore,
+  amendmentPublishDays: daysBefore,
   /** Statutes 38.3: the day that counts for the voting weights, also with online voting before. */
-  weightReferenceDays: daysBefore.default(30),
-  weightReferenceOnlineDays: daysBefore.default(15),
-  weightPublishDays: daysBefore.default(7),
+  weightReferenceDays: daysBefore,
+  weightReferenceOnlineDays: daysBefore,
+  weightPublishDays: daysBefore,
   /** Statutes 70.5. */
-  statutesMajority: MajorityTypeSchema.default('TWO_THIRDS'),
+  statutesMajority: MajorityTypeSchema,
   /** Statutes 71.2. */
-  internalRulesMajority: MajorityTypeSchema.default('SIMPLE'),
+  internalRulesMajority: MajorityTypeSchema,
   /** Statutes 33.5. */
-  otherMajority: MajorityTypeSchema.default('RELATIVE'),
+  otherMajority: MajorityTypeSchema,
   /** Statutes 70.4 and 71.3. */
-  amendmentMajority: MajorityTypeSchema.default('SIMPLE'),
+  amendmentMajority: MajorityTypeSchema,
   /** Statutes 40.1: days after the last day in which the minutes are sent to all members. */
-  minutesDays: daysBefore.default(30),
+  minutesDays: daysBefore,
   /** Statutes 33.5: procedural proposals. */
-  proceduralMajority: MajorityTypeSchema.default('RELATIVE'),
+  proceduralMajority: MajorityTypeSchema,
   /** Statutes 34.5: to exclude somebody from the assembly. */
-  exclusionMajority: MajorityTypeSchema.default('TWO_THIRDS'),
+  exclusionMajority: MajorityTypeSchema,
   /** Statutes 34.1 and 38.4: before the meeting begins. */
-  delegationSubmitDays: daysBefore.default(1),
+  delegationSubmitDays: daysBefore,
   /** Statutes 34.1, Internal Rules 2.1. */
-  maxDelegates: z.number().int().min(1).max(50).default(3),
+  maxDelegates: z.number().int().min(1).max(50),
   /** Statutes 38.4: for one holder. There is no maximum when a notary certifies the decisions. */
-  maxProxies: z.number().int().min(0).max(100).default(2),
+  maxProxies: z.number().int().min(0).max(100),
   /** Statutes 34.1: in writing, signed by the legal representative. */
-  delegationDocumentRequired: z.boolean().default(true),
+  delegationDocumentRequired: z.boolean(),
   /** Speaking time that a new agenda starts with; null is no limit. */
-  speakingSeconds: z.number().int().min(10).max(3_600).nullable().default(null),
+  speakingSeconds: z.number().int().min(10).max(3_600).nullable(),
 });
 export type GaRules = z.infer<typeof GaRulesSchema>;
 
-export const DEFAULT_GA_RULES: GaRules = GaRulesSchema.parse({});
+/** From the ESN Statutes of July 2026. */
+export const DEFAULT_GA_RULES: GaRules = {
+  boardSubmitDays: 61,
+  boardPublishDays: 60,
+  submitDays: 31,
+  publishDays: 30,
+  amendmentSubmitDays: 16,
+  amendmentPublishDays: 15,
+  weightReferenceDays: 30,
+  weightReferenceOnlineDays: 15,
+  weightPublishDays: 7,
+  statutesMajority: 'TWO_THIRDS',
+  internalRulesMajority: 'SIMPLE',
+  otherMajority: 'RELATIVE',
+  amendmentMajority: 'SIMPLE',
+  minutesDays: 30,
+  proceduralMajority: 'RELATIVE',
+  exclusionMajority: 'TWO_THIRDS',
+  delegationSubmitDays: 1,
+  maxDelegates: 3,
+  maxProxies: 2,
+  delegationDocumentRequired: true,
+  speakingSeconds: null,
+};
 
 /** Reads what is stored. Something unreadable gives the defaults instead of an error. */
 export function parseGaRules(stored: unknown): GaRules {
-  return GaRulesSchema.safeParse(stored).data ?? DEFAULT_GA_RULES;
+  return (
+    GaRulesSchema.safeParse({ ...DEFAULT_GA_RULES, ...Object(stored) }).data ?? DEFAULT_GA_RULES
+  );
 }

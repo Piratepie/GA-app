@@ -49,6 +49,11 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 **To add a permission:** add it to the catalog, use it in the policy of the routes, add its label and hint under `permissions` in the translation file, and add its routes to `apps/api/tests/invariants/matrix/permissions.ts`.
 
+## Settings
+
+- `PATCH /api/v1/configurations` changes only what was sent, also inside the rules and the role mapping. The people who may do something, the blocked members and the countries and sections that may sign in are changed by name: `{ add, remove }`. So two administrators who save at the same time do not undo each other's work. Whoever takes the last country and section away has to confirm that everybody may sign in (`openLoginConfirmed`).
+- A form keeps only what somebody changed and shows it over the saved settings. Do not copy the settings into the state of a form: the copy gets old, and saving it would undo what somebody else did.
+
 ## Voting
 
 - A **session** has ballots (questions) and **tickets** (seats). A ticket belongs to a user or a guest and has a weight.
@@ -105,7 +110,7 @@ On Now one thing has the frame: a vote (from when it opens until the chair goes 
 - An amendment is a proposal with a `parentId`. Its current text is the text of that proposal.
 - Status: `SUBMITTED`, then `RETURNED` or `PUBLISHED`, or `WITHDRAWN`. Until it is published, only its submitter and people with `proposals.manage` can see it.
 - Deadlines are worked out from the first day of the event and the settings in `app_configurations.ga_rules` (`packages/shared/src/proposals/deadlines.ts`). Without a first day, only the team can submit. People with `proposals.manage` are not held to a deadline.
-- A new setting of this kind needs no migration: add it to `GaRulesSchema` with a default, and to `AssemblyRulesTab.tsx`.
+- A new setting of this kind needs no migration: add it to `GaRulesSchema` and `DEFAULT_GA_RULES`, and to `AssemblyRulesTab.tsx`.
 - The app prepares the vote, but does not take over its result. A person records the decision.
 
 ## Rehearsal

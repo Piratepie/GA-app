@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
+import { useUpdateConfig } from '../api';
 import { SettingRow } from '../SettingRows';
 
 /** The settings say what is hidden; the switches show what is there, because that reads easier. */
@@ -33,7 +33,7 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    updateConfig.mutate(toUpdateConfigurationPayload(config, changes), {
+    updateConfig.mutate(changes, {
       onSuccess: () => {
         setChanges({});
         notify(t('configurations.savedSuccess'), 'success');

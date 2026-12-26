@@ -15,51 +15,7 @@ import type {
   UserListItem,
 } from '@ga-app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
-
-export function toUpdateConfigurationPayload(
-  config: AdminConfiguration,
-  patch: Partial<UpdateConfigurationInput>,
-): UpdateConfigurationInput {
-  return {
-    appTitle: config.appTitle,
-    appSubtitle: config.appSubtitle,
-    supportEmail: config.supportEmail,
-    appLogoMediaId: config.appLogoMediaId,
-    appLogoDarkMediaId: config.appLogoDarkMediaId,
-    timezone: config.timezone,
-    usersOriginDisplay: config.usersOriginDisplay,
-    hideQATopics: config.hideQATopics,
-    hideOpportunities: config.hideOpportunities,
-    hideVoting: config.hideVoting,
-    hideAgenda: config.hideAgenda,
-    hideProposals: config.hideProposals,
-    hideBadges: config.hideBadges,
-    hidePush: config.hidePush,
-    enabledLanguages: config.enabledLanguages,
-    defaultLanguage: config.defaultLanguage,
-    votingEntityLabel: config.votingEntityLabel,
-    privacyPolicyUrl: config.privacyPolicyUrl,
-    legalEntityName: config.legalEntityName,
-    administrators: config.administrators,
-    dashboardManagers: config.dashboardManagers,
-    opportunitiesManagers: config.opportunitiesManagers,
-    bannedUsers: config.bannedUsers,
-    allowedCountries: config.allowedCountries,
-    allowedSections: config.allowedSections,
-    openLoginConfirmed: config.openLoginConfirmed,
-    gaCtAreAdministrators: config.gaCtAreAdministrators,
-    roleMapping: config.roleMapping,
-    votingRules: config.votingRules,
-    gaRules: config.gaRules,
-    personalDataRetentionMonths: config.personalDataRetentionMonths,
-    voterAddressMonths: config.voterAddressMonths,
-    statisticsSmallestGroup: config.statisticsSmallestGroup,
-    unusedAccountMonths: config.unusedAccountMonths,
-    activityLogMonths: config.activityLogMonths,
-    ...patch,
-  };
-}
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/lib/api';
 
 export function useAdminConfig() {
   return useQuery<AdminConfiguration, Error>({
@@ -68,10 +24,11 @@ export function useAdminConfig() {
   });
 }
 
+/** Send only what somebody changed: the rest may have been changed by another administrator. */
 export function useUpdateConfig() {
   const queryClient = useQueryClient();
   return useMutation<AdminConfiguration, Error, UpdateConfigurationInput>({
-    mutationFn: (payload) => apiPut<AdminConfiguration>('/configurations', payload),
+    mutationFn: (changes) => apiPatch<AdminConfiguration>('/configurations', changes),
     onSuccess: (updated) => {
       queryClient.setQueryData(['configurations', 'admin'], updated);
       void queryClient.invalidateQueries({ queryKey: ['configurations', 'public'] });

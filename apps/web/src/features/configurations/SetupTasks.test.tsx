@@ -27,7 +27,7 @@ function show(
   const saved: Partial<AdminConfiguration>[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     if (String(input).includes('/legal-documents')) return json({ documents });
-    if (init?.method !== 'PUT') return json(config);
+    if (init?.method !== 'PATCH') return json(config);
     const body = JSON.parse(String(init.body)) as Partial<AdminConfiguration>;
     saved.push(body);
     return json({ ...config, ...body });
@@ -79,6 +79,6 @@ describe('SetupTasks', () => {
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Everybody may sign in' }));
     await waitFor(() => expect(screen.queryByRole('region')).not.toBeInTheDocument());
-    expect(saved).toMatchObject([{ openLoginConfirmed: true, legalEntityName: 'ESN Example' }]);
+    expect(saved).toEqual([{ openLoginConfirmed: true }]);
   });
 });

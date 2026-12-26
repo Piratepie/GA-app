@@ -46,10 +46,8 @@ describe('The GA Chairing Team administers the app (PostgreSQL 18)', () => {
   const isAdmin = async (client: ApiClient) =>
     (await client('GET', '/configurations')).status === 200;
   const settings = () => expectOk(admin<AdminConfiguration>('GET', '/configurations'));
-  const save = async (change: Partial<AdminConfiguration>) =>
-    expectOk(
-      admin<AdminConfiguration>('PUT', '/configurations', { ...(await settings()), ...change }),
-    );
+  const save = async (change: object) =>
+    expectOk(admin<AdminConfiguration>('PATCH', '/configurations', change));
 
   it('makes each position an administrator, for as long as they have it', async () => {
     for (const role of [CHAIR, 'international.cnradmin', 'international.cnrsecretary']) {
@@ -73,7 +71,7 @@ describe('The GA Chairing Team administers the app (PostgreSQL 18)', () => {
 
   it('keeps administrators who were added by name, whatever their role', async () => {
     const client = await signIn('delegate_nl', [CHAIR]);
-    await save({ administrators: ['admin', 'delegate_nl'] });
+    await save({ administrators: { add: ['delegate_nl'] } });
     await signIn('delegate_nl', ['local.member']);
     expect(await isAdmin(client)).toBe(true);
   });
@@ -100,12 +98,12 @@ describe('The GA Chairing Team administers the app (PostgreSQL 18)', () => {
     expect(ban).toMatchObject({ status: 409, body: { error: { code: 'CANNOT_BAN_ADMIN' } } });
     expect(await isAdmin(client)).toBe(true);
 
-    await save({ bannedUsers: ['delegate_nl'] });
+    await save({ bannedUsers: { add: ['delegate_nl'] } });
     expect(await isAdmin(client)).toBe(false);
   });
 
   it('lets the team in when only some countries may sign in, and nobody who has left it', async () => {
-    await save({ allowedCountries: ['Italy'] });
+    await save({ allowedCountries: { add: ['Italy'] } });
     const laptop = await signIn('delegate_nl', [CHAIR]);
     expect(await isAdmin(laptop)).toBe(true);
     await expect(signIn('delegate_nl', ['local.member'])).rejects.toMatchObject({
@@ -135,9 +133,8 @@ describe('The GA Chairing Team administers the app (PostgreSQL 18)', () => {
     expect(await isAdmin(client)).toBe(false);
 
     // A change that does not mention it leaves it off
-    const { gaCtAreAdministrators: isOn, ...rest } = await settings();
-    expect(isOn).toBe(false);
-    await expectOk(admin('PUT', '/configurations', rest));
+    await save({ appSubtitle: 'Spring' });
+    expect((await settings()).gaCtAreAdministrators).toBe(false);
     expect(await isAdmin(client)).toBe(false);
 
     await save({ gaCtAreAdministrators: true });

@@ -4,7 +4,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { useToast } from '@/components/ui/toast';
 import { useLegalDocuments } from '@/features/legal';
-import { toUpdateConfigurationPayload, useAdminConfig, useUpdateConfig } from './api';
+import { useAdminConfig, useUpdateConfig } from './api';
 
 /** What an administrator still has to do before others use the app. It reminds, and blocks nothing. */
 export function SetupTasks() {
@@ -47,10 +47,13 @@ export function SetupTasks() {
   if (tasks.length === 0) return null;
 
   const confirmOpenLogin = () =>
-    updateConfig.mutate(toUpdateConfigurationPayload(config, { openLoginConfirmed: true }), {
-      onSuccess: () => notify(t('configurations.savedSuccess'), 'success'),
-      onError: (error) => notify(error.message, 'error'),
-    });
+    updateConfig.mutate(
+      { openLoginConfirmed: true },
+      {
+        onSuccess: () => notify(t('configurations.savedSuccess'), 'success'),
+        onError: (error) => notify(error.message, 'error'),
+      },
+    );
 
   return (
     <Card role="region" aria-labelledby="setup-tasks">
