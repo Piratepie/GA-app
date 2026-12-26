@@ -245,4 +245,28 @@ describe('Procedural proposals (PostgreSQL 18)', () => {
     await expectOk(set(id, 'VOTING', { votingSessionId: vote.id }));
     expect((await get(it_)).motions.open?.votingSession).toEqual({ id: vote.id, name: vote.name });
   });
+
+  it('enforces secret votes for EXCLUDE motions and public votes for SECRET_VOTE motions', async () => {
+    const [secretVote, publicVote, immediateVote] = await Promise.all([
+      createVote(chair, { type: 'FORM_SECRET', start: false }),
+      createVote(chair, { type: 'FORM_PUBLIC', start: false }),
+      createVote(chair, { type: 'IMMEDIATE', start: false }),
+    ]);
+
+    const excludeId = await openMotion(nl, { kind: 'EXCLUDE', text: 'Sam, for disruption' });
+    const badPublic = await set(excludeId, 'VOTING', { votingSessionId: publicVote.id });
+    expect([badPublic.status, badPublic.body.error.code]).toEqual([400, 'WRONG_SESSION_TYPE']);
+    const badImmediate = await set(excludeId, 'VOTING', { votingSessionId: immediateVote.id });
+    expect([badImmediate.status, badImmediate.body.error.code]).toEqual([
+      400,
+      'WRONG_SESSION_TYPE',
+    ]);
+    await expectOk(set(excludeId, 'VOTING', { votingSessionId: secretVote.id }));
+    await expectOk(set(excludeId, 'DISMISSED'));
+
+    const secretReqId = await openMotion(it_, { kind: 'SECRET_VOTE' });
+    const badSecret = await set(secretReqId, 'VOTING', { votingSessionId: secretVote.id });
+    expect([badSecret.status, badSecret.body.error.code]).toEqual([400, 'WRONG_SESSION_TYPE']);
+    await expectOk(set(secretReqId, 'VOTING', { votingSessionId: publicVote.id }));
+  });
 });

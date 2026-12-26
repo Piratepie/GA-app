@@ -94,7 +94,7 @@ export class MediaService {
     if (
       kind === 'PUBLIC_ATTACHMENT' &&
       !PUBLIC_UPLOADERS.some((permission) => user.permissions.has(permission)) &&
-      !(await this.repo.managesAnOpportunity(user.id))
+      !(!user.isBanned && (await this.repo.managesAnOpportunity(user.id)))
     ) {
       throw forbidden('FORBIDDEN', 'Manager privileges required to upload public attachments');
     }
@@ -138,9 +138,11 @@ export class MediaService {
 
     if (media.kind === 'PRIVATE_ATTACHMENT') {
       const isAuthorized =
-        user.permissions.has('opportunities.manage') ||
+        user.isAdmin ||
         media.ownerUserId === user.id ||
-        (await this.repo.isUserOpportunityManagerForMedia(media.id, user.id)) ||
+        (!user.isBanned && (await this.repo.isUserOpportunityManagerForMedia(media.id, user.id))) ||
+        (user.permissions.has('opportunities.manage') &&
+          (await this.repo.belongsToApplication(media.id))) ||
         (user.permissions.has('delegations.manage') &&
           (await this.repo.belongsToDelegation(media.id)));
 

@@ -9,19 +9,23 @@ const DAY = 24 * 60 * MINUTE;
 const inFuture = (ms) => new Date(Date.now() + ms).toISOString();
 const dateIn = (days) => inFuture(days * DAY).slice(0, 10);
 
+const cookiesOf = (response) => response.headers.getSetCookie().map((value) => value.split(';')[0]);
+
 /** Signs in through the fake ESN Accounts and returns a function that calls the API as this person. */
 async function signIn(username) {
-  const service = `${process.env.APP_ORIGIN}/api/v1/auth/cas/callback`;
-  const login = await fetch(
-    `${ACCOUNTS}/login?user=${username}&service=${encodeURIComponent(service)}`,
-    { redirect: 'manual' },
-  );
+  const start = await fetch(`${APP}/api/v1/auth/cas/login`, { redirect: 'manual' });
+  const { searchParams } = new URL(start.headers.get('location'), process.env.APP_ORIGIN);
+  const service = encodeURIComponent(searchParams.get('service'));
+  const login = await fetch(`${ACCOUNTS}/login?user=${username}&service=${service}`, {
+    redirect: 'manual',
+  });
   const { search } = new URL(login.headers.get('location'));
-  const callback = await fetch(`${APP}/api/v1/auth/cas/callback${search}`, { redirect: 'manual' });
-  const cookie = callback.headers
-    .getSetCookie()
-    .map((value) => value.split(';')[0])
-    .find((value) => value.startsWith('ga_session='));
+  const callback = await fetch(`${APP}/api/v1/auth/cas/callback${search}`, {
+    redirect: 'manual',
+    headers: { Cookie: cookiesOf(start).join('; ') },
+  });
+  // With HTTPS the name starts with __Host-
+  const cookie = cookiesOf(callback).find((value) => /^(__Host-)?ga_session=./.test(value));
   if (!cookie) throw new Error(`${username} could not sign in`);
 
   return async (method, path, body) => {

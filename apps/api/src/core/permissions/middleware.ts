@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Permission, SessionPermission } from '@ga-app/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import type { CookieOptions } from 'hono/utils/cookie';
 import type { Env } from '../../env.js';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { AppEnv } from '../../types.js';
@@ -23,6 +24,23 @@ export function isSecureCookieEnv(env: Env): boolean {
 }
 
 /**
+ * Shared options for host-locked cookies. Under HTTPS, Hono prefixes the name with `__Host-`
+ * so untrusted sibling subdomains cannot overwrite it via cookie tossing.
+ */
+export function hostCookieOptions(env: Env): CookieOptions {
+  const common = { httpOnly: true, sameSite: 'Lax', path: '/' } as const;
+  return isSecureCookieEnv(env) ? { ...common, secure: true, prefix: 'host' } : common;
+}
+
+export function getHostCookie(c: Context, name: string, env: Env): string | undefined {
+  return isSecureCookieEnv(env) ? getCookie(c, name, 'host') : getCookie(c, name);
+}
+
+export function formatHostCookieName(name: string, env: Env): string {
+  return isSecureCookieEnv(env) ? `__Host-${name}` : name;
+}
+
+/**
  * Loads the current session and fresh User row from PostgreSQL on every request.
  * Never caches roles/permissions so admin promotions/demotions and bans apply immediately.
  */
@@ -32,7 +50,7 @@ export function sessionLoaderMiddleware(prisma: PrismaClient, env: Env): Middlew
     c.set('session', null);
     c.set('guestTicketId', null);
 
-    const rawToken = getCookie(c, env.SESSION_COOKIE_NAME);
+    const rawToken = getHostCookie(c, env.SESSION_COOKIE_NAME, env);
     if (!rawToken) {
       await next();
       return;
@@ -56,12 +74,7 @@ export function sessionLoaderMiddleware(prisma: PrismaClient, env: Env): Middlew
       user.isAdmin && !session.user.isAdmin && isLoginTooOldForTeam(user, now);
     if (session.expiresAt.getTime() <= now.getTime() || isTeamRoleOutdated) {
       await prisma.session.deleteMany({ where: { id: session.id } });
-      deleteCookie(c, env.SESSION_COOKIE_NAME, {
-        path: '/',
-        secure: isSecureCookieEnv(env),
-        httpOnly: true,
-        sameSite: 'Lax',
-      });
+      deleteCookie(c, env.SESSION_COOKIE_NAME, hostCookieOptions(env));
       await next();
       return;
     }
@@ -78,10 +91,7 @@ export function sessionLoaderMiddleware(prisma: PrismaClient, env: Env): Middlew
       });
       if (updated.count > 0) {
         setCookie(c, env.SESSION_COOKIE_NAME, rawToken, {
-          httpOnly: true,
-          sameSite: 'Lax',
-          path: '/',
-          secure: isSecureCookieEnv(env),
+          ...hostCookieOptions(env),
           maxAge: ttlSeconds,
         });
       }
@@ -157,6 +167,9 @@ export function requireOpportunityEditor(paramName = 'id'): MiddlewareHandler<Ap
     const user = c.get('user');
     if (!user) {
       throw unauthorized();
+    }
+    if (user.isBanned) {
+      throw forbidden('USER_BANNED', 'Your account is currently restricted from this action');
     }
     if (!user.permissions.has('opportunities.manage')) {
       const opportunityId = c.req.param(paramName) ?? '';

@@ -23,6 +23,8 @@ export const DecisionSummarySchema = z.object({
   result: z.string().nullable(),
   /** The vote was held, but no option got the majority it needed. */
   isWithoutWinner: z.boolean(),
+  /** Too few were present, so whatever the votes were, nothing was decided. */
+  isWithoutQuorum: z.boolean(),
   assembly: z.string().nullable(),
   /** YYYY-MM-DD, in the time zone of the app. */
   decidedOn: z.string().nullable(),

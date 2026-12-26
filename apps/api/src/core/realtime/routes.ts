@@ -98,12 +98,20 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       200: {
         description: 'Says when the agenda, the speakers list or a vote of the event changed',
       },
+      404: {
+        description: 'Event not found',
+        content: { 'application/json': { schema: ApiErrorSchema } },
+      },
     },
   });
 
-  router.openapi(agendaSseRoute, (c) =>
-    createSseResponse(c, deps.realtime, realtimeChannels.agenda(c.req.valid('param').eventId)),
-  );
+  router.openapi(agendaSseRoute, async (c) => {
+    const { eventId } = c.req.valid('param');
+    if ((await deps.prisma.gaEvent.count({ where: { id: eventId } })) === 0) {
+      throw notFound('EVENT_NOT_FOUND', 'Event not found');
+    }
+    return createSseResponse(c, deps.realtime, realtimeChannels.agenda(eventId));
+  });
 
   const startingOrganisationSseRoute = defineRoute({
     method: 'get',
@@ -112,16 +120,22 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     policy: requireAuth,
     module: 'voting',
     request: { params: z.object({ eventId: z.string().min(1) }) },
-    responses: { 200: { description: 'Says when a starting country was picked for the event' } },
+    responses: {
+      200: { description: 'Says when a starting country was picked for the event' },
+      404: {
+        description: 'Event not found',
+        content: { 'application/json': { schema: ApiErrorSchema } },
+      },
+    },
   });
 
-  router.openapi(startingOrganisationSseRoute, (c) =>
-    createSseResponse(
-      c,
-      deps.realtime,
-      realtimeChannels.startingOrganisation(c.req.valid('param').eventId),
-    ),
-  );
+  router.openapi(startingOrganisationSseRoute, async (c) => {
+    const { eventId } = c.req.valid('param');
+    if ((await deps.prisma.gaEvent.count({ where: { id: eventId } })) === 0) {
+      throw notFound('EVENT_NOT_FOUND', 'Event not found');
+    }
+    return createSseResponse(c, deps.realtime, realtimeChannels.startingOrganisation(eventId));
+  });
 
   return router;
 }

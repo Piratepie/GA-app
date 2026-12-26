@@ -1,6 +1,18 @@
-import { findVoter } from '@ga-app/shared';
+import { findVoter, type RoleMapping, resolveAppRoles, type UserRole } from '@ga-app/shared';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { fullName, USER_SUMMARY_SELECT } from './db/users.js';
+
+/** Statutes 19.1b and 38.4: they cannot be a delegate and cannot hold a proxy. */
+const EXCLUDED_ROLES: readonly UserRole[] = [
+  'INTERNATIONAL_BOARD',
+  'INTERNATIONAL_AB',
+  'INTERNATIONAL_AC',
+  'INTERNATIONAL_GA_CT',
+];
+
+export function mayRepresent(roles: readonly string[], roleMapping?: RoleMapping): boolean {
+  return !resolveAppRoles(roles, roleMapping).some((role) => EXCLUDED_ROLES.includes(role));
+}
 
 export interface RegisteredVoter {
   /** Null when nobody can cast the vote. */

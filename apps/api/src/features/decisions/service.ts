@@ -110,7 +110,8 @@ const toData = ({ decidedOn, ...input }: SavePastDecisionInput): PastDecisionDat
 });
 
 function toSummary(decision: Decision): DecisionListDto['decisions'][number] {
-  const { id, source, reference, title, kind, outcome, result, isWithoutWinner } = decision;
+  const { id, source, reference, title, kind, outcome, result } = decision;
+  const { isWithoutWinner, isWithoutQuorum } = decision;
   const { assembly, decidedOn, isIncluded } = decision;
   return {
     id,
@@ -121,6 +122,7 @@ function toSummary(decision: Decision): DecisionListDto['decisions'][number] {
     outcome,
     result,
     isWithoutWinner,
+    isWithoutQuorum,
     assembly,
     decidedOn,
     isIncluded,

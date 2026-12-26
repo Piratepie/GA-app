@@ -1,5 +1,6 @@
 import {
   type ImmediateResultsInput,
+  lacksQuorum,
   type QuorumDto,
   ROLL_CALL_QR_WINDOW_SECONDS,
   type RollCallCheckInDto,
@@ -146,12 +147,12 @@ export class VotingResultsService {
       const tickets = await this.repo.listTickets(id, {}, tx);
       assertKnownSeats(tickets, participants);
       const ballots = await this.repo.listBallots(id, tx);
-      const totalWeight = tickets.reduce((sum, ticket) => sum + ticket.weight, 0);
-      await this.repo.replaceTotals(
-        tx,
-        id,
-        toOptionTotals(ballots, input.ballotCounts, totalWeight),
-      );
+      // Statutes 33.8(a): not more votes than of the seats that took part, when those were ticked.
+      const counted = new Set(input.participantSeatIds.length > 0 ? participants : []);
+      const maxWeight = tickets
+        .filter((ticket) => counted.size === 0 || counted.has(ticket.id))
+        .reduce((sum, ticket) => sum + ticket.weight, 0);
+      await this.repo.replaceTotals(tx, id, toOptionTotals(ballots, input.ballotCounts, maxWeight));
       await this.repo.replaceSeatChoices(
         tx,
         id,
@@ -297,6 +298,7 @@ export class VotingResultsService {
     const session = await this.sessions.requireVisible(id, actor);
     this.assertMayReadResults(session, actor);
     const results = await loadResults(this.repo, session);
+    const hasQuorum = !lacksQuorum(results.quorum);
 
     const sheets: SheetSpec[] = [
       {
@@ -310,7 +312,7 @@ export class VotingResultsService {
             option.weight,
             option.validPercent,
             option.rawPercent,
-            option.optionId === ballot.winnerOptionId ? 'yes' : '',
+            hasQuorum && option.optionId === ballot.winnerOptionId ? 'yes' : '',
           ]),
           [ballot.text, '', 'Abstentions', ballot.abstainWeight, '', '', ''],
           [ballot.text, '', 'Absent', ballot.absentWeight, '', '', ''],
@@ -455,7 +457,7 @@ function toSeatChoices(
 function toOptionTotals(
   ballots: readonly BallotRow[],
   counts: ImmediateResultsInput['ballotCounts'],
-  totalWeight: number,
+  maxWeight: number,
 ): OptionTotal[] {
   const byBallot = new Map(counts.map((count) => [count.ballotId, count]));
   const known = new Set(ballots.map((ballot) => ballot.id));
@@ -478,10 +480,10 @@ function toOptionTotals(
         option.isAbstain ? (count?.abstainWeight ?? 0) : (count?.optionWeights[option.id] ?? 0),
       ),
     }));
-    if (totals.reduce((sum, total) => sum + total.totalWeight, 0n) > BigInt(totalWeight)) {
+    if (totals.reduce((sum, total) => sum + total.totalWeight, 0n) > BigInt(maxWeight)) {
       throw badRequest(
         'INVALID_COUNTS',
-        `The counts for "${ballot.text}" are higher than the total of ${totalWeight} votes`,
+        `The counts for "${ballot.text}" are higher than the ${maxWeight} votes of the seats that took part`,
       );
     }
     return totals;

@@ -109,8 +109,9 @@ describe('Statistics of the whole app (PostgreSQL 18)', () => {
     const one = await expectOk(
       admin<StatisticsDto>('GET', `/statistics?${query({ entityType: 'TOPICS' })}`),
     );
-    expect(one.usersByCountry).toEqual({ Italy: 12, Spain: 4, [SMALL_GROUPS]: 1 });
+    expect(one.usersByCountry).toEqual({ Italy: 12, [SMALL_GROUPS]: 5 });
     expect(JSON.stringify(one)).not.toContain('Malta');
+    expect(JSON.stringify(one)).not.toContain('Spain');
     expect(one.totals).toEqual({ users: 17, countries: 3, sections: 5 });
   });
 

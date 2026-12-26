@@ -212,4 +212,32 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     });
     expect(await minutes()).toContain('by Thursday, 27 May 2027');
   });
+
+  it('reports no valid decision when quorum was not reached', async () => {
+    const rc = await createVote(admin, {
+      type: 'ROLL_CALL',
+      seats: SEATS,
+      isWeighted: true,
+      start: false,
+    });
+    await inEvent(rc);
+    // Only IT (weight 2 of 10) is present -> HALF_OF_VOTES quorum is not reached.
+    await expectOk(
+      admin('POST', `/voting-sessions/${rc.id}/roll-call/results`, {
+        presentSeatIds: [seatOf(rc, 'IT')],
+        publish: true,
+      }),
+    );
+    await hold('FORM_SECRET');
+
+    const response = await bundle.app.request(`/api/v1/minutes/${eventId}`, {
+      headers: { cookie: admin.cookie ?? '' },
+    });
+    expect(response.status).toBe(200);
+    const md = await response.text();
+    expect(md).toContain('Quorum: not reached.');
+    expect(md).toContain('Quorum not reached — no valid decision.');
+    expect(md).not.toContain('“Approve” won');
+    expect(md).not.toContain('| **Approve** |');
+  });
 });

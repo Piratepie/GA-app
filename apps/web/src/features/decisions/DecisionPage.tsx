@@ -74,7 +74,7 @@ function Decision({ decision }: { decision: DecisionDto }) {
       )}
       {ballot && (
         <Section title={t('decisions.vote')}>
-          <BallotResult ballot={ballot} />
+          <BallotResult ballot={ballot} isWithoutQuorum={decision.isWithoutQuorum} />
         </Section>
       )}
       {pastVotes && (

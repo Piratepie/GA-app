@@ -202,3 +202,74 @@ describe('sanitizeReturnTo', () => {
     }
   });
 });
+
+describe('host cookie helpers and requireOpportunityEditor ban guard', () => {
+  it('applies __Host- prefix and Secure flag when APP_ORIGIN is https or NODE_ENV is production', async () => {
+    const { formatHostCookieName, hostCookieOptions } = await import(
+      '../../src/core/permissions/middleware.js'
+    );
+    const httpEnv = {
+      NODE_ENV: 'development',
+      APP_ORIGIN: 'http://localhost:5173',
+    } as Parameters<typeof hostCookieOptions>[0];
+    const httpsEnv = {
+      NODE_ENV: 'development',
+      APP_ORIGIN: 'https://ga.esn.org',
+    } as Parameters<typeof hostCookieOptions>[0];
+    const prodEnv = {
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'http://internal:3000',
+    } as Parameters<typeof hostCookieOptions>[0];
+
+    expect(hostCookieOptions(httpEnv)).toEqual({
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/',
+    });
+    expect(formatHostCookieName('ga_session', httpEnv)).toBe('ga_session');
+    expect(formatHostCookieName('ga_rehearsal', httpEnv)).toBe('ga_rehearsal');
+
+    expect(hostCookieOptions(httpsEnv)).toEqual({
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/',
+      secure: true,
+      prefix: 'host',
+    });
+    expect(formatHostCookieName('ga_session', httpsEnv)).toBe('__Host-ga_session');
+    expect(formatHostCookieName('ga_rehearsal', httpsEnv)).toBe('__Host-ga_rehearsal');
+    expect(formatHostCookieName('ga_session', prodEnv)).toBe('__Host-ga_session');
+  });
+
+  it('rejects banned users in requireOpportunityEditor even if they have opportunities.manage or OpportunityManager row', async () => {
+    const { Hono } = await import('hono');
+    const { requireOpportunityEditor } = await import('../../src/core/permissions/middleware.js');
+    const { AppError } = await import('../../src/core/errors.js');
+    const app = new Hono();
+
+    app.use('*', async (c, next) => {
+      c.set(
+        'user' as never,
+        {
+          id: 'banned_mgr',
+          isBanned: true,
+          permissions: new Set(['opportunities.manage']),
+        } as never,
+      );
+      await next();
+    });
+    app.get('/opportunities/:id', requireOpportunityEditor('id') as never, (c) =>
+      c.json({ ok: true }),
+    );
+    app.onError((err, c) => {
+      if (err instanceof AppError) {
+        return c.json({ error: { code: err.code } }, err.status);
+      }
+      throw err;
+    });
+
+    const res = await app.request('/opportunities/opp-1');
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: { code: 'USER_BANNED' } });
+  });
+});

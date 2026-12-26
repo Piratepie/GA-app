@@ -34,6 +34,14 @@ describe('small groups in the statistics', () => {
       3,
     );
     expect(merged.totals).toEqual({ Italy: 4, [SMALL_GROUPS]: 3 });
+    // Spain goes too, because Malta alone would be the only one behind "small groups"
+    const single = mergeSmallGroups(
+      [row('Italy', 12), row('Spain', 4), row('Malta', 1)],
+      [row('Spain', 4, 'a'), row('Malta', 1, 'a')],
+      3,
+    );
+    expect(single.totals).toEqual({ Italy: 12, [SMALL_GROUPS]: 5 });
+    expect(new Set(single.series.map(({ name }) => name))).toEqual(new Set([SMALL_GROUPS]));
     // Italy has enough people over the whole period, so a quiet interval is fine.
     expect(merged.series.map(({ name }) => name)).toEqual(['Italy', SMALL_GROUPS, SMALL_GROUPS]);
   });

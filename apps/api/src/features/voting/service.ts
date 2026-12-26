@@ -8,7 +8,9 @@ import {
   type HolderCandidateDto,
   MAX_VOTERS_PER_SESSION,
   MIN_SESSION_DURATION_MINUTES,
+  parseGaRules,
   type RegisteredVotersDto,
+  RoleMappingSchema,
   SESSION_PERMISSIONS,
   type SessionPermission,
   type StartVotingSessionInput,
@@ -21,12 +23,14 @@ import {
   type VotingSessionSummaryDto,
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
+import { fullName } from '../../core/db/users.js';
 import { findPublishedWeights } from '../../core/db/voting-weights.js';
+import { mayRepresent } from '../../core/delegations.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
 import { type CurrentUser, sessionPermissionsOf, sha256Hex } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
-import { Prisma, type VotingSession } from '../../generated/prisma/client.js';
+import { Prisma, type User, type VotingSession } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import {
   holderName,
@@ -100,8 +104,12 @@ export class VotingSessionsService {
         : {
             OR: [
               { publishedSince: { lte: now } },
-              { scrutineers: { some: { userId: actor.id } } },
-              ...(actor.isBanned ? [] : [{ helpers: { some: helperOf(actor) } }]),
+              ...(actor.isBanned
+                ? []
+                : [
+                    { scrutineers: { some: { userId: actor.id } } },
+                    { helpers: { some: helperOf(actor) } },
+                  ]),
             ],
           };
     const rows = await this.repo.listSessions({
@@ -199,8 +207,17 @@ export class VotingSessionsService {
     if (!current) throw this.sessionNotFound();
     this.assertMayChangeTeam(current, input, actor);
     if (input.helpers) await this.assertRolesExist(input.helpers);
-    await this.editSetup(id, async (tx) => {
+    await this.editSetup(id, async (tx, session) => {
       const { scrutineers, helpers, publishedSince, majorityRulesOverride, ...plain } = input;
+      // The form sends everything, also what did not change
+      const before = current.scrutineers.map(({ userId }) => userId);
+      const addedScrutineers = scrutineers?.filter((userId) => !before.includes(userId)) ?? [];
+      const isOtherEvent = Boolean(plain.eventId) && plain.eventId !== session.eventId;
+      if (addedScrutineers.length > 0 || isOtherEvent) {
+        const holders = holdersOf(await this.repo.listTickets(id, {}, tx));
+        await this.assertNoVoterCounts(tx, addedScrutineers, holders);
+        if (isOtherEvent) await this.assertMayVoteAtAssembly(tx, holders, holders);
+      }
       await this.repo.updateSession(
         id,
         {
@@ -343,6 +360,9 @@ export class VotingSessionsService {
       if ((await this.repo.ticketTotals(id, tx)).remaining === 0) {
         throw badRequest('NO_VOTERS', 'Add at least one voter before starting');
       }
+      // Once more: roles change, and a copied vote has the seats of the old one
+      const holders = holdersOf(await this.repo.listTickets(id, {}, tx));
+      await this.assertMayHoldSeats(tx, session, holders, holders);
       await this.repo.updateSession(
         id,
         {
@@ -464,6 +484,11 @@ export class VotingSessionsService {
         holderUserId: voter.isGuest ? null : voter.holderUserId,
       })),
     );
+    // Checked afterwards, because a seat with only an e-mail address can get its holder just now
+    const before = new Set(existing.map((ticket) => ticket.id));
+    const seats = await this.repo.listTickets(session.id, {}, tx);
+    const added = seats.filter((ticket) => !before.has(ticket.id));
+    await this.assertMayHoldSeats(tx, session, holdersOf(added), holdersOf(seats));
   }
 
   async importFromSession(id: string, sourceId: string, actor: Actor): Promise<VoterRollDto> {
@@ -557,6 +582,14 @@ export class VotingSessionsService {
       if (ticket.holderUserId === input.newHolderUserId) {
         throw badRequest('SAME_HOLDER', 'This person already holds the seat');
       }
+      const others = (await this.repo.listTickets(id, {}, tx)).filter(({ id }) => id !== ticketId);
+      const { newHolderUserId } = input;
+      await this.assertMayHoldSeats(
+        tx,
+        session,
+        [newHolderUserId],
+        [...holdersOf(others), newHolderUserId],
+      );
       const done = await this.repo.reassignTicket(tx, {
         sessionId: id,
         ticketId,
@@ -616,9 +649,14 @@ export class VotingSessionsService {
         if (!session) throw this.sessionNotFound();
         this.assertSeatsCanChange(session);
         const registered = await this.registeredVoters(id, tx);
-        const holders = new Map(
-          (await this.repo.listTickets(id, {}, tx)).map((seat) => [seat.id, seat.holderUserId]),
-        );
+        const tickets = await this.repo.listTickets(id, {}, tx);
+        const holders = new Map(tickets.map((seat) => [seat.id, seat.holderUserId]));
+        const changing = new Set(registered.changes.map((change) => change.ticketId));
+        const newHolders = registered.changes.map((change) => change.newHolderUserId);
+        await this.assertMayHoldSeats(tx, session, newHolders, [
+          ...holdersOf(tickets.filter((seat) => !changing.has(seat.id))),
+          ...newHolders,
+        ]);
         for (const change of registered.changes) {
           const done = await this.repo.reassignTicket(tx, {
             sessionId: id,
@@ -866,6 +904,73 @@ export class VotingSessionsService {
     }
   }
 
+  /**
+   * Checks only who gets a seat now. A mistake in another seat must not stop the chair from giving
+   * this one to the right person during the assembly. `all` is every holder after the change.
+   */
+  private async assertMayHoldSeats(
+    tx: Tx,
+    session: Pick<VotingSession, 'id' | 'eventId'>,
+    added: readonly string[],
+    all: readonly string[],
+  ): Promise<void> {
+    if (added.length === 0) return;
+    const scrutineers = await tx.votingScrutineer.findMany({ where: { sessionId: session.id } });
+    await this.assertNoVoterCounts(
+      tx,
+      scrutineers.map(({ userId }) => userId),
+      added,
+    );
+    if (session.eventId) await this.assertMayVoteAtAssembly(tx, added, all);
+  }
+
+  /** Statutes 38.8(b): scrutineers must not have the right to vote. */
+  private async assertNoVoterCounts(
+    tx: Tx,
+    scrutineers: readonly string[],
+    holders: readonly string[],
+  ): Promise<void> {
+    const both = scrutineers.filter((userId) => holders.includes(userId));
+    if (both.length === 0) return;
+    const people = await tx.user.findMany({ where: { id: { in: both } } });
+    throw conflict(
+      'SCRUTINEER_IS_VOTER',
+      `${people.map(nameOf).join(', ')}: a scrutineer cannot have a seat in the same vote`,
+    );
+  }
+
+  /** The rules for delegates and proxies (Statutes 19.1b and 38.4), for seats given by hand. */
+  private async assertMayVoteAtAssembly(
+    tx: Tx,
+    added: readonly string[],
+    all: readonly string[],
+  ): Promise<void> {
+    const config = await tx.appConfiguration.findUnique({
+      where: { id: 1 },
+      select: { gaRules: true, roleMapping: true },
+    });
+    const { maxProxies } = parseGaRules(config?.gaRules);
+    const roleMapping = RoleMappingSchema.safeParse(config?.roleMapping).data;
+    const people = await tx.user.findMany({ where: { id: { in: [...new Set(added)] } } });
+
+    const excluded = people.filter((person) => !mayRepresent(person.roles, roleMapping));
+    if (excluded.length > 0) {
+      throw badRequest(
+        'MAY_NOT_REPRESENT',
+        `${excluded.map(nameOf).join(', ')}: members of the International Board, the Arbitration Board, the Audit Commission and the GA CT cannot have a seat in a vote of the assembly`,
+      );
+    }
+    const overLimit = people.filter(
+      (person) => all.filter((userId) => userId === person.id).length > 1 + maxProxies,
+    );
+    if (overLimit.length > 0) {
+      throw conflict(
+        'TOO_MANY_PROXIES',
+        `${overLimit.map(nameOf).join(', ')} would have more than one own vote and ${maxProxies} proxies`,
+      );
+    }
+  }
+
   webOrigin(): string {
     return this.deps.env.APP_ORIGIN.replace(/\/+$/, '');
   }
@@ -882,6 +987,11 @@ export class VotingSessionsService {
     return conflict('ALREADY_VOTED', 'This seat has already voted');
   }
 }
+
+const nameOf = (user: User): string => fullName(user) || user.id;
+
+const holdersOf = (tickets: readonly TicketRow[]): string[] =>
+  tickets.flatMap((ticket) => ticket.holderUserId ?? []);
 
 /** Copies who may vote, never anything about how or whether they voted. */
 function toCleanSeat(ticket: TicketRow): VoterInput {

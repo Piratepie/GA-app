@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import {
   ApiErrorSchema,
   AuthProvidersSchema,
@@ -6,15 +7,65 @@ import {
   UsersListResponseSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import type { Context } from 'hono';
+import { deleteCookie, setCookie } from 'hono/cookie';
+import type { Env } from '../../env.js';
 import { isDevAuthEnabled } from '../../env.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { AppError, unauthorized } from '../errors.js';
-import { defineRoute, isSecureCookieEnv, publicRoute, requireAuth } from '../permissions/index.js';
+import {
+  defineRoute,
+  getHostCookie,
+  hostCookieOptions,
+  publicRoute,
+  requireAuth,
+} from '../permissions/index.js';
 import { createOAuthRoutes } from './oauth-routes.js';
 import { ensureAppConfiguration, toAuthUserDto } from './service.js';
 import { clearSessionCookie, RETURN_TO_COOKIE_NAME, sanitizeReturnTo } from './session-service.js';
 import { getCallbackUrl, prefersJson, signIn } from './sign-in.js';
+
+/** One for each tab in which somebody started to sign in, the newest last. */
+const PendingCasLoginsSchema = z.array(
+  z.object({ nonce: z.string().min(1), returnTo: z.string() }),
+);
+type PendingCasLogins = z.infer<typeof PendingCasLoginsSchema>;
+const MAX_PENDING_LOGINS = 5;
+
+function readPendingLogins(c: Context<AppEnv>, env: Env): PendingCasLogins {
+  try {
+    return PendingCasLoginsSchema.parse(
+      JSON.parse(getHostCookie(c, RETURN_TO_COOKIE_NAME, env) ?? '[]'),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writePendingLogins(c: Context<AppEnv>, env: Env, logins: PendingCasLogins): void {
+  if (logins.length === 0) {
+    deleteCookie(c, RETURN_TO_COOKIE_NAME, hostCookieOptions(env));
+    return;
+  }
+  setCookie(c, RETURN_TO_COOKIE_NAME, JSON.stringify(logins.slice(-MAX_PENDING_LOGINS)), {
+    ...hostCookieOptions(env),
+    maxAge: 600,
+  });
+}
+
+/** Works once, and leaves the sign-ins of other tabs alone. */
+function takePendingLogin(c: Context<AppEnv>, env: Env, nonce: string | null) {
+  const logins = readPendingLogins(c, env);
+  const found = logins.find((login) => login.nonce === nonce);
+  if (found) {
+    writePendingLogins(
+      c,
+      env,
+      logins.filter((login) => login !== found),
+    );
+  }
+  return found;
+}
 
 export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
@@ -60,15 +111,11 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
   router.openapi(casLoginRoute, (c) => {
     const returnTo = sanitizeReturnTo(c.req.query('returnTo'));
-    setCookie(c, RETURN_TO_COOKIE_NAME, returnTo, {
-      httpOnly: true,
-      sameSite: 'Lax',
-      path: '/',
-      secure: isSecureCookieEnv(deps.env),
-      maxAge: 600,
-    });
-    const serviceUrl = getCallbackUrl(deps, 'cas');
-    return c.redirect(deps.casProvider.getLoginUrl(serviceUrl), 302);
+    const nonce = crypto.randomBytes(32).toString('base64url');
+    writePendingLogins(c, deps.env, [...readPendingLogins(c, deps.env), { nonce, returnTo }]);
+    const serviceUrl = new URL(getCallbackUrl(deps, 'cas'));
+    serviceUrl.searchParams.set('nonce', nonce);
+    return c.redirect(deps.casProvider.getLoginUrl(serviceUrl.toString()), 302);
   });
 
   const casCallbackRoute = defineRoute({
@@ -91,21 +138,20 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
   router.openapi(casCallbackRoute, async (c) => {
     const url = new URL(c.req.url);
-    const serviceUrl = getCallbackUrl(deps, 'cas');
     const appOrigin = deps.env.APP_ORIGIN.replace(/\/+$/, '');
-    const returnTo = sanitizeReturnTo(
-      getCookie(c, RETURN_TO_COOKIE_NAME) ?? c.req.query('returnTo'),
-    );
-
-    deleteCookie(c, RETURN_TO_COOKIE_NAME, {
-      httpOnly: true,
-      sameSite: 'Lax',
-      path: '/',
-      secure: isSecureCookieEnv(deps.env),
-    });
+    const pending = takePendingLogin(c, deps.env, url.searchParams.get('nonce'));
 
     try {
-      const profile = await deps.casProvider.validateCallback(url.searchParams, serviceUrl);
+      if (!pending) {
+        throw unauthorized('CAS_VALIDATION_FAILED', 'The login was not started in this browser');
+      }
+      const returnTo = sanitizeReturnTo(pending.returnTo);
+      const serviceUrl = new URL(getCallbackUrl(deps, 'cas'));
+      serviceUrl.searchParams.set('nonce', pending.nonce);
+      const profile = await deps.casProvider.validateCallback(
+        url.searchParams,
+        serviceUrl.toString(),
+      );
       await signIn(c, deps, profile);
       return c.redirect(`${appOrigin}${returnTo}`, 302);
     } catch (err) {
@@ -191,6 +237,7 @@ export function createAuthRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     const session = c.get('session');
     if (session) {
       await deps.prisma.session.deleteMany({ where: { id: session.id } });
+      deps.realtime.evictSession(session.id);
     }
     clearSessionCookie(c, deps.env);
     return c.body(null, 204);

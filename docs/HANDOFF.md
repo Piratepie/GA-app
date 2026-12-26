@@ -23,7 +23,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 
 - Implement **CAS 2/3 (`CasProvider` using `/serviceValidate` or `/p3/serviceValidate`)** + **`DevProvider`** (strictly hard-blocked when `NODE_ENV=production` by `assertSafeProductionConfig()` in `apps/api/src/env.ts`) + a containerized **`fake-cas`** server (`./fake-cas`, port `8080`) for local development and E2E testing behind `AuthProvider`.
 - Since December 2026 also **OAuth 2.0 with PKCE**, next to CAS and off until an installation has its own client ID and secret. See [oauth-login.md](./oauth-login.md).
-- Server-side revocable PostgreSQL sessions (`sessions` table, SHA-256 hashed token) delivered via the `ga_session` cookie (`HttpOnly; SameSite=Lax; Path=/`; `Secure` in production or when `APP_ORIGIN` is `https://`), with a 7-day sliding TTL (`SESSION_TTL_DAYS`) and **live DB permission loading on every request** (zero stale JWT/cache windows).
+- Server-side revocable PostgreSQL sessions (`sessions` table, SHA-256 hashed token) delivered via the `ga_session` cookie (`HttpOnly; SameSite=Lax; Path=/`; `Secure` and named `__Host-ga_session` in production or when `APP_ORIGIN` is `https://`), with a 7-day sliding TTL (`SESSION_TTL_DAYS`) and **live DB permission loading on every request** (zero stale JWT/cache windows).
 
 ### Decision 3 — Statutory Voting Math & Ballot Rules
 
@@ -106,7 +106,8 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Nobody can read results while voting is open, administrators included.
     - Creating and deleting sessions are permissions of their own; assigned scrutineers can do everything else in their session.
     - The majority rules are copied into the session when voting starts. Changing the defaults later never changes an old result.
-    - A ban does not take away a statutory vote.
+    - A ban does not take away a statutory vote. It does take away what a scrutineer may do.
+    - A scrutineer cannot have a seat in the same vote (Statutes 38.8). In a vote of an event, the rules for delegates and proxies also count for seats that somebody gives by hand (19.1, 38.4).
     - Guest codes are stored as a hash and shown once. Only wrong codes count towards the rate limit, so guests who share the venue's network do not lock each other out.
   - Results are shown as bars, not as Recharts diagrams. The Excel file has the same numbers.
 - [x] **M3 — Live Wall & Projector Mode** and **M4 — Standard Q&A Topics & Opportunities**
@@ -147,7 +148,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - The Audit Commission can look but not change.
     - Nobody has a ready-made role until an administrator adds members, except the roles that come with an ESN role, such as International Board and Proposers.
     - The older lists of dashboard and opportunities managers still work and give the same permissions.
-    - A ban takes away what somebody has through roles.
+    - A ban takes away what somebody has through roles, the older lists, or as manager of one opportunity.
     - Only people with every permission in a vote can change its scrutineers and helpers.
 - [x] **Quorum check**
   - Rules per vote, from the ESN Statutes of July 2026: more than half of the votes (33.6 with 38.5, the default), more than half of the members to amend the Statutes or Internal Rules (70.3, 71.1), four fifths of the members to dissolve (73.2), or none for a second meeting.

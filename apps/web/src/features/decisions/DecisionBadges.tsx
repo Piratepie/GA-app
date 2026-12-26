@@ -32,7 +32,8 @@ export function OutcomeBadges({ decision }: { decision: DecisionSummaryDto }) {
 /** What came out of it in words, next to or instead of "Adopted" or "Rejected". */
 export function useResultText(): (decision: DecisionSummaryDto) => string | null {
   const { t } = useTranslation();
-  return ({ source, result, isWithoutWinner }) => {
+  return ({ source, result, isWithoutWinner, isWithoutQuorum }) => {
+    if (isWithoutQuorum) return t('decisions.noQuorum');
     if (isWithoutWinner) return t('decisions.noWinner');
     if (!result) return null;
     return source === 'PAST' ? result : t('decisions.winner', { name: result });

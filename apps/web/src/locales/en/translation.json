@@ -2338,6 +2338,7 @@
     },
     "winner": "“{{name}}” won the vote.",
     "noWinner": "No option got the majority it needed.",
+    "noQuorum": "The quorum was not reached, so nothing was decided.",
     "leftOut": "Not in the register",
     "text": "Text that was decided on",
     "previousText": "Text before",

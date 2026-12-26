@@ -1,4 +1,4 @@
-import type { BallotResultDto, VotingResultsDto } from '@ga-app/shared';
+import { type BallotResultDto, lacksQuorum, type VotingResultsDto } from '@ga-app/shared';
 import { CheckCircle2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,13 +30,23 @@ function VoterList({ title, voters }: { title: string; voters: string[] }) {
   );
 }
 
-export function BallotResult({ ballot }: { ballot: BallotResultDto }) {
+export function BallotResult({
+  ballot,
+  isWithoutQuorum = false,
+}: {
+  ballot: BallotResultDto;
+  isWithoutQuorum?: boolean;
+}) {
   const { t } = useTranslation();
   const isPublic = ballot.options.some((option) => option.voters);
 
+  const winnerId = isWithoutQuorum ? null : ballot.winnerOptionId;
+
   let outcome: ReactNode;
-  if (ballot.winnerOptionId) {
-    const winner = ballot.options.find((option) => option.optionId === ballot.winnerOptionId);
+  if (isWithoutQuorum) {
+    outcome = <Badge variant="destructive">{t('voting.quorum.notMet')}</Badge>;
+  } else if (winnerId) {
+    const winner = ballot.options.find((option) => option.optionId === winnerId);
     outcome = (
       <Badge variant="success">{t('voting.results.winner', { name: winner?.label })}</Badge>
     );
@@ -60,7 +70,7 @@ export function BallotResult({ ballot }: { ballot: BallotResultDto }) {
 
       <ul className="space-y-3">
         {ballot.options.map((option) => {
-          const isWinner = option.optionId === ballot.winnerOptionId;
+          const isWinner = option.optionId === winnerId;
           return (
             <li key={option.optionId}>
               <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -134,7 +144,11 @@ export function ResultsView({ results }: { results: VotingResultsDto }) {
         </Card>
       )}
       {results.ballots.map((ballot) => (
-        <BallotResult key={ballot.ballotId} ballot={ballot} />
+        <BallotResult
+          key={ballot.ballotId}
+          ballot={ballot}
+          isWithoutQuorum={lacksQuorum(results.quorum)}
+        />
       ))}
     </section>
   );

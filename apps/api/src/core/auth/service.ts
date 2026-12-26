@@ -13,6 +13,7 @@ import {
   buildDefaultAppConfigurationRow,
   ensureAppConfiguration,
 } from '../db/app-configuration.js';
+import { mayRepresent } from '../delegations.js';
 import { forbidden } from '../errors.js';
 import { isAdminThroughTeam } from '../permissions/administrators.js';
 import { type CurrentUser, withPermissions } from '../permissions/effective.js';
@@ -146,15 +147,25 @@ export async function completeLogin(
     },
   });
 
-  // Auto-match pending non-guest voting seats by email (case-insensitive)
+  // Auto-match pending non-guest voting seats by email (case-insensitive). Not a seat that they
+  // may not have (Statutes 19.1b and 38.8): it stays without a holder, and the voter list says so.
   if (profile.email.trim().length > 0) {
+    const maySitInAssembly = mayRepresent(profile.roles, parseRoleMapping(config.roleMapping));
     await prisma.$executeRaw`
-      UPDATE "voting_tickets"
+      UPDATE "voting_tickets" t
       SET "holder_user_id" = ${user.id}
       WHERE "holder_user_id" IS NULL
         AND "is_guest" = false
         AND "holder_email" IS NOT NULL
         AND LOWER("holder_email") = LOWER(${profile.email.trim()})
+        AND NOT EXISTS (
+          SELECT 1 FROM "voting_scrutineers" s
+          WHERE s."session_id" = t."session_id" AND s."user_id" = ${user.id}
+        )
+        AND (${maySitInAssembly} OR EXISTS (
+          SELECT 1 FROM "voting_sessions" v
+          WHERE v."id" = t."session_id" AND v."event_id" IS NULL
+        ))
     `;
   }
 

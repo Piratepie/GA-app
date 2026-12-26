@@ -1,5 +1,6 @@
 import {
   type BallotResultDto,
+  lacksQuorum,
   type MajorityType,
   type QuorumDto,
   type QuorumRule,
@@ -234,13 +235,14 @@ function bodies(): Block[] {
 function decisions({ votes, proposals }: MinutesInput): Block[] {
   const published = new Set(votes.filter((vote) => vote.results).map((vote) => vote.id));
   const rows: Text[][] = [
-    ...votes.flatMap((vote) =>
-      (vote.results?.ballots ?? []).map((ballot) => [
+    ...votes.flatMap((vote) => {
+      const quorum = vote.results?.quorum ?? null;
+      return (vote.results?.ballots ?? []).map((ballot) => [
         ballot.text,
         capitalise(MAJORITY[ballot.majorityType]),
-        outcomeOf(ballot),
-      ]),
-    ),
+        outcomeOf(ballot, quorum),
+      ]);
+    }),
     // Decided without a vote in the app, for example because nobody objected.
     ...proposals
       .flatMap((proposal) => [...proposal.amendments, proposal])
@@ -396,7 +398,7 @@ const voteBlocks =
           : 'Abstentions count for the majority, votes that were not cast do not.',
       ),
       quorumLine(quorum),
-      ...ballots.flatMap((ballot) => ballotBlocks(ballot)),
+      ...ballots.flatMap((ballot) => ballotBlocks(ballot, quorum)),
     ];
   };
 
@@ -419,9 +421,10 @@ function quorumLine(quorum: QuorumDto | null): Block {
   );
 }
 
-function ballotBlocks(ballot: BallotResultDto): Block[] {
+function ballotBlocks(ballot: BallotResultDto, quorum: QuorumDto | null): Block[] {
   const total = BigInt(ballot.castWeight) + BigInt(ballot.absentWeight);
   const ofAll = (weight: number) => percent(toPercentage(BigInt(weight), total));
+  const hasQuorum = !lacksQuorum(quorum);
   // Only public votes and shows of hands have voters. A secret vote never gets here with names.
   const breakdown = [
     ...ballot.options.map(({ label, voters }) => ({ label, voters })),
@@ -445,7 +448,7 @@ function ballotBlocks(ballot: BallotResultDto): Block[] {
             percent(option.rawPercent),
             percent(option.validPercent),
           ];
-          return option.optionId === ballot.winnerOptionId
+          return hasQuorum && option.optionId === ballot.winnerOptionId
             ? cells.map((cell) => [bold(cell)])
             : cells;
         }),
@@ -464,11 +467,12 @@ function ballotBlocks(ballot: BallotResultDto): Block[] {
           },
         ]
       : []),
-    paragraph(bold('Outcome: '), outcomeOf(ballot)),
+    paragraph(bold('Outcome: '), outcomeOf(ballot, quorum)),
   ];
 }
 
-function outcomeOf(ballot: BallotResultDto): string {
+function outcomeOf(ballot: BallotResultDto, quorum: QuorumDto | null): string {
+  if (lacksQuorum(quorum)) return 'Quorum not reached — no valid decision.';
   const winner = ballot.options.find((option) => option.optionId === ballot.winnerOptionId);
   if (winner) return `“${winner.label}” won with ${percent(winner.validPercent)}.`;
   if (ballot.isTie) return 'Tied, so no option won.';

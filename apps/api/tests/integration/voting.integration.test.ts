@@ -15,10 +15,12 @@ import {
   seedBaseFixtures,
 } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { completeLogin } from '../../src/core/auth/service.js';
 import { realtimeChannels } from '../../src/core/realtime/hub.js';
 import { eraseVoteTrails } from '../../src/features/voting/jobs.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { createOrganisations } from '../setup/delegations.js';
+import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
 
@@ -647,5 +649,303 @@ describe('Voting (PostgreSQL 18)', () => {
     expect(event).not.toContain(session.ballots[0]?.options[0]?.id);
     bundle.deps.realtime.closeAll();
     await reader.cancel();
+  });
+
+  describe('statutory eligibility and manual count safeguards', () => {
+    it('hides draft sessions from banned scrutineers in the session list', async () => {
+      const { body: draft } = await admin<VotingSessionDto>('POST', '/voting-sessions', {
+        name: 'Secret draft',
+        type: 'FORM_SECRET',
+        scrutineers: ['scrutineer'],
+      });
+      const scrutineer = await apiAs(bundle, 'scrutineer');
+      const before = await scrutineer<{ sessions: VotingSessionDto[] }>('GET', '/voting-sessions');
+      expect(before.body.sessions.map((entry) => entry.id)).toContain(draft.id);
+
+      await bundle.deps.prisma.user.update({
+        where: { id: 'scrutineer' },
+        data: { isBanned: true },
+      });
+      const after = await scrutineer<{ sessions: VotingSessionDto[] }>('GET', '/voting-sessions');
+      expect(after.body.sessions).toEqual([]);
+    });
+
+    it('blocks scrutineer-voter overlap on addVoters, update, and reassign', async () => {
+      const withScrutineer = await createVote(admin, {
+        scrutineers: ['scrutineer'],
+        start: false,
+      });
+      const overlapAdd = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${withScrutineer.id}/voters`,
+        {
+          voters: [{ voterIdentifier: 'SC', label: 'Scrutineer Seat', holderUserId: 'scrutineer' }],
+        },
+      );
+      expect([overlapAdd.status, overlapAdd.body.error.code]).toEqual([409, 'SCRUTINEER_IS_VOTER']);
+
+      const withSeats = await createVote(admin, { seats: SEATS, start: false });
+      const overlapUpdate = await admin<ErrorBody>('PUT', `/voting-sessions/${withSeats.id}`, {
+        scrutineers: ['delegate_nl'],
+      });
+      expect([overlapUpdate.status, overlapUpdate.body.error.code]).toEqual([
+        409,
+        'SCRUTINEER_IS_VOTER',
+      ]);
+
+      await admin('PUT', `/voting-sessions/${withSeats.id}`, { scrutineers: ['scrutineer'] });
+      const overlapReassign = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${withSeats.id}/tickets/${seatOf(withSeats, 'NL')}/reassign`,
+        { newHolderUserId: 'scrutineer', reason: 'Conflict test' },
+      );
+      expect([overlapReassign.status, overlapReassign.body.error.code]).toEqual([
+        409,
+        'SCRUTINEER_IS_VOTER',
+      ]);
+    });
+
+    it('enforces excluded statutory roles and maxProxies on GA-linked sessions', async () => {
+      const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA 2027' });
+      const { body: session } = await admin<VotingSessionDto>('POST', '/voting-sessions', {
+        name: 'GA Vote',
+        type: 'FORM_SECRET',
+        eventId,
+      });
+
+      // admin holds international.president (INTERNATIONAL_BOARD) -> excluded under Art. 19.1(b).
+      const excludedAdd = await admin<ErrorBody>('POST', `/voting-sessions/${session.id}/voters`, {
+        voters: [{ voterIdentifier: 'IB', label: 'Board Seat', holderUserId: 'admin' }],
+      });
+      expect([excludedAdd.status, excludedAdd.body.error.code]).toEqual([400, 'MAY_NOT_REPRESENT']);
+
+      // Default maxProxies is 2 -> 1 own seat + 2 proxies = 3 seats max per holder.
+      const threeSeats = await admin('POST', `/voting-sessions/${session.id}/voters`, {
+        voters: [
+          { voterIdentifier: 'NL', label: 'Netherlands', holderUserId: 'delegate_nl' },
+          { voterIdentifier: 'BE', label: 'Belgium', holderUserId: 'delegate_nl' },
+          { voterIdentifier: 'LU', label: 'Luxembourg', holderUserId: 'delegate_nl' },
+        ],
+      });
+      expect(threeSeats.status).toBe(201);
+
+      const fourthSeat = await admin<ErrorBody>('POST', `/voting-sessions/${session.id}/voters`, {
+        voters: [{ voterIdentifier: 'DE', label: 'Germany', holderUserId: 'delegate_nl' }],
+      });
+      expect([fourthSeat.status, fourthSeat.body.error.code]).toEqual([409, 'TOO_MANY_PROXIES']);
+
+      const itRoll = await admin<VoterRollDto>('POST', `/voting-sessions/${session.id}/voters`, {
+        voters: [{ voterIdentifier: 'IT', label: 'Italy', holderUserId: 'delegate_it' }],
+      });
+      expect(itRoll.status).toBe(201);
+      const itTicketId = itRoll.body.tickets.find((t) => t.voterIdentifier === 'IT')?.id ?? '';
+
+      const excludedReassign = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/tickets/${itTicketId}/reassign`,
+        { newHolderUserId: 'admin', reason: 'Invalid IB holder' },
+      );
+      expect([excludedReassign.status, excludedReassign.body.error.code]).toEqual([
+        400,
+        'MAY_NOT_REPRESENT',
+      ]);
+
+      const tooManyReassign = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/tickets/${itTicketId}/reassign`,
+        { newHolderUserId: 'delegate_nl', reason: '4th seat' },
+      );
+      expect([tooManyReassign.status, tooManyReassign.body.error.code]).toEqual([
+        409,
+        'TOO_MANY_PROXIES',
+      ]);
+    });
+
+    it('counts a seat with a choice as taking part, also when its box was not ticked', async () => {
+      const session = await createVote(admin, {
+        type: 'IMMEDIATE',
+        seats: SEATS,
+        isWeighted: true,
+        start: false,
+      });
+      const options = ['Yes', 'No'];
+      const { ballots } = await expectOk(
+        admin<VotingSessionDto>('PUT', `/voting-sessions/${session.id}/ballots`, {
+          ballots: [
+            { text: 'Per seat', majorityType: 'SIMPLE', options },
+            { text: 'In total', majorityType: 'SIMPLE', options },
+          ],
+        }),
+      );
+      const [perSeat, inTotal] = ballots;
+      const saved = await admin('POST', `/voting-sessions/${session.id}/immediate-results`, {
+        publish: false,
+        participantSeatIds: [seatOf(session, 'NL')],
+        ballotCounts: [
+          {
+            ballotId: perSeat?.id,
+            optionWeights: {},
+            abstainWeight: 0,
+            seatChoices: { [seatOf(session, 'IT')]: perSeat?.options[0]?.id },
+          },
+          {
+            ballotId: inTotal?.id,
+            optionWeights: { [inTotal?.options[0]?.id ?? '']: 3 },
+            abstainWeight: 0,
+          },
+        ],
+      });
+      expect(saved.status).toBe(200);
+    });
+
+    it('does not give a scrutineer or a board member the seat with their e-mail address at sign-in', async () => {
+      const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA 2027' });
+      const holderAfterSignIn = async (body: object, roles: string[]) => {
+        const { id } = await expectOk(
+          admin<VotingSessionDto>('POST', '/voting-sessions', {
+            name: 'By e-mail',
+            type: 'FORM_SECRET',
+            ...body,
+          }),
+        );
+        await expectOk(
+          admin('POST', `/voting-sessions/${id}/voters`, {
+            voters: [{ voterIdentifier: 'NL', label: 'NL', holderEmail: 'anna@esn.test' }],
+          }),
+        );
+        await completeLogin(
+          bundle.deps.prisma,
+          bundle.deps.env,
+          {
+            userId: 'anna',
+            email: 'anna@esn.test',
+            firstName: 'Anna',
+            lastName: 'New',
+            roles,
+            sectionCode: 'NL-AMST-ESN',
+            section: 'ESN Amsterdam',
+            country: 'Netherlands',
+            avatarUrl: null,
+          },
+          { ipAddress: null, userAgent: null },
+        );
+        const [seat] = await bundle.deps.prisma.votingTicket.findMany({ where: { sessionId: id } });
+        await bundle.deps.prisma.user.update({ where: { id: 'anna' }, data: { email: '' } });
+        return seat?.holderUserId;
+      };
+      const board = ['international.president'];
+      expect(await holderAfterSignIn({ scrutineers: ['anna'] }, [])).toBeNull();
+      expect(await holderAfterSignIn({ eventId }, board)).toBeNull();
+      expect(await holderAfterSignIn({}, board)).toBe('anna');
+      expect(await holderAfterSignIn({ eventId }, [])).toBe('anna');
+    });
+
+    it('lets the chair repair one seat while another one still breaks a rule', async () => {
+      const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA 2027' });
+      const session = await createVote(admin, { seats: SEATS, start: false });
+      await expectOk(admin('PUT', `/voting-sessions/${session.id}`, { eventId }));
+      // Two wrong holders, from before the rule or because somebody got a new role afterwards
+      await bundle.deps.prisma.votingTicket.updateMany({
+        where: { sessionId: session.id },
+        data: { holderUserId: 'admin' },
+      });
+      const repaired = await admin(
+        'POST',
+        `/voting-sessions/${session.id}/tickets/${seatOf(session, 'NL')}/reassign`,
+        { newHolderUserId: 'delegate_nl', reason: 'Right person' },
+      );
+      expect(repaired.status).toBe(200);
+      // The form sends the event along, also when only the name changed
+      const renamed = await admin('PUT', `/voting-sessions/${session.id}`, {
+        name: 'New',
+        eventId,
+      });
+      expect(renamed.status).toBe(200);
+
+      const start = await admin<ErrorBody>('POST', `/voting-sessions/${session.id}/start`, {
+        endsAt: inMinutes(30),
+      });
+      expect([start.status, start.body.error.code]).toEqual([400, 'MAY_NOT_REPRESENT']);
+    });
+
+    it('caps a manual count at the seats that took part, and never at the roll call', async () => {
+      const session = await createVote(admin, {
+        type: 'IMMEDIATE',
+        seats: SEATS,
+        isWeighted: true,
+        start: false,
+      });
+      const ballot = session.ballots[0];
+      const approve = ballot?.options[0]?.id ?? '';
+      const reject = ballot?.options[1]?.id ?? '';
+      const seatIt = seatOf(session, 'IT');
+
+      // With participantSeatIds = [IT] (weight 2), counts totaling 3 must be rejected.
+      const overParticipants = await admin<ErrorBody>(
+        'POST',
+        `/voting-sessions/${session.id}/immediate-results`,
+        {
+          publish: false,
+          participantSeatIds: [seatIt],
+          ballotCounts: [
+            {
+              ballotId: ballot?.id,
+              optionWeights: { [approve]: 2, [reject]: 1 },
+              abstainWeight: 0,
+            },
+          ],
+        },
+      );
+      expect([overParticipants.status, overParticipants.body.error.code]).toEqual([
+        400,
+        'INVALID_COUNTS',
+      ]);
+
+      const withinParticipants = await admin(
+        'POST',
+        `/voting-sessions/${session.id}/immediate-results`,
+        {
+          publish: false,
+          participantSeatIds: [seatIt],
+          ballotCounts: [
+            {
+              ballotId: ballot?.id,
+              optionWeights: { [approve]: 2, [reject]: 0 },
+              abstainWeight: 0,
+            },
+          ],
+        },
+      );
+      expect(withinParticipants.status).toBe(200);
+
+      // Nobody ticked, and only IT (2 of 3 votes) at the roll call: somebody can have come in later.
+      const rollCall = await createVote(admin, {
+        type: 'ROLL_CALL',
+        seats: SEATS,
+        isWeighted: true,
+        start: false,
+      });
+      await admin(
+        'PUT',
+        `/voting-sessions/${rollCall.id}/tickets/${seatOf(rollCall, 'IT')}/presence`,
+        { present: true },
+      );
+      const moreThanRollCall = await admin(
+        'POST',
+        `/voting-sessions/${session.id}/immediate-results`,
+        {
+          publish: true,
+          participantSeatIds: [],
+          ballotCounts: [
+            {
+              ballotId: ballot?.id,
+              optionWeights: { [approve]: 2, [reject]: 1 },
+              abstainWeight: 0,
+            },
+          ],
+        },
+      );
+      expect(moreThanRollCall.status).toBe(200);
+    });
   });
 });

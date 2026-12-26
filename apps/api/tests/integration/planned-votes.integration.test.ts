@@ -133,14 +133,14 @@ describe('Votes that open and close by themselves (PostgreSQL 18)', () => {
     async (_, seats, endsAt, late) => {
       const vote = await createVote(admin, {
         seats,
-        scrutineers: ['delegate_it'],
+        scrutineers: ['scrutineer'],
         start: false,
       });
       await letTimePass(vote.id, endsAt, late);
       await openPlannedVotes(bundle.deps);
       await openPlannedVotes(bundle.deps);
       expect(await get(admin, vote.id)).toMatchObject({ status: 'READY', plannedOpening: null });
-      expect(await notified('voting.notOpened')).toEqual(['admin', 'delegate_it']);
+      expect(await notified('voting.notOpened')).toEqual(['admin', 'scrutineer']);
       expect(await notified('voting.opened')).toEqual([]);
     },
   );

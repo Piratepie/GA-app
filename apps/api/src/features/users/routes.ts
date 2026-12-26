@@ -24,7 +24,7 @@ const SearchQuery = z.object({ search: z.string().trim().min(2).max(100) });
 
 export function createUsersRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
-  const repo = new UsersRepository(deps.prisma);
+  const repo = new UsersRepository(deps.prisma, deps.storage);
 
   router.openapi(
     defineRoute({
@@ -90,6 +90,7 @@ export function createUsersRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
           'Take away the administrator role of this member before you remove their data',
         );
       }
+      deps.realtime.evictUser(c.req.valid('param').id);
       return c.body(null, 204);
     },
   );

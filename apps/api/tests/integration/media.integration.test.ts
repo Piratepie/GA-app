@@ -116,11 +116,103 @@ describe('Media Upload, Inline Sharp 600x600 Thumbnail, Kind Isolation & Private
     // Unauthenticated -> 401
     expect((await bundle.app.request(`/api/v1/media/attachments/${id}`)).status).toBe(401);
 
-    // Opportunities manager & Admin -> 200
+    // Unattached private file: Opportunities manager -> 403, Admin -> 200
     expect(
       (
         await bundle.app.request(`/api/v1/media/attachments/${id}`, {
           headers: { Cookie: oppMgr.cookieHeader },
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await bundle.app.request(`/api/v1/media/attachments/${id}`, {
+          headers: { Cookie: admin.cookieHeader },
+        })
+      ).status,
+    ).toBe(200);
+
+    // Once attached to an application, Opportunities manager -> 200
+    await bundle.deps.prisma.opportunity.create({
+      data: {
+        name: 'Media Auth Call',
+        content: '',
+        yearOfCreation: new Date().getUTCFullYear(),
+        publishedSince: new Date(Date.now() - 1000),
+        applications: {
+          create: {
+            userId: 'delegate_nl',
+            motivation: 'Attached',
+            attachments: {
+              create: { expectedAttachmentName: 'Motivation', mediaFileId: id },
+            },
+          },
+        },
+      },
+    });
+    expect(
+      (
+        await bundle.app.request(`/api/v1/media/attachments/${id}`, {
+          headers: { Cookie: oppMgr.cookieHeader },
+        })
+      ).status,
+    ).toBe(200);
+
+    // Kind isolation: public /media/images/:id MUST NOT serve private attachment
+    expect((await bundle.app.request(`/api/v1/media/images/${id}`)).status).toBe(404);
+  });
+
+  it('prevents opportunities.manage from downloading delegation signed letters', async () => {
+    const member = await createSessionCookie(bundle.prismaHandle.pool, 'delegate_nl');
+    const oppMgr = await createSessionCookie(bundle.prismaHandle.pool, 'opp_mgr');
+    const delMgr = await createSessionCookie(bundle.prismaHandle.pool, 'scrutineer');
+    const admin = await createSessionCookie(bundle.prismaHandle.pool, 'admin');
+
+    await bundle.deps.prisma.permissionRole.create({
+      data: {
+        name: 'Delegation Reviewer',
+        permissions: ['delegations.manage'],
+        members: { create: { userId: 'scrutineer' } },
+      },
+    });
+
+    const form = new FormData();
+    form.append(
+      'file',
+      new File([Buffer.from('%PDF-1.4\nsigned-delegation')], 'delegation.pdf', {
+        type: 'application/pdf',
+      }),
+    );
+    form.append('kind', 'PRIVATE_ATTACHMENT');
+    const uploadRes = await bundle.app.request('/api/v1/media/attachments', {
+      method: 'POST',
+      headers: { Cookie: member.cookieHeader },
+      body: form,
+    });
+    expect(uploadRes.status).toBe(201);
+    const { id } = (await uploadRes.json()) as { id: string };
+
+    const event = await bundle.deps.prisma.gaEvent.create({ data: { name: 'GA Delegation Test' } });
+    const org = await bundle.deps.prisma.nationalOrganisation.create({
+      data: { code: 'NL', name: 'ESN Netherlands' },
+    });
+    await bundle.deps.prisma.delegation.create({
+      data: { eventId: event.id, organisationId: org.id, documentId: id },
+    });
+
+    // opportunities.manage must NOT access delegation letters
+    expect(
+      (
+        await bundle.app.request(`/api/v1/media/attachments/${id}`, {
+          headers: { Cookie: oppMgr.cookieHeader },
+        })
+      ).status,
+    ).toBe(403);
+    // delegations.manage and admin CAN access delegation letters
+    expect(
+      (
+        await bundle.app.request(`/api/v1/media/attachments/${id}`, {
+          headers: { Cookie: delMgr.cookieHeader },
         })
       ).status,
     ).toBe(200);
@@ -131,9 +223,26 @@ describe('Media Upload, Inline Sharp 600x600 Thumbnail, Kind Isolation & Private
         })
       ).status,
     ).toBe(200);
+  });
 
-    // Kind isolation: public /media/images/:id MUST NOT serve private attachment
-    expect((await bundle.app.request(`/api/v1/media/images/${id}`)).status).toBe(404);
+  it('rejects attachment uploads from banned users', async () => {
+    const banned = await createSessionCookie(bundle.prismaHandle.pool, 'banned_user');
+
+    const form = new FormData();
+    form.append(
+      'file',
+      new File([Buffer.from('%PDF-1.4\nbanned-upload')], 'spam.pdf', {
+        type: 'application/pdf',
+      }),
+    );
+    form.append('kind', 'PRIVATE_ATTACHMENT');
+
+    const uploadRes = await bundle.app.request('/api/v1/media/attachments', {
+      method: 'POST',
+      headers: { Cookie: banned.cookieHeader },
+      body: form,
+    });
+    expect(uploadRes.status).toBe(403);
   });
 
   it('downloads non-Latin-1 Unicode attachment filenames cleanly with RFC 5987 Content-Disposition (no 500)', async () => {

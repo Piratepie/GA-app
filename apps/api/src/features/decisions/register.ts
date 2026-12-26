@@ -18,6 +18,7 @@ export interface PublishedVote {
   name: string;
   assembly: string | null;
   heldAt: Date;
+  isWithoutQuorum: boolean;
   ballots: ReadonlyArray<{ kind: DecisionKind; isIncluded: boolean; result: DecisionBallotDto }>;
 }
 
@@ -82,7 +83,8 @@ function fromProposal(
   timezone: string,
 ): Decision {
   return {
-    ...resultOf(ballot),
+    // What a person recorded counts more than the roll call in the app
+    ...resultOf(ballot, vote?.isWithoutQuorum === true && !proposal.outcome),
     id: `proposal-${proposal.id}`,
     source: 'PROPOSAL',
     reference: proposalReference(proposal),
@@ -114,7 +116,7 @@ function fromBallot(
   timezone: string,
 ): Decision {
   return {
-    ...resultOf(result),
+    ...resultOf(result, vote.isWithoutQuorum),
     id: `vote-${result.ballotId}`,
     source: 'VOTE',
     reference: null,
@@ -134,12 +136,16 @@ function fromBallot(
   };
 }
 
-function resultOf(ballot: DecisionBallotDto | undefined) {
-  const winner = ballot?.options.find((option) => option.optionId === ballot.winnerOptionId);
+function resultOf(ballot: DecisionBallotDto | undefined, withoutQuorum: boolean) {
+  const isWithoutQuorum = ballot !== undefined && withoutQuorum;
+  const winner = isWithoutQuorum
+    ? undefined
+    : ballot?.options.find((option) => option.optionId === ballot.winnerOptionId);
   return {
     ballot: ballot ?? null,
     result: winner?.label ?? null,
     isWithoutWinner: ballot !== undefined && !winner,
+    isWithoutQuorum,
   };
 }
 
@@ -155,6 +161,7 @@ function fromPast(row: PastDecision): Decision {
     outcome: row.outcome,
     result: row.result || null,
     isWithoutWinner: false,
+    isWithoutQuorum: false,
     assembly: row.assembly,
     decidedOn: isoDay(row.decidedOn),
     isIncluded: true,

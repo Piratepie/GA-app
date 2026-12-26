@@ -23,8 +23,9 @@ status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
 compose up -d --wait --wait-timeout 120
 api=http://localhost:3000/api/v1/auth
 check "the login goes to the real ESN Accounts and back to this app" \
-  "$(curl --silent --output /dev/null --write-out '%header{location}' "$api/cas/login")" \
-  "https://accounts.esn.org/cas/login?service=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fv1%2Fauth%2Fcas%2Fcallback"
+  "$(curl --silent --output /dev/null --write-out '%header{location}' "$api/cas/login" |
+    sed 's/%3Fnonce%3D[A-Za-z0-9_-]*$/%3Fnonce%3D/')" \
+  "https://accounts.esn.org/cas/login?service=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fv1%2Fauth%2Fcas%2Fcallback%3Fnonce%3D"
 check "nobody can sign in without ESN Accounts" \
   "$(status -H 'Content-Type: application/json' -d '{"userId":"admin"}' "$api/dev/login")" 404
 check "there are no example accounts" \

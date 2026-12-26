@@ -12,14 +12,13 @@ import {
   type ReviewDelegationInput,
   type RoleMapping,
   RoleMappingSchema,
-  resolveAppRoles,
   type SaveDelegationInput,
-  type UserRole,
   type UserSummaryDto,
   type VoterChoice,
 } from '@ga-app/shared';
 import { iso, isoDay } from '../../core/dates.js';
 import { fullName, toUserSummary } from '../../core/db/users.js';
+import { mayRepresent } from '../../core/delegations.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
@@ -28,14 +27,6 @@ import type { AppDeps } from '../../types.js';
 import type { DelegationRow, DelegationsRepository } from './repository.js';
 
 const MAX_PEOPLE = 20;
-
-/** Statutes 19.1b and 38.4: they cannot be a delegate and cannot hold a proxy. */
-const EXCLUDED_ROLES: readonly UserRole[] = [
-  'INTERNATIONAL_BOARD',
-  'INTERNATIONAL_AB',
-  'INTERNATIONAL_AC',
-  'INTERNATIONAL_GA_CT',
-];
 
 interface Settings {
   rules: GaRules;
@@ -248,11 +239,7 @@ export class DelegationsService {
     if (people.length !== unique.length) {
       throw badRequest('USER_NOT_FOUND', 'Somebody has never signed in to this app');
     }
-    const excluded = people.filter((person) =>
-      resolveAppRoles(person.roles, settings.roleMapping).some((role) =>
-        EXCLUDED_ROLES.includes(role),
-      ),
-    );
+    const excluded = people.filter((person) => !mayRepresent(person.roles, settings.roleMapping));
     if (excluded.length > 0) {
       throw badRequest(
         'MAY_NOT_REPRESENT',

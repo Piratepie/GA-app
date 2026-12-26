@@ -136,8 +136,27 @@ export class AgendaMotions {
           return this.open(tx, agenda, motion);
         case 'VOTING':
           if (motion.status === 'WAITING') throw motionChanged();
-          if (votingSessionId && !(await this.repo.votingSessionExists(tx, votingSessionId))) {
-            throw badRequest('LINK_NOT_FOUND', 'The linked vote does not exist any more');
+          if (votingSessionId) {
+            const session = await tx.votingSession.findUnique({
+              where: { id: votingSessionId },
+              select: { type: true },
+            });
+            if (!session) {
+              throw badRequest('LINK_NOT_FOUND', 'The linked vote does not exist any more');
+            }
+            // Statutes 38.6: a vote about a person is secret, and a vote on having a secret vote is public
+            if (motion.kind === 'EXCLUDE' && session.type !== 'FORM_SECRET') {
+              throw badRequest(
+                'WRONG_SESSION_TYPE',
+                'A vote on excluding a person must be a secret vote',
+              );
+            }
+            if (motion.kind === 'SECRET_VOTE' && session.type === 'FORM_SECRET') {
+              throw badRequest(
+                'WRONG_SESSION_TYPE',
+                'A procedural vote on holding a secret vote must be public',
+              );
+            }
           }
           return this.repo.updateMotion(tx, id, {
             status,

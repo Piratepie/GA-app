@@ -246,4 +246,53 @@ describe('Permission roles (PostgreSQL 18)', () => {
     const unknown = await admin('POST', '/permission-roles', { name: 'X', permissions: ['all'] });
     expect(unknown.status).toBe(400);
   });
+
+  it('strips session management permissions from a banned scrutineer', async () => {
+    const draft = await expectOk(
+      admin<VotingSessionDto>('POST', '/voting-sessions', { name: 'Draft', type: 'FORM_SECRET' }),
+    );
+    await expectOk(admin('PUT', `/voting-sessions/${draft.id}`, { scrutineers: ['scrutineer'] }));
+    const open = await createVote(admin, { seats: SEATS, start: false });
+    await expectOk(admin('PUT', `/voting-sessions/${open.id}`, { scrutineers: ['scrutineer'] }));
+    await expectOk(
+      admin('POST', `/voting-sessions/${open.id}/start`, {
+        endsAt: new Date(Date.now() + 3_600_000).toISOString(),
+      }),
+    );
+
+    expect((await sam('GET', `/voting-sessions/${draft.id}`)).status).toBe(200);
+    const before = await expectOk(sam<VotingSessionDto>('GET', `/voting-sessions/${open.id}`));
+    expect(before.canManage).toBe(true);
+    expect(before.myPermissions).toContain('voting.run');
+
+    await bundle.deps.prisma.user.update({
+      where: { id: 'scrutineer' },
+      data: { isBanned: true },
+    });
+
+    expect((await sam('GET', `/voting-sessions/${draft.id}`)).status).toBe(404);
+    expect((await sam('POST', `/voting-sessions/${open.id}/stop`)).status).toBe(403);
+    const after = await expectOk(sam<VotingSessionDto>('GET', `/voting-sessions/${open.id}`));
+    expect(after.canManage).toBe(false);
+    expect(after.myPermissions).toEqual([]);
+  });
+
+  it('strips legacy dashboard and opportunities manager permissions when banned', async () => {
+    const dashMgr = await apiAs(bundle, 'dashboard_mgr');
+    const oppMgr = await apiAs(bundle, 'opp_mgr');
+    expect(await permissionsOf(dashMgr)).toContain('dashboard.manage');
+    expect(await permissionsOf(oppMgr)).toContain('opportunities.manage');
+
+    await bundle.deps.prisma.user.updateMany({
+      where: { id: { in: ['dashboard_mgr', 'opp_mgr'] } },
+      data: { isBanned: true },
+    });
+
+    expect(await permissionsOf(dashMgr)).toEqual([]);
+    expect(await permissionsOf(oppMgr)).toEqual([]);
+    expect(
+      (await dashMgr('POST', '/useful-links', { title: 'Blocked', url: 'https://esn.org' })).status,
+    ).toBe(403);
+    expect((await oppMgr('POST', '/opportunities', { name: 'Blocked' })).status).toBe(403);
+  });
 });

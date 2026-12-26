@@ -142,7 +142,7 @@ People can ask what you have about them, or ask you to correct or delete it. **Y
 
 - **To see or receive their data.** Everybody can use **Download my data** on their own profile page. It does not have what others wrote about them, files on your own computers, or what is in backups. For people without an account, such as guests in a vote, collect it by hand with [the table](#what-the-app-stores) as a list. Leave out the data of other people.
 - **To correct it.** Name, e-mail address and section come from ESN Accounts. The person changes them there and signs in again.
-- **To delete it.** Use **Configurations > Privacy > Remove a member's data**. It deletes the account, applications, drafts and badges. Questions and answers stay under the name "Former member", and votes stay counted.
+- **To delete it.** Use **Configurations > Privacy > Remove a member's data**. It deletes the account, applications with their files, drafts and badges. A signed letter of a delegation stays. Questions and answers stay under the name "Former member", and votes stay counted.
 
 After removing somebody, check these by hand:
 

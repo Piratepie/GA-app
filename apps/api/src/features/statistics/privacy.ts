@@ -22,13 +22,19 @@ export function groupsToHide(
   return hidden;
 }
 
-/** Puts the small groups together under one name, so that nothing says which they are. */
+/**
+ * Puts the small groups together under one name, so that nothing says which they are. The sums stay
+ * right, because the chart adds up the groups of each interval.
+ */
 export function mergeSmallGroups(
   wholePeriod: readonly SeriesRow[],
   series: readonly SeriesRow[],
   minimum: number,
 ) {
-  const small = new Set(wholePeriod.filter(({ users }) => users < minimum).map(({ name }) => name));
+  const small = groupsToHide(
+    wholePeriod.map(({ name, users }) => ({ name, people: users })),
+    minimum,
+  );
   const totals: Record<string, number> = {};
   for (const { name, users } of wholePeriod) {
     const key = small.has(name) ? SMALL_GROUPS : name;

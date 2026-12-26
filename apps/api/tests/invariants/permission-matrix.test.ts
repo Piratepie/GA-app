@@ -938,11 +938,25 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     },
     {
       routeKey: 'GET /api/v1/media/attachments/:id',
-      buildRequest: async (ctx) => ({
-        method: 'GET',
-        path: `/api/v1/media/attachments/${await ctx.privateAttachmentId()}`,
-      }),
-      // Owned by member -> member/oppMgr/admin allowed, banned/dashMgr forbidden, anon 401
+      buildRequest: async (ctx) => {
+        const mediaFileId = await ctx.privateAttachmentId();
+        await bundle.deps.prisma.opportunity.create({
+          data: {
+            name: 'Matrix Opportunity',
+            content: '',
+            yearOfCreation: 2027,
+            applications: {
+              create: {
+                userId: 'delegate_nl',
+                motivation: 'Matrix application',
+                attachments: { create: { expectedAttachmentName: 'CV', mediaFileId } },
+              },
+            },
+          },
+        });
+        return { method: 'GET', path: `/api/v1/media/attachments/${mediaFileId}` };
+      },
+      // In an application of member -> member/oppMgr/admin allowed, banned/dashMgr forbidden, anon 401
       expected: {
         anon: [401],
         member: [200],

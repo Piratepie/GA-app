@@ -95,4 +95,60 @@ describe('SSE RealtimeHub & ModuleRegistry Enforcement (PostgreSQL 18)', () => {
     // Verify helper export directly
     expect(typeof requireModuleEnabled).toBe('function');
   });
+
+  it('returns 404 EVENT_NOT_FOUND for unknown eventId on agenda and starting-organisation SSE routes', async () => {
+    const member = await createSessionCookie(bundle.prismaHandle.pool, 'delegate_nl');
+
+    const agendaRes = await bundle.app.request('/api/v1/sse/agenda/nonexistent-event', {
+      headers: { Cookie: member.cookieHeader },
+    });
+    expect(agendaRes.status).toBe(404);
+    expect(((await agendaRes.json()) as { error: { code: string } }).error.code).toBe(
+      'EVENT_NOT_FOUND',
+    );
+    expect(bundle.deps.realtime.subscriberCount(realtimeChannels.agenda('nonexistent-event'))).toBe(
+      0,
+    );
+
+    const startOrgRes = await bundle.app.request(
+      '/api/v1/sse/starting-organisation/nonexistent-event',
+      {
+        headers: { Cookie: member.cookieHeader },
+      },
+    );
+    expect(startOrgRes.status).toBe(404);
+    expect(((await startOrgRes.json()) as { error: { code: string } }).error.code).toBe(
+      'EVENT_NOT_FOUND',
+    );
+    expect(
+      bundle.deps.realtime.subscriberCount(
+        realtimeChannels.startingOrganisation('nonexistent-event'),
+      ),
+    ).toBe(0);
+  });
+
+  it('evicts active SSE connections for the session on POST /api/v1/auth/logout', async () => {
+    const member = await createSessionCookie(bundle.prismaHandle.pool, 'delegate_nl');
+    const res = await bundle.app.request('/api/v1/sse/user', {
+      headers: { Cookie: member.cookieHeader },
+    });
+    expect(res.status).toBe(200);
+
+    const reader = res.body?.getReader();
+    expect(reader).toBeDefined();
+    if (!reader) return;
+
+    await reader.read(); // connected event
+    const channel = realtimeChannels.user('delegate_nl');
+    expect(bundle.deps.realtime.subscriberCount(channel)).toBe(1);
+
+    const logoutRes = await bundle.app.request('/api/v1/auth/logout', {
+      method: 'POST',
+      headers: { Cookie: member.cookieHeader },
+    });
+    expect(logoutRes.status).toBe(204);
+    expect(bundle.deps.realtime.subscriberCount(channel)).toBe(0);
+
+    await reader.cancel();
+  });
 });

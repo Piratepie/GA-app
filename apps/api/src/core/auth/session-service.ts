@@ -3,7 +3,7 @@ import type { Context } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
 import type { Env } from '../../env.js';
 import type { PrismaClient, Session } from '../../generated/prisma/client.js';
-import { isSecureCookieEnv, sha256Hex } from '../permissions/middleware.js';
+import { hostCookieOptions, sha256Hex } from '../permissions/middleware.js';
 
 export const RETURN_TO_COOKIE_NAME = 'ga_return_to';
 
@@ -34,21 +34,13 @@ export async function createSession(
 
 export function setSessionCookie(c: Context, rawToken: string, env: Env): void {
   setCookie(c, env.SESSION_COOKIE_NAME, rawToken, {
-    httpOnly: true,
-    sameSite: 'Lax',
-    path: '/',
-    secure: isSecureCookieEnv(env),
+    ...hostCookieOptions(env),
     maxAge: env.SESSION_TTL_DAYS * 24 * 60 * 60,
   });
 }
 
 export function clearSessionCookie(c: Context, env: Env): void {
-  deleteCookie(c, env.SESSION_COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: 'Lax',
-    path: '/',
-    secure: isSecureCookieEnv(env),
-  });
+  deleteCookie(c, env.SESSION_COOKIE_NAME, hostCookieOptions(env));
 }
 
 export { sanitizeReturnTo } from '@ga-app/shared';

@@ -76,9 +76,16 @@ describe('OAuth login of ESN Accounts, against the practice server', () => {
   }
 
   async function signInWithCas(username = 'nora') {
-    const callback = 'http://localhost:3000/api/v1/auth/cas/callback';
+    const start = await bundle.app.request('/api/v1/auth/cas/login');
+    const casUrl = new URL(start.headers.get('location') ?? '');
+    const callback = casUrl.searchParams.get('service') ?? '';
+    const nonce = new URL(callback).searchParams.get('nonce') ?? '';
+    const cookie = (start.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
     const ticket = await getCasCallbackTicket(esnAccounts.url, callback, username);
-    return bundle.app.request(`/api/v1/auth/cas/callback?ticket=${ticket}`);
+    return bundle.app.request(
+      `/api/v1/auth/cas/callback?nonce=${encodeURIComponent(nonce)}&ticket=${encodeURIComponent(ticket)}`,
+      { headers: { Cookie: cookie } },
+    );
   }
 
   function expectSignedIn(res: Response, page = '/profile') {
