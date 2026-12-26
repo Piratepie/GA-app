@@ -16,7 +16,7 @@ import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
 
 const KEY = ['proposals'];
 
-/** The proposals of an event, or without one those of the next assembly. */
+/** The proposals of an event, or without one those of the current assembly. */
 export function useProposals(eventId: string) {
   return useQuery({
     queryKey: [...KEY, 'list', eventId],

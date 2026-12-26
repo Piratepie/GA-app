@@ -29,7 +29,7 @@ const REFRESH_MS = 60_000;
 /** Spreads the requests of a full room over half a second. */
 const MAX_DELAY_MS = 500;
 
-/** The agenda of an event, or without one the agenda that was used last. Stays current by itself. */
+/** The agenda of an event, or without one the agenda of the current assembly. Stays current by itself. */
 export function useAgenda(eventId: string) {
   const queryClient = useQueryClient();
   const query = useQuery({

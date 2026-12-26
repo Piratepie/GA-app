@@ -1,3 +1,4 @@
+import { findCurrentEvent } from '../../core/current-event.js';
 import { ensureAppConfiguration } from '../../core/db/app-configuration.js';
 import { FORMER_MEMBER_ID, USER_SUMMARY_SELECT } from '../../core/db/users.js';
 import type {
@@ -39,17 +40,8 @@ export class DelegationsRepository {
     return this.prisma.gaEvent.findUnique({ where: { id } });
   }
 
-  /** The next assembly, or else the last one, or else the newest event. */
-  async findDefaultEvent(today: Date): Promise<GaEvent | null> {
-    const next = await this.prisma.gaEvent.findFirst({
-      where: { archivedAt: null, startsOn: { gte: today } },
-      orderBy: { startsOn: 'asc' },
-    });
-    if (next) return next;
-    return this.prisma.gaEvent.findFirst({
-      where: { archivedAt: null },
-      orderBy: [{ startsOn: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
-    });
+  findCurrentEvent(): Promise<GaEvent | null> {
+    return findCurrentEvent(this.prisma);
   }
 
   listVotingOrganisations(): Promise<NationalOrganisation[]> {

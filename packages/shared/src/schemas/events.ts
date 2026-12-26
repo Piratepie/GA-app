@@ -14,7 +14,10 @@ export type GaEventDto = z.infer<typeof GaEventSchema>;
 
 export const GaEventsListResponseSchema = z.object({
   events: z.array(GaEventSchema),
+  /** What every screen shows when nobody chose an event. Null when there are no events. */
+  currentEventId: z.string().nullable(),
 });
+export type GaEventsListDto = z.infer<typeof GaEventsListResponseSchema>;
 
 export const CreateGaEventSchema = z.object({
   name: z.string().trim().min(1, 'Event name is required').max(140),

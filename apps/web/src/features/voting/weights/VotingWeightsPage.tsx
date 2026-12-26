@@ -1,6 +1,5 @@
 import {
   calculateVotingWeights,
-  type GaEventDto,
   type VotingWeightRow,
   type VotingWeightsDto,
 } from '@ga-app/shared';
@@ -22,21 +21,13 @@ import { useAuth } from '@/lib/AuthContext';
 import { apiUrl } from '@/lib/basePath';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
+import { useCurrentEvent } from '@/lib/useCurrentEvent';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { usePublishWeights, useVotingWeights, useWithdrawWeights } from './api';
 import { WeightsTable } from './WeightsTable';
 
 const LIST_PATH = '/configurations?tab=organisations';
-
-/** The next assembly, or else the last one that has a date. */
-function defaultEvent(events: readonly GaEventDto[]): GaEventDto | undefined {
-  const today = new Date().toISOString().slice(0, 10);
-  const dated = events
-    .filter((event) => event.startsOn !== null)
-    .sort((a, b) => (a.startsOn ?? '').localeCompare(b.startsOn ?? ''));
-  return dated.find((event) => (event.startsOn ?? '') >= today) ?? dated.at(-1) ?? events[0];
-}
 
 const isSame = (a: readonly VotingWeightRow[], b: readonly VotingWeightRow[]) =>
   JSON.stringify(
@@ -51,8 +42,9 @@ export function VotingWeightsPage() {
   const { can } = useAuth();
   const errorMessage = useErrorMessage();
   const events = useEventOptions();
+  const { event: currentEvent } = useCurrentEvent();
   const [params, setParams] = useSearchParams();
-  const eventId = params.get('event') ?? defaultEvent(events)?.id ?? null;
+  const eventId = params.get('event') ?? currentEvent?.id ?? null;
   const { data, error, isLoading } = useVotingWeights(eventId);
 
   return (

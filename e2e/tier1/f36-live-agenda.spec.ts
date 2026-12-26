@@ -215,4 +215,19 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await adminClient.delete(`/api/v1/events/${event.id}`);
     }
   });
+
+  test('T1-F36-03: The chair hears that members see the agenda of another event first @ui', async ({
+    adminClient,
+    page,
+  }) => {
+    const event = await createEvent(adminClient);
+    const other = { ...event, id: 'other', name: 'Spring Assembly' };
+    await adminClient.put(`/api/v1/agenda/${event.id}`, { isPublished: true });
+    await page.route('**/api/v1/events', (route) =>
+      route.fulfill({ json: { events: [event, other], currentEventId: other.id } }),
+    );
+    await loginAs(page, PERSONAS.admin.id);
+    await page.goto(`${e2eEnv.baseUrl}/agenda?event=${event.id}`);
+    await expect(page.getByText('see Spring Assembly first')).toBeVisible();
+  });
 });

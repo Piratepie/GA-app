@@ -1,9 +1,11 @@
-import type { GaEventDto } from '@ga-app/shared';
 import { describe, expect, it } from 'vitest';
-import { currentEvent } from './currentEvent';
+import { currentEvent } from '../../src/core/current-event.js';
 
-const event = (name: string, startsOn: string | null, createdAt = '2026-01-01T00:00:00.000Z') =>
-  ({ id: name, name, startsOn, archivedAt: null, createdAt, updatedAt: createdAt }) as GaEventDto;
+const event = (name: string, startsOn: string | null, createdAt = '2026-01-01T00:00:00.000Z') => ({
+  name,
+  startsOn: startsOn ? new Date(startsOn) : null,
+  createdAt: new Date(createdAt),
+});
 
 const autumn = event('Autumn 2026', '2026-11-12');
 const spring = event('Spring 2027', '2027-05-06');
@@ -11,7 +13,7 @@ const later = event('Autumn 2027', '2027-11-11');
 const undated = event('No date yet', null, '2026-12-01T00:00:00.000Z');
 const all = [later, undated, autumn, spring];
 
-const on = (day: string, events = all) => currentEvent(events, new Date(`${day}T10:00:00Z`))?.name;
+const on = (day: string, events = all) => currentEvent(events, day)?.name;
 
 describe('currentEvent', () => {
   it('stays on an assembly while it goes on, also when the next one is already planned', () => {

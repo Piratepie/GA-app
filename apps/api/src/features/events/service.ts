@@ -1,4 +1,9 @@
-import type { CreateGaEventInput, GaEventDto, UpdateGaEventInput } from '@ga-app/shared';
+import type {
+  CreateGaEventInput,
+  GaEventDto,
+  GaEventsListDto,
+  UpdateGaEventInput,
+} from '@ga-app/shared';
 import { isoDay, toDate } from '../../core/dates.js';
 import { conflict, notFound } from '../../core/errors.js';
 import type { GaEvent } from '../../generated/prisma/client.js';
@@ -23,9 +28,12 @@ const toEventData = (input: UpdateGaEventInput) => ({
 export class EventsService {
   constructor(private readonly repo: EventsRepository) {}
 
-  async list(includeArchived: boolean): Promise<GaEventDto[]> {
-    const rows = await this.repo.list(includeArchived);
-    return rows.map(toGaEventDto);
+  async list(includeArchived: boolean): Promise<GaEventsListDto> {
+    const [rows, current] = await Promise.all([
+      this.repo.list(includeArchived),
+      this.repo.findCurrent(),
+    ]);
+    return { events: rows.map(toGaEventDto), currentEventId: current?.id ?? null };
   }
 
   async getById(id: string): Promise<GaEventDto> {

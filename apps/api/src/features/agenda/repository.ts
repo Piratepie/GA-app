@@ -1,4 +1,5 @@
 import type { SaveAgendaItemInput } from '@ga-app/shared';
+import { findCurrentEvent } from '../../core/current-event.js';
 import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
 import { isConfirmedDelegate } from '../../core/delegations.js';
 import type {
@@ -43,21 +44,8 @@ export class AgendaRepository {
     return this.prisma.gaEvent.findUnique({ where: { id } });
   }
 
-  /** The event whose agenda was used last, or else the newest event. */
-  async findDefaultEvent(includeUnpublished: boolean): Promise<GaEvent | null> {
-    const agenda = await this.prisma.agenda.findFirst({
-      where: {
-        event: { archivedAt: null },
-        ...(includeUnpublished ? {} : { isPublished: true }),
-      },
-      orderBy: { updatedAt: 'desc' },
-      include: { event: true },
-    });
-    if (agenda) return agenda.event;
-    return this.prisma.gaEvent.findFirst({
-      where: { archivedAt: null },
-      orderBy: { createdAt: 'desc' },
-    });
+  findCurrentEvent(): Promise<GaEvent | null> {
+    return findCurrentEvent(this.prisma);
   }
 
   findAgenda(eventId: string): Promise<Agenda | null> {

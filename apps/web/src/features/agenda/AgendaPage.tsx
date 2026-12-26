@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PendingVotesBanner } from '@/features/voting';
 import { apiUrl } from '@/lib/basePath';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { useCurrentEvent } from '@/lib/useCurrentEvent';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { useLinkedElement } from '@/lib/useLinkedElement';
@@ -95,6 +96,7 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
   const { t } = useTranslation();
   const change = useChangeAgenda(eventId);
   const { config } = usePublicConfig();
+  const { event: currentEvent } = useCurrentEvent();
   const [adding, setAdding] = useState(false);
   const [editingStream, setEditingStream] = useState(false);
   const setPublished = (isPublished: boolean) =>
@@ -103,6 +105,9 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
   return (
     <div className="space-y-4">
       {!agenda.isPublished && <Alert variant="warning">{t('agenda.draftNotice')}</Alert>}
+      {agenda.isPublished && currentEvent && currentEvent.id !== eventId && (
+        <Alert variant="info">{t('agenda.otherEventFirst', { name: currentEvent.name })}</Alert>
+      )}
       <ActionBar
         label={t('agenda.manage')}
         more={[

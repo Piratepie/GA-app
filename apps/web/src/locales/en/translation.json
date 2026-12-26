@@ -254,7 +254,7 @@
       "unarchivedMsg": "Event restored.",
       "deleted": "Event deleted.",
       "startsOn": "First day of the assembly",
-      "startsOnHint": "The deadlines for proposals count back from this day. Without it, nobody can submit proposals.",
+      "startsOnHint": "The app shows the assembly that is going on, or else the next one, and the deadlines for proposals count back from this day. Without it, nobody can submit proposals.",
       "noStart": "No first day yet, so there are no deadlines"
     },
     "badges": {
@@ -1846,6 +1846,7 @@
     "publish": "Publish the agenda",
     "unpublish": "Hide the agenda",
     "draftNotice": "Only you can see this agenda.",
+    "otherEventFirst": "Members who open Now or Agenda see {{name}} first: the assembly that is going on, or else the next one. The first day of an event decides this. You can set it under Configurations > Events.",
     "speakersList": "Speakers' list",
     "listSettings": "List settings",
     "listSettingsOpen": "Open, {{limit}}",

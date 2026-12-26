@@ -32,8 +32,7 @@ export function createEventsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
 
   router.openapi(listRoute, async (c) => {
     const includeArchived = c.req.query('all') === 'true';
-    const events = await service.list(includeArchived);
-    return c.json({ events }, 200);
+    return c.json(await service.list(includeArchived), 200);
   });
 
   const getRoute = defineRoute({

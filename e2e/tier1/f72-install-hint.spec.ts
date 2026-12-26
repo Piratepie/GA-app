@@ -96,7 +96,9 @@ test.describe('Tier 1 — F72: Installing the app', () => {
       createdAt: new Date().toISOString(),
     };
     let sessions: object[] = [];
-    await page.route('**/api/v1/events', (route) => route.fulfill({ json: { events: [event] } }));
+    await page.route('**/api/v1/events', (route) =>
+      route.fulfill({ json: { events: [event], currentEventId: event.id } }),
+    );
     await page.route('**/voting-sessions/my-pending', (route) =>
       route.fulfill({ json: { sessions } }),
     );
