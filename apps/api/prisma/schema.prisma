@@ -442,8 +442,12 @@ model MediaFile {
   storageKey   String    @unique @map("storage_key")
   thumbnailKey String?   @map("thumbnail_key")
   ownerUserId  String?   @map("owner_user_id")
+  /// The private document of an application that this is the public copy of. The copy never outlives it.
+  copyOfId     String?   @map("copy_of_id")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  copyOf                 MediaFile?              @relation("CopiesOfFile", fields: [copyOfId], references: [id], onDelete: Cascade)
+  copies                 MediaFile[]             @relation("CopiesOfFile")
   owner                  User?                   @relation("MediaOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
   appLogoConfigs         AppConfiguration[]      @relation("AppLogoMedia")
   appLogoDarkConfigs     AppConfiguration[]      @relation("AppLogoDarkMedia")
@@ -456,6 +460,7 @@ model MediaFile {
 
   @@index([kind])
   @@index([ownerUserId])
+  @@index([copyOfId])
   @@map("media_files")
 }
 

@@ -111,7 +111,12 @@ test.describe('Tier 4 — S09: Open Call Candidature Lifecycle: Apply, Review & 
 
       const promo = await adminClient.post<{ id: string; attachments: Array<{ url: string }> }>(
         '/api/v1/topics/from-application',
-        { applicationId: app.body.id, categoryId: cat.id, eventId: evt.id },
+        {
+          applicationId: app.body.id,
+          categoryId: cat.id,
+          eventId: evt.id,
+          publicFileIds: [priv.body.id],
+        },
       );
       expect(promo.status).toBe(201);
       promotedId = promo.body.id;

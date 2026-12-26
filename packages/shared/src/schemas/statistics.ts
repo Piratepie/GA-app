@@ -130,6 +130,6 @@ export const CleanupResultSchema = z.object({
   delegations: z.number().int(),
   speakerRequests: z.number().int(),
   motions: z.number().int(),
-  privateFiles: z.number().int(),
+  files: z.number().int(),
 });
 export type CleanupResultDto = z.infer<typeof CleanupResultSchema>;

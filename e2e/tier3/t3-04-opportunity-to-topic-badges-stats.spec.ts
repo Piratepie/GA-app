@@ -95,6 +95,7 @@ test.describe('Tier 3 — T3-04: Opportunity -> Apply -> Reject/Approve -> Promo
         applicationId: app.body.id,
         categoryId: cat.id,
         eventId: evt.id,
+        publicFileIds: [priv.body.id],
       });
       expect(promo.status).toBe(201);
       promotedTopicId = promo.body.id;

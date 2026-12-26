@@ -245,6 +245,7 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
       admin<TopicDto & ErrorBody>('POST', '/topics/from-application', {
         applicationId: application.id,
         ...context,
+        publicFileIds: [cv],
       });
     expect((await promote()).body.error.code).toBe('APPLICATION_NOT_APPROVED');
     await manager('POST', `${path}/approve`, { reviewMessage: 'Welcome' });
@@ -280,6 +281,7 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
       admin<TopicDto & ErrorBody>('POST', '/topics/from-application', {
         applicationId: application.id,
         ...context,
+        publicFileIds: application.attachments.map((file) => file.mediaFileId),
         approval: { reviewMessage: 'We are preparing a topic' },
         ...input,
       });
@@ -328,6 +330,7 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     const { status, body } = await admin<ErrorBody>('POST', '/topics/from-application', {
       applicationId: application.id,
       ...context,
+      publicFileIds: application.attachments.map((file) => file.mediaFileId),
       approval: { reviewMessage: '' },
     });
     slowCopy.mockRestore();
@@ -346,6 +349,7 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     const { body } = await admin<ErrorBody>('POST', '/topics/from-application', {
       applicationId: application.id,
       ...(await createTopicContext(admin)),
+      publicFileIds: [],
       approval: { reviewMessage: '' },
     });
     expect(body.error.code).toBe('APPLICATION_NOT_APPROVED');

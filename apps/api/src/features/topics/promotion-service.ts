@@ -3,6 +3,7 @@ import { createId } from '@paralleldrive/cuid2';
 import { actorKindOf } from '../../core/activity/index.js';
 import { fullName } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import { deleteFiles } from '../../core/files.js';
 import { textToHtml } from '../../core/html.js';
 import { notifyApplicant } from '../../core/mail/application-reviewed.js';
 import type { CurrentUser } from '../../core/permissions/effective.js';
@@ -72,7 +73,10 @@ export class PromotionService {
         throw approval ? applicationChanged() : alreadyPromoted();
       }
     } catch (err) {
-      await this.deleteFiles(files);
+      await deleteFiles(
+        this.deps,
+        files.map((file) => file.id),
+      );
       throw err;
     }
     // Last, so that nobody hears about a topic that could not be made
@@ -112,7 +116,7 @@ export class PromotionService {
     return (await managers.count({ where: { opportunityId, userId: actor.id } })) > 0;
   }
 
-  /** The original stays private; the topic gets its own public copy. */
+  /** The original stays private. The topic gets a public copy, which disappears with the original. */
   private async copyFiles(attachments: ApplicationFile[]) {
     const files = attachments.map(({ expectedAttachmentName, mediaFile }) => {
       const id = createId();
@@ -142,25 +146,18 @@ export class PromotionService {
         extension: source.extension,
         sizeBytes: source.sizeBytes,
         ownerUserId: source.ownerUserId,
+        copyOfId: source.id,
       })),
     );
     return files;
-  }
-
-  private async deleteFiles(files: ReadonlyArray<{ id: string; storageKey: string }>) {
-    await this.deps.prisma.mediaFile.deleteMany({
-      where: { id: { in: files.map((file) => file.id) } },
-    });
-    await Promise.allSettled(files.map((file) => this.deps.storage.delete(file.storageKey)));
   }
 }
 
 /** Stops when a chosen file is not there any more, because then the administrator saw other files. */
 function choosePublicFiles(
   files: ApplicationFile[],
-  publicFileIds: readonly string[] | undefined,
+  publicFileIds: readonly string[],
 ): ApplicationFile[] {
-  if (!publicFileIds) return files;
   const existing = new Set(files.map((file) => file.mediaFileId));
   if (publicFileIds.some((id) => !existing.has(id))) {
     throw badRequest('INVALID_ATTACHMENT', 'A chosen document does not belong to the application');

@@ -42,6 +42,7 @@ export const TOPICS_MATRIX: MatrixEntry[] = [
   entry('POST /topics/from-application', adminOnly(201), undefined, (f) => ({
     applicationId: f.approved.id,
     ...f.context,
+    publicFileIds: [],
   })),
   entry('GET /topics/overview', signedIn(200)),
   entry('POST /topics/similar-questions', signedIn(200), undefined, (f) => ({

@@ -117,9 +117,10 @@ The GDPR gives no number of months. The rule is: **no longer than you need it**,
 
 **What the app deletes by itself**, every night and for good:
 
-- after 12 months: applications and their files, speakers' lists and points of order, registrations of delegates and proxies with the signed letters, and the e-mail addresses in voter lists;
+- after 12 months: applications and their files, also the copies of those files in Q&A topics, speakers' lists and points of order, registrations of delegates and proxies with the signed letters, and the e-mail addresses in voter lists;
 - after 3 months: the IP address and browser of voters;
 - 30 days after a topic closed: who wrote its anonymous messages;
+- after a week, but not around an assembly: uploaded files and pictures that nothing uses;
 - after 36 months without signing in: the account. Its owner gets an e-mail 30 days before and keeps the account by signing in.
 
 You can change these periods under **Configurations > Privacy**, except the one for anonymous messages.
@@ -142,7 +143,7 @@ People can ask what you have about them, or ask you to correct or delete it. **Y
 
 - **To see or receive their data.** Everybody can use **Download my data** on their own profile page. It does not have what others wrote about them, files on your own computers, or what is in backups. For people without an account, such as guests in a vote, collect it by hand with [the table](#what-the-app-stores) as a list. Leave out the data of other people.
 - **To correct it.** Name, e-mail address and section come from ESN Accounts. The person changes them there and signs in again.
-- **To delete it.** Use **Configurations > Privacy > Remove a member's data**. It deletes the account, applications with their files, drafts and badges. A signed letter of a delegation stays. Questions and answers stay under the name "Former member", and votes stay counted.
+- **To delete it.** Use **Configurations > Privacy > Remove a member's data**. It deletes the account, applications with their files (also the copies in Q&A topics), drafts and badges. A signed letter of a delegation stays. Questions and answers stay under the name "Former member", and votes stay counted.
 
 After removing somebody, check these by hand:
 

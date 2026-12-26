@@ -278,6 +278,7 @@ test.describe('Tier 2 — F28: Applications Security, Bug #2, Bug #19 & Concurre
         applicationId: appPend.body.id,
         categoryId: cat.id,
         eventId: evt.id,
+        publicFileIds: [],
         application: { status: 'APPROVED', approvedAt: new Date().toISOString() },
       });
       expect(forged.status).toBe(400);
@@ -289,6 +290,7 @@ test.describe('Tier 2 — F28: Applications Security, Bug #2, Bug #19 & Concurre
           applicationId: appAppr.body.id,
           categoryId: cat.id,
           eventId: evt.id,
+          publicFileIds: [],
         });
         expect(res.status).toBe(403);
         assertCanonicalError(res);
