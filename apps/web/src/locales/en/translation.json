@@ -2014,8 +2014,96 @@
       "switch": "Notify me on this device",
       "privacy": "The maker of your browser (Google, Apple, Mozilla or Microsoft) delivers them. It can see that this device gets a notification and when, but not what it says.",
       "blocked": "Your browser blocks notifications for this app. Allow them in its settings and try again.",
-      "needs-home-screen": "On an iPhone or iPad, first add this app to your home screen: tap Share, then Add to Home Screen. Open it from there and come back to this page.",
+      "needs-home-screen": "On an iPhone or iPad, notifications only work if this app is on your home screen.",
+      "open-in-safari": "On an iPhone or iPad, notifications only work if this app is on your home screen. Open this page in Safari to add it.",
+      "installToo": "Install the app too, so that you can open it with one tap.",
       "unsupported": "This browser cannot receive notifications."
+    }
+  },
+  "install": {
+    "install": "Install the app",
+    "showSteps": "Show me how",
+    "installed": "The app is installed. Look for its icon among your other apps.",
+    "profile": "Install this app to open it with one tap, in its own window.",
+    "hint": {
+      "practical": "It takes less than a minute and needs no app store.",
+      "practicalNotifications": "On an iPhone or iPad, notifications only work if this app is on your home screen. Adding it takes less than a minute.",
+      "useful": {
+        "assembly": {
+          "title": "Get ready for {{event}}",
+          "text": "Install the app now, and it is there when the assembly starts."
+        },
+        "notifications": {
+          "title": "Know when it is your turn",
+          "text": "The app can tell you when your vote opens or when you are next to speak."
+        },
+        "oneTap": {
+          "title": "Keep the app one tap away",
+          "text": "No more searching your tabs when it is your turn to vote or speak."
+        },
+        "ownWindow": {
+          "title": "Give the app a window of its own",
+          "text": "It opens without the address bar, so more fits on your screen."
+        }
+      },
+      "funny": {
+        "tabs": {
+          "title": "Your 47 open tabs called",
+          "text": "They are full, and ask if this one can move out."
+        },
+        "pointOfOrder": {
+          "title": "Quicker than a point of order",
+          "text": "Install the app, and nobody can object."
+        },
+        "quorum": {
+          "title": "No quorum needed",
+          "text": "This is one decision you can take all by yourself. Those in favour, press the button."
+        },
+        "coffee": {
+          "title": "The coffee queue is long enough",
+          "text": "Install the app while you wait, and you still have time to regret the decaf."
+        },
+        "luggage": {
+          "title": "Even a budget airline would allow it",
+          "text": "The app weighs nothing and fits under the seat in front of you."
+        }
+      },
+      "later": "Not now",
+      "never": "Do not show again"
+    },
+    "steps": {
+      "icon": "You will open the app with this icon.",
+      "open": "Open the app with its icon",
+      "openHint": "You may have to sign in again, once.",
+      "openAndNotifyHint": "You may have to sign in again, once. Then tap the bell and switch on notifications for this device.",
+      "added": "I have added it",
+      "ios": {
+        "title": "Add the app to your home screen",
+        "1": "Tap Share",
+        "1Hint": "If you do not see this sign, tap the three dots next to the address first.",
+        "2": "Choose Add to Home Screen",
+        "2Hint": "Scroll down to find it.",
+        "3": "Tap Add",
+        "3Hint": "If you see Open as Web App, leave it on."
+      },
+      "mac": {
+        "title": "Add the app to your Dock",
+        "1": "Open the File menu",
+        "1Hint": "It is in the bar at the top of your screen.",
+        "2": "Choose Add to Dock",
+        "2Hint": "It needs macOS Sonoma or newer.",
+        "3": "Click Add",
+        "3Hint": "The app also appears in your Applications folder."
+      },
+      "firefox-android": {
+        "title": "Add the app to your home screen",
+        "1": "Open the menu of Firefox",
+        "1Hint": "Tap the three dots next to the address.",
+        "2": "Tap Install",
+        "2Hint": "Firefox then shows the icon of the app.",
+        "3": "Tap Add automatically",
+        "3Hint": "Or drag the icon to the place you like."
+      }
     }
   },
   "stream": {

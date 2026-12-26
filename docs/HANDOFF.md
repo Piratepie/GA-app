@@ -241,6 +241,9 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Reports are never in the event stream, because everybody can listen to it. The moderators' screen asks for them every 10 seconds.
 - [x] **Links to agenda items, applications and voting tabs**
   - `/agenda?event=…&item=…`, `/opportunities/{id}?application=…` and `/voting/{id}/manage?tab=ballots|voters`. A new list uses `useLinkedElement` and `CopyLinkButton`.
+- [x] **A hint to install the app**
+  - On the dashboard, with the steps for each device, and always in the profile. See [architecture.md](./architecture.md#installing-the-app).
+  - The tests imitate the browsers. **Install it on a real iPhone and a real Android phone** once the app runs on its own domain with HTTPS.
 - [x] **Follow and notify**
   - People follow a published proposal or topic and see at the bell when it changes. People with a seat hear when voting opens, and speakers when they are next or have the floor. See [architecture.md](./architecture.md#following-and-notifications).
   - Choices worth knowing:
@@ -288,7 +291,7 @@ The milestone [Version 1.0](https://github.com/Piratepie/GA-app/milestone/1) on 
 - **The newer login (OAuth):** it was built from a description by ESN Hungary and only tested against `fake-cas/`. Do [these checks](./oauth-login.md#test-it-before-you-tell-people) before anybody relies on it.
 - **Real phones:** a [test session](./test-session.md) with iPhones and Android phones, and phone notifications on both.
 - **The calendar in other apps:** try it in the real Google Calendar, Apple Calendar and Outlook, once the app has a public address.
-- **Votes by hand:** work out some results with pen and paper and compare them with the app.
+- **Votes by hand:** go through [Check the votes by hand](./check-votes.md) on a laptop and a phone. The expected results there come from the Statutes, not from the app.
 - **The load test** again, on the real server.
 - **A review by somebody who did not write the code**, of voting and login in particular.
 
