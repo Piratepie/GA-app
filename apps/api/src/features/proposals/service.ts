@@ -49,9 +49,7 @@ export class ProposalsService {
 
   async list(eventId: string | undefined, actor: CurrentUser): Promise<ProposalListDto> {
     const settings = await this.settingsFor(actor);
-    const event = eventId
-      ? await this.requireEvent(eventId)
-      : await this.repo.findDefaultEvent(new Date(settings.today));
+    const event = eventId ? await this.requireEvent(eventId) : await this.repo.findCurrentEvent();
     const canManage = actor.permissions.has('proposals.manage');
     const rows = event ? await this.repo.list(event.id, canManage ? null : actor.id) : [];
     return {

@@ -1,5 +1,8 @@
+import type { GaEventDto, GaEventsListDto } from '@ga-app/shared';
 import { createSessionCookie, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { apiAs } from '../setup/api-client.js';
+import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 
 describe('Categories & Events CRUD, Archiving, and 409 Conflict Guards (PG 18)', () => {
@@ -141,5 +144,27 @@ describe('Categories & Events CRUD, Archiving, and 409 Conflict Guards (PG 18)',
       headers: { Cookie: admin.cookieHeader },
     });
     expect(delFree.status).toBe(204);
+  });
+
+  it('shows the same event everywhere when nobody chose one', async () => {
+    const admin = await apiAs(bundle, 'admin');
+    const inDays = (days: number) =>
+      new Date(Date.now() + days * 24 * 60 * 60_000).toISOString().slice(0, 10);
+    const create = (name: string, startsOn: string | null) =>
+      expectOk(admin<GaEventDto>('POST', '/events', { name, startsOn }));
+    const goingOn = await create('Going on', inDays(-2));
+    const next = await create('Next', inDays(150));
+    await create('No date', null);
+    // Working on the next agenda during an assembly used to move everybody to it
+    await expectOk(admin('PUT', `/agenda/${goingOn.id}`, { isPublished: true }));
+    await expectOk(admin('PUT', `/agenda/${next.id}`, { isPublished: true }));
+
+    const { currentEventId } = await expectOk(admin<GaEventsListDto>('GET', '/events'));
+    expect(currentEventId).toBe(goingOn.id);
+    const nl = await apiAs(bundle, 'delegate_nl');
+    for (const path of ['/agenda', '/proposals', '/delegations']) {
+      const { event } = await expectOk(nl<{ event: { name: string } }>('GET', path));
+      expect([path, event.name]).toEqual([path, 'Going on']);
+    }
   });
 });

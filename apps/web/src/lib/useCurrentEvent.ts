@@ -1,8 +1,8 @@
-import { currentEvent } from './currentEvent';
 import { useActiveEvents } from './useEventOptions';
 
-/** The assembly that a list shows at first. `event` stays empty when there are no events. */
+/** The assembly that a page shows at first. `event` stays empty when there are no events. */
 export function useCurrentEvent() {
   const { data, isLoading, error } = useActiveEvents();
-  return { event: currentEvent(data?.events ?? [], new Date()), isLoading, error };
+  const event = data?.events.find(({ id }) => id === data.currentEventId);
+  return { event, isLoading, error };
 }

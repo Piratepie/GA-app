@@ -39,9 +39,7 @@ export class AgendaService {
 
   async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
     const canManage = actor.permissions.has('agenda.manage');
-    const event = eventId
-      ? await this.repo.findEvent(eventId)
-      : await this.repo.findDefaultEvent(canManage);
+    const event = eventId ? await this.repo.findEvent(eventId) : await this.repo.findCurrentEvent();
     if (!event && eventId) throw this.eventNotFound();
 
     const agenda = event ? await this.repo.findAgenda(event.id) : null;

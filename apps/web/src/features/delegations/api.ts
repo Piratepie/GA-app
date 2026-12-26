@@ -9,7 +9,7 @@ import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
 
 const KEY = ['delegations'];
 
-/** The registrations for an event, or without one those for the next assembly. */
+/** The registrations for an event, or without one those for the current assembly. */
 export function useDelegations(eventId: string) {
   return useQuery({
     queryKey: [...KEY, eventId],

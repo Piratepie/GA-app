@@ -176,7 +176,7 @@ The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone
 
 A list first shows only what matters now. Everything else stays within reach, but not in the way. Do the same for a new list:
 
-- `/topics` shows the current assembly (`lib/currentEvent.ts`): the one that is going on, or else the next, or else the last. `/voting` does the same, and always shows a vote that is open or has no event (`features/voting/mattersNow.ts`), because nobody may miss one.
+- `/topics` shows the current assembly (`core/current-event.ts`): the one that is going on, or else the next, or else the last. The agenda, proposals, delegates and voting weights use the same function when nobody chose an event, and `GET /events` gives its answer to the web app as `currentEventId`. Do not make a second rule. `/voting` does the same, and always shows a vote that is open or has no event (`features/voting/mattersNow.ts`), because nobody may miss one.
 - `/opportunities` and `/news` show what is current.
 - Search, filters and older things of these four are on a page of their own, such as `/topics/search`, with a link below the list.
 - On the calendar, the decisions and the overview of questions and answers, the filters are behind a button (`FilterPanel` with `alwaysFolds`).

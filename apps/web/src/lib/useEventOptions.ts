@@ -1,11 +1,11 @@
-import type { GaEventDto } from '@ga-app/shared';
+import type { GaEventDto, GaEventsListDto } from '@ga-app/shared';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from './api';
 
 export function useActiveEvents() {
   return useQuery({
     queryKey: ['events', 'active'],
-    queryFn: () => apiGet<{ events: GaEventDto[] }>('/events'),
+    queryFn: () => apiGet<GaEventsListDto>('/events'),
   });
 }
 

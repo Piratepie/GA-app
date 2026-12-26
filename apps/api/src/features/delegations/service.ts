@@ -53,9 +53,7 @@ export class DelegationsService {
 
   async list(eventId: string | undefined, actor: CurrentUser): Promise<DelegationListDto> {
     const settings = await this.settings();
-    const event = eventId
-      ? await this.requireEvent(eventId)
-      : await this.repo.findDefaultEvent(new Date(settings.today));
+    const event = eventId ? await this.requireEvent(eventId) : await this.repo.findCurrentEvent();
     const context = event && (await this.contextFor(event, settings, actor));
     const rows = context ? await this.repo.list(context.event.id) : [];
     const { maxDelegates, maxProxies, delegationDocumentRequired } = settings.rules;

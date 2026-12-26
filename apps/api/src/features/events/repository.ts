@@ -1,3 +1,4 @@
+import { findCurrentEvent } from '../../core/current-event.js';
 import type { GaEvent, PrismaClient } from '../../generated/prisma/client.js';
 
 type EventData = Pick<GaEvent, 'name'> & { startsOn: Date | null | undefined };
@@ -11,6 +12,10 @@ export class EventsRepository {
       orderBy: { name: 'asc' },
     });
     return rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  }
+
+  findCurrent(): Promise<GaEvent | null> {
+    return findCurrentEvent(this.prisma);
   }
 
   async findById(id: string): Promise<GaEvent | null> {
