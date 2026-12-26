@@ -103,11 +103,10 @@ export {
   pastIso,
 } from './domain-helpers.js';
 export { e2eEnv } from './env.js';
-export type { AdminConfigurationDto, UpdateConfigurationPayload } from './isolation.js';
+export type { AdminConfigurationDto } from './isolation.js';
 export {
   getAdminConfig,
   patchConfig,
-  toUpdateConfigurationPayload,
   uniqueRunId,
   withConfigBackup,
   withTemplateBackup,

@@ -2,6 +2,7 @@ import {
   type AdminConfiguration,
   DEFAULT_GA_RULES,
   DEFAULT_VOTING_RULES,
+  ESN_DEFAULT_ROLE_MAP,
   type Permission,
 } from '@ga-app/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,10 +27,22 @@ vi.mock('@/lib/PublicConfigContext', () => ({
 }));
 
 const CONFIG: Partial<AdminConfiguration> = {
+  appTitle: 'Assembly app',
+  appSubtitle: '',
+  votingEntityLabel: 'Country',
   hideVoting: false,
+  statisticsSmallestGroup: 5,
   hideProposals: true,
   gaRules: DEFAULT_GA_RULES,
   votingRules: DEFAULT_VOTING_RULES,
+  roleMapping: ESN_DEFAULT_ROLE_MAP,
+  administrators: ['admin'],
+  teamAdministrators: [],
+  dashboardManagers: [],
+  opportunitiesManagers: [],
+  bannedUsers: [],
+  allowedCountries: [],
+  allowedSections: [],
 };
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
@@ -38,10 +51,10 @@ function open(path: string, as: typeof permissions = 'administrator') {
   permissions = as;
   const saved: Partial<AdminConfiguration>[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-    if (init?.method === 'PUT') {
+    if (init?.method === 'PATCH') {
       const body = JSON.parse(String(init.body)) as Partial<AdminConfiguration>;
       saved.push(body);
-      return json({ ...CONFIG, ...body });
+      return json(CONFIG);
     }
     if (String(input).includes('/configurations/email-templates')) return json({ templates: [] });
     return json({ ...CONFIG, categories: [], events: [] });
@@ -116,7 +129,7 @@ describe('ConfigurationsPage', () => {
     await userEvent.click(voting);
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toMatchObject({ hideVoting: true, hideProposals: true });
+    expect(saved[0]).toEqual({ hideVoting: true });
   });
 
   it('does not undo what another administrator changed in the meantime', async () => {
@@ -125,9 +138,69 @@ describe('ConfigurationsPage', () => {
     await changeElsewhere({ votingRules: { ...DEFAULT_VOTING_RULES, twoThirdsInclusive: true } });
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toMatchObject({
+    expect(saved[0]).toEqual({
       gaRules: { maxProxies: DEFAULT_GA_RULES.maxProxies * 10 },
-      votingRules: { twoThirdsInclusive: true },
+      votingRules: {},
+    });
+  });
+
+  it('keeps what somebody is typing when another administrator saves something', async () => {
+    const { saved, changeElsewhere } = open('/configurations?tab=general');
+    const name = await screen.findByLabelText('Name of the app');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'GA 2027');
+    await changeElsewhere({ appSubtitle: 'From somebody else' });
+    await screen.findByDisplayValue('From somebody else');
+    expect(name).toHaveValue('GA 2027');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(saved).toEqual([{ appTitle: 'GA 2027' }]));
+  });
+
+  it('asks first when removing the last country lets everybody sign in', async () => {
+    const { saved, changeElsewhere } = open('/configurations?tab=access');
+    await screen.findByRole('textbox', { name: 'Allowed countries' });
+    await changeElsewhere({ allowedCountries: ['Italy'] });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Remove Italy from Allowed countries' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByRole('dialog', { name: 'Let everybody sign in?' });
+    expect(saved).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Everybody may sign in' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatchObject({
+      allowedCountries: { add: [], remove: ['Italy'] },
+      openLoginConfirmed: true,
+    });
+  });
+
+  it('shows the group size that another administrator saved', async () => {
+    const { changeElsewhere } = open('/configurations?tab=privacy');
+    const size = await screen.findByLabelText('Smallest group with a number');
+    await changeElsewhere({ statisticsSmallestGroup: 10 });
+    await waitFor(() => expect(size).toHaveValue(10));
+  });
+
+  it('sends who was added or removed, and never the whole list', async () => {
+    const { saved, changeElsewhere } = open('/configurations?tab=access');
+    await userEvent.type(
+      await screen.findByRole('textbox', { name: 'Blocked members' }),
+      'troll{Enter}',
+    );
+    await changeElsewhere({ bannedUsers: ['other_troll'], administrators: ['admin', 'second'] });
+    await userEvent.type(screen.getByRole('textbox', { name: 'Administrators' }), 'third{Enter}');
+    for (const person of ['troll', 'other_troll', 'second', 'third']) {
+      expect(screen.getByText(person)).toBeInTheDocument();
+    }
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove second from Administrators' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toEqual({
+      bannedUsers: { add: ['troll'], remove: [] },
+      administrators: { add: ['third'], remove: ['second'] },
+      roleMapping: {},
     });
   });
 
@@ -140,7 +213,7 @@ describe('ConfigurationsPage', () => {
     await userEvent.click(screen.getByRole('switch', { name: 'Agenda' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(saved).toHaveLength(2));
-    expect(saved[1]).toMatchObject({ hideVoting: false, hideAgenda: true });
+    expect(saved[1]).toEqual({ hideAgenda: true });
   });
 
   it('starts at the title of the section that somebody opens', async () => {
@@ -156,12 +229,9 @@ describe('ConfigurationsPage', () => {
     await userEvent.click(await screen.findByRole('switch', { name: 'Leave out abstentions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toMatchObject({
-      gaRules: DEFAULT_GA_RULES,
-      votingRules: {
-        ...DEFAULT_VOTING_RULES,
-        excludeAbstentions: !DEFAULT_VOTING_RULES.excludeAbstentions,
-      },
+    expect(saved[0]).toEqual({
+      gaRules: {},
+      votingRules: { excludeAbstentions: !DEFAULT_VOTING_RULES.excludeAbstentions },
     });
   });
 });

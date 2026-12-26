@@ -1,7 +1,7 @@
 import {
   EMAIL_TEMPLATE_KEY_TO_PRISMA,
   type EmailTemplateKey,
-  type UpdateConfigurationInput,
+  type ListChange,
   type UserListItem,
 } from '@ga-app/shared';
 import {
@@ -9,13 +9,24 @@ import {
   ensureAppConfiguration,
 } from '../../core/db/app-configuration.js';
 import { ensureUserStubs, FORMER_MEMBER_ID } from '../../core/db/users.js';
+import { badRequest } from '../../core/errors.js';
 import { findTeamAdministrators } from '../../core/permissions/index.js';
 import type {
   AppConfiguration,
   EmailTemplate,
+  Prisma,
   PrismaClient,
   EmailTemplateKey as PrismaEmailTemplateKeyEnum,
+  User,
 } from '../../generated/prisma/client.js';
+
+const PERSON_FLAGS = [
+  'isAdmin',
+  'isDashboardManager',
+  'isOpportunitiesManager',
+  'isBanned',
+] as const satisfies readonly (keyof User)[];
+export type PersonFlag = (typeof PERSON_FLAGS)[number];
 
 export interface RoleLists {
   administrators: string[];
@@ -79,112 +90,46 @@ export class ConfigurationsRepository {
     return row !== null;
   }
 
-  async updateConfigurationAndRoles(
-    input: UpdateConfigurationInput,
-    roles: RoleLists,
-  ): Promise<AppConfiguration> {
-    const allAssignedUserIds = Array.from(
-      new Set([
-        ...roles.administrators,
-        ...roles.dashboardManagers,
-        ...roles.opportunitiesManagers,
-        ...roles.bannedUsers,
-      ]),
-    );
-
-    const now = new Date();
-
-    return this.prisma.$transaction(async (tx) => {
-      // 0. Ensure singleton AppConfiguration (id = 1) exists and serialize concurrent writes via FOR UPDATE
+  /**
+   * Saves everything together or nothing. One change waits for the other, and `settingsFrom` gets
+   * the settings as they are at that moment, so that nobody saves over somebody else's change.
+   */
+  async updateConfiguration(
+    people: Record<PersonFlag, ListChange>,
+    settingsFrom: (current: AppConfiguration) => Prisma.AppConfigurationUpdateInput,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
       await tx.appConfiguration.createMany({
         data: [buildDefaultAppConfigurationRow()],
         skipDuplicates: true,
       });
       await tx.$queryRaw`SELECT id FROM app_configurations WHERE id = 1 FOR UPDATE`;
+      const current = await tx.appConfiguration.findUniqueOrThrow({ where: { id: 1 } });
 
-      // 1. Pre-create stub user rows atomically for any assigned ESN username who has not logged in yet
-      await ensureUserStubs(tx, allAssignedUserIds);
-
-      // 2. Sync all 4 global boolean flags atomically
-      await tx.user.updateMany({
-        where: { isAdmin: true, id: { notIn: roles.administrators } },
-        data: { isAdmin: false },
-      });
-      await tx.user.updateMany({
-        where: { id: { in: roles.administrators } },
-        data: { isAdmin: true },
-      });
-
-      await tx.user.updateMany({
-        where: { isDashboardManager: true, id: { notIn: roles.dashboardManagers } },
-        data: { isDashboardManager: false },
-      });
-      if (roles.dashboardManagers.length > 0) {
+      await ensureUserStubs(
+        tx,
+        PERSON_FLAGS.flatMap((flag) => people[flag].add),
+      );
+      for (const flag of PERSON_FLAGS) {
+        const { add, remove } = people[flag];
+        const isBan = flag === 'isBanned';
         await tx.user.updateMany({
-          where: { id: { in: roles.dashboardManagers } },
-          data: { isDashboardManager: true },
+          where: { id: { in: remove }, [flag]: true },
+          data: { [flag]: false, ...(isBan && { bannedAt: null }) },
+        });
+        await tx.user.updateMany({
+          where: { id: { in: add }, [flag]: false },
+          data: { [flag]: true, ...(isBan && { bannedAt: new Date() }) },
         });
       }
-
-      await tx.user.updateMany({
-        where: { isOpportunitiesManager: true, id: { notIn: roles.opportunitiesManagers } },
-        data: { isOpportunitiesManager: false },
-      });
-      if (roles.opportunitiesManagers.length > 0) {
-        await tx.user.updateMany({
-          where: { id: { in: roles.opportunitiesManagers } },
-          data: { isOpportunitiesManager: true },
-        });
+      if ((await tx.user.count({ where: { isAdmin: true } })) === 0) {
+        throw badRequest(
+          'AT_LEAST_ONE_ADMIN_REQUIRED',
+          'At least one administrator must remain configured',
+        );
       }
 
-      await tx.user.updateMany({
-        where: { isBanned: true, id: { notIn: roles.bannedUsers } },
-        data: { isBanned: false, bannedAt: null },
-      });
-      if (roles.bannedUsers.length > 0) {
-        await tx.user.updateMany({
-          where: { id: { in: roles.bannedUsers }, isBanned: false },
-          data: { isBanned: true, bannedAt: now },
-        });
-      }
-
-      // 3. Update locked singleton AppConfiguration (id = 1)
-      return tx.appConfiguration.update({
-        where: { id: 1 },
-        data: {
-          appTitle: input.appTitle,
-          appSubtitle: input.appSubtitle,
-          supportEmail: input.supportEmail,
-          appLogoMediaId: input.appLogoMediaId,
-          appLogoDarkMediaId: input.appLogoDarkMediaId,
-          timezone: input.timezone,
-          usersOriginDisplay: input.usersOriginDisplay,
-          hideQATopics: input.hideQATopics,
-          hideOpportunities: input.hideOpportunities,
-          hideVoting: input.hideVoting,
-          hideAgenda: input.hideAgenda,
-          hideProposals: input.hideProposals,
-          hideBadges: input.hideBadges,
-          hidePush: input.hidePush,
-          enabledLanguages: input.enabledLanguages,
-          defaultLanguage: input.defaultLanguage,
-          votingEntityLabel: input.votingEntityLabel,
-          allowedCountries: input.allowedCountries,
-          allowedSections: input.allowedSections,
-          openLoginConfirmed: input.openLoginConfirmed,
-          gaCtAreAdministrators: input.gaCtAreAdministrators,
-          roleMapping: input.roleMapping,
-          votingRules: input.votingRules,
-          gaRules: input.gaRules,
-          privacyPolicyUrl: input.privacyPolicyUrl,
-          legalEntityName: input.legalEntityName,
-          personalDataRetentionMonths: input.personalDataRetentionMonths,
-          voterAddressMonths: input.voterAddressMonths,
-          statisticsSmallestGroup: input.statisticsSmallestGroup,
-          unusedAccountMonths: input.unusedAccountMonths,
-          activityLogMonths: input.activityLogMonths,
-        },
-      });
+      await tx.appConfiguration.update({ where: { id: 1 }, data: settingsFrom(current) });
     });
   }
 

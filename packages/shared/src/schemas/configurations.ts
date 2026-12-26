@@ -45,10 +45,8 @@ function isValidHttpUrl(value: string): boolean {
 
 const LOCALE_CODE_REGEX = /^[a-z]{2}(-[a-z0-9]{2,4})?$/i;
 
-export const RoleMappingSchema = z.record(
-  UserRoleSchema,
-  z.array(z.string().trim().min(1).max(120)).min(1).max(50),
-);
+const RolePatternsSchema = z.array(z.string().trim().min(1).max(120)).min(1).max(50);
+export const RoleMappingSchema = z.record(UserRoleSchema, RolePatternsSchema);
 
 export const PublicAuthProvidersSummarySchema = z.object({
   cas: z.boolean(),
@@ -111,18 +109,28 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
 
 export type AdminConfiguration = z.infer<typeof AdminConfigurationSchema>;
 
+/** Adds and removes names, so that two administrators do not undo each other's changes. */
+const ListChangeSchema = z.object({
+  add: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
+  remove: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
+});
+export type ListChange = z.infer<typeof ListChangeSchema>;
+
+/**
+ * Only what changes. What is left out stays as it is, also inside the rules and the role mapping.
+ * No field here may have a default: it would overwrite a setting that nobody mentioned.
+ */
 export const UpdateConfigurationSchema = z
-  .object({
+  .strictObject({
     appTitle: z.string().trim().min(1, 'Application title is required').max(120),
-    appSubtitle: z.string().trim().max(240).default(''),
+    appSubtitle: z.string().trim().max(240),
     supportEmail: z
       .string()
       .trim()
       .max(254)
-      .refine((v) => v === '' || z.email().safeParse(v).success, 'Must be a valid email address')
-      .default(''),
-    appLogoMediaId: z.string().min(1).nullable().default(null),
-    appLogoDarkMediaId: z.string().min(1).nullable().default(null),
+      .refine((v) => v === '' || z.email().safeParse(v).success, 'Must be a valid email address'),
+    appLogoMediaId: z.string().min(1).nullable(),
+    appLogoDarkMediaId: z.string().min(1).nullable(),
     timezone: z
       .string()
       .trim()
@@ -136,7 +144,8 @@ export const UpdateConfigurationSchema = z
     hideAgenda: z.boolean(),
     hideProposals: z.boolean(),
     hideBadges: z.boolean(),
-    hidePush: z.boolean().default(false),
+    hidePush: z.boolean(),
+    /** Together with the default language: that has to be one of these. */
     enabledLanguages: z
       .array(z.string().regex(LOCALE_CODE_REGEX, 'Must be a valid locale code'))
       .min(1)
@@ -150,44 +159,39 @@ export const UpdateConfigurationSchema = z
       .refine(
         isValidHttpUrl,
         'Privacy policy URL must be a valid http:// or https:// URL without spaces or line breaks',
-      )
-      .default(''),
-    legalEntityName: z.string().trim().max(160).default(''),
-    administrators: z.array(z.string().trim().min(1).max(120)).max(200),
-    dashboardManagers: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
-    opportunitiesManagers: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
-    bannedUsers: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
-    allowedCountries: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
-    allowedSections: z.array(z.string().trim().min(1).max(120)).max(200).default([]),
-    /** Everybody with an ESN account may sign in, on purpose. Left out: it stays as it is. */
-    openLoginConfirmed: z.boolean().optional(),
-    /** Members of the GA Chairing Team are administrators. Left out: it stays as it is. */
-    gaCtAreAdministrators: z.boolean().optional(),
-    roleMapping: RoleMappingSchema,
-    votingRules: VotingRulesSchema,
-    /** Left out: the rules stay as they are. */
-    gaRules: GaRulesSchema.optional(),
-    /** Months until old personal data is deleted. Left out: it stays as it is. */
-    personalDataRetentionMonths: z.number().int().min(6).max(36).optional(),
+      ),
+    legalEntityName: z.string().trim().max(160),
+    administrators: ListChangeSchema,
+    dashboardManagers: ListChangeSchema,
+    opportunitiesManagers: ListChangeSchema,
+    bannedUsers: ListChangeSchema,
+    allowedCountries: ListChangeSchema,
+    allowedSections: ListChangeSchema,
+    /** Everybody with an ESN account may sign in, on purpose. */
+    openLoginConfirmed: z.boolean(),
+    /** Members of the GA Chairing Team are administrators. */
+    gaCtAreAdministrators: z.boolean(),
+    roleMapping: z.partialRecord(UserRoleSchema, RolePatternsSchema),
+    votingRules: VotingRulesSchema.partial(),
+    gaRules: GaRulesSchema.partial(),
+    /** Months until old personal data is deleted. */
+    personalDataRetentionMonths: z.number().int().min(6).max(36),
     /**
      * Months until the addresses of voters are forgotten. Three at least, because the Statutes
-     * (38.10) give people 60 days to contest a vote. Left out: it stays as it is.
+     * (38.10) give people 60 days to contest a vote.
      */
-    voterAddressMonths: z.number().int().min(3).max(36).optional(),
-    /** Countries and sections with fewer readers are not named. Left out: it stays as it is. */
-    statisticsSmallestGroup: z.number().int().min(1).max(50).optional(),
-    /** Months without a login until an account is removed; null keeps it. Left out: it stays as it is. */
-    unusedAccountMonths: z.number().int().min(12).max(120).nullable().optional(),
+    voterAddressMonths: z.number().int().min(3).max(36),
+    /** Countries and sections with fewer readers are not named. */
+    statisticsSmallestGroup: z.number().int().min(1).max(50),
+    /** Months without a login until an account is removed; null keeps it. */
+    unusedAccountMonths: z.number().int().min(12).max(120).nullable(),
     /**
      * Months after which names and details are taken out of the activity log. Two years at least,
-     * so that nobody can use this to hide what they did. Left out: it stays as it is.
+     * so that nobody can use this to hide what they did.
      */
-    activityLogMonths: z.number().int().min(24).max(120).optional(),
+    activityLogMonths: z.number().int().min(24).max(120),
   })
-  .refine((d) => d.enabledLanguages.includes(d.defaultLanguage), {
-    path: ['defaultLanguage'],
-    message: 'Default language must be included in enabled languages',
-  });
+  .partial();
 
 export type UpdateConfigurationInput = z.infer<typeof UpdateConfigurationSchema>;
 

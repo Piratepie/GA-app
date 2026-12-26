@@ -369,9 +369,7 @@ await ada('POST', '/communications', {
   isPinned: true,
 });
 
-const settings = await ada('GET', '/configurations');
-await ada('PUT', '/configurations', {
-  ...settings,
+await ada('PATCH', '/configurations', {
   appTitle: 'Assembly app (demo)',
   appSubtitle:
     'Everything here is made up. Sign in and choose who you want to be. No password needed.',

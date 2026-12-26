@@ -5,30 +5,26 @@ import {
   PERSONAS,
   patchConfig,
   test,
-  toUpdateConfigurationPayload,
   withConfigBackup,
 } from '../fixtures/index.js';
 
 test.describe
   .serial('Tier 2 — F07: Admin Config & Roles Negative & Security', () => {
-    test('T2-F07-01: Permission matrix — unauthenticated and non-admin roles cannot PUT /api/v1/configurations @m1 @security @invariant', async ({
+    test('T2-F07-01: Permission matrix — unauthenticated and non-admin roles cannot PATCH /api/v1/configurations @m1 @security @invariant', async ({
       adminClient,
       anonClient,
       clientAs,
     }) => {
       await withConfigBackup(adminClient, async (current) => {
-        const attempt = {
-          ...toUpdateConfigurationPayload(current),
-          administrators: [...current.administrators, PERSONAS.delegateNL.id],
-        };
+        const attempt = { administrators: { add: [PERSONAS.delegateNL.id] } };
 
-        const anonRes = await anonClient.put('/api/v1/configurations', attempt);
+        const anonRes = await anonClient.patch('/api/v1/configurations', attempt);
         expect(anonRes.status).toBe(401);
         assertCanonicalError(anonRes);
 
         for (const role of ['dashboardMgr', 'oppMgr', 'delegateNL', 'bannedUser'] as const) {
           const client = await clientAs(role);
-          const res = await client.put('/api/v1/configurations', attempt);
+          const res = await client.patch('/api/v1/configurations', attempt);
           expect(res.status).toBe(403);
           expect(assertCanonicalError(res).error.code).toBe('FORBIDDEN');
         }
@@ -55,32 +51,26 @@ test.describe
     test('T2-F07-03: Empty appTitle, invalid timezone, invalid usersOriginDisplay, and malformed supportEmail return 400 @m1', async ({
       adminClient,
     }) => {
-      await withConfigBackup(adminClient, async (current) => {
-        const base = toUpdateConfigurationPayload(current);
-
-        const badTitle = await adminClient.put('/api/v1/configurations', {
-          ...base,
+      await withConfigBackup(adminClient, async () => {
+        const badTitle = await adminClient.patch('/api/v1/configurations', {
           appTitle: '   ',
         });
         expect(badTitle.status).toBe(400);
         assertCanonicalError(badTitle);
 
-        const badTz = await adminClient.put('/api/v1/configurations', {
-          ...base,
+        const badTz = await adminClient.patch('/api/v1/configurations', {
           timezone: 'Mars/Olympus',
         });
         expect(badTz.status).toBe(400);
         assertCanonicalError(badTz);
 
-        const badOrigin = await adminClient.put('/api/v1/configurations', {
-          ...base,
+        const badOrigin = await adminClient.patch('/api/v1/configurations', {
           usersOriginDisplay: 'planet',
         });
         expect(badOrigin.status).toBe(400);
         assertCanonicalError(badOrigin);
 
-        const badEmail = await adminClient.put('/api/v1/configurations', {
-          ...base,
+        const badEmail = await adminClient.patch('/api/v1/configurations', {
           supportEmail: 'not-an-email',
         });
         expect(badEmail.status).toBe(400);

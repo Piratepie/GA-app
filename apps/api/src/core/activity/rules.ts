@@ -68,7 +68,7 @@ const agenda = { idFrom: 'eventId' };
  * NOT_LOGGED; a test checks that. Reading is only here when it opens something confidential.
  */
 export const ACTIVITY_RULES: Record<string, ActivityRule> = {
-  'PUT /configurations': on('settings.changed', load.settings),
+  'PATCH /configurations': on('settings.changed', load.settings),
   'PUT /configurations/email-templates/:key/:locale': on('emails.changed', undefined, {
     idFrom: 'key',
   }),

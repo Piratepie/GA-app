@@ -7,6 +7,7 @@ import {
   type EmailTemplateKey,
   EmailTemplateKeySchema,
   type EmailTemplatePreview,
+  type ListChange,
   PRISMA_TO_EMAIL_TEMPLATE_KEY,
   type PublicConfiguration,
   parseGaRules,
@@ -31,25 +32,22 @@ import { type Env, isDevAuthEnabled, isOAuthEnabled } from '../../env.js';
 import type { AppConfiguration, EmailTemplate, User } from '../../generated/prisma/client.js';
 import type { ConfigurationsRepository } from './repository.js';
 
-function normalizeUserIds(ids: readonly string[]): string[] {
-  return Array.from(
-    new Set(ids.map((id) => id.trim().toLowerCase()).filter((id) => id.length > 0)),
-  ).sort();
+/** ESN usernames are stored in lower case. */
+function normalizePeople(change: ListChange = { add: [], remove: [] }): ListChange {
+  return {
+    add: change.add.map((id) => id.toLowerCase()),
+    remove: change.remove.map((id) => id.toLowerCase()),
+  };
 }
 
-function normalizeStringList(items: readonly string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const item of items) {
-    const trimmed = item.trim();
-    if (!trimmed) continue;
-    const key = trimmed.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      out.push(trimmed);
-    }
+/** Compares without looking at capitals, but keeps a name as somebody typed it. */
+function changeList(current: readonly string[], change?: ListChange): string[] {
+  const names = new Map(current.map((name) => [name.toLowerCase(), name]));
+  for (const name of change?.remove ?? []) names.delete(name.toLowerCase());
+  for (const name of change?.add ?? []) {
+    if (!names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
   }
-  return out;
+  return [...names.values()];
 }
 
 function parseVotingRules(raw: unknown): VotingRules {
@@ -156,77 +154,67 @@ export class ConfigurationsService {
   }
 
   async updateConfiguration(input: UpdateConfigurationInput): Promise<AdminConfiguration> {
-    const administrators = normalizeUserIds(input.administrators);
-    if (administrators.length === 0) {
-      throw badRequest(
-        'AT_LEAST_ONE_ADMIN_REQUIRED',
-        'At least one administrator must remain configured',
-      );
-    }
-
-    const dashboardManagers = normalizeUserIds(input.dashboardManagers);
-    const opportunitiesManagers = normalizeUserIds(input.opportunitiesManagers);
-    const bannedUsers = normalizeUserIds(input.bannedUsers);
-    const allowedCountries = normalizeStringList(input.allowedCountries);
-    const allowedSections = normalizeStringList(input.allowedSections);
-
-    if (input.appLogoMediaId) {
-      const exists = await this.repo.verifyImageMediaExists(input.appLogoMediaId);
-      if (!exists) {
-        throw badRequest('INVALID_LOGO_MEDIA', 'Specified light logo media image does not exist');
-      }
-    }
-    if (input.appLogoDarkMediaId) {
-      const exists = await this.repo.verifyImageMediaExists(input.appLogoDarkMediaId);
-      if (!exists) {
-        throw badRequest('INVALID_LOGO_MEDIA', 'Specified dark logo media image does not exist');
-      }
-    }
-
-    const normalizedInput: UpdateConfigurationInput = {
-      ...input,
+    const {
       administrators,
       dashboardManagers,
       opportunitiesManagers,
       bannedUsers,
       allowedCountries,
       allowedSections,
-    };
+      roleMapping,
+      votingRules,
+      gaRules,
+      ...settings
+    } = input;
 
-    const updated = await this.repo.updateConfigurationAndRoles(normalizedInput, {
-      administrators,
-      dashboardManagers,
-      opportunitiesManagers,
-      bannedUsers,
-    });
+    for (const mediaId of [input.appLogoMediaId, input.appLogoDarkMediaId]) {
+      if (mediaId && !(await this.repo.verifyImageMediaExists(mediaId))) {
+        throw badRequest('INVALID_LOGO_MEDIA', 'Specified logo image does not exist');
+      }
+    }
 
-    for (const userId of bannedUsers) this.realtime.evictUser(userId);
-    this.realtime.broadcastByPrefix('user:', 'config.updated', {
-      updatedAt: updated.updatedAt.toISOString(),
-    });
+    const banned = normalizePeople(bannedUsers);
+    await this.repo.updateConfiguration(
+      {
+        isAdmin: normalizePeople(administrators),
+        isDashboardManager: normalizePeople(dashboardManagers),
+        isOpportunitiesManager: normalizePeople(opportunitiesManagers),
+        isBanned: banned,
+      },
+      (current) => {
+        const enabledLanguages = settings.enabledLanguages ?? current.enabledLanguages;
+        if (!enabledLanguages.includes(settings.defaultLanguage ?? current.defaultLanguage)) {
+          throw badRequest(
+            'DEFAULT_LANGUAGE_NOT_ENABLED',
+            'Default language must be included in enabled languages',
+          );
+        }
+        const before = [...current.allowedCountries, ...current.allowedSections];
+        const countries = changeList(current.allowedCountries, allowedCountries);
+        const sections = changeList(current.allowedSections, allowedSections);
+        // Two people who each remove a different name must not open the app to everybody
+        const opensLogin = before.length > 0 && countries.length + sections.length === 0;
+        if (opensLogin && !settings.openLoginConfirmed) {
+          throw badRequest(
+            'OPEN_LOGIN_NOT_CONFIRMED',
+            'Without a country or section everybody can sign in: confirm it with openLoginConfirmed',
+          );
+        }
+        return {
+          ...settings,
+          allowedCountries: countries,
+          allowedSections: sections,
+          roleMapping: { ...parseRoleMapping(current.roleMapping), ...roleMapping },
+          votingRules: { ...parseVotingRules(current.votingRules), ...votingRules },
+          gaRules: { ...parseGaRules(current.gaRules), ...gaRules },
+        };
+      },
+    );
 
-    return {
-      ...buildPublicProjection(updated, this.env),
-      administrators,
-      teamAdministrators: await this.repo.getTeamAdministrators(),
-      dashboardManagers,
-      opportunitiesManagers,
-      bannedUsers,
-      allowedCountries: updated.allowedCountries,
-      allowedSections: updated.allowedSections,
-      openLoginConfirmed: updated.openLoginConfirmed,
-      gaCtAreAdministrators: updated.gaCtAreAdministrators,
-      roleMapping: parseRoleMapping(updated.roleMapping),
-      votingRules: parseVotingRules(updated.votingRules),
-      gaRules: parseGaRules(updated.gaRules),
-      personalDataRetentionMonths: updated.personalDataRetentionMonths,
-      voterAddressMonths: updated.voterAddressMonths,
-      personalDataDeletionFrom: iso(updated.personalDataDeletionFrom),
-      statisticsSmallestGroup: updated.statisticsSmallestGroup,
-      unusedAccountMonths: updated.unusedAccountMonths,
-      activityLogMonths: updated.activityLogMonths,
-      updatedAt: updated.updatedAt.toISOString(),
-    };
+    for (const userId of banned.add) this.realtime.evictUser(userId);
+    const updated = await this.getAdminConfiguration();
+    this.realtime.broadcastByPrefix('user:', 'config.updated', { updatedAt: updated.updatedAt });
+    return updated;
   }
 
   async searchUsers(query: string, limit = 50): Promise<UserListItem[]> {

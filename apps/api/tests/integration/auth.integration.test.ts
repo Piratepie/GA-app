@@ -204,24 +204,16 @@ describe('Auth Integration (Fake CAS, HttpOnly Cookie, Live Admin Promotion, Log
     });
     expect(beforeRes.status).toBe(403);
 
-    // Admin fetches config and adds delegate_nl to administrators
-    const getCfgRes = await bundle.app.request('/api/v1/configurations', {
-      headers: { Cookie: adminSession.cookieHeader },
-    });
-    const cfg = (await getCfgRes.json()) as Record<string, unknown>;
-
-    const putRes = await bundle.app.request('/api/v1/configurations', {
-      method: 'PUT',
+    // Admin adds delegate_nl to administrators
+    const patchRes = await bundle.app.request('/api/v1/configurations', {
+      method: 'PATCH',
       headers: {
         Cookie: adminSession.cookieHeader,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        ...cfg,
-        administrators: ['admin', 'delegate_nl'],
-      }),
+      body: JSON.stringify({ administrators: { add: ['delegate_nl'] } }),
     });
-    expect(putRes.status).toBe(200);
+    expect(patchRes.status).toBe(200);
 
     // Same existing member cookie immediately gains admin access!
     const afterRes = await bundle.app.request('/api/v1/configurations', {

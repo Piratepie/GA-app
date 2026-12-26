@@ -75,7 +75,7 @@ describe('RolesAccessTab role mapping editor', () => {
           headers: { 'Content-Type': 'application/json' },
         });
       }
-      if (url.endsWith('/configurations') && init?.method === 'PUT') {
+      if (url.endsWith('/configurations') && init?.method === 'PATCH') {
         const parsed = JSON.parse(String(init.body)) as Record<string, unknown>;
         submittedPayloads.push(parsed);
         return new Response(
@@ -111,16 +111,15 @@ describe('RolesAccessTab role mapping editor', () => {
       expect(submittedPayloads).toHaveLength(1);
     });
     const roleMapping = submittedPayloads[0]?.roleMapping as Record<string, string[]>;
-    expect(roleMapping.NATIONAL_BOARD).toEqual([
-      'national.regularboardmember',
-      'national.president',
-    ]);
+    expect(roleMapping).toEqual({
+      NATIONAL_BOARD: ['national.regularboardmember', 'national.president'],
+    });
   });
 
   it('allows clearing a role mapping field, blocks empty submit with inline alert, and resets via Reset to ESN defaults', async () => {
     const user = userEvent.setup();
     const baseConfig = makeAdminConfig();
-    const putSpy = vi.fn();
+    const saveSpy = vi.fn();
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = typeof input === 'string' ? input : input.toString();
@@ -130,8 +129,8 @@ describe('RolesAccessTab role mapping editor', () => {
           headers: { 'Content-Type': 'application/json' },
         });
       }
-      if (url.endsWith('/configurations') && init?.method === 'PUT') {
-        putSpy();
+      if (url.endsWith('/configurations') && init?.method === 'PATCH') {
+        saveSpy();
         return new Response(JSON.stringify(baseConfig), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
@@ -157,7 +156,7 @@ describe('RolesAccessTab role mapping editor', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/National Boards/);
-    expect(putSpy).not.toHaveBeenCalled();
+    expect(saveSpy).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: /Reset to ESN defaults/i }));
     expect(nationalBoardInput.value).toBe('national.regularboardmember');

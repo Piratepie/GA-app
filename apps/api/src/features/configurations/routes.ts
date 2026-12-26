@@ -85,7 +85,7 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   });
 
   const updateAdminConfigRoute = defineRoute({
-    method: 'put',
+    method: 'patch',
     path: '/',
     tags: ['Configurations'],
     policy: requireAdmin,
@@ -97,7 +97,7 @@ export function createConfigurationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     },
     responses: {
       200: {
-        description: 'Updated administrator configuration',
+        description: 'The configuration after changing only what was sent',
         content: { 'application/json': { schema: AdminConfigurationSchema } },
       },
       400: {

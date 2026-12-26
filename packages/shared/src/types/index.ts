@@ -22,6 +22,7 @@ export type {
   EmailTemplateDto,
   EmailTemplatePreview,
   GaEventDto,
+  ListChange,
   MajorityType,
   MediaFileDto,
   MediaKind,

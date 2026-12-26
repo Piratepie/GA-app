@@ -46,52 +46,27 @@ export interface AdminConfigurationDto {
   updatedAt?: string;
 }
 
-export type UpdateConfigurationPayload = Omit<
-  AdminConfigurationDto,
-  'appLogoUrl' | 'appLogoDarkUrl' | 'authProviders' | 'updatedAt'
->;
-
 export function uniqueRunId(prefix = 'e2e'): string {
   return `${prefix}_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
 }
 
-export function toUpdateConfigurationPayload(
-  cfg: AdminConfigurationDto,
-): UpdateConfigurationPayload {
-  return {
-    appTitle: cfg.appTitle,
-    appSubtitle: cfg.appSubtitle,
-    supportEmail: cfg.supportEmail,
-    appLogoMediaId: cfg.appLogoMediaId,
-    appLogoDarkMediaId: cfg.appLogoDarkMediaId,
-    timezone: cfg.timezone,
-    usersOriginDisplay: cfg.usersOriginDisplay,
-    hideQATopics: cfg.hideQATopics,
-    hideOpportunities: cfg.hideOpportunities,
-    hideVoting: cfg.hideVoting,
-    hideAgenda: cfg.hideAgenda,
-    hideProposals: cfg.hideProposals,
-    gaRules: cfg.gaRules,
-    hideBadges: cfg.hideBadges,
-    hidePush: cfg.hidePush,
-    enabledLanguages: [...cfg.enabledLanguages],
-    defaultLanguage: cfg.defaultLanguage,
-    votingEntityLabel: cfg.votingEntityLabel,
-    privacyPolicyUrl: cfg.privacyPolicyUrl,
-    legalEntityName: cfg.legalEntityName,
-    administrators: [...cfg.administrators],
-    dashboardManagers: [...cfg.dashboardManagers],
-    opportunitiesManagers: [...cfg.opportunitiesManagers],
-    bannedUsers: [...cfg.bannedUsers],
-    allowedCountries: [...cfg.allowedCountries],
-    allowedSections: [...cfg.allowedSections],
-    roleMapping: Object.fromEntries(Object.entries(cfg.roleMapping).map(([k, v]) => [k, [...v]])),
-    votingRules: { ...cfg.votingRules },
-    personalDataRetentionMonths: cfg.personalDataRetentionMonths,
-    voterAddressMonths: cfg.voterAddressMonths,
-    unusedAccountMonths: cfg.unusedAccountMonths,
-  };
-}
+const LISTS = [
+  'administrators',
+  'dashboardManagers',
+  'opportunitiesManagers',
+  'bannedUsers',
+  'allowedCountries',
+  'allowedSections',
+] as const;
+/** What the server works out itself. */
+const READ_ONLY = [
+  'appLogoUrl',
+  'appLogoDarkUrl',
+  'authProviders',
+  'teamAdministrators',
+  'personalDataDeletionFrom',
+  'updatedAt',
+];
 
 export async function getAdminConfig(adminClient: ApiClient): Promise<AdminConfigurationDto> {
   const res = await adminClient.get<AdminConfigurationDto>('/api/v1/configurations');
@@ -101,19 +76,34 @@ export async function getAdminConfig(adminClient: ApiClient): Promise<AdminConfi
   return res.body;
 }
 
-/**
- * Merges a partial configuration patch onto the current full AdminConfiguration and PUTs it.
- */
+/** Sends the wanted settings. A list becomes the names to add and remove to end up with it. */
 export async function patchConfig(
   adminClient: ApiClient,
-  patch: Partial<UpdateConfigurationPayload>,
+  wanted: Partial<AdminConfigurationDto>,
 ): Promise<ApiResult<AdminConfigurationDto>> {
   const current = await getAdminConfig(adminClient);
-  const merged: UpdateConfigurationPayload = {
-    ...toUpdateConfigurationPayload(current),
-    ...patch,
-  };
-  return adminClient.put<AdminConfigurationDto>('/api/v1/configurations', merged);
+  const changes: Record<string, unknown> = { ...wanted };
+  for (const key of READ_ONLY) delete changes[key];
+  for (const key of LISTS) {
+    const names = wanted[key];
+    if (names) {
+      changes[key] = { add: names, remove: current[key].filter((name) => !names.includes(name)) };
+    }
+  }
+  // Taking away the last country or section has to be confirmed
+  const limits = (config: Partial<AdminConfigurationDto>) =>
+    (config.allowedCountries ?? current.allowedCountries).length +
+    (config.allowedSections ?? current.allowedSections).length;
+  if (limits(current) > 0 && limits(wanted) === 0) {
+    const { allowedCountries, allowedSections } = changes;
+    await adminClient.patch('/api/v1/configurations', {
+      allowedCountries,
+      allowedSections,
+      openLoginConfirmed: true,
+    });
+    changes.openLoginConfirmed ??= current.openLoginConfirmed;
+  }
+  return adminClient.patch<AdminConfigurationDto>('/api/v1/configurations', changes);
 }
 
 /**
@@ -124,7 +114,6 @@ export async function withConfigBackup<T>(
   fn: (originalConfig: AdminConfigurationDto) => Promise<T>,
 ): Promise<T> {
   const snapshot = await getAdminConfig(adminClient);
-  const restorePayload = toUpdateConfigurationPayload(snapshot);
   let result: T | undefined;
   let caughtError: unknown;
   let didThrow = false;
@@ -136,10 +125,7 @@ export async function withConfigBackup<T>(
     didThrow = true;
   }
 
-  const restoreRes = await adminClient.put<AdminConfigurationDto>(
-    '/api/v1/configurations',
-    restorePayload,
-  );
+  const restoreRes = await patchConfig(adminClient, snapshot);
 
   if (didThrow) {
     throw caughtError;

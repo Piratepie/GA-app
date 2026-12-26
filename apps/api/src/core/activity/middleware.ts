@@ -12,7 +12,7 @@ import * as load from './snapshots.js';
 const API_PREFIX = '/api/v1';
 const VIEW_INTERVAL_MS = 60 * 60_000;
 /** Who may do what is kept apart from the other settings, although they are saved together. */
-const SAVES_ACCESS_TOO = 'PUT /configurations';
+const SAVES_ACCESS_TOO = 'PATCH /configurations';
 
 const ELEVATED_POLICIES: readonly (RoutePolicyName | null)[] = [
   'admin',
