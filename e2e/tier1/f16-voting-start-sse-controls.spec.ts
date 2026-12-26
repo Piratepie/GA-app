@@ -264,6 +264,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       await page.getByRole('button', { name: '+5 min' }).click();
       await expect.poll(minutesOpen).toBe(20);
     } finally {
+      await adminClient.post(`${path}/stop`);
       await adminClient.delete(path);
     }
   });
