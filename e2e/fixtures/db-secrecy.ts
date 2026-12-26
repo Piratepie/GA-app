@@ -22,7 +22,7 @@ export interface StatisticEntrySample {
 /**
  * Strictly read-only PostgreSQL inspector scoped to:
  * 1. Core Invariant #4 ("Secret means secret"): voting_results schema & voting_public_choices 0-row check.
- * 2. v1 Bug #9 cascade-orphan verification after topic deletion.
+ * 2. Cascade-orphan verification after topic deletion.
  * 3. Pseudonymised engagement statistics HMAC user_hash inspection (T1-F31-04).
  *
  * Never mutates database state; never used to bypass API creation or auth.

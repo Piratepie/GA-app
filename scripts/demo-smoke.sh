@@ -42,5 +42,5 @@ change() { # change <origin>
 check "a change from another website is refused" "$(change https://example.org)" 403
 check "a change through the port forwarding of GitHub works" "$(change http://localhost:3000)" 204
 check "the made-up assembly is there" \
-  "$(fetch http://localhost:3000/api/v1/configurations/public)" "Assembly app (demo)"
+  "$(fetch http://localhost:3000/api/v1/configurations/public)" "GA app (demo)"
 check "the mailbox opens" "$(fetch http://localhost:3000/mail/)" "Mailpit"

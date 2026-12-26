@@ -272,7 +272,7 @@ model Session {
 
 model AppConfiguration {
   id                          Int                @id @default(1) @map("id")
-  appTitle                    String             @default("Assembly app") @map("app_title")
+  appTitle                    String             @default("GA app") @map("app_title")
   appSubtitle                 String             @default("") @map("app_subtitle")
   supportEmail                String             @default("") @map("support_email")
   appLogoMediaId              String?            @map("app_logo_media_id")

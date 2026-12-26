@@ -194,7 +194,7 @@ describe('Auth Integration (Fake CAS, HttpOnly Cookie, Live Admin Promotion, Log
     expect(dbUser?.isAdmin).toBe(true);
   });
 
-  it('live admin promotion takes effect on the very next request without re-login (fixes v1 Bug #7)', async () => {
+  it('live admin promotion takes effect on the very next request without re-login', async () => {
     const adminSession = await createSessionCookie(bundle.prismaHandle.pool, 'admin');
     const memberSession = await createSessionCookie(bundle.prismaHandle.pool, 'delegate_nl');
 

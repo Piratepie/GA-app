@@ -251,8 +251,8 @@ jobs:
 
   publish:
     name: Publish the image
-    # `edge` follows main. A tag such as v2.1.0 publishes 2.1.0 and moves `latest`, which
-    # installations use; metadata-action leaves `latest` alone for pre-releases such as v2.1.0-rc.1
+    # `edge` follows main. A tag such as v1.0.0 publishes 1.0.0 and moves `latest`, which
+    # installations use; metadata-action leaves `latest` alone for pre-releases such as v1.0.0-rc.1
     if: github.event_name == 'push'
     needs: [publish-platform]
     runs-on: ubuntu-latest

@@ -1,4 +1,4 @@
-# ESN Assembly
+# GA app
 
 An app for the General Assemblies of the Erasmus Student Network (ESN). Delegates use it on their phone or laptop to follow the agenda, ask for the floor and vote. The people who run the assembly prepare and lead it with the same app.
 

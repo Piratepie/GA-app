@@ -150,7 +150,7 @@ function frontPage({ eventName, firstDay, lastDay, madeOn }: MinutesInput): Bloc
     { type: 'subtitle', text: days.length > 0 ? days.join(' to ') : [todo('Dates')] },
     { type: 'subtitle', text: [todo('Place')] },
     paragraph('Minutes prepared by ', todo('name and position')),
-    paragraph(`Draft made with the assembly app on ${formatDay(madeOn)}.`),
+    paragraph(`Draft made with the GA app on ${formatDay(madeOn)}.`),
   ];
 }
 

@@ -5,7 +5,7 @@ import { apiUrl, IS_REHEARSAL } from '@/lib/basePath';
 import { apiGet } from './api';
 
 const DEFAULT_PUBLIC_CONFIG: PublicConfiguration = {
-  appTitle: 'Assembly app',
+  appTitle: 'GA app',
   appSubtitle: '',
   supportEmail: '',
   appLogoMediaId: null,
@@ -52,7 +52,7 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
   const config = query.data ?? DEFAULT_PUBLIC_CONFIG;
 
   useEffect(() => {
-    const title = config.appTitle || 'ESN Assembly';
+    const title = config.appTitle || 'GA app';
     document.title = IS_REHEARSAL ? `Rehearsal: ${title}` : title;
   }, [config.appTitle]);
 
@@ -66,7 +66,7 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
         <div role="status" className="text-sm font-medium text-muted-foreground">
-          Loading ESN Assembly...
+          Loading the GA app...
         </div>
       </div>
     );

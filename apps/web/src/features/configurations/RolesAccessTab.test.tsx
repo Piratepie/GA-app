@@ -13,7 +13,7 @@ import { RolesAccessTab } from './tabs/RolesAccessTab';
 
 function makeAdminConfig(): AdminConfiguration {
   return {
-    appTitle: 'Assembly app',
+    appTitle: 'GA app',
     appSubtitle: '',
     supportEmail: 'support@esn.org',
     appLogoMediaId: null,

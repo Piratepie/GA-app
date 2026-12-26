@@ -1,6 +1,6 @@
 {
-  "name": "ESN Assembly",
-  "short_name": "Assembly",
+  "name": "GA app",
+  "short_name": "GA app",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

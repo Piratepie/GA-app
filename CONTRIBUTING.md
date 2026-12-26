@@ -239,7 +239,7 @@ Eight rules hold for every change, such as "one person, one vote" and "secret me
 
 This app is licensed under the **European Union Public Licence v1.2 (`EUPL-1.2`)**.
 
-The legacy v1 codebase (`Piratepie/esn-assembly`) is licensed under **CC BY-NC-SA 4.0**, which is incompatible with EUPL-1.2. Therefore:
+The code of `Piratepie/esn-assembly`, another app for assemblies, is licensed under **CC BY-NC-SA 4.0**, which is incompatible with EUPL-1.2. Therefore:
 
 - **NEVER** copy source code, stylesheets, templates, or SVG artwork from `esn-assembly` into `GA-app`.
 - All code, email templates, and SVG assets (including badge illustrations) contributed to `GA-app` must be **100% original clean-room implementations** authored under EUPL-1.2 (or rely on EUPL-1.2-compatible open-source dependencies declared in `package.json`).
@@ -258,7 +258,7 @@ Before requesting review, confirm every item:
 - [ ] Behavioral unit/integration tests added for new logic and edge cases (no skipped or dummy tests).
 - [ ] UI changes verified on mobile & desktop with zero `@axe-core/playwright` critical/serious violations, zero third-party network requests, and `i18next` translation keys added.
 - [ ] The documentation still tells the truth: `docs/HANDOFF.md` for a new feature or decision, `docs/environment-variables.md` for a new setting, `README.md` only when the app can do something new.
-- [ ] No `.env`, secrets, `.agents/`, or legacy `esn-assembly` code/assets included (`git diff --check` is clean).
+- [ ] No `.env`, secrets, `.agents/`, or `esn-assembly` code/assets included (`git diff --check` is clean).
 
 ---
 
@@ -276,7 +276,7 @@ You may use AI tools to contribute here. This project does so itself, and most o
 1. **You are responsible.** Read, understand and test what you submit, as if you wrote it yourself. If you direct an agent, read its work before you ask somebody else to. "The AI wrote it" is not an answer to a review question.
 2. **Say so.** Name the tool and what you used it for in the pull request. You can also add a line such as `Assisted-by: <tool>` to the commit. You do not have to mention spelling, translation or autocomplete of a few words. Nobody is treated differently for using AI, or for not using it.
 3. **Keep private things out of AI tools.** Never give them personal data, voter lists, votes or results that are not public, applications, backups or passwords. Agree with a maintainer before you give them a security problem that is not public yet. Use the made-up data of `pnpm db:seed`.
-4. **Respect the work of others.** You need the right to submit the result under EUPL-1.2. Do not ask a tool to copy or rewrite code, text or images with another licence, and never give it the old `esn-assembly` code as an example. If the result looks like somebody else's work, leave it out.
+4. **Respect the work of others.** You need the right to submit the result under EUPL-1.2. Do not ask a tool to copy or rewrite code, text or images with another licence, and never give it the `esn-assembly` code as an example. If the result looks like somebody else's work, leave it out.
 5. **Respect people's time.** Keep a pull request small enough for one person to review. Check that a bug is real before you report it. Do not let a bot post here by itself without agreeing that with a maintainer.
 6. **Talk to people as yourself.** AI may help you with English, but the questions, opinions and answers are yours.
 7. **Look for bias.** AI often assumes a gender, a nationality or a way of using a screen. Check texts, examples and images for that.

@@ -78,7 +78,7 @@
     "devLoginHint": "These accounts exist only on test installations. Choose one to sign in.",
     "signingIn": "Signing in...",
     "restrictedTitle": "Access Restricted",
-    "restrictedDescription": "Your ESN Accounts country or section is not permitted to sign in to this Assembly instance.",
+    "restrictedDescription": "Your ESN Accounts country or section is not permitted to sign in to this app.",
     "errorTitle": "Sign-in Error",
     "errorGeneric": "We could not complete your sign-in request. Please try again.",
     "errorCasFailed": "ESN Accounts could not confirm who you are, or it took too long. Please sign in again.",

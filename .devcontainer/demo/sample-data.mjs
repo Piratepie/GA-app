@@ -370,7 +370,7 @@ await ada('POST', '/communications', {
 });
 
 await ada('PATCH', '/configurations', {
-  appTitle: 'Assembly app (demo)',
+  appTitle: 'GA app (demo)',
   appSubtitle:
     'Everything here is made up. Sign in and choose who you want to be. No password needed.',
   supportEmail: '',

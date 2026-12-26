@@ -27,7 +27,7 @@ vi.mock('@/lib/PublicConfigContext', () => ({
 }));
 
 const CONFIG: Partial<AdminConfiguration> = {
-  appTitle: 'Assembly app',
+  appTitle: 'GA app',
   appSubtitle: '',
   votingEntityLabel: 'Country',
   hideVoting: false,
