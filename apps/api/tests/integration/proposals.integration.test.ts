@@ -102,13 +102,11 @@ describe('Proposals (PostgreSQL 18)', () => {
 
     const config = await expectOk(admin<AdminConfiguration>('GET', '/configurations'));
     expect(config.gaRules).toEqual(DEFAULT_GA_RULES);
-    const { updatedAt, authProviders, appLogoUrl, appLogoDarkUrl, ...input } = config;
-    await expectOk(
-      admin('PUT', '/configurations', { ...input, gaRules: { ...config.gaRules, submitDays: 10 } }),
-    );
+    await expectOk(admin('PATCH', '/configurations', { gaRules: { submitDays: 10 } }));
     expect((await trySubmit(nl)).status).toBe(201);
-    // An older client that does not know the rules leaves them alone
-    await expectOk(admin('PUT', '/configurations', { ...input, gaRules: undefined }));
+    // Another rule, or another setting, leaves this one alone
+    await expectOk(admin('PATCH', '/configurations', { gaRules: { maxProxies: 1 } }));
+    await expectOk(admin('PATCH', '/configurations', { appSubtitle: 'Spring' }));
     expect((await trySubmit(nl)).status).toBe(201);
   });
 

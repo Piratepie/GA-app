@@ -108,14 +108,14 @@ test.describe('Tier 2 — F12: Realtime SSE Hub & Route Policy Security', () => 
     anonClient,
   }) => {
     const protectedEndpoints: Array<{
-      method: 'GET' | 'POST' | 'PUT';
+      method: 'GET' | 'POST' | 'PUT' | 'PATCH';
       path: string;
       body?: unknown;
     }> = [
       { method: 'GET', path: '/api/v1/auth/me' },
       { method: 'POST', path: '/api/v1/auth/logout' },
       { method: 'GET', path: '/api/v1/configurations' },
-      { method: 'PUT', path: '/api/v1/configurations', body: {} },
+      { method: 'PATCH', path: '/api/v1/configurations', body: {} },
       { method: 'GET', path: '/api/v1/configurations/users' },
       { method: 'GET', path: '/api/v1/configurations/email-templates' },
       { method: 'GET', path: '/api/v1/configurations/email-templates/notify-new-question/en' },
@@ -134,7 +134,9 @@ test.describe('Tier 2 — F12: Realtime SSE Hub & Route Policy Security', () => 
           ? await anonClient.get(ep.path)
           : ep.method === 'POST'
             ? await anonClient.post(ep.path, ep.body)
-            : await anonClient.put(ep.path, ep.body);
+            : ep.method === 'PATCH'
+              ? await anonClient.patch(ep.path, ep.body)
+              : await anonClient.put(ep.path, ep.body);
       expect(res.status, `Expected 401 on ${ep.method} ${ep.path}`).toBe(401);
       expect(assertCanonicalError(res).error.code).toBe('UNAUTHORIZED');
     }

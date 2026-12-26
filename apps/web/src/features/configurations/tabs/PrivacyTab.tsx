@@ -13,7 +13,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiDelete } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { toUpdateConfigurationPayload, usePostponeDeletion, useUpdateConfig } from '../api';
+import { usePostponeDeletion, useUpdateConfig } from '../api';
 import { MemberSearch } from '../MemberSearch';
 import { SettingGroup, SettingRow } from '../SettingRows';
 
@@ -55,7 +55,7 @@ function PeriodsForm({ config }: { config: AdminConfiguration }) {
   const isChanged = PERIODS.some(({ key }) => values[key] !== config[key]);
 
   const save = async () => {
-    await updateConfig.mutateAsync(toUpdateConfigurationPayload(config, changes));
+    await updateConfig.mutateAsync(changes);
     setChanges({});
     notify(t('configurations.savedSuccess'), 'success');
   };
@@ -150,13 +150,13 @@ function SmallGroupsCard({ config }: { config: AdminConfiguration }) {
   const updateConfig = useUpdateConfig();
   const errorMessage = useErrorMessage();
   const current = String(config.statisticsSmallestGroup);
-  const [size, setSize] = useState(current);
+  const [edited, setEdited] = useState<string>();
+  const size = edited ?? current;
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    await updateConfig.mutateAsync(
-      toUpdateConfigurationPayload(config, { statisticsSmallestGroup: Number(size) }),
-    );
+    await updateConfig.mutateAsync({ statisticsSmallestGroup: Number(size) });
+    setEdited(undefined);
     notify(t('configurations.savedSuccess'), 'success');
   };
 
@@ -182,7 +182,7 @@ function SmallGroupsCard({ config }: { config: AdminConfiguration }) {
                 min={1}
                 max={50}
                 value={size}
-                onChange={(event) => setSize(event.target.value)}
+                onChange={(event) => setEdited(event.target.value)}
               />
             </Field>
           </div>

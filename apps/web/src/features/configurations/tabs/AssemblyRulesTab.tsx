@@ -13,7 +13,7 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { toUpdateConfigurationPayload, useUpdateConfig } from '../api';
+import { useUpdateConfig } from '../api';
 import { SettingGroup, SettingRow } from '../SettingRows';
 
 const DAYS = [
@@ -64,13 +64,16 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    updateConfig.mutate(toUpdateConfigurationPayload(config, { gaRules: rules, votingRules }), {
-      onSuccess: () => {
-        setChanges({});
-        setVotingChanges({});
-        notify(t('configurations.savedSuccess'), 'success');
+    updateConfig.mutate(
+      { gaRules: changes, votingRules: votingChanges },
+      {
+        onSuccess: () => {
+          setChanges({});
+          setVotingChanges({});
+          notify(t('configurations.savedSuccess'), 'success');
+        },
       },
-    });
+    );
   };
 
   return (

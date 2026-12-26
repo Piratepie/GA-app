@@ -1,23 +1,35 @@
 import {
   type AdminConfiguration,
   ESN_DEFAULT_ROLE_MAP,
+  type ListChange,
   type RoleMapping,
+  type UpdateConfigurationInput,
   USER_ROLES,
   type UserRole,
 } from '@ga-app/shared';
 import { RotateCcw } from 'lucide-react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
-import { ApiError } from '@/lib/api';
-import { toUpdateConfigurationPayload, useConfigUsers, useUpdateConfig } from '../api';
+import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useConfigUsers, useUpdateConfig } from '../api';
 import { ChipListEditor } from '../ChipListEditor';
+import { changeOf, NO_CHANGE, withChange } from '../listChange';
 import { SettingGroup, SettingRow } from '../SettingRows';
+
+type ListName =
+  | 'administrators'
+  | 'dashboardManagers'
+  | 'opportunitiesManagers'
+  | 'bannedUsers'
+  | 'allowedCountries'
+  | 'allowedSections';
 
 function toRoleMappingDraft(mapping: RoleMapping): Record<UserRole, string> {
   const draft = {} as Record<UserRole, string>;
@@ -33,52 +45,41 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
   const updateConfig = useUpdateConfig();
   const usersQuery = useConfigUsers('');
 
-  const [administrators, setAdministrators] = useState<string[]>(config.administrators);
-  const [gaCtAreAdministrators, setGaCtAreAdministrators] = useState(config.gaCtAreAdministrators);
-  const [dashboardManagers, setDashboardManagers] = useState<string[]>(config.dashboardManagers);
-  const [opportunitiesManagers, setOpportunitiesManagers] = useState<string[]>(
-    config.opportunitiesManagers,
-  );
-  const [bannedUsers, setBannedUsers] = useState<string[]>(config.bannedUsers);
-  const [allowedCountries, setAllowedCountries] = useState<string[]>(config.allowedCountries);
-  const [allowedSections, setAllowedSections] = useState<string[]>(config.allowedSections);
-  const [roleMappingDraft, setRoleMappingDraft] = useState<Record<UserRole, string>>(() =>
-    toRoleMappingDraft(config.roleMapping),
-  );
+  // Only what somebody changed here, so that a ban or a new administrator from somebody else stays.
+  const [listChanges, setListChanges] = useState<Partial<Record<ListName, ListChange>>>({});
+  const [teamSwitch, setTeamSwitch] = useState<boolean>();
+  const [patterns, setPatterns] = useState<Partial<Record<UserRole, string>>>({});
+  const gaCtAreAdministrators = teamSwitch ?? config.gaCtAreAdministrators;
+  const savedPatterns = toRoleMappingDraft(config.roleMapping);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [confirmingOpenLogin, setConfirmingOpenLogin] = useState(false);
+  const messageOf = useErrorMessage();
 
-  useEffect(() => {
-    setAdministrators(config.administrators);
-    setGaCtAreAdministrators(config.gaCtAreAdministrators);
-    setDashboardManagers(config.dashboardManagers);
-    setOpportunitiesManagers(config.opportunitiesManagers);
-    setBannedUsers(config.bannedUsers);
-    setAllowedCountries(config.allowedCountries);
-    setAllowedSections(config.allowedSections);
-    setRoleMappingDraft(toRoleMappingDraft(config.roleMapping));
-  }, [config]);
+  const listProps = (name: ListName) => ({
+    label: t(`configurations.access.${name}`),
+    items: withChange(config[name], listChanges[name] ?? NO_CHANGE),
+    onChange: (edited: string[]) =>
+      setListChanges((prev) => ({ ...prev, [name]: changeOf(config[name], edited) })),
+  });
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const limits = [...listProps('allowedCountries').items, ...listProps('allowedSections').items];
+  const opensLogin =
+    limits.length === 0 && config.allowedCountries.length + config.allowedSections.length > 0;
+
+  const save = async (openLoginConfirmed?: true) => {
     setErrorMessage(null);
 
-    if (administrators.length === 0) {
-      setErrorMessage(t('configurations.access.atLeastOneAdminError'));
-      return;
-    }
-
-    const parsedRoleMapping = {} as RoleMapping;
+    const roleMapping: UpdateConfigurationInput['roleMapping'] = {};
     const emptyRoles: UserRole[] = [];
-    for (const roleKey of USER_ROLES) {
-      const patterns = (roleMappingDraft[roleKey] ?? '')
+    for (const role of USER_ROLES) {
+      const typed = patterns[role];
+      if (typed === undefined) continue;
+      const list = typed
         .split(',')
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0);
-      if (patterns.length === 0) {
-        emptyRoles.push(roleKey);
-      } else {
-        parsedRoleMapping[roleKey] = patterns;
-      }
+        .map((pattern) => pattern.trim())
+        .filter(Boolean);
+      if (list.length === 0) emptyRoles.push(role);
+      else roleMapping[role] = list;
     }
 
     if (emptyRoles.length > 0) {
@@ -91,54 +92,47 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
     }
 
     try {
-      await updateConfig.mutateAsync(
-        toUpdateConfigurationPayload(config, {
-          administrators,
-          gaCtAreAdministrators,
-          dashboardManagers,
-          opportunitiesManagers,
-          bannedUsers,
-          allowedCountries,
-          allowedSections,
-          roleMapping: parsedRoleMapping,
-        }),
-      );
+      await updateConfig.mutateAsync({
+        ...listChanges,
+        roleMapping,
+        gaCtAreAdministrators: teamSwitch,
+        openLoginConfirmed,
+      });
+      setListChanges({});
+      setTeamSwitch(undefined);
+      setPatterns({});
       notify(t('configurations.savedSuccess'), 'success');
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'AT_LEAST_ONE_ADMIN_REQUIRED') {
-        setErrorMessage(t('errors.AT_LEAST_ONE_ADMIN_REQUIRED'));
-      } else {
-        setErrorMessage(err instanceof Error ? err.message : 'Failed to save access settings');
-      }
+      setErrorMessage(messageOf(err));
     }
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (opensLogin) setConfirmingOpenLogin(true);
+    else void save();
   };
 
   const suggestions = usersQuery.data?.users ?? [];
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-8">
+    <form onSubmit={handleSubmit} className="space-y-8">
       <SettingGroup
         title={t('configurations.access.signInTitle')}
         text={t('configurations.access.signInText')}
       >
         <div className="grid gap-6 p-4 md:grid-cols-2">
           <ChipListEditor
-            label={t('configurations.access.allowedCountries')}
+            {...listProps('allowedCountries')}
             placeholder={t('configurations.access.allowedCountriesPlaceholder')}
-            items={allowedCountries}
-            onChange={setAllowedCountries}
           />
           <ChipListEditor
-            label={t('configurations.access.allowedSections')}
+            {...listProps('allowedSections')}
             placeholder={t('configurations.access.allowedSectionsPlaceholder')}
-            items={allowedSections}
-            onChange={setAllowedSections}
           />
           <ChipListEditor
-            label={t('configurations.access.bannedUsers')}
+            {...listProps('bannedUsers')}
             placeholder={t('configurations.access.addUserPlaceholder')}
-            items={bannedUsers}
-            onChange={setBannedUsers}
             suggestions={suggestions}
             normalizeLowercase
           />
@@ -157,7 +151,7 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
           <Switch
             id="ga-ct-administrators"
             checked={gaCtAreAdministrators}
-            onCheckedChange={setGaCtAreAdministrators}
+            onCheckedChange={setTeamSwitch}
           />
         </SettingRow>
         <div className="grid gap-6 p-4 md:grid-cols-2">
@@ -169,28 +163,22 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
             </p>
           )}
           <ChipListEditor
-            label={t('configurations.access.administrators')}
+            {...listProps('administrators')}
             placeholder={t('configurations.access.addUserPlaceholder')}
-            items={administrators}
-            onChange={setAdministrators}
             minItems={1}
             minItemsHint={t('configurations.access.atLeastOneAdminError')}
             suggestions={suggestions}
             normalizeLowercase
           />
           <ChipListEditor
-            label={t('configurations.access.dashboardManagers')}
+            {...listProps('dashboardManagers')}
             placeholder={t('configurations.access.addUserPlaceholder')}
-            items={dashboardManagers}
-            onChange={setDashboardManagers}
             suggestions={suggestions}
             normalizeLowercase
           />
           <ChipListEditor
-            label={t('configurations.access.opportunitiesManagers')}
+            {...listProps('opportunitiesManagers')}
             placeholder={t('configurations.access.addUserPlaceholder')}
-            items={opportunitiesManagers}
-            onChange={setOpportunitiesManagers}
             suggestions={suggestions}
             normalizeLowercase
           />
@@ -211,10 +199,10 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
                 <Label htmlFor={`role-map-${role}`}>{t(`roles.${role}`)}</Label>
                 <Input
                   id={`role-map-${role}`}
-                  value={roleMappingDraft[role] ?? ''}
+                  value={patterns[role] ?? savedPatterns[role]}
                   onChange={(event) => {
                     const { value } = event.target;
-                    setRoleMappingDraft((prev) => ({ ...prev, [role]: value }));
+                    setPatterns((prev) => ({ ...prev, [role]: value }));
                   }}
                 />
               </div>
@@ -223,7 +211,7 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
           <Button
             variant="outline"
             onClick={() => {
-              setRoleMappingDraft(toRoleMappingDraft(ESN_DEFAULT_ROLE_MAP));
+              setPatterns(toRoleMappingDraft(ESN_DEFAULT_ROLE_MAP));
               setErrorMessage(null);
             }}
           >
@@ -233,6 +221,15 @@ export function RolesAccessTab({ config }: { config: AdminConfiguration }) {
         </div>
       </details>
 
+      <ConfirmDialog
+        open={confirmingOpenLogin}
+        title={t('configurations.access.openLoginTitle')}
+        description={t('configurations.access.openLoginText')}
+        confirmLabel={t('configurations.setup.confirmLogin')}
+        destructive
+        onConfirm={() => save(true)}
+        onClose={() => setConfirmingOpenLogin(false)}
+      />
       {errorMessage && <Alert variant="error">{errorMessage}</Alert>}
       <Button type="submit" disabled={updateConfig.isPending}>
         {updateConfig.isPending ? t('common.saving') : t('common.save')}

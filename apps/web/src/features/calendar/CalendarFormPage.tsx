@@ -17,9 +17,9 @@ import { DateTimeField } from '@/components/ui/date-time-field';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -47,10 +47,8 @@ export function NewCalendarEntryPage() {
 
 export function EditCalendarEntryPage() {
   const { id = '' } = useParams();
-  const errorMessage = useErrorMessage();
   const { data, error } = useCalendarEntry(id);
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-64 w-full" />;
+  if (!data) return <NotLoaded error={error} />;
   return <EntryForm key={data.id} entry={data} links={data.links} />;
 }
 

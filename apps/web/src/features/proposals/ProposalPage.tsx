@@ -9,11 +9,10 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EntryList } from '@/components/ui/entry-list';
-import { Skeleton } from '@/components/ui/skeleton';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { LinkedDates } from '@/features/calendar';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
 import { titleOf, useProposal, useWithdrawProposal } from './api';
 import { DecisionPanel } from './DecisionPanel';
 import { ProposalBadges } from './ProposalBadges';
@@ -23,15 +22,8 @@ import { TextComparison } from './TextComparison';
 
 export function ProposalPage() {
   const { id = '' } = useParams();
-  const errorMessage = useErrorMessage();
   const { data: proposal, error } = useProposal(id);
-  if (!proposal) {
-    return error ? (
-      <Alert variant="error">{errorMessage(error)}</Alert>
-    ) : (
-      <Skeleton className="h-96 w-full" />
-    );
-  }
+  if (!proposal) return <NotLoaded error={error} className="h-96" />;
   return <Proposal key={proposal.id} proposal={proposal} />;
 }
 

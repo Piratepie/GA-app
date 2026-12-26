@@ -5,23 +5,21 @@ import {
   getAdminConfig,
   patchConfig,
   test,
-  toUpdateConfigurationPayload,
   withConfigBackup,
 } from '../fixtures/index.js';
 
 test.describe
   .serial('Tier 2 — F05: ESN Accounts Role Mapping Negative & Boundary', () => {
-    test('T2-F05-01: Invalid or incomplete roleMapping keys in PUT /api/v1/configurations are rejected with 400 @m1', async ({
+    test('T2-F05-01: Unknown roleMapping keys in PATCH /api/v1/configurations are rejected with 400 @m1', async ({
       adminClient,
     }) => {
-      await withConfigBackup(adminClient, async (current) => {
+      await withConfigBackup(adminClient, async () => {
         const payload = {
-          ...toUpdateConfigurationPayload(current),
           roleMapping: {
             SUPER_GOD_ROLE: ['*'],
           },
         };
-        const res = await adminClient.put('/api/v1/configurations', payload);
+        const res = await adminClient.patch('/api/v1/configurations', payload);
         expect(res.status).toBe(400);
         assertCanonicalError(res);
 
@@ -79,8 +77,7 @@ test.describe
       adminClient,
     }) => {
       await withConfigBackup(adminClient, async (current) => {
-        const emptyPattern = await adminClient.put('/api/v1/configurations', {
-          ...toUpdateConfigurationPayload(current),
+        const emptyPattern = await adminClient.patch('/api/v1/configurations', {
           roleMapping: {
             ...current.roleMapping,
             LOCAL_BOARD: [''],
@@ -89,8 +86,7 @@ test.describe
         expect(emptyPattern.status).toBe(400);
         assertCanonicalError(emptyPattern);
 
-        const nonArray = await adminClient.put('/api/v1/configurations', {
-          ...toUpdateConfigurationPayload(current),
+        const nonArray = await adminClient.patch('/api/v1/configurations', {
           roleMapping: {
             ...current.roleMapping,
             LOCAL_BOARD: 'local.regularboardmember',
@@ -108,10 +104,9 @@ test.describe
       await withConfigBackup(adminClient, async (current) => {
         const delClient = await clientAs('delegateNL');
 
-        const res = await delClient.put(
-          '/api/v1/configurations',
-          toUpdateConfigurationPayload(current),
-        );
+        const res = await delClient.patch('/api/v1/configurations', {
+          roleMapping: current.roleMapping,
+        });
         expect(res.status).toBe(403);
         expect(assertCanonicalError(res).error.code).toBe('FORBIDDEN');
       });

@@ -15,8 +15,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
 import { formatDateTime } from '@/lib/dates';
@@ -48,14 +48,12 @@ export function GoogleCalendarsPage() {
 
 function LinkedCalendars() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const { data, error } = useGoogleCalendars();
   const unlink = useUnlinkGoogleCalendar();
   const [unlinking, setUnlinking] = useState<GoogleCalendarDto | null>(null);
   const [isLinking, setIsLinking] = useState(false);
 
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-24 w-full" />;
+  if (!data) return <NotLoaded error={error} className="h-24" />;
   return (
     <>
       <DisclosureList>

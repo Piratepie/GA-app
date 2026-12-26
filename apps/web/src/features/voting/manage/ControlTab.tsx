@@ -30,8 +30,9 @@ const DURATIONS = [MIN_SESSION_DURATION_MINUTES, 15, 30, 60, 120, 1440, 2880] as
 const EXTENSIONS = [5, 10, 30] as const;
 const CUSTOM = 'custom';
 
-const minutesFrom = (start: number, minutes: number) =>
-  new Date(start + minutes * 60_000).toISOString();
+/** Counts from the current end, so when two people do it at once the vote gets the time only once. */
+const minutesLater = (end: string, minutes: number) =>
+  new Date(Date.parse(end) + minutes * 60_000).toISOString();
 
 /** Runs a form-based session from publishing to results: shows only the step that comes next. */
 export function ControlTab({ session }: { session: VotingSessionDto }) {
@@ -87,7 +88,7 @@ function PublishStep({ session }: { session: VotingSessionDto }) {
   const updateSession = useUpdateSession(session.id);
   const publish = () =>
     updateSession.mutate(
-      { publishedSince: new Date().toISOString() },
+      { publishedSince: 'now' },
       { onError: (err) => notify(errorMessage(err), 'error') },
     );
   return (
@@ -124,10 +125,9 @@ function StartStep({ session }: { session: VotingSessionDto }) {
 
   const start = () =>
     startSession.mutateAsync({
-      endsAt:
-        duration === CUSTOM
-          ? new Date(customEnd).toISOString()
-          : minutesFrom(Date.now(), Number(duration)),
+      ...(duration === CUSTOM
+        ? { endsAt: new Date(customEnd).toISOString() }
+        : { minutes: Number(duration) }),
       timezone: config.timezone,
       sendOpenEmail: sendEmail,
     });
@@ -246,9 +246,7 @@ function RunningStep({ session }: { session: VotingSessionDto }) {
                 variant="outline"
                 disabled={extendSession.isPending}
                 onClick={() =>
-                  extendSession.mutate(minutesFrom(Date.parse(session.endsAt ?? ''), minutes), {
-                    onError,
-                  })
+                  extendSession.mutate(minutesLater(session.endsAt ?? '', minutes), { onError })
                 }
               >
                 {t('voting.control.extendBy', { count: minutes })}

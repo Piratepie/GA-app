@@ -8,9 +8,9 @@ import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/lib/AuthContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -23,10 +23,8 @@ export function NewLegalDocumentPage() {
 
 export function EditLegalDocumentPage() {
   const { id = '' } = useParams();
-  const errorMessage = useErrorMessage();
   const { data, error } = useLegalDocument(id);
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-64 w-full" />;
+  if (!data) return <NotLoaded error={error} />;
   return <LegalDocumentForm key={data.id} document={data} />;
 }
 

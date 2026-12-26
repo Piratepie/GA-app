@@ -3,6 +3,7 @@ import { streamSSE } from 'hono/streaming';
 import type { AppEnv } from '../../types.js';
 import type { RealtimeHub } from './hub.js';
 
+/** `useEventSource.ts` in the web app takes a longer silence for a dead line. */
 const HEARTBEAT_INTERVAL_MS = 25_000;
 
 export function createSseResponse(c: Context<AppEnv>, hub: RealtimeHub, channel: string): Response {

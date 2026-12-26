@@ -11,8 +11,8 @@ import { Card } from '@/components/ui/card';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { formatDeadline } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -28,10 +28,8 @@ export function NewOpportunityPage() {
 
 export function EditOpportunityPage() {
   const { id = '' } = useParams();
-  const errorMessage = useErrorMessage();
   const { data, error } = useOpportunity(id);
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-64 w-full" />;
+  if (!data) return <NotLoaded error={error} />;
   return <OpportunityForm key={data.id} opportunity={data} />;
 }
 
@@ -143,6 +141,7 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
         <PublishField
           id="opportunity-publish"
           value={form.publishedSince}
+          isPublished={opportunity?.isDraft === false}
           onChange={(publishedSince) => change({ publishedSince })}
         />
         <div className="grid gap-5 sm:grid-cols-2">

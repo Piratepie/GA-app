@@ -11,8 +11,8 @@ import { Field } from '@/components/ui/field';
 import { ImageField } from '@/components/ui/image-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/lib/AuthContext';
@@ -26,10 +26,8 @@ export function NewArticlePage() {
 
 export function EditArticlePage() {
   const { id = '' } = useParams();
-  const errorMessage = useErrorMessage();
   const { data, error } = useArticle(id);
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-64 w-full" />;
+  if (!data) return <NotLoaded error={error} />;
   return <ArticleForm key={data.id} article={data} />;
 }
 
@@ -47,7 +45,7 @@ function ArticleForm({ article }: { article?: CommunicationDto }) {
     authorName: article ? article.authorName : `${user?.firstName} ${user?.lastName}`,
     isPinned: article?.isPinned ?? false,
     /** Null is a draft. */
-    publishedSince: article?.isDraft ? null : (article?.date ?? new Date().toISOString()),
+    publishedSince: article?.isDraft ? null : (article?.date ?? 'now'),
     imageMediaId: article?.imageMediaId ?? null,
     eventId: article?.eventId ?? null,
     notifyScheduledAt: article?.notifyScheduledAt ?? null,
@@ -59,12 +57,8 @@ function ArticleForm({ article }: { article?: CommunicationDto }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const { publishedSince, ...fields } = form;
-    const now = new Date().toISOString();
-    const isNew = !article || article.isDraft;
-    // What appears now has the moment of saving as its date, not the moment the form was opened
-    const date = publishedSince && !(isNew && publishedSince < now) ? publishedSince : now;
     save.mutate(
-      { ...fields, isDraft: publishedSince === null, date },
+      { ...fields, isDraft: publishedSince === null, date: publishedSince ?? 'now' },
       { onSuccess: ({ id }) => navigate(`/news/${id}`) },
     );
   };
@@ -120,6 +114,7 @@ function ArticleForm({ article }: { article?: CommunicationDto }) {
         <PublishField
           id="article-publish"
           value={form.publishedSince}
+          isPublished={article !== undefined && !article.isDraft && !article.isScheduled}
           onChange={(publishedSince) => change({ publishedSince })}
         />
         <div className="flex min-h-11 items-center gap-3">

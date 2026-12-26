@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichText } from '@/components/ui/rich-text';
 import { Skeleton } from '@/components/ui/skeleton';
 import { loadWithRetry } from '@/lib/lazyPage';
@@ -50,11 +51,9 @@ export function EditContextButton({ item }: { item: AgendaItemDto }) {
 }
 
 function ContextText({ itemId }: { itemId: string }) {
-  const errorMessage = useErrorMessage();
   const { data, error } = useItemContext(itemId);
   if (data) return <RichText html={data.content} />;
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  return <Skeleton className="h-16 w-full" />;
+  return <NotLoaded error={error} className="h-16" />;
 }
 
 function ContextDialog({ item, onClose }: { item: AgendaItemDto; onClose: () => void }) {

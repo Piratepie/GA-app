@@ -320,7 +320,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     const page = await ctx.newPage();
     const save = async (size: string) => {
       const response = page.waitForResponse(
-        (res) => res.url().endsWith('/configurations') && res.request().method() === 'PUT',
+        (res) => res.url().endsWith('/configurations') && res.request().method() === 'PATCH',
       );
       await page.getByLabel('Smallest group with a number').fill(size);
       await page.getByRole('button', { name: 'Save group size' }).click();

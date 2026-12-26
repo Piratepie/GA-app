@@ -83,6 +83,12 @@ interface OpeningChoices {
   delayMs: number;
 }
 
+function endOfVoting({ minutes, endsAt }: StartVotingSessionInput, now: Date): Date {
+  return minutes === undefined
+    ? new Date(endsAt ?? now)
+    : new Date(now.getTime() + minutes * 60_000);
+}
+
 const hasVoteTrail = (session: VotingSession | null): boolean =>
   session?.type === 'FORM_SECRET' && session.startsAt !== null && session.trailErasedAt === null;
 
@@ -339,7 +345,7 @@ export class VotingSessionsService {
       if (!session.startsAt && !session.archivedAt && !isVisibleToMembers(session, now)) {
         throw conflict('SESSION_NOT_PUBLISHED', 'Publish the session before starting it');
       }
-      return { ...input, endsAt: new Date(input.endsAt), delayMs: 5_000 };
+      return { ...input, endsAt: endOfVoting(input, now), delayMs: 5_000 };
     });
     return this.getDetail(id, actor);
   }

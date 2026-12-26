@@ -1,6 +1,9 @@
+import type { AdminConfiguration, ApiErrorResponse } from '@ga-app/shared';
 import { createSessionCookie, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ensureDefaults } from '../../src/core/db/defaults.js';
+import { type ApiClient, apiAs } from '../setup/api-client.js';
+import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 
 describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
@@ -70,68 +73,106 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
     expect(await shown()).toEqual(first);
   });
 
-  it('remembers that everybody may sign in, also when a later change does not mention it', async () => {
-    const { cookieHeader } = await createSessionCookie(bundle.prismaHandle.pool, 'admin');
-    const request = async (body?: Record<string, unknown>) => {
-      const res = await bundle.app.request('/api/v1/configurations', {
-        method: body ? 'PUT' : 'GET',
-        headers: {
-          Cookie: cookieHeader,
-          Origin: 'http://localhost:5173',
-          'Content-Type': 'application/json',
-        },
-        ...(body && { body: JSON.stringify(body) }),
-      });
-      expect(res.status).toBe(200);
-      return (await res.json()) as Record<string, unknown>;
+  const settings = async (client: ApiClient) =>
+    expectOk(client<AdminConfiguration>('GET', '/configurations'));
+
+  it('changes only what was sent, also inside the rules and the role mapping', async () => {
+    const admin = await apiAs(bundle, 'admin');
+    const before = await settings(admin);
+    const change = {
+      openLoginConfirmed: true,
+      votingRules: { simpleStrict: !before.votingRules.simpleStrict },
+      gaRules: { maxProxies: 7 },
+      roleMapping: { LOCAL_LEVEL: ['local.other'] },
     };
-    const { openLoginConfirmed, ...config } = await request();
-    expect(openLoginConfirmed).toBe(false);
-    expect((await request({ ...config, openLoginConfirmed: true })).openLoginConfirmed).toBe(true);
-    expect((await request(config)).openLoginConfirmed).toBe(true);
+    await expectOk(admin('PATCH', '/configurations', change));
+    await expectOk(admin('PATCH', '/configurations', { appTitle: 'GA 2027' }));
+
+    expect(await settings(admin)).toEqual({
+      ...before,
+      appTitle: 'GA 2027',
+      openLoginConfirmed: true,
+      votingRules: { ...before.votingRules, ...change.votingRules },
+      gaRules: { ...before.gaRules, ...change.gaRules },
+      roleMapping: { ...before.roleMapping, ...change.roleMapping },
+      updatedAt: expect.any(String),
+    });
   });
 
-  it('enforces >= 1 admin guard (400 AT_LEAST_ONE_ADMIN_REQUIRED) and pre-creates stub users on role assignment', async () => {
-    const adminSession = await createSessionCookie(bundle.prismaHandle.pool, 'admin');
-    const getRes = await bundle.app.request('/api/v1/configurations', {
-      headers: { Cookie: adminSession.cookieHeader },
-    });
-    const current = (await getRes.json()) as Record<string, unknown>;
+  it('does not undo a ban or a new administrator when two people save at the same time', async () => {
+    const admin = await apiAs(bundle, 'admin');
+    const before = await settings(admin);
+    const changes = [
+      { bannedUsers: { add: ['Delegate_IT'] } },
+      { administrators: { add: ['delegate_nl'] } },
+      { bannedUsers: { add: ['restricted_user'] }, allowedCountries: { add: ['Italy'] } },
+      { allowedCountries: { add: ['Spain', 'spain'] } },
+      { bannedUsers: { remove: ['banned_user'] } },
+    ];
+    await Promise.all(changes.map((change) => expectOk(admin('PATCH', '/configurations', change))));
 
-    // Attempting to empty administrators fails with 400 AT_LEAST_ONE_ADMIN_REQUIRED
-    const emptyAdminsRes = await bundle.app.request('/api/v1/configurations', {
-      method: 'PUT',
-      headers: {
-        Cookie: adminSession.cookieHeader,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        ...current,
-        administrators: [],
-      }),
-    });
-    expect(emptyAdminsRes.status).toBe(400);
-    const errJson = (await emptyAdminsRes.json()) as { error: { code: string } };
-    expect(errJson.error.code).toBe('AT_LEAST_ONE_ADMIN_REQUIRED');
+    const after = await settings(admin);
+    expect(after.administrators).toEqual([...before.administrators, 'delegate_nl'].sort());
+    expect(after.bannedUsers).toEqual(['delegate_it', 'restricted_user']);
+    expect(after.allowedCountries.toSorted()).toEqual(['Italy', 'Spain']);
+  });
 
-    // Pre-assigning a future username creates a stub user with isDashboardManager = true
-    const preAssignRes = await bundle.app.request('/api/v1/configurations', {
-      method: 'PUT',
-      headers: {
-        Cookie: adminSession.cookieHeader,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        ...current,
-        administrators: ['admin'],
-        dashboardManagers: ['dashboard_mgr', 'future.manager'],
-      }),
-    });
-    expect(preAssignRes.status).toBe(200);
+  it('does not open the app to everybody because two people each removed a country', async () => {
+    const admin = await apiAs(bundle, 'admin');
+    await expectOk(
+      admin('PATCH', '/configurations', { allowedCountries: { add: ['Italy', 'Spain'] } }),
+    );
+    const remove = (name: string, more = {}) =>
+      admin<ApiErrorResponse>('PATCH', '/configurations', {
+        allowedCountries: { remove: [name] },
+        ...more,
+      });
+    await expectOk(remove('ITALY'));
+    expect((await remove('Spain')).body.error.code).toBe('OPEN_LOGIN_NOT_CONFIRMED');
+    expect((await settings(admin)).allowedCountries).toEqual(['Spain']);
+    await expectOk(remove('Spain', { openLoginConfirmed: true }));
+    expect((await settings(admin)).allowedCountries).toEqual([]);
+    // Nothing opens here, so there is nothing to confirm
+    await expectOk(admin('PATCH', '/configurations', { appTitle: 'GA 2027' }));
+  });
 
-    const stubUser = await bundle.deps.prisma.user.findUnique({ where: { id: 'future.manager' } });
-    expect(stubUser).not.toBeNull();
-    expect(stubUser?.isDashboardManager).toBe(true);
+  it('refuses the whole list that older versions sent, instead of ignoring it', async () => {
+    const admin = await apiAs(bundle, 'admin');
+    const before = await settings(admin);
+    for (const old of [{ bannedUsers: [] }, before]) {
+      expect((await admin('PATCH', '/configurations', old)).status).toBe(400);
+    }
+    expect(await settings(admin)).toEqual(before);
+  });
+
+  it('checks the default language against the languages that are already on', async () => {
+    const admin = await apiAs(bundle, 'admin');
+    const refused = await admin<ApiErrorResponse>('PATCH', '/configurations', {
+      defaultLanguage: 'nl',
+    });
+    expect(refused.body.error.code).toBe('DEFAULT_LANGUAGE_NOT_ENABLED');
+    const both = { enabledLanguages: ['en', 'nl'], defaultLanguage: 'nl' };
+    await expectOk(admin('PATCH', '/configurations', both));
+    expect((await admin('PATCH', '/configurations', { enabledLanguages: ['en'] })).status).toBe(
+      400,
+    );
+  });
+
+  it('keeps at least one administrator, and accepts people who never signed in', async () => {
+    const admin = await apiAs(bundle, 'admin');
+    const refused = await admin<ApiErrorResponse>('PATCH', '/configurations', {
+      appTitle: 'Not saved either',
+      administrators: { remove: ['admin'] },
+    });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error.code).toBe('AT_LEAST_ONE_ADMIN_REQUIRED');
+    expect((await settings(admin)).appTitle).toBe('Assembly app');
+
+    await expectOk(
+      admin('PATCH', '/configurations', { dashboardManagers: { add: ['future.manager'] } }),
+    );
+    const stub = await bundle.deps.prisma.user.findUnique({ where: { id: 'future.manager' } });
+    expect(stub?.isDashboardManager).toBe(true);
   });
 
   it('supports full MJML email template CRUD, preview, download, test-send, and reset', async () => {
@@ -224,83 +265,33 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
     expect(resetBody.subject).toBe('Voting is now open: {{title}}');
   });
 
-  it('serializes concurrent disjoint admin PUTs without deadlocks and handles concurrent identical stub users without 409', async () => {
-    // Promote delegate_nl to admin so two admins can concurrently update disjoint lists
-    await bundle.deps.prisma.user.update({
-      where: { id: 'delegate_nl' },
-      data: { isAdmin: true },
-    });
-
-    const admin1 = await createSessionCookie(bundle.prismaHandle.pool, 'admin');
-    const admin2 = await createSessionCookie(bundle.prismaHandle.pool, 'delegate_nl');
-    const getRes = await bundle.app.request('/api/v1/configurations', {
-      headers: { Cookie: admin1.cookieHeader },
-    });
-    const baseCfg = (await getRes.json()) as Record<string, unknown>;
-
-    // 1. 8 rounds of concurrent disjoint administrator swaps -> zero 500 deadlocks
+  it('keeps an administrator when two of them remove each other, and never gets stuck', async () => {
+    const { prisma } = bundle.deps;
+    const [first, second] = [await apiAs(bundle, 'admin'), await apiAs(bundle, 'delegate_nl')];
     for (let round = 0; round < 8; round += 1) {
-      await bundle.deps.prisma.user.updateMany({
+      await prisma.user.updateMany({
         where: { id: { in: ['admin', 'delegate_nl'] } },
         data: { isAdmin: true },
       });
-
-      const [resA, resB] = await Promise.all([
-        bundle.app.request('/api/v1/configurations', {
-          method: 'PUT',
-          headers: {
-            Cookie: admin1.cookieHeader,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ ...baseCfg, administrators: ['admin'] }),
-        }),
-        bundle.app.request('/api/v1/configurations', {
-          method: 'PUT',
-          headers: {
-            Cookie: admin2.cookieHeader,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ ...baseCfg, administrators: ['delegate_nl'] }),
-        }),
+      const results = await Promise.all([
+        first('PATCH', '/configurations', { administrators: { remove: ['delegate_nl'] } }),
+        second('PATCH', '/configurations', { administrators: { remove: ['admin'] } }),
       ]);
-
-      expect([200, 403]).toContain(resA.status);
-      expect([200, 403]).toContain(resB.status);
-      expect(resA.status).not.toBe(500);
-      expect(resB.status).not.toBe(500);
-
-      const remainingAdmins = await bundle.deps.prisma.user.count({ where: { isAdmin: true } });
-      expect(remainingAdmins).toBeGreaterThanOrEqual(1);
+      for (const { status } of results) expect([200, 400, 403]).toContain(status);
+      expect(await prisma.user.count({ where: { isAdmin: true } })).toBeGreaterThanOrEqual(1);
     }
 
-    // 2. 8 concurrent PUTs referencing the SAME new stub user -> all 200, zero 409/500
-    await bundle.deps.prisma.user.update({
-      where: { id: 'admin' },
-      data: { isAdmin: true },
-    });
-
-    const stubResponses = await Promise.all(
-      Array.from({ length: 8 }, (_, idx) =>
-        bundle.app.request('/api/v1/configurations', {
-          method: 'PUT',
-          headers: {
-            Cookie: admin1.cookieHeader,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            ...baseCfg,
-            administrators: ['admin'],
-            dashboardManagers: ['concurrent-new-stub-same', `unique-stub-${idx}`],
+    await prisma.user.update({ where: { id: 'admin' }, data: { isAdmin: true } });
+    await Promise.all(
+      Array.from({ length: 8 }, (_, index) =>
+        expectOk(
+          first('PATCH', '/configurations', {
+            dashboardManagers: { add: ['same_new_person', `new_person_${index}`] },
           }),
-        }),
+        ),
       ),
     );
-
-    expect(stubResponses.map((r) => r.status)).toEqual(Array(8).fill(200));
-    const sharedStub = await bundle.deps.prisma.user.findUnique({
-      where: { id: 'concurrent-new-stub-same' },
-    });
-    expect(sharedStub).not.toBeNull();
+    expect((await settings(first)).dashboardManagers).toHaveLength(1 + 1 + 8);
   });
 
   it('rejects whitespace/CRLF in :locale and invalid recipientEmail or malformed JSON on POST /test', async () => {

@@ -2,15 +2,19 @@ import type { ModuleKey, Permission } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation } from 'react-router';
-import { buttonVariants } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { isModuleHidden } from '@/lib/modules';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { useErrorMessage } from '@/lib/useErrorMessage';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, isLoading } = useAuth();
+  const { t } = useTranslation();
+  const errorMessage = useErrorMessage();
+  const { user, isLoading, error, refetchUser } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -18,6 +22,15 @@ export function RequireAuth({ children }: { children: ReactNode }) {
       <div className="mx-auto max-w-6xl space-y-4 p-6">
         <Skeleton className="h-12 w-1/3" />
         <Skeleton className="h-48 w-full" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-lg space-y-4 p-6">
+        <Alert variant="error">{errorMessage(error)}</Alert>
+        <Button onClick={() => void refetchUser()}>{t('common.retry')}</Button>
       </div>
     );
   }

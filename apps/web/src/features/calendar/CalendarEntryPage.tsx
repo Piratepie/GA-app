@@ -3,15 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { BackLink } from '@/components/layout/BackLink';
-import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichText } from '@/components/ui/rich-text';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useCalendarEntry, useDeleteCalendarEntry } from './api';
 import { ItemFacts, LinkList, TypeBadge } from './components';
 import { daysOf } from './days';
@@ -22,11 +20,9 @@ export function CalendarEntryPage() {
   const { t } = useTranslation();
   const { can } = useAuth();
   const { config } = usePublicConfig();
-  const errorMessage = useErrorMessage();
   const { data, error } = useCalendarEntry(id);
 
-  if (error) return <Alert variant="error">{errorMessage(error)}</Alert>;
-  if (!data) return <Skeleton className="h-64 w-full" />;
+  if (!data) return <NotLoaded error={error} />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <BackLink to={`/calendar?day=${daysOf(data, config.timezone).first}`}>

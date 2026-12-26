@@ -33,11 +33,11 @@ export function useOpportunities(filter: OpportunityFilter) {
 
 const MINUTE_MS = 60_000;
 
-/** A check now and then: often enough around the opening, and never for something that is open. */
+/** At least every minute, because the clock of this device can be behind. */
 function untilOpening(opportunity: OpportunityDto | undefined): number | false {
   if (!opportunity?.willOpenAt) return false;
   const remaining = Date.parse(opportunity.willOpenAt) - Date.now();
-  return Math.min(Math.max(remaining, 5_000), 10 * MINUTE_MS);
+  return Math.min(Math.max(remaining, 5_000), MINUTE_MS);
 }
 
 export function useOpportunity(id: string) {

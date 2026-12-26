@@ -328,50 +328,6 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
     };
   }
 
-  const validConfigPayload = () => ({
-    appTitle: 'Assembly app',
-    appSubtitle: 'Updated',
-    supportEmail: 'support@esn.org',
-    appLogoMediaId: null,
-    appLogoDarkMediaId: null,
-    timezone: 'Europe/Brussels',
-    usersOriginDisplay: 'section',
-    hideQATopics: false,
-    hideOpportunities: false,
-    hideVoting: false,
-    hideAgenda: false,
-    hideProposals: false,
-    hideBadges: false,
-    enabledLanguages: ['en'],
-    defaultLanguage: 'en',
-    votingEntityLabel: 'Section',
-    privacyPolicyUrl: '',
-    legalEntityName: 'ESN',
-    administrators: ['admin'],
-    dashboardManagers: ['dashboard_mgr'],
-    opportunitiesManagers: ['opp_mgr'],
-    bannedUsers: ['banned_user'],
-    allowedCountries: [],
-    allowedSections: [],
-    roleMapping: {
-      INTERNATIONAL_BOARD: ['international.president'],
-      INTERNATIONAL_SECRETARIAT: ['international.officestaff'],
-      INTERNATIONAL_GA_CT: ['international.cnradmin'],
-      INTERNATIONAL_AB: ['international.ab.*'],
-      INTERNATIONAL_AC: ['international.ac.*'],
-      INTERNATIONAL_LEVEL: ['international.*'],
-      NATIONAL_BOARD: ['national.regularboardmember'],
-      NATIONAL_LEVEL: ['national.*'],
-      LOCAL_BOARD: ['local.regularboardmember'],
-      LOCAL_LEVEL: ['local.*'],
-    },
-    votingRules: {
-      excludeAbstentions: true,
-      simpleStrict: true,
-      twoThirdsInclusive: true,
-    },
-  });
-
   const BASE_MATRIX: MatrixEntry[] = [
     {
       routeKey: 'GET /health',
@@ -555,12 +511,12 @@ describe('INVARIANT #2: Exhaustive Role x Route Permission Matrix (PostgreSQL 18
       },
     },
     {
-      routeKey: 'PUT /api/v1/configurations',
+      routeKey: 'PATCH /api/v1/configurations',
       buildRequest: async () => ({
-        method: 'PUT',
+        method: 'PATCH',
         path: '/api/v1/configurations',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(validConfigPayload()),
+        body: JSON.stringify({ appSubtitle: 'Updated' }),
       }),
       expected: {
         anon: [401],

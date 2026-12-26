@@ -129,7 +129,7 @@ describe('Accounts and own data (PostgreSQL 18)', () => {
       });
       expect(await run(31)).toBe(0);
       await prisma.gaEvent.delete({ where: { id: event.id } });
-      await expectOk(admin('PUT', '/configurations', { ...config, unusedAccountMonths: null }));
+      await expectOk(admin('PATCH', '/configurations', { unusedAccountMonths: null }));
       expect(await run(31)).toBe(0);
       expect(await ids()).toEqual(['old_member']);
     });
