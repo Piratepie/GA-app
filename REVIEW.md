@@ -11,6 +11,7 @@ The worst failure is a vote that goes wrong during a General Assembly: a secret 
 - When something can be deleted, check what still points to it, such as a seat on a voter list.
 - When several people can tap at the same time (votes, seats, agenda, proxies), check that the database settles it, not an earlier read.
 - When a migration changes a table that is in use, check that existing data survives.
+- When new code does what other code here already does, name that code. This is not a Nit: two versions of one rule end up disagreeing.
 - Skip lockfiles, generated code, and what CI already checks: formatting, types, imports between features.
 - Style and naming are a Nit. Report five of those at most.
 - In a second round, look only at what changed since the first.

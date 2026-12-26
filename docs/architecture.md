@@ -11,6 +11,24 @@ browser ── HTTPS ── Caddy ── app (Hono) ──┬── PostgreSQL 1
 
 **Run one app container.** Live updates go through memory (`core/realtime/hub.ts`) and so do rate limits, so a second container would miss events. One process handles a large assembly: see [load-tests](../load-tests/README.md).
 
+## Words in the code
+
+Some things have another name in the code than on the screen:
+
+| In the code      | On the screen and in the Statutes                                    |
+| ---------------- | -------------------------------------------------------------------- |
+| `VotingSession`  | A vote, with one or more questions. A roll call is one too           |
+| `VotingBallot`   | One question in a vote, with its options                             |
+| `VotingTicket`   | A seat: the right to vote once, with a weight. Its holder can change |
+| `Session`        | Being signed in. In the voting code, `session` is the vote           |
+| `Motion`         | A procedural proposal, or point of order                             |
+| `Proposal`       | A proposal or amendment that was sent in before a deadline           |
+| `SpeakerRequest` | A place on the speakers' list                                        |
+| `Communication`  | A news article                                                       |
+| `LiveMessage`    | A question or an appreciation on the live wall                       |
+| `GaEvent`        | An event, such as an assembly                                        |
+| module           | A part of the app that administrators can switch off                 |
+
 ## A request
 
 `app.ts` puts the middleware and the feature routers together. For each request:
