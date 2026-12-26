@@ -1,6 +1,6 @@
 import { apiAs } from '../../setup/api-client.js';
 import type { TestAppBundle } from '../../setup/test-app.js';
-import { createVote, seatOf } from '../../setup/voting.js';
+import { createVote, readCheckInCode, seatOf } from '../../setup/voting.js';
 
 type SessionRef = Awaited<ReturnType<typeof createVote>>;
 
@@ -16,7 +16,7 @@ export interface VotingFixtures {
   published: SessionRef;
   immediate: SessionRef;
   rollCall: SessionRef;
-  qrToken: string;
+  checkInCode: { token: string; number: string };
 }
 
 const SEATS = [
@@ -44,10 +44,6 @@ export async function createVotingFixtures(bundle: TestAppBundle): Promise<Votin
     `/voting-sessions/${open.id}/tickets/${seatOf(open, 'GUEST')}/guest-code`,
     {},
   );
-  const qr = await admin<{ token: string }>(
-    'GET',
-    `/voting-sessions/${rollCall.id}/roll-call/qr-token`,
-  );
   return {
     ready,
     other,
@@ -57,6 +53,6 @@ export async function createVotingFixtures(bundle: TestAppBundle): Promise<Votin
     immediate,
     rollCall,
     guestCode: guest.body.code,
-    qrToken: qr.body.token,
+    checkInCode: await readCheckInCode(bundle.prismaHandle.prisma, rollCall.id),
   };
 }

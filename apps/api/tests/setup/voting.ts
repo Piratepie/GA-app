@@ -1,9 +1,12 @@
-import type {
-  BallotChoice,
-  CreateVotingSessionPayload,
-  VoterRollDto,
-  VotingSessionDto,
+import {
+  type BallotChoice,
+  type CreateVotingSessionPayload,
+  ROLL_CALL_QR_WINDOW_SECONDS,
+  type VoterRollDto,
+  type VotingSessionDto,
 } from '@ga-app/shared';
+import { issueQrCode } from '../../src/features/voting/roll-call-qr.js';
+import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import type { ApiClient } from './api-client.js';
 import { expectOk } from './expect-ok.js';
 
@@ -71,4 +74,18 @@ export function seatOf(session: VotingSessionDto, voterIdentifier: string): stri
   const ticket = session.tickets.find((seat) => seat.voterIdentifier === voterIdentifier);
   if (!ticket) throw new Error(`No seat ${voterIdentifier}`);
   return ticket.id;
+}
+
+/** What somebody in the room sends: the QR code they scanned, and the number that came after it. */
+export async function readCheckInCode(prisma: PrismaClient, sessionId: string) {
+  const { rollCallQrSecret } = await prisma.votingSession.findUniqueOrThrow({
+    where: { id: sessionId },
+  });
+  if (!rollCallQrSecret) throw new Error(`${sessionId} is not a roll call`);
+  const now = Date.now();
+  const scannedAt = new Date(now - ROLL_CALL_QR_WINDOW_SECONDS * 1000);
+  return {
+    token: issueQrCode(rollCallQrSecret, sessionId, scannedAt).token,
+    number: issueQrCode(rollCallQrSecret, sessionId, new Date(now)).number,
+  };
 }

@@ -5,6 +5,7 @@ import {
   MAX_VOTERS_PER_SESSION,
   MIN_BALLOT_OPTIONS,
   MIN_TICKET_WEIGHT,
+  ROLL_CALL_NUMBER_LENGTH,
 } from '../constants/index.js';
 import { SESSION_PERMISSIONS } from '../permissions/catalog.js';
 import { PublicationMomentSchema } from './publication.js';
@@ -425,12 +426,19 @@ export type ImmediateResultsInput = z.infer<typeof ImmediateResultsSchema>;
 export const RollCallQrTokenSchema = z.object({
   token: z.string(),
   checkInUrl: z.string(),
+  /** Shown next to the QR code. Whoever scans the code has to type the number that comes after it. */
+  number: z.string(),
   expiresAt: z.string(),
-  windowSeconds: z.number().int(),
+  /** The time on the server, because the clock of the laptop with the big screen can be wrong. */
+  now: z.string(),
 });
 export type RollCallQrTokenDto = z.infer<typeof RollCallQrTokenSchema>;
 
-export const RollCallCheckInSchema = z.object({ token: z.string().min(1).max(200) });
+export const RollCallCheckInSchema = z.object({
+  token: z.string().min(1).max(200),
+  number: z.string().length(ROLL_CALL_NUMBER_LENGTH),
+});
+export type RollCallCheckInInput = z.infer<typeof RollCallCheckInSchema>;
 export const RollCallCheckInResponseSchema = z.object({
   presentAt: z.string(),
   seats: z.array(z.string()),

@@ -7,7 +7,7 @@ const BASE = '/api/v1/voting-sessions';
 /** One entry for a route under /voting-sessions/:id, called on the given fixture session. */
 function onSession(
   route: `${'GET' | 'POST' | 'PUT' | 'DELETE'} ${string}`,
-  fixture: Exclude<keyof VotingFixtures, 'guestCode' | 'qrToken'>,
+  fixture: Exclude<keyof VotingFixtures, 'guestCode' | 'checkInCode'>,
   expected: MatrixEntry['expected'],
   body?: (voting: VotingFixtures) => unknown,
 ): MatrixEntry {
@@ -111,9 +111,12 @@ export const VOTING_MATRIX: MatrixEntry[] = [
   onSession('POST /publish-results', 'ended', adminOnly(200)),
   onSession('POST /immediate-results', 'immediate', adminOnly(200), () => ({ ballotCounts: [] })),
   onSession('GET /roll-call/qr-token', 'rollCall', adminOnly(200)),
-  onSession('POST /roll-call/check-in', 'rollCall', seatHolderOnly, ({ qrToken }) => ({
-    token: qrToken,
-  })),
+  onSession(
+    'POST /roll-call/check-in',
+    'rollCall',
+    seatHolderOnly,
+    ({ checkInCode }) => checkInCode,
+  ),
   onSession('PUT /tickets/:ticketId/presence', 'rollCall', adminOnly(200), () => ({
     present: true,
   })),

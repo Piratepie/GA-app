@@ -102,6 +102,7 @@ export {
   deleteVotingSession,
   futureIso,
   pastIso,
+  readCheckInCode,
 } from './domain-helpers.js';
 export { e2eEnv } from './env.js';
 export type { AdminConfigurationDto } from './isolation.js';

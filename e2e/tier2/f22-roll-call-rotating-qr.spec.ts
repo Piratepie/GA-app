@@ -5,6 +5,7 @@ import {
   deleteVotingSession,
   expect,
   PERSONAS,
+  readCheckInCode,
   test,
   uniqueRunId,
 } from '../fixtures/index.js';
@@ -41,27 +42,27 @@ async function setupRcNeg(adminClient: Parameters<typeof createVotingSession>[0]
 }
 
 test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () => {
-  test('T2-F22-01: 30s rotating QR window rotates token and accepts previous window within +/-1 grace @m2', async ({
+  test('T2-F22-01: A picture of the screen is not enough, and the number after it is @m2 @security', async ({
     adminClient,
     clientAs,
   }) => {
-    const runId = uniqueRunId('rcrot');
     const scrutClient = await clientAs('scrutineer');
     const nlClient = await clientAs('delegateNL');
-    const { session } = await setupRcNeg(adminClient, runId);
+    const { session } = await setupRcNeg(adminClient, uniqueRunId('rcrot'));
+    const path = `/api/v1/voting-sessions/${session.id}/roll-call`;
 
     try {
-      const qr0 = await scrutClient.get<{ token: string; expiresAt: string }>(
-        `/api/v1/voting-sessions/${session.id}/roll-call/qr-token`,
-      );
-      expect(qr0.status).toBe(200);
+      const picture = await scrutClient.get<{ token: string; number: string }>(`${path}/qr-token`);
+      expect(picture.status).toBe(200);
+      const refused = await nlClient.post(`${path}/check-in`, {
+        token: picture.body.token,
+        number: picture.body.number,
+      });
+      expect(refused.status).toBe(400);
+      assertCanonicalError(refused);
 
-      // Verify check-in with valid token succeeds cleanly
-      const checkIn = await nlClient.post(
-        `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
-        { token: qr0.body.token },
-      );
-      expect(checkIn.status).toBe(200);
+      const code = await readCheckInCode(scrutClient, session.id);
+      expect((await nlClient.post(`${path}/check-in`, code)).status).toBe(200);
     } finally {
       await deleteVotingSession(adminClient, session.id);
     }
@@ -78,15 +79,12 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
     const rc2 = await setupRcNeg(adminClient, `${runId}b`);
 
     try {
-      const qr2 = await scrutClient.get<{ token: string }>(
-        `/api/v1/voting-sessions/${rc2.session.id}/roll-call/qr-token`,
-      );
-      expect(qr2.status).toBe(200);
+      const qr2 = await readCheckInCode(scrutClient, rc2.session.id);
 
-      for (const badToken of ['forged-hmac-token-000', 'tampered.0.deadbeef', qr2.body.token]) {
+      for (const badToken of ['forged-hmac-token-000', 'tampered.0.deadbeef', qr2.token]) {
         const res = await itClient.post(
           `/api/v1/voting-sessions/${rc1.session.id}/roll-call/check-in`,
-          { token: badToken },
+          { token: badToken, number: '1234' },
         );
         expect([400, 401]).toContain(res.status);
         assertCanonicalError(res);
@@ -107,14 +105,12 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
     const { session } = await setupRcNeg(adminClient, runId);
 
     try {
-      const qr = await scrutClient.get<{ token: string }>(
-        `/api/v1/voting-sessions/${session.id}/roll-call/qr-token`,
-      );
-      expect(qr.status).toBe(200);
+      const code = await readCheckInCode(scrutClient, session.id);
 
-      const res = await deClient.post(`/api/v1/voting-sessions/${session.id}/roll-call/check-in`, {
-        token: qr.body.token,
-      });
+      const res = await deClient.post(
+        `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
+        code,
+      );
       expect(res.status).toBe(403);
       assertCanonicalError(res);
     } finally {
@@ -159,20 +155,17 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
     const { session } = await setupRcNeg(adminClient, runId);
 
     try {
-      const qr = await scrutClient.get<{ token: string }>(
-        `/api/v1/voting-sessions/${session.id}/roll-call/qr-token`,
-      );
-      expect(qr.status).toBe(200);
+      const code = await readCheckInCode(scrutClient, session.id);
 
       const first = await nlClient.post<{ presentAt?: string }>(
         `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
-        { token: qr.body.token },
+        code,
       );
       expect(first.status).toBe(200);
 
       const second = await nlClient.post<{ presentAt?: string }>(
         `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
-        { token: qr.body.token },
+        code,
       );
       expect(second.status).toBe(200);
       expect(second.body.presentAt).toBe(first.body.presentAt);
@@ -191,10 +184,7 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
     const { session, t1 } = await setupRcNeg(adminClient, runId);
 
     try {
-      const qr = await scrutClient.get<{ token: string }>(
-        `/api/v1/voting-sessions/${session.id}/roll-call/qr-token`,
-      );
-      expect(qr.status).toBe(200);
+      const code = await readCheckInCode(scrutClient, session.id);
 
       expect(
         (
@@ -207,7 +197,7 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
 
       const lateScan = await itClient.post(
         `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
-        { token: qr.body.token },
+        code,
       );
       expect(lateScan.status).toBe(409);
       assertCanonicalError(lateScan);

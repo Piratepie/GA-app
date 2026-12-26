@@ -1,4 +1,4 @@
-import { evaluateQuorum, type VotingSessionDto } from '@ga-app/shared';
+import { evaluateQuorum, ROLL_CALL_QR_WINDOW_SECONDS, type VotingSessionDto } from '@ga-app/shared';
 import { Maximize } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useRef, useState } from 'react';
@@ -139,18 +139,28 @@ function QrCard({ sessionId, name }: { sessionId: string; name: string }) {
       >
         <p className="text-lg font-semibold">{name}</p>
         {qr.data ? (
-          <QRCodeSVG
-            value={qr.data.checkInUrl}
-            title={t('voting.rollCall.qrTitle')}
-            size={512}
-            level="M"
-            marginSize={2}
-            className="h-auto max-h-[70vh] w-full max-w-[70vh]"
-          />
+          <div className="flex w-full flex-wrap items-center justify-center gap-6">
+            <QRCodeSVG
+              value={qr.data.checkInUrl}
+              title={t('voting.rollCall.qrTitle')}
+              size={512}
+              level="M"
+              marginSize={2}
+              className="h-auto max-h-[70vh] w-full max-w-[70vh]"
+            />
+            <p>
+              <span className="block text-lg">{t('voting.rollCall.numberNow')}</span>
+              <span className="block text-6xl font-bold tabular-nums xl:text-8xl">
+                {qr.data.number}
+              </span>
+            </p>
+          </div>
         ) : (
           <Skeleton className="aspect-square w-full" />
         )}
-        <p className="text-sm">{t('voting.rollCall.qrHint')}</p>
+        <p className="text-sm">
+          {t('voting.rollCall.qrHint', { seconds: ROLL_CALL_QR_WINDOW_SECONDS })}
+        </p>
       </div>
       {qr.error && <Alert variant="error">{errorMessage(qr.error)}</Alert>}
       <Button variant="outline" onClick={() => void screenRef.current?.requestFullscreen()}>

@@ -2,6 +2,7 @@ import type {
   GuestCodeDto,
   HolderCandidateDto,
   QuorumDto,
+  RollCallQrTokenDto,
   VoteReceiptDto,
   VoterRollDto,
   VotingResultsDto,
@@ -22,7 +23,7 @@ import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { createOrganisations } from '../setup/delegations.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
-import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
+import { choicesFor, createVote, inMinutes, readCheckInCode, seatOf } from '../setup/voting.js';
 
 interface QuorumBody {
   quorum: QuorumDto | null;
@@ -592,18 +593,35 @@ describe('Voting (PostgreSQL 18)', () => {
   it('checks delegates in with the rotating code and publishes the attendance', async () => {
     const session = await createVote(admin, { type: 'ROLL_CALL', seats: SEATS, start: false });
     const path = `/voting-sessions/${session.id}`;
-    const { body: qr } = await admin<{ token: string }>('GET', `${path}/roll-call/qr-token`);
+    const { body: onScreen } = await admin<RollCallQrTokenDto>('GET', `${path}/roll-call/qr-token`);
+    const code = await readCheckInCode(bundle.prismaHandle.prisma, session.id);
+    const checkIn = (as: ApiClient, input: object) =>
+      as<{ error?: { code: string } }>('POST', `${path}/roll-call/check-in`, input);
 
-    expect((await nl('POST', `${path}/roll-call/check-in`, { token: '1.forged' })).status).toBe(
-      400,
-    );
-    expect((await nl('POST', `${path}/roll-call/check-in`, { token: qr.token })).status).toBe(200);
+    const forged = await checkIn(nl, { ...code, token: '1.forged' });
+    expect(forged.body.error?.code).toBe('INVALID_QR_TOKEN');
+    // Everything that a forwarded picture of the screen shows
+    const picture = await checkIn(nl, { token: onScreen.token, number: onScreen.number });
+    expect(picture.body.error?.code).toBe('CHECK_IN_NUMBER_TOO_EARLY');
+    expect((await checkIn(nl, code)).status).toBe(200);
     await admin('POST', `${path}/roll-call/results`, { publish: true });
 
     const { body } = await nl<VotingResultsDto>('GET', `${path}/results`);
     expect(body.attendance).toEqual({ present: ['ESN Netherlands'], absent: ['ESN Italy'] });
     // Being present or absent never changes who may vote elsewhere, and check-in is closed now.
-    expect((await it_('POST', `${path}/roll-call/check-in`, { token: qr.token })).status).toBe(409);
+    expect((await checkIn(it_, code)).status).toBe(409);
+  });
+
+  it('stops somebody who guesses the number of a roll call', async () => {
+    const session = await createVote(admin, { type: 'ROLL_CALL', seats: SEATS, start: false });
+    const { token, number } = await readCheckInCode(bundle.prismaHandle.prisma, session.id);
+    const wrong = String((Number(number) + 1) % 10_000).padStart(4, '0');
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const path = `/voting-sessions/${session.id}/roll-call/check-in`;
+      statuses.push((await nl('POST', path, { token, number: wrong })).status);
+    }
+    expect(statuses).toEqual([400, 400, 400, 400, 400, 429]);
   });
 
   it('checks the quorum with the last roll call of the event, and keeps what it was', async () => {

@@ -8,11 +8,12 @@ import {
   expect,
   loginAs,
   PERSONAS,
+  readCheckInCode,
   test,
   uniqueRunId,
 } from '../fixtures/index.js';
 
-test.describe('Tier 4 — S05: Plenary Roll Call (30s Rotating QR) + In-Room IMMEDIATE Vote', () => {
+test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIATE Vote', () => {
   test('S05: Roll Call QR check-in + manual override, followed by IMMEDIATE show-of-hands publish & Bug #1 guard @m2 @a11y @zero-3p @bug-fix', async ({
     adminClient,
     browser,
@@ -90,16 +91,9 @@ test.describe('Tier 4 — S05: Plenary Roll Call (30s Rotating QR) + In-Room IMM
       await scrutPage.goto(`${e2eEnv.baseUrl}/voting/${rc.id}/manage`);
       await assertWcagAA(scrutPage, 'S05 Roll Call QR');
 
-      const qr = await scrutClient.get<{ token: string }>(
-        `/api/v1/voting-sessions/${rc.id}/roll-call/qr-token`,
-      );
-      expect(qr.status).toBe(200);
+      const code = await readCheckInCode(scrutClient, rc.id);
       expect(
-        (
-          await nlClient.post(`/api/v1/voting-sessions/${rc.id}/roll-call/check-in`, {
-            token: qr.body.token,
-          })
-        ).status,
+        (await nlClient.post(`/api/v1/voting-sessions/${rc.id}/roll-call/check-in`, code)).status,
       ).toBe(200);
 
       const rcDetail = await scrutClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${rc.id}`);

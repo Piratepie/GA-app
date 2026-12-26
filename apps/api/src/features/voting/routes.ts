@@ -696,7 +696,10 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       policy: requireSessionPermission('voting.checkin'),
       module: 'voting',
       request: { params: IdParam },
-      responses: { 200: json('QR token for the current window', RollCallQrTokenSchema), ...errors },
+      responses: {
+        200: json('QR code and number for the screen in the room', RollCallQrTokenSchema),
+        ...errors,
+      },
     }),
     async (c) => {
       c.header('Cache-Control', 'no-store');
@@ -716,7 +719,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     }),
     async (c) =>
       c.json(
-        await results.checkIn(c.req.valid('param').id, c.req.valid('json').token, currentUser(c)),
+        await results.checkIn(c.req.valid('param').id, c.req.valid('json'), currentUser(c)),
         200,
       ),
   );

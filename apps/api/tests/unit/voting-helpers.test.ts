@@ -3,34 +3,59 @@ import { FixedWindowLimiter } from '../../src/core/rate-limit.js';
 import { buildXlsx, parseCsv, parseXlsx } from '../../src/core/spreadsheet.js';
 import {
   createQrSecret,
-  issueQrToken,
-  verifyQrToken,
+  issueQrCode,
+  verifyCheckIn,
 } from '../../src/features/voting/roll-call-qr.js';
 import {
   buildVoterRollTemplate,
   parseVoterRollFile,
 } from '../../src/features/voting/voter-roll.js';
 
-describe('roll call QR token', () => {
+describe('roll call check-in', () => {
   const secret = createQrSecret();
-  const now = new Date('2027-05-01T10:00:15Z');
-  const later = (seconds: number) => new Date(now.getTime() + seconds * 1000);
-  const { token, expiresAt } = issueQrToken(secret, 'session', now);
+  const start = new Date('2027-05-01T10:00:00Z');
+  const at = (seconds: number) => new Date(start.getTime() + seconds * 1000);
+  const onScreen = (seconds: number) => issueQrCode(secret, 'session', at(seconds));
+  const { token, number, expiresAt } = onScreen(0);
+  const checkIn = (typed: string, seconds: number) =>
+    verifyCheckIn(secret, 'session', { token, number: typed }, at(seconds));
 
-  it('rotates every 30 seconds and tolerates one neighbouring window', () => {
-    expect(expiresAt.toISOString()).toBe('2027-05-01T10:00:30.000Z');
-    expect(issueQrToken(secret, 'session', later(15)).token).not.toBe(token);
-    expect(verifyQrToken(secret, 'session', token, now)).toBe(true);
-    expect(verifyQrToken(secret, 'session', token, later(30))).toBe(true);
-    expect(verifyQrToken(secret, 'session', token, later(60))).toBe(false);
+  it('changes the code and the number every 10 seconds', () => {
+    expect(expiresAt).toEqual(at(10));
+    expect(onScreen(9).token).toBe(token);
+    expect(onScreen(10).token).not.toBe(token);
+    expect(onScreen(10).number).not.toBe(number);
+    expect(number).toMatch(/^\d{4}$/);
   });
 
-  it('rejects tokens of another session, another secret or with a moved window', () => {
+  it('never accepts the number from the same picture as the QR code', () => {
+    expect(checkIn(number, 1)).toBe('CHECK_IN_NUMBER_TOO_EARLY');
+    expect(checkIn(number, 11)).toBe('CHECK_IN_NUMBER_TOO_EARLY');
+  });
+
+  it('accepts a later number while it is on the screen and 5 seconds after', () => {
+    expect(checkIn(onScreen(10).number, 9)).toBe('WRONG_CHECK_IN_NUMBER');
+    expect(checkIn(onScreen(10).number, 10)).toBe('OK');
+    expect(checkIn(onScreen(10).number, 24)).toBe('OK');
+    expect(checkIn(onScreen(10).number, 25)).toBe('WRONG_CHECK_IN_NUMBER');
+  });
+
+  it('asks to scan again when the QR code is too old', () => {
+    expect(checkIn(onScreen(29).number, 29)).toBe('OK');
+    expect(checkIn(onScreen(30).number, 30)).toBe('INVALID_QR_TOKEN');
+  });
+
+  it('rejects a QR code of another roll call, another secret or with a changed time', () => {
+    const next = onScreen(10).number;
+    const verify = (key: string, id: string, qr: string) =>
+      verifyCheckIn(key, id, { token: qr, number: next }, at(10));
     const [window, signature] = token.split('.');
-    expect(verifyQrToken(secret, 'other', token, now)).toBe(false);
-    expect(verifyQrToken(createQrSecret(), 'session', token, now)).toBe(false);
-    expect(verifyQrToken(secret, 'session', `${Number(window) + 1}.${signature}`, now)).toBe(false);
-    expect(verifyQrToken(secret, 'session', 'garbage', now)).toBe(false);
+    expect(verify(secret, 'other', token)).toBe('INVALID_QR_TOKEN');
+    expect(verify(createQrSecret(), 'session', token)).toBe('INVALID_QR_TOKEN');
+    expect(verify(secret, 'session', `${Number(window) - 1}.${signature}`)).toBe(
+      'INVALID_QR_TOKEN',
+    );
+    expect(verify(secret, 'session', 'garbage')).toBe('INVALID_QR_TOKEN');
   });
 });
 

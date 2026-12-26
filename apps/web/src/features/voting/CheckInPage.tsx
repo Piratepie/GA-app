@@ -1,9 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { ROLL_CALL_NUMBER_LENGTH } from '@ga-app/shared';
+import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Alert } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { ApiError } from '@/lib/api';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useCheckIn } from './api';
 
@@ -14,14 +17,14 @@ export function CheckInPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
   const errorMessage = useErrorMessage();
-  const { mutate, data, error } = useCheckIn(id);
-  const submittedToken = useRef<string | null>(null);
+  const { mutate, data, error, isPending } = useCheckIn(id);
+  const [number, setNumber] = useState('');
+  const mustScanAgain = error instanceof ApiError && error.code === 'INVALID_QR_TOKEN';
 
-  useEffect(() => {
-    if (!token || submittedToken.current === token) return;
-    submittedToken.current = token;
-    mutate(token);
-  }, [token, mutate]);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    mutate({ token, number }, { onError: () => setNumber('') });
+  };
 
   return (
     <div className="mx-auto max-w-md space-y-5">
@@ -29,8 +32,35 @@ export function CheckInPage() {
         {t('voting.rollCall.checkInTitle')}
       </h1>
       {!token && <Alert variant="error">{t('voting.rollCall.scanToCheckIn')}</Alert>}
-      {token && !data && !error && <Skeleton className="h-20 w-full" />}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
+      {token && !data && !mustScanAgain && (
+        <form onSubmit={submit} className="space-y-4">
+          <Field
+            id="check-in-number"
+            label={t('voting.rollCall.nextNumber')}
+            hint={t('voting.rollCall.nextNumberHint')}
+          >
+            <Input
+              id="check-in-number"
+              inputMode="numeric"
+              autoComplete="off"
+              required
+              className="text-2xl tracking-widest tabular-nums pointer-coarse:text-2xl"
+              value={number}
+              onChange={(event) =>
+                setNumber(event.target.value.replace(/\D/g, '').slice(0, ROLL_CALL_NUMBER_LENGTH))
+              }
+            />
+          </Field>
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={isPending || number.length < ROLL_CALL_NUMBER_LENGTH}
+          >
+            {t('voting.rollCall.confirmPresent')}
+          </Button>
+        </form>
+      )}
       {data && (
         <Alert variant="success" title={t('voting.rollCall.youArePresent')}>
           {data.seats.join(', ')}

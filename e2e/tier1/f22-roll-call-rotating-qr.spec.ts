@@ -1,11 +1,15 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
+  assertWcagAA,
   createEvent,
   createVotingSession,
   deleteVotingSession,
+  e2eEnv,
   expect,
   futureIso,
+  loginAs,
   PERSONAS,
+  readCheckInCode,
   SseClient,
   test,
   uniqueRunId,
@@ -59,32 +63,45 @@ async function setupRollCall(
   };
 }
 
-test.describe('Tier 1 — F22: ROLL_CALL & 30s Rotating-QR Self Check-In', () => {
-  test('T1-F22-01: Scrutineer fetches rotating QR token and delegate self-checks in @m2', async ({
+test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
+  test('T1-F22-01: A delegate scans the QR code and types the next number from the screen @m2 @ui @wcag', async ({
     adminClient,
-    clientAs,
+    browser,
   }) => {
-    const runId = uniqueRunId('rc1');
-    const scrutClient = await clientAs('scrutineer');
-    const nlClient = await clientAs('delegateNL');
-    const { session } = await setupRollCall(adminClient, runId);
+    const { session } = await setupRollCall(adminClient, uniqueRunId('rc1'));
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const laptop = await browser.newContext();
+    const page = await phone.newPage();
+    const screen = await laptop.newPage();
 
     try {
-      const qrRes = await scrutClient.get<{
-        token: string;
-        expiresAt: string;
-        windowSeconds?: number;
-      }>(`/api/v1/voting-sessions/${session.id}/roll-call/qr-token`);
-      expect(qrRes.status).toBe(200);
-      expect(qrRes.body.token.length).toBeGreaterThan(8);
-      expect(qrRes.body.expiresAt).toBeTruthy();
+      await loginAs(screen, PERSONAS.scrutineer.id);
+      const qrRequest = '**/roll-call/qr-token';
+      const firstCode = screen.waitForResponse(qrRequest);
+      await screen.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
+      const { checkInUrl, number } = await (await firstCode).json();
+      await expect(screen.getByText(number, { exact: true })).toBeVisible();
 
-      const checkIn = await nlClient.post<{ presentAt?: string }>(
-        `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
-        { token: qrRes.body.token },
-      );
-      expect(checkIn.status).toBe(200);
+      await loginAs(page, PERSONAS.delegateNL.id);
+      await page.goto(checkInUrl);
+      const input = page.getByLabel('The next number on the screen');
+      const present = page.getByRole('button', { name: 'I am present' });
+      await assertWcagAA(page, 'F22 check-in');
+
+      // Somebody who only has a picture of the screen
+      await input.fill(number);
+      await present.click();
+      await expect(page.getByText('This number was already on the screen')).toBeVisible();
+
+      // The screen changes the number by itself
+      const next = await (await screen.waitForResponse(qrRequest)).json();
+      await expect(screen.getByText(next.number, { exact: true })).toBeVisible();
+      await input.fill(next.number);
+      await present.click();
+      await expect(page.getByText('You are registered as present')).toBeVisible();
     } finally {
+      await phone.close();
+      await laptop.close();
       await deleteVotingSession(adminClient, session.id);
     }
   });
@@ -106,16 +123,13 @@ test.describe('Tier 1 — F22: ROLL_CALL & 30s Rotating-QR Self Check-In', () =>
       expect(sse.status).toBe(200);
       await sse.waitForEvent((f) => f.event === 'connected', 5_000);
 
-      const qrRes = await scrutClient.get<{ token: string }>(
-        `/api/v1/voting-sessions/${session.id}/roll-call/qr-token`,
-      );
-      expect(qrRes.status).toBe(200);
+      const code = await readCheckInCode(scrutClient, session.id);
 
       const { frame } = await sse.measureLatency(
         async () => {
           const r = await nlClient.post(
             `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
-            { token: qrRes.body.token },
+            code,
           );
           expect(r.status).toBe(200);
         },
@@ -167,17 +181,11 @@ test.describe('Tier 1 — F22: ROLL_CALL & 30s Rotating-QR Self Check-In', () =>
         ).status,
       ).toBe(201);
 
-      const qrRes = await scrutClient.get<{ token: string }>(
-        `/api/v1/voting-sessions/${session.id}/roll-call/qr-token`,
-      );
-      expect(qrRes.status).toBe(200);
+      const code = await readCheckInCode(scrutClient, session.id);
 
       expect(
-        (
-          await nlClient.post(`/api/v1/voting-sessions/${session.id}/roll-call/check-in`, {
-            token: qrRes.body.token,
-          })
-        ).status,
+        (await nlClient.post(`/api/v1/voting-sessions/${session.id}/roll-call/check-in`, code))
+          .status,
       ).toBe(200);
 
       const roll = await scrutClient.get<{ tickets: Array<{ presentAt: string | null }> }>(

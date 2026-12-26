@@ -125,6 +125,27 @@ export async function deleteVotingSession(adminClient: ApiClient, id: string): P
   await adminClient.delete(`/api/v1/voting-sessions/${id}`);
 }
 
+/** Scans the QR code and waits, as in the room, until the next number is on the screen. */
+export async function readCheckInCode(
+  chairClient: ApiClient,
+  sessionId: string,
+): Promise<{ token: string; number: string }> {
+  const read = async () => {
+    const res = await chairClient.get<{
+      token: string;
+      number: string;
+      expiresAt: string;
+      now: string;
+    }>(`/api/v1/voting-sessions/${sessionId}/roll-call/qr-token`);
+    if (res.status !== 200) throw new Error(`No QR code (${res.status}): ${res.rawText}`);
+    return res.body;
+  };
+  const scanned = await read();
+  const msLeft = Date.parse(scanned.expiresAt) - Date.parse(scanned.now);
+  await new Promise((resolve) => setTimeout(resolve, msLeft + 100));
+  return { token: scanned.token, number: (await read()).number };
+}
+
 export async function createVotingSession(
   adminClient: ApiClient,
   payload: Record<string, unknown>,

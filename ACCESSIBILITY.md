@@ -34,7 +34,7 @@ Do you use one of these? Then a short message about what works is as welcome as 
 
 ## Known limits
 
-- **Checking in at a roll call** by yourself means scanning a QR code on the big screen, which changes every 30 seconds. Instead, the people who run the roll call can mark you as present.
+- **Checking in at a roll call** by yourself means scanning a QR code on the big screen and then typing a number from it. Both change every 10 seconds. Instead, the people who run the roll call can mark you as present.
 - **The live stream** comes from YouTube, Vimeo or another website. Whether it has subtitles depends on the organisers.
 - **Texts, pictures and documents** that organisers and members add can have barriers that the app does not notice.
 - **The app is in English only.** The texts are in one file, so that they can be translated.
