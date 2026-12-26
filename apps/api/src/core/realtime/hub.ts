@@ -49,7 +49,7 @@ export class RealtimeHub {
   /**
    * Makes room for a new stream of somebody by closing their oldest. Refusing the new one would
    * leave a phone that lost its connection without live updates, because the server notices only
-   * after a while that the old streams are gone, and a browser does not try again after an error.
+   * after a while that the old streams are gone.
    */
   private closeOldest(userId: string): void {
     const streams = this.userSubscribers.get(userId);

@@ -240,7 +240,7 @@ A list first shows only what matters now. Everything else stays within reach, bu
 
 ## Live updates
 
-The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session, an agenda or the starting country of an event. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again.
+The browser keeps one `EventSource` connection per channel: the user, a topic, a voting session, an agenda or the starting country of an event. An event says what changed, and the browser then fetches or updates that part. After a lost connection everything on screen is fetched again. `lib/useEventSource.ts` keeps trying until it is connected, also after an error page or when no ping arrived for a minute.
 
 ## Drafts and planned moments
 
