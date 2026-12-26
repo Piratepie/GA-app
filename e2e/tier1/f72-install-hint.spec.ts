@@ -31,7 +31,9 @@ test.describe('Tier 1 — F72: Installing the app', () => {
       await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(dashboard);
       const turn = hint(page, 'Know when it is your turn');
-      await expect(turn).toContainText('only if this app is on your home screen');
+      await expect(turn).toContainText(
+        'notifications only work if this app is on your home screen',
+      );
       await assertWcagAA(page, 'dashboard with the hint to install');
 
       await turn.getByRole('button', { name: 'Show me how' }).click();
@@ -106,6 +108,7 @@ test.describe('Tier 1 — F72: Installing the app', () => {
       localStorage.setItem('install-hint', closings.join(','));
     });
     const ready = hint(page, 'Get ready for Spring Assembly');
+    const joke = hint(page, 'Your 47 open tabs called');
 
     sessions = [{ sessionId: 'f72', title: 'Budget', tickets: [{ label: 'ESN Netherlands' }] }];
     await page.reload();
@@ -113,7 +116,15 @@ test.describe('Tier 1 — F72: Installing the app', () => {
     await expect(page.getByRole('link', { name: 'Vote now' })).toBeVisible();
     await expect(ready).toHaveCount(0);
 
+    // A joke every other time, always with the same practical line
     sessions = [];
+    await page.reload();
+    await offerToInstall(page, 'accepted');
+    await expect(ready).toContainText('needs no app store');
+    await page.reload();
+    await offerToInstall(page, 'accepted');
+    await expect(joke).toContainText('needs no app store');
+    await expect(ready).toHaveCount(0);
     await page.reload();
     await offerToInstall(page, 'accepted');
     await ready.getByRole('button', { name: 'Do not show again' }).click();

@@ -82,7 +82,7 @@ Whoever manages the server can read the whole database and all files. Keep that 
 
 Some of these companies are outside the EEA. The EDPB explains [what you have to check then](https://www.edpb.europa.eu/sme/be-compliant/international-data-transfers_en).
 
-The app has no advertising, tracking or analytics by other companies. It only sets cookies that are needed to sign in, so it needs no cookie banner. If somebody chooses light or dark, or closes the hint to install the app, their browser remembers that; it is not sent to the server. That changes if you add something yourself.
+The app has no advertising, tracking or analytics by other companies. It only sets cookies that are needed to sign in, so it needs no cookie banner. If somebody chooses light or dark, or sees or closes the hint to install the app, their browser remembers that; it is not sent to the server. That changes if you add something yourself.
 
 ## What to put in your privacy policy
 

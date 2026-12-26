@@ -2026,11 +2026,48 @@
     "installed": "The app is installed. Look for its icon among your other apps.",
     "profile": "Install this app to open it with one tap, in its own window.",
     "hint": {
-      "assemblyTitle": "Get ready for {{event}}",
-      "notificationsTitle": "Know when it is your turn",
-      "notifications": "Your iPhone or iPad can tell you when your vote opens or when you are next to speak, but only if this app is on your home screen. Adding it takes less than a minute.",
-      "oneTapTitle": "Keep the app one tap away",
-      "oneTap": "Install it, so that you do not have to search your tabs when it is your turn to vote or speak. It takes less than a minute and needs no app store.",
+      "practical": "It takes less than a minute and needs no app store.",
+      "practicalNotifications": "On an iPhone or iPad, notifications only work if this app is on your home screen. Adding it takes less than a minute.",
+      "useful": {
+        "assembly": {
+          "title": "Get ready for {{event}}",
+          "text": "Install the app now, and it is there when the assembly starts."
+        },
+        "notifications": {
+          "title": "Know when it is your turn",
+          "text": "The app can tell you when your vote opens or when you are next to speak."
+        },
+        "oneTap": {
+          "title": "Keep the app one tap away",
+          "text": "No more searching your tabs when it is your turn to vote or speak."
+        },
+        "ownWindow": {
+          "title": "Give the app a window of its own",
+          "text": "It opens without the address bar, so more fits on your screen."
+        }
+      },
+      "funny": {
+        "tabs": {
+          "title": "Your 47 open tabs called",
+          "text": "They are full, and ask if this one can move out."
+        },
+        "pointOfOrder": {
+          "title": "Quicker than a point of order",
+          "text": "Install the app, and nobody can object."
+        },
+        "quorum": {
+          "title": "No quorum needed",
+          "text": "This is one decision you can take all by yourself. Those in favour, press the button."
+        },
+        "coffee": {
+          "title": "The coffee queue is long enough",
+          "text": "Install the app while you wait, and you still have time to regret the decaf."
+        },
+        "luggage": {
+          "title": "Even a budget airline would allow it",
+          "text": "The app weighs nothing and fits under the seat in front of you."
+        }
+      },
       "later": "Not now",
       "never": "Do not show again"
     },

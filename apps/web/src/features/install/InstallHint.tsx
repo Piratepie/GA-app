@@ -1,9 +1,9 @@
 import { MonitorSmartphone } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { usePendingVotes } from '@/features/voting';
-import { useInstallWay } from '@/lib/install';
+import { type InstallWay, useInstallWay } from '@/lib/install';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
 import {
@@ -15,10 +15,10 @@ import {
   saveHintHistory,
 } from './hint';
 import { InstallButton } from './InstallButton';
+import { hintText, readTurn, saveTurn, turnAfterClosing } from './texts';
 
 /** Asks on the dashboard to install the app. Never while somebody still has to vote. */
 export function InstallHint() {
-  const { t } = useTranslation();
   const { config } = usePublicConfig();
   const way = useInstallWay();
   const [history, setHistory] = useState(readHintHistory);
@@ -36,15 +36,45 @@ export function InstallHint() {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   };
   const closings = history === 'added' ? [] : history;
-  const close = () => save([...closings, now]);
+
+  return (
+    <HintCard
+      way={way}
+      assembly={event && isAssemblyNear(event.startsOn, now) ? event.name : null}
+      isLastTime={closings.length === MOST_CLOSINGS - 1}
+      onInstalled={() => save('added')}
+      onClose={() => save([...closings, now])}
+    />
+  );
+}
+
+/** Says something else each time it appears, and does not change while somebody reads it. */
+function HintCard({
+  way,
+  assembly,
+  isLastTime,
+  onInstalled,
+  onClose,
+}: {
+  way: InstallWay;
+  /** The name of an assembly that starts within a week. */
+  assembly: string | null;
+  isLastTime: boolean;
+  onInstalled: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
+  const [turn] = useState(readTurn);
+  useEffect(() => saveTurn(turn + 1), [turn]);
 
   const needsItForNotifications =
     way === 'ios' && !config.hidePush && !config.hideVoting && !config.hideAgenda;
-  const reason = needsItForNotifications ? 'notifications' : 'oneTap';
-  const title =
-    event && isAssemblyNear(event.startsOn, now)
-      ? t('install.hint.assemblyTitle', { event: event.name })
-      : t(`install.hint.${reason}Title`);
+  const text = hintText(turn, { isAssemblyNear: assembly !== null, needsItForNotifications });
+  const close = () => {
+    saveTurn(turnAfterClosing(turn));
+    onClose();
+  };
 
   return (
     <section
@@ -54,17 +84,26 @@ export function InstallHint() {
       <div className="min-w-0 flex-1 basis-80">
         <h2 id="install-hint" className="flex items-center gap-2 font-semibold">
           <MonitorSmartphone className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="min-w-0 break-words">{title}</span>
+          <span className="min-w-0 break-words">
+            {t(`install.hint.${text}.title`, { event: assembly })}
+          </span>
         </h2>
-        <p className="mt-1 text-base">{t(`install.hint.${reason}`)}</p>
+        <p className="mt-1 text-base">{t(`install.hint.${text}.text`)}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(
+            needsItForNotifications
+              ? 'install.hint.practicalNotifications'
+              : 'install.hint.practical',
+          )}
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <InstallButton
           way={way}
-          onAnswer={(isInstalled) => (isInstalled ? save('added') : close())}
+          onAnswer={(isInstalled) => (isInstalled ? onInstalled() : close())}
         />
         <Button variant="ghost" onClick={close}>
-          {t(closings.length === MOST_CLOSINGS - 1 ? 'install.hint.never' : 'install.hint.later')}
+          {t(isLastTime ? 'install.hint.never' : 'install.hint.later')}
         </Button>
       </div>
     </section>

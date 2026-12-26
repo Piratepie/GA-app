@@ -157,6 +157,7 @@ People can put the app on their home screen, dock or desktop (`apps/web/public/m
 
 - `lib/install.ts` knows how this browser installs. Chrome, Edge and Samsung Internet have a window of their own, which they offer after some use. Safari and Firefox on Android need steps, which we show. Other browsers get no hint.
 - `InstallHint` is on the dashboard. It hides while somebody still has to vote, in a rehearsal and in the installed app. Who closes it sees it again after 30 days, or once in the week before an assembly. After three times it stays away. The rules are in `features/install/hint.ts`, and the browser remembers it.
+- The hint says something else each time somebody opens the dashboard: a reason, then a joke, then the next reason. It never changes while somebody reads it. The last line is always the practical one. To add a text, add its name to `texts.ts` and the words to `install.hint` in the translation file. A joke must be clear to somebody who learned English at school, and never about a country or a person.
 - `InstallRow` stays available in the profile and on the page of the bell.
 - On an iPhone the installed app and Safari do not share what they remember, so Safari cannot see that the app is installed. That is why the steps end with "I have added it".
 
