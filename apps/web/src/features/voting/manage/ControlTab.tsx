@@ -189,7 +189,9 @@ function StartStep({ session }: { session: VotingSessionDto }) {
         description={
           quorum.data?.quorum?.isMet === false
             ? t('voting.quorum.startAnyway')
-            : t('voting.control.startConfirmText')
+            : quorum.data?.quorum === null && session.quorumRule !== 'NONE'
+              ? t('voting.quorum.startUnchecked')
+              : t('voting.control.startConfirmText')
         }
         confirmLabel={t('voting.control.start')}
         onConfirm={start}

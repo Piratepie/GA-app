@@ -4,7 +4,8 @@ import type { Tx, VotingRepository } from './repository.js';
 
 /**
  * Who is present for this vote. A vote uses the roll call of the same event in which somebody was
- * checked in last. Null when there is none, because then the app cannot know.
+ * checked in last. Null when there is none, or when the vote has no event: another roll call without
+ * an event can be of a meeting long ago. Then the app cannot know.
  */
 export async function findQuorum(
   repo: VotingRepository,
@@ -12,7 +13,9 @@ export async function findQuorum(
   tx?: Tx,
 ): Promise<QuorumDto | null> {
   const rollCall =
-    session.type === 'ROLL_CALL' ? session : await repo.findCurrentRollCall(session.eventId, tx);
+    session.type === 'ROLL_CALL'
+      ? session
+      : session.eventId && (await repo.findCurrentRollCall(session.eventId, tx));
   if (!rollCall) return null;
   const present = new Map(
     (await repo.listTickets(rollCall.id, {}, tx)).map((seat) => [

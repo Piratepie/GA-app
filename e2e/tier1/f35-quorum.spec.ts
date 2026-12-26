@@ -44,6 +44,13 @@ test.describe('Tier 1 — F35: Quorum', () => {
 
       await loginAs(page, PERSONAS.admin.id);
       const voteUrl = `${e2eEnv.baseUrl}/voting/${vote.id}/manage`;
+      await adminClient.put(`/api/v1/voting-sessions/${vote.id}`, { eventId: null });
+      await page.goto(voteUrl);
+      await expect(page.getByText('because this vote has no event')).toBeVisible();
+      await page.getByRole('button', { name: 'Start voting' }).click();
+      await expect(page.getByText('The app could not check the quorum')).toBeVisible();
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await adminClient.put(`/api/v1/voting-sessions/${vote.id}`, { eventId: event.id });
       await page.goto(voteUrl);
       await expect(page.getByText('The app cannot check the quorum yet')).toBeVisible();
 

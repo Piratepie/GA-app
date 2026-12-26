@@ -725,6 +725,7 @@
       "checkInTitle": "Roll call check-in",
       "openSession": "Go to the roll call",
       "publishFirst": "Publish the roll call first, so that delegates can check in.",
+      "noEvent": "This roll call has no event, so votes cannot use it to check the quorum. Choose the event under Edit details.",
       "presentCount": "{{present}} of {{total}} present",
       "publish": "Close and publish attendance",
       "publishTitle": "Publish the attendance?",
@@ -942,6 +943,7 @@
       "notMet": "Quorum not reached",
       "notNeeded": "No quorum is needed for this vote.",
       "unknown": "The app cannot check the quorum yet, because nobody has been checked in at a roll call of the same event.",
+      "noEvent": "The app cannot check the quorum, because this vote has no event. Under Edit details, give this vote and its roll call the same event.",
       "votes": "{{present}} of {{total}} votes are present ({{percent}}%).",
       "seats": "{{present}} of {{total}} seats are present ({{percent}}%).",
       "needed": {
@@ -952,6 +954,7 @@
       "source": "Counted from the roll call \"{{name}}\".",
       "notOnRollCall_one": "{{count}} seat of this vote is not on that roll call and counts as absent.",
       "notOnRollCall_other": "{{count}} seats of this vote are not on that roll call and count as absent.",
+      "startUnchecked": "The app could not check the quorum, so the results will not say whether there was one. Everybody with a seat can vote immediately, and the ballots and voter roll are locked. Do you want to start anyway?",
       "startAnyway": "The quorum is not reached, so decisions may not be valid. Everybody with a seat can vote immediately, and the ballots and voter roll are locked. Do you want to start anyway?",
       "rules": {
         "HALF_OF_VOTES": "More than half of the votes (normal decisions)",

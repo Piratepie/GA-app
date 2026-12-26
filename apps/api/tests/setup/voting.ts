@@ -26,6 +26,7 @@ export async function createVote(
     seats?: SeatInput[];
     isWeighted?: boolean;
     scrutineers?: string[];
+    eventId?: string;
     start?: boolean;
   } = {},
 ): Promise<VotingSessionDto> {
@@ -36,6 +37,7 @@ export async function createVote(
       type,
       isWeighted: options.isWeighted ?? false,
       scrutineers: options.scrutineers ?? [],
+      eventId: options.eventId ?? null,
       publishedSince: new Date(Date.now() - 1000).toISOString(),
     }),
   );

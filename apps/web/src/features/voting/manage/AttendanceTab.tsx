@@ -54,6 +54,7 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
     return (
       <Card className="space-y-4 p-5">
         <p className="text-sm text-foreground">{t('voting.rollCall.publishFirst')}</p>
+        {!session.eventId && <Alert variant="warning">{t('voting.rollCall.noEvent')}</Alert>}
         {canSetUp && (
           <Button
             disabled={updateSession.isPending}
@@ -85,6 +86,7 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
             ),
           }}
         />
+        {!session.eventId && <Alert variant="warning">{t('voting.rollCall.noEvent')}</Alert>}
         {notice}
         <ul className="max-h-[28rem] overflow-y-auto">
           {seats.map((ticket) => (

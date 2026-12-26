@@ -58,8 +58,17 @@ describe('Register of decisions (PostgreSQL 18)', () => {
     expectOk(admin<DecisionDto>('POST', '/decisions', { ...PAST_DECISION, ...extra }));
 
   /** NL votes for the first option and IT for the second, and the vote ends. */
-  async function holdVote(type: 'FORM_SECRET' | 'FORM_PUBLIC', isWeighted = true) {
-    const session = await createVote(admin, { type, seats: SEATS, isWeighted });
+  async function holdVote(
+    type: 'FORM_SECRET' | 'FORM_PUBLIC',
+    isWeighted = true,
+    eventId?: string,
+  ) {
+    const session = await createVote(admin, {
+      type,
+      seats: SEATS,
+      isWeighted,
+      ...(eventId ? { eventId } : {}),
+    });
     for (const [client, seat, option] of [
       [nl, 'NL', 0],
       [it_, 'IT', 1],
@@ -329,7 +338,9 @@ describe('Register of decisions (PostgreSQL 18)', () => {
   });
 
   it('keeps a vote without a quorum, and says that it decided nothing', async () => {
+    const event = await expectOk(admin<{ id: string }>('POST', '/events', { name: 'GA' }));
     const rollCall = await createVote(admin, {
+      eventId: event.id,
       type: 'ROLL_CALL',
       seats: SEATS,
       isWeighted: true,
@@ -341,7 +352,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
         present: true,
       }),
     );
-    const session = await holdVote('FORM_SECRET');
+    const session = await holdVote('FORM_SECRET', true, event.id);
     await publishResults(session);
 
     const { decisions } = await list(nl);

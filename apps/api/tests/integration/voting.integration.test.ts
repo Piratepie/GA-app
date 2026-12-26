@@ -611,6 +611,9 @@ describe('Voting (PostgreSQL 18)', () => {
     const path = `/voting-sessions/${budget.id}`;
     const quorum = async () => (await admin<QuorumBody>('GET', `${path}/quorum`)).body.quorum;
     const rollCall = await createVote(admin, { type: 'ROLL_CALL', seats: SEATS, start: false });
+    const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA' });
+    await admin('PUT', path, { eventId });
+    await admin('PUT', `/voting-sessions/${rollCall.id}`, { eventId });
     expect(await quorum()).toBeNull();
 
     const setPresent = (seat: string, present: boolean) =>
@@ -623,7 +626,12 @@ describe('Voting (PostgreSQL 18)', () => {
     await setPresent('IT', false);
     await setPresent('NL', true);
     expect(await quorum()).toMatchObject({ isMet: true, presentWeight: 3, seatsNotOnRollCall: 0 });
-    await admin('PUT', path, { quorumRule: 'HALF_OF_SEATS' });
+    // Without an event, any old roll call without one could be of another meeting
+    await admin('PUT', path, { eventId: null });
+    await admin('PUT', `/voting-sessions/${rollCall.id}`, { eventId: null });
+    expect(await quorum()).toBeNull();
+    await admin('PUT', `/voting-sessions/${rollCall.id}`, { eventId });
+    await admin('PUT', path, { eventId, quorumRule: 'HALF_OF_SEATS' });
     expect(await quorum()).toMatchObject({ isMet: false, presentSeats: 1, totalSeats: 2 });
 
     // It warns, but the chair decides: the vote can still start.
