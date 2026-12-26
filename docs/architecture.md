@@ -279,4 +279,4 @@ Visits are stored with a keyed hash instead of a user id. Without `STATS_HMAC_SE
 | Integration | `apps/api/tests/integration`            | API with a real PostgreSQL                                                                 |
 | Invariants  | `apps/api/tests/invariants`             | every route has a policy and a line for the activity log; every role gets the right answer |
 | Browser     | `e2e`                                   | complete flows, accessibility, no third-party requests                                     |
-| Load        | `load-tests`                            | 1,000 voters at once                                                                       |
+| Load        | `load-tests`                            | 500 people with the Now page open, 100 of them voting                                      |

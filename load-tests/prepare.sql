@@ -1,4 +1,4 @@
--- Creates 1,000 signed-in test users and one administrator, straight in the database.
+-- Creates 1,000 signed-in test users, twice what the test needs, and one administrator, straight in the database.
 -- Only for a test installation: whoever knows the token can sign in as these users.
 -- Usage: see README.md. Needs the psql variable "token".
 \set ON_ERROR_STOP on
