@@ -46,12 +46,12 @@ const inTeam =
     return resolveAppRoles(user?.roles ?? [], mapping).includes(appRole) ? 1 : 0;
   };
 
-/** One position in a team, by its name in ESN Accounts, which writes `International.agmchair`. */
+/** One position in a team, by its names in the older and the newer login of ESN Accounts. */
 const inPosition =
-  (esnRole: string): Counter =>
+  (...esnRoles: string[]): Counter =>
   async (prisma, id) => {
     const user = await prisma.user.findUnique({ where: { id }, select: { roles: true } });
-    return user?.roles.some((role) => matchEsnRole(role, esnRole)) ? 1 : 0;
+    return user?.roles.some((role) => esnRoles.some((name) => matchEsnRole(role, name))) ? 1 : 0;
   };
 
 /** Votes with published results in which they were scrutineer, whether named or as a helper. */
@@ -140,9 +140,9 @@ export const BADGE_COUNTERS: Record<AutomaticBadgeId, Counter> = {
     prisma.proposal.count({ where: { submittedById, status: 'PUBLISHED', outcome: 'ADOPTED' } }),
 
   CHAIRING_TEAM: inTeam('role-chairing-team', 'INTERNATIONAL_GA_CT'),
-  GA_CHAIR: inPosition('international.agmchair'),
-  GA_ADMINISTRATOR: inPosition('international.cnradmin'),
-  GA_SECRETARY: inPosition('international.cnrsecretary'),
+  GA_CHAIR: inPosition('international.agmchair', 'body:ga-chair'),
+  GA_ADMINISTRATOR: inPosition('international.cnradmin', 'body:ga-administrator'),
+  GA_SECRETARY: inPosition('international.cnrsecretary', 'body:ga-secretary'),
   INTERNATIONAL_BOARD: inTeam('role-international-board', 'INTERNATIONAL_BOARD'),
   AUDIT_COMMISSION: inTeam('role-audit-commission', 'INTERNATIONAL_AC'),
   ARBITRATION_BOARD: inTeam('role-arbitration-board', 'INTERNATIONAL_AB'),
