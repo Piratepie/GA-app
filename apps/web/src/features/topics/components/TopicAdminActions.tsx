@@ -16,7 +16,7 @@ import { RelatedTopicsDialog } from './RelatedTopicsDialog';
 
 /** For who may only moderate too, so it is not only in the bar of the administrators. */
 export const projectorAction = (topicId: string, t: TFunction) => ({
-  label: t('topics.live.projector'),
+  label: t('common.showOnProjector'),
   to: `/topics/${topicId}/live/projector`,
 });
 

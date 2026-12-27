@@ -203,7 +203,7 @@ function Header({
               label: t('agenda.finishItem'),
               onSelect: () => change.mutate({ action: 'current', itemId: null }),
             },
-            { label: t('agenda.projector'), to: `/agenda/projector?event=${eventId}` },
+            { label: t('common.showOnProjector'), to: `/agenda/projector?event=${eventId}` },
             !config.hideVoting && {
               label: t('startingCountry.title'),
               to: `/voting/starting-country?event=${eventId}`,

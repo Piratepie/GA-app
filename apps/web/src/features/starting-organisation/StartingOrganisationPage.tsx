@@ -1,8 +1,9 @@
 import type { StartingOrganisationDto, StartingOrganisationPickDto } from '@ga-app/shared';
-import { ArrowLeft, Dices } from 'lucide-react';
+import { Dices } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { ProjectorFrame, ProjectorMessage } from '@/components/layout/ProjectorFrame';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
@@ -29,24 +30,19 @@ export function StartingOrganisationPage() {
 
   if (!eventId) return <Navigate to="/voting" replace />;
   return (
-    <main className="dark flex min-h-screen flex-col gap-6 bg-background p-4 text-foreground sm:p-6 lg:p-10">
+    <ProjectorFrame
+      eventName={query.data?.event.name}
+      // Back to the quorum check or the agenda; a link that was opened directly has no way back.
+      onClose={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/voting'))}
+    >
       {query.data ? (
         <Screen key={eventId} data={query.data} />
       ) : (
-        <h1 className="m-auto text-3xl font-bold">
+        <ProjectorMessage>
           {query.error ? errorMessage(query.error) : t('common.loading')}
-        </h1>
+        </ProjectorMessage>
       )}
-      <Button
-        variant="outline"
-        className="self-start"
-        // Back to the quorum check or the agenda; a link that was opened directly has no way back.
-        onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/voting'))}
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {t('startingCountry.back')}
-      </Button>
-    </main>
+    </ProjectorFrame>
   );
 }
 
@@ -81,10 +77,7 @@ function Screen({ data }: { data: StartingOrganisationDto }) {
   return (
     <div className="grid flex-1 items-center gap-8 lg:grid-cols-2">
       <div className="space-y-6 lg:order-2">
-        <header className="space-y-2">
-          <p className="text-lg break-words text-esn-cyan lg:text-2xl">{data.event.name}</p>
-          <h1 className="text-2xl font-bold lg:text-4xl">{t('startingCountry.title')}</h1>
-        </header>
+        <h1 className="text-2xl font-bold lg:text-4xl">{t('startingCountry.title')}</h1>
         <div aria-live="polite">
           {isSpinning ? (
             <p className="text-2xl lg:text-4xl">{t('startingCountry.spinning')}</p>

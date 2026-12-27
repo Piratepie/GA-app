@@ -1,8 +1,8 @@
 import type { AgendaDto } from '@ga-app/shared';
-import { ArrowLeft } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import { ProjectorFrame, ProjectorMessage } from '@/components/layout/ProjectorFrame';
 import { ProjectorVote, useCurrentVotes } from '@/features/voting';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -24,25 +24,21 @@ export function AgendaProjectorPage() {
   const [params] = useSearchParams();
   const eventId = params.get('event') ?? '';
   const agenda = useAgenda(eventId);
-  usePageTitle(t('agenda.projector'));
+  usePageTitle(t('nav.agenda'));
 
   return (
-    <main className="flex min-h-screen flex-col gap-8 dark bg-background p-6 text-foreground lg:p-10">
+    <ProjectorFrame
+      eventName={agenda.data?.event?.name}
+      onClose={eventId ? `/agenda?event=${eventId}` : '/agenda'}
+    >
       {agenda.data ? (
         <Screen agenda={agenda.data} />
       ) : (
-        <h1 className="m-auto text-3xl font-bold">
+        <ProjectorMessage>
           {agenda.error ? errorMessage(agenda.error) : t('common.loading')}
-        </h1>
+        </ProjectorMessage>
       )}
-      <Link
-        to={eventId ? `/agenda?event=${eventId}` : '/agenda'}
-        className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-input-border px-4 text-sm font-semibold hover:bg-surface"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {t('agenda.exitProjector')}
-      </Link>
-    </main>
+    </ProjectorFrame>
   );
 }
 
@@ -64,7 +60,6 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
   return (
     <div className="flex flex-1 flex-col gap-10">
       <header className="space-y-3">
-        <p className="text-xl text-esn-cyan lg:text-3xl">{agenda.event?.name}</p>
         <h1 className="text-4xl font-bold break-words lg:text-6xl">
           {current ? `${index + 1}. ${current.title}` : t('agenda.break')}
         </h1>

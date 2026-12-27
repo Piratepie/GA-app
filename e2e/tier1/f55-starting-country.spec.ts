@@ -107,7 +107,7 @@ test.describe('Tier 1 — F55: Starting country', () => {
       }
       await assertWcagAA(page, 'After the pick');
 
-      await page.getByRole('button', { name: 'Back' }).click();
+      await page.getByRole('button', { name: 'Close projector' }).click();
       const names = page.getByRole('listitem').filter({ has: page.getByRole('checkbox') });
       await expect(names).toHaveText(expectedFrom(first));
 

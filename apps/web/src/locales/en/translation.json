@@ -47,7 +47,9 @@
       "copy": "Copy link",
       "copied": "Link copied. Only people who are allowed to see this can open it.",
       "failed": "Your browser does not allow copying. Here is the link: {{url}}"
-    }
+    },
+    "showOnProjector": "Show on projector",
+    "closeProjector": "Close projector"
   },
   "nav": {
     "dashboard": "Home",
@@ -741,8 +743,7 @@
       "numberNow": "Number",
       "nextNumber": "The next number on the screen",
       "nextNumberHint": "Look at the screen in the room. When the number changes, type the new one here.",
-      "confirmPresent": "I am present",
-      "fullScreen": "Show full screen"
+      "confirmPresent": "I am present"
     },
     "form": {
       "editTitle": "Edit vote",
@@ -1188,7 +1189,6 @@
       "opensByItself": "You can post here from the planned time on.",
       "notAllowed": "You can read along, but posting is not open to you here.",
       "plannedFor": "Planned for {{time}}",
-      "projector": "Show on projector",
       "completed": "Completed",
       "markComplete": "Mark as completed",
       "undoComplete": "Undo completed",
@@ -1196,7 +1196,6 @@
       "ban": "Delete and block author",
       "banTitle": "Delete this message and block its author?",
       "banText": "The author can no longer post anything in this app. An administrator can undo this in the settings.",
-      "exit": "Leave full screen",
       "showAppreciations": "Show appreciations",
       "hideAppreciations": "Hide appreciations",
       "showCompleted": "Show completed",
@@ -1737,8 +1736,6 @@
     "finishItem": "Finish item and take a break",
     "newItem": "New item",
     "editItem": "Edit item",
-    "projector": "Show on projector",
-    "exitProjector": "Back to the agenda",
     "break": "Break",
     "upNext": "Next: {{title}}",
     "itemTitle": "Title",
@@ -2430,7 +2427,6 @@
     "formerMember": "a former member",
     "history_one": "{{count}} pick for this event",
     "history_other": "{{count}} picks for this event, the newest first",
-    "back": "Back",
     "startsAt": "This list starts at {{name}}, the starting country of this event.",
     "notInList": "{{name}} is the starting country of this event, but has no seat here. This list is in alphabetical order.",
     "notPicked": "No starting country was picked for this event yet, so this list starts at A.",

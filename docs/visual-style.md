@@ -70,7 +70,7 @@ The app follows the setting of the device. Members can choose light or dark unde
 - Every page starts with `PageHeader`: the way back to the list (`back`), badges, the title, one line about the page and the buttons. It never stands in a card. It also names the browser tab. The page Now is the exception, because its title is the agenda item.
 - There are two widths. A page to read or fill in has `mx-auto max-w-3xl`, about 90 letters on a line. A page with a table, a calendar or columns uses the full width of `AppShell`.
 - For links use `text-esn-cyan-text`. The name is older than this style: it is dark blue on a light page and cyan on a dark one.
-- For a projector, put the class `dark` on the page and use the same tokens.
+- For a projector, put the page in `ProjectorFrame`. It is always dark, and has the logo, the name of the event and the button to close it. Use the same tokens in it.
 - Give a new part of the app a colour in `sectionColor.ts`. Without one it is dark blue.
 - For the buttons to manage something, use `ActionBar`: one or two that people use most, and the rest in its menu with deleting last. In a row or a small card, use it with `isInRow`: one round button at the right, with everything in the menu.
 - Where a list has nothing in it, use `EmptyState`: an icon and one sentence, with the next step if there is one.
