@@ -121,7 +121,7 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
             label: t('startingCountry.title'),
             to: `/voting/starting-country?event=${eventId}`,
           },
-          { label: t('agenda.projector'), to: `/agenda/projector?event=${eventId}` },
+          { label: t('common.showOnProjector'), to: `/agenda/projector?event=${eventId}` },
           ...(['md', 'docx'] as const).map((format) => ({
             label: t(`agenda.minutesMenu.${format}`),
             downloadHref: apiUrl(`/minutes/${eventId}?format=${format}`),

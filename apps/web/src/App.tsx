@@ -51,6 +51,10 @@ const VotingSessionPage = lazyPage(
   () => import('@/features/voting/VotingSessionPage'),
   'VotingSessionPage',
 );
+const CheckInProjectorPage = lazyPage(
+  () => import('@/features/voting/manage/CheckInProjectorPage'),
+  'CheckInProjectorPage',
+);
 const VotingWeightsPage = lazyPage(
   () => import('@/features/voting/weights/VotingWeightsPage'),
   'VotingWeightsPage',
@@ -246,6 +250,16 @@ function AppRoutes() {
               <RequireAuth>
                 <RequireModuleEnabled moduleKey="agenda">
                   <AgendaProjectorPage />
+                </RequireModuleEnabled>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/voting/:id/projector"
+            element={
+              <RequireAuth>
+                <RequireModuleEnabled moduleKey="voting">
+                  <CheckInProjectorPage />
                 </RequireModuleEnabled>
               </RequireAuth>
             }

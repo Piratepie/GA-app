@@ -92,6 +92,13 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
       await expect(scrutPage.getByText('Check-in open')).toBeVisible();
       await assertWcagAA(scrutPage, 'S05 Roll Call QR');
 
+      await scrutPage.getByRole('link', { name: 'Show on projector' }).click();
+      await expect(scrutPage.getByRole('heading', { name: rc.name })).toBeVisible();
+      await expect(scrutPage.getByText(/^\d+$/)).toBeInViewport({ ratio: 1 });
+      await assertWcagAA(scrutPage, 'S05 Roll Call QR on the projector');
+      await scrutPage.getByRole('link', { name: 'Close projector' }).click();
+      await expect(scrutPage).toHaveURL(/\/manage$/);
+
       const code = await readCheckInCode(scrutClient, rc.id);
       expect(
         (await nlClient.post(`/api/v1/voting-sessions/${rc.id}/roll-call/check-in`, code)).status,

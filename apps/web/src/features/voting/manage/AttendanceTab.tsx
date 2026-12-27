@@ -1,10 +1,9 @@
 import { evaluateQuorum, ROLL_CALL_QR_WINDOW_SECONDS, type VotingSessionDto } from '@ga-app/shared';
-import { Maximize } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { NotLoaded } from '@/components/ui/not-loaded';
@@ -22,6 +21,7 @@ import {
 import { QuorumNotice } from '../components/QuorumNotice';
 import { ResultsView } from '../components/ResultsView';
 import { sessionRights } from '../permissions';
+import { CheckInCode } from './CheckInCode';
 
 export function AttendanceTab({ session }: { session: VotingSessionDto }) {
   return session.resultsPublished ? (
@@ -69,7 +69,7 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      {canCheckIn && <QrCard sessionId={session.id} name={session.name} />}
+      {canCheckIn && <QrCard sessionId={session.id} />}
       <Card className="space-y-3 p-5">
         <p className="text-2xl font-bold text-foreground tabular-nums" aria-live="polite">
           {t('voting.rollCall.presentCount', { present, total: session.tickets.length })}
@@ -125,48 +125,28 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
   );
 }
 
-function QrCard({ sessionId, name }: { sessionId: string; name: string }) {
+function QrCard({ sessionId }: { sessionId: string }) {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
   const qr = useRollCallQr(sessionId);
-  const screenRef = useRef<HTMLDivElement>(null);
 
   return (
     <Card className="space-y-3 p-5">
-      <div
-        ref={screenRef}
-        className="flex flex-col items-center justify-center gap-4 light bg-background p-4 text-center text-foreground"
-      >
-        <p className="text-lg font-semibold">{name}</p>
-        {qr.data ? (
-          <div className="flex w-full flex-wrap items-center justify-center gap-6">
-            <QRCodeSVG
-              value={qr.data.checkInUrl}
-              title={t('voting.rollCall.qrTitle')}
-              size={512}
-              level="M"
-              marginSize={2}
-              className="h-auto max-h-[70vh] w-full max-w-[70vh]"
-            />
-            <p>
-              <span className="block text-lg">{t('voting.rollCall.numberNow')}</span>
-              <span className="block text-6xl font-bold tabular-nums xl:text-8xl">
-                {qr.data.number}
-              </span>
-            </p>
-          </div>
-        ) : (
-          <Skeleton className="aspect-square w-full" />
-        )}
-        <p className="text-sm">
-          {t('voting.rollCall.qrHint', { seconds: ROLL_CALL_QR_WINDOW_SECONDS })}
-        </p>
-      </div>
+      {qr.data ? (
+        <CheckInCode qr={qr.data} />
+      ) : (
+        !qr.error && <Skeleton className="aspect-square w-full" />
+      )}
+      <p className="text-center text-sm">
+        {t('voting.rollCall.qrHint', { seconds: ROLL_CALL_QR_WINDOW_SECONDS })}
+      </p>
       {qr.error && <Alert variant="error">{errorMessage(qr.error)}</Alert>}
-      <Button variant="outline" onClick={() => void screenRef.current?.requestFullscreen()}>
-        <Maximize className="h-4 w-4" aria-hidden="true" />
-        {t('voting.rollCall.fullScreen')}
-      </Button>
+      <Link
+        to={`/voting/${sessionId}/projector`}
+        className={buttonVariants({ variant: 'outline' })}
+      >
+        {t('common.showOnProjector')}
+      </Link>
     </Card>
   );
 }
