@@ -26,6 +26,42 @@ describe('matchEsnRole & resolveAppRoles', () => {
     expect(matchEsnRole('local.regularboardmember', 'local.*')).toBe(true);
   });
 
+  it('matches a * at the start, and at both sides', () => {
+    expect(matchEsnRole('NL:country-president', '*:country-president')).toBe(true);
+    expect(matchEsnRole('NL:country-president', '*:country-*')).toBe(true);
+    expect(matchEsnRole('NL:country-vice_president', '*:country-president')).toBe(false);
+    expect(matchEsnRole('NL-AMST-ESN:section-president', '*:country-*')).toBe(false);
+    expect(matchEsnRole('anything', '*')).toBe(true);
+  });
+
+  it('gives the names of the newer login the same groups as those of the older one', () => {
+    for (const [older, newer] of [
+      ['International.agmchair', 'BODY:ga-chair'],
+      ['International.CNRadmin', 'BODY:ga-administrator'],
+      ['International.CNRsecretary', 'BODY:ga-secretary'],
+      ['International.AB.Secretary', 'BODY:ab-secretary'],
+      ['International.AC.MainAuditor', 'BODY:ac-main_auditor'],
+      ['International.president', 'INT:international-president'],
+      ['International.vpGovernance', 'INT:international-vp_governance'],
+      ['International.vpDevelopment', 'INT:international-vp_development'],
+      ['International.treasurer', 'INT:international-treasurer'],
+      ['International.externalRelations', 'INT:international-communication'],
+      ['International.webProjectAdministrator', 'INT:international-wpa'],
+      ['International.boardAlumnus', 'INT:international-board_alumnus'],
+      ['International.officeStaff', 'INT:international-staff'],
+      ['International.ITChair', 'COMMITTEE:itcom-chair'],
+      ['National.regularBoardMember', 'NL:country-regular_board_member'],
+      ['National.alumnus', 'NL:country-alumnus'],
+      ['Local.regularBoardMember', 'NL-AMST-ESN:section-regular_board_member'],
+      ['Local.alumnus', 'NL-AMST-ESN:section-alumnus'],
+    ] as const) {
+      expect(resolveAppRoles([newer]), newer).toEqual(resolveAppRoles([older]));
+      expect(resolveAppRoles([newer]), newer).not.toEqual([]);
+    }
+    // Said of everybody in the group of the General Assembly, whatever they do there
+    expect(resolveAppRoles(['BODY:ga'])).toEqual([]);
+  });
+
   it('resolves all 10 ESN app roles correctly', () => {
     expect(resolveAppRoles(['international.president'])).toEqual([
       'INTERNATIONAL_BOARD',

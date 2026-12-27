@@ -111,6 +111,17 @@ describe('OAuth login of ESN Accounts, against the practice server', () => {
     });
   });
 
+  it('makes the chair of the General Assembly an administrator, as the older login does', async () => {
+    nora.groups = { 7: 'BODY:ga-chair' };
+    const res = await signInWithOAuth();
+    expectSignedIn(res);
+    const cookie = /ga_session=[^;]+/.exec(res.headers.get('set-cookie') ?? '')?.[0] ?? '';
+    const settings = await bundle.app.request('/api/v1/configurations', {
+      headers: { Cookie: cookie },
+    });
+    expect(settings.status).toBe(200);
+  });
+
   it('keeps the state in a cookie that scripts cannot read and that works once', async () => {
     const { callback, cookie } = await goToEsnAccounts();
     expect(cookie).toContain('HttpOnly');

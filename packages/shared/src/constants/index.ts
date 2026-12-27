@@ -15,6 +15,11 @@ export type UserRole = (typeof USER_ROLES)[number];
 
 export type RoleMapping = Record<UserRole, string[]>;
 
+/**
+ * The names that ESN Accounts uses. The older login (CAS) writes them with dots, the newer one (OAuth)
+ * with a colon, such as `NL:country-president` for a country and `NL-AMST-ESN:section-president` for
+ * a section.
+ */
 export const ESN_DEFAULT_ROLE_MAP: RoleMapping = {
   INTERNATIONAL_BOARD: [
     'international.president',
@@ -23,20 +28,37 @@ export const ESN_DEFAULT_ROLE_MAP: RoleMapping = {
     'international.treasurer',
     'international.webprojectadministrator',
     'international.externalrelations',
+    'int:international-president',
+    'int:international-vp_governance',
+    'int:international-vp_development',
+    'int:international-treasurer',
+    'int:international-wpa',
+    'int:international-communication',
   ],
-  INTERNATIONAL_SECRETARIAT: ['international.officestaff'],
+  INTERNATIONAL_SECRETARIAT: ['international.officestaff', 'int:international-staff'],
   INTERNATIONAL_GA_CT: [
     'international.cnrsecretary',
     'international.agmchair',
     'international.cnradmin',
+    'body:ga-secretary',
+    'body:ga-chair',
+    'body:ga-administrator',
   ],
-  INTERNATIONAL_AB: ['international.ab.*'],
-  INTERNATIONAL_AC: ['international.ac.*'],
-  INTERNATIONAL_LEVEL: ['international.*'],
-  NATIONAL_BOARD: ['national.regularboardmember'],
-  NATIONAL_LEVEL: ['national.*'],
-  LOCAL_BOARD: ['local.regularboardmember'],
-  LOCAL_LEVEL: ['local.*'],
+  INTERNATIONAL_AB: ['international.ab.*', 'body:ab', 'body:ab-*'],
+  INTERNATIONAL_AC: ['international.ac.*', 'body:ac', 'body:ac-*'],
+  INTERNATIONAL_LEVEL: [
+    'international.*',
+    'int:*',
+    'body:ga-*',
+    'body:ab-*',
+    'body:ac-*',
+    'committee:*',
+    'team:*',
+  ],
+  NATIONAL_BOARD: ['national.regularboardmember', '*:country-regular_board_member'],
+  NATIONAL_LEVEL: ['national.*', '*:country-*'],
+  LOCAL_BOARD: ['local.regularboardmember', '*:section-regular_board_member'],
+  LOCAL_LEVEL: ['local.*', '*:section-*'],
 };
 
 export const CATEGORY_COLORS = [

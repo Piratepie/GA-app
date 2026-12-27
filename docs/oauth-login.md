@@ -43,14 +43,14 @@ Do this with two people who have used the app before, of whom one is not an admi
 
 ## Give roles their rights
 
-The two logins use different names for the same role. The older one says `national.regularboardmember`, the newer one something like `NATIONAL_ORGANISATION:president`. The app does not guess that these mean the same, because a wrong guess would give somebody rights they should not have.
+The two logins use different names for the same role. The older one says `National.regularBoardMember`, the newer one `NL:country-regular_board_member`. The app knows both, from ESN's own overview of its roles, so people get the same rights with either login.
 
-So after signing in with the newer login, people can miss rights that came from their role, such as sending in proposals, or being an administrator as a member of the GA Chairing Team. Rights that you gave to a person by name stay. To solve it:
+**Nobody has seen these names in a real login yet.** The description by ESN Hungary gives them another form, such as `NATIONAL_ORGANISATION:president`, and the app gives no rights for a name it does not know. So check it, also for the GA Chairing Team, whose members are administrators because of their role. Rights that you gave to a person by name always stay.
 
 1. Ask somebody with the role to sign in with the newer login. Their profile shows how ESN Accounts names their roles.
-2. Add those names under **Configurations > Sign-in & Administrators**, under **Advanced**, next to the ones that are there. A `*` at the end means "everything that starts with this".
+2. If they miss their rights, for example because the newer login names only `NL:country-president` for a president and not also the board role, add those names under **Configurations > Sign-in & Administrators**, under **Advanced**, next to the ones that are there. A `*` at the start or the end stands for anything, so `*:country-president` is the president of every country.
 
-Three team badges, for the GA Chair, Administrator and Secretary, look at the older names only.
+Did you install the app before January 2027? Then your list has only the older names. **Reset to ESN defaults** in the same place puts the newer ones in, but also removes names you added yourself.
 
 ## Section and country
 
