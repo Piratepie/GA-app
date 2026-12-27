@@ -32,7 +32,7 @@ export function AgendaProjectorPage() {
       onClose={eventId ? `/agenda?event=${eventId}` : '/agenda'}
     >
       {agenda.data ? (
-        <Screen agenda={agenda.data} />
+        <Screen agenda={agenda.data} receivedAt={agenda.dataUpdatedAt} />
       ) : (
         <ProjectorMessage>
           {agenda.error ? errorMessage(agenda.error) : t('common.loading')}
@@ -42,7 +42,7 @@ export function AgendaProjectorPage() {
   );
 }
 
-function Screen({ agenda }: { agenda: AgendaDto }) {
+function Screen({ agenda, receivedAt }: { agenda: AgendaDto; receivedAt: number }) {
   const { t } = useTranslation();
   const index = agenda.items.findIndex((item) => item.id === agenda.currentItemId);
   const current = agenda.items[index];
@@ -55,7 +55,11 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
     current?.votingSession?.id ?? null,
     !config.hideVoting,
   ).filter((vote) => vote.status !== 'READY');
-  const isOnlyVoting = votes.some((vote) => vote.status === 'OPEN') && !open && !speaking;
+  // Another vote can stay open for days, next to the item that people speak about.
+  const isItemVoteOpen = votes.some(
+    (vote) => vote.status === 'OPEN' && vote.id === current?.votingSession?.id,
+  );
+  const isOnlyVoting = isItemVoteOpen && !open && !speaking;
 
   return (
     <div className="flex flex-1 flex-col gap-10">
@@ -71,7 +75,12 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
       </header>
       <Suspense>
         {votes.map((vote) => (
-          <ProjectorVote key={vote.id} summary={vote} serverNow={agenda.now} />
+          <ProjectorVote
+            key={vote.id}
+            summary={vote}
+            serverNow={agenda.now}
+            receivedAt={receivedAt}
+          />
         ))}
       </Suspense>
       {current && open && (

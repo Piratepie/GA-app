@@ -19,7 +19,10 @@ export const DecisionSummarySchema = z.object({
   kind: DecisionKindSchema,
   /** Recorded by the team, or else what the vote decided. Null for an election. */
   outcome: ProposalOutcomeSchema.nullable(),
-  /** The option that won, or for a past decision the result in words. */
+  /**
+   * The option that won, or for a past decision the result in words. Null when `outcome` says the
+   * same, as after a yes or no question.
+   */
   result: z.string().nullable(),
   /** The vote was held, but no option got the majority it needed. */
   isWithoutWinner: z.boolean(),

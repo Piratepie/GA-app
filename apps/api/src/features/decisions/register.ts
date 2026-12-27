@@ -36,13 +36,14 @@ interface Sources {
  */
 export function buildRegister({ proposals, votes, past, timezone }: Sources): Decision[] {
   const votesById = new Map(votes.map((vote) => [vote.id, vote]));
+  const decided = (proposal: ProposalRow) =>
+    decisionOf(proposal, votesById.get(proposal.votingSessionId ?? ''), proposals);
   const merged = new Set<string>();
   const fromProposals = proposals.flatMap((proposal): Decision[] => {
-    const vote = votesById.get(proposal.votingSessionId ?? '');
-    const ballot = vote && findBallot(proposal, vote, proposals);
+    const { ballot } = decided(proposal);
     if (ballot) merged.add(ballot.ballotId);
     if (!proposal.outcome && !ballot) return [];
-    return [fromProposal(proposal, vote, ballot, proposals, timezone)];
+    return [fromProposal(proposal, proposals, decided, timezone)];
   });
   const fromVotes = votes.flatMap((vote) =>
     vote.ballots
@@ -76,24 +77,33 @@ function findBallot(
 const ballotTitle = (proposal: ProposalRow) =>
   [proposalReference(proposal), proposal.title].filter(Boolean).join(': ').slice(0, 200);
 
-function fromProposal(
+function decisionOf(
   proposal: ProposalRow,
   vote: PublishedVote | undefined,
-  ballot: DecisionBallotDto | undefined,
   proposals: readonly ProposalRow[],
-  timezone: string,
-): Decision {
+) {
+  const ballot = vote && findBallot(proposal, vote, proposals);
   // What a person recorded counts more than the roll call and the votes in the app
   const isWithoutQuorum = vote?.isWithoutQuorum === true && !proposal.outcome;
   const votedOutcome = ballot && !isWithoutQuorum ? approvalOutcome(ballot) : null;
+  return { vote, ballot, isWithoutQuorum, outcome: proposal.outcome ?? votedOutcome };
+}
+
+function fromProposal(
+  proposal: ProposalRow,
+  proposals: readonly ProposalRow[],
+  decided: (proposal: ProposalRow) => ReturnType<typeof decisionOf>,
+  timezone: string,
+): Decision {
+  const { vote, ballot, isWithoutQuorum, outcome } = decided(proposal);
   return {
-    ...resultOf(ballot, isWithoutQuorum),
+    ...resultOf(ballot, isWithoutQuorum, outcome),
     id: `proposal-${proposal.id}`,
     source: 'PROPOSAL',
     reference: proposalReference(proposal),
     title: proposal.title,
     kind: proposal.kind,
-    outcome: proposal.outcome ?? votedOutcome,
+    outcome,
     assembly: proposal.event.name,
     decidedOn: vote ? dayIn(timezone, vote.heldAt) : isoDay(proposal.event.startsOn),
     isIncluded: true,
@@ -101,12 +111,13 @@ function fromProposal(
     previousText: proposal.currentText,
     proposalId: proposal.id,
     amendments: proposals
-      .filter((other) => other.parentId === proposal.id && other.outcome)
+      .filter((other) => other.parentId === proposal.id)
       .map((amendment) => ({
         id: `proposal-${amendment.id}`,
         title: ballotTitle(amendment),
-        outcome: amendment.outcome,
-      })),
+        outcome: decided(amendment).outcome,
+      }))
+      .filter((amendment) => amendment.outcome),
     votingSession: vote ? { id: vote.id, name: vote.name } : null,
     pastVotes: null,
     sourceUrl: null,
@@ -118,14 +129,15 @@ function fromBallot(
   { kind, isIncluded, result }: PublishedVote['ballots'][number],
   timezone: string,
 ): Decision {
+  const outcome = vote.isWithoutQuorum ? null : approvalOutcome(result);
   return {
-    ...resultOf(result, vote.isWithoutQuorum),
+    ...resultOf(result, vote.isWithoutQuorum, outcome),
     id: `vote-${result.ballotId}`,
     source: 'VOTE',
     reference: null,
     title: result.text,
     kind,
-    outcome: vote.isWithoutQuorum ? null : approvalOutcome(result),
+    outcome,
     assembly: vote.assembly,
     decidedOn: dayIn(timezone, vote.heldAt),
     isIncluded,
@@ -139,14 +151,20 @@ function fromBallot(
   };
 }
 
-function resultOf(ballot: DecisionBallotDto | undefined, withoutQuorum: boolean) {
+function resultOf(
+  ballot: DecisionBallotDto | undefined,
+  withoutQuorum: boolean,
+  outcome: Decision['outcome'],
+) {
   const isWithoutQuorum = ballot !== undefined && withoutQuorum;
   const winner = isWithoutQuorum
     ? undefined
     : ballot?.options.find((option) => option.optionId === ballot.winnerOptionId);
+  const saysTheSame =
+    ballot !== undefined && outcome !== null && approvalOutcome(ballot) === outcome;
   return {
     ballot: ballot ?? null,
-    result: winner?.label ?? null,
+    result: saysTheSame ? null : (winner?.label ?? null),
     isWithoutWinner: ballot !== undefined && !winner,
     isWithoutQuorum,
   };

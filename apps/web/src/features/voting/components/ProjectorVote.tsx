@@ -13,9 +13,12 @@ const COUNTDOWN_FROM_SECONDS = 60 * 60;
 export function ProjectorVote({
   summary,
   serverNow,
+  receivedAt,
 }: {
   summary: VotingSessionSummaryDto;
   serverNow: string;
+  /** When that time arrived here: a vote can open long after it. */
+  receivedAt: number;
 }) {
   const { t } = useTranslation();
   const { data } = useVotingSession(summary.id);
@@ -39,7 +42,12 @@ export function ProjectorVote({
           </h2>
         </div>
         {isOpen && session.endsAt && (
-          <TimeLeft endsAt={session.endsAt} timeZone={session.timezone} serverNow={serverNow} />
+          <TimeLeft
+            endsAt={session.endsAt}
+            timeZone={session.timezone}
+            serverNow={serverNow}
+            receivedAt={receivedAt}
+          />
         )}
       </div>
       {/* Only who manages the vote gets every seat, so for others there is nothing to count. */}
@@ -53,13 +61,15 @@ function TimeLeft({
   endsAt,
   timeZone,
   serverNow,
+  receivedAt,
 }: {
   endsAt: string;
   timeZone: string | null;
   serverNow: string;
+  receivedAt: number;
 }) {
   const { t } = useTranslation();
-  const now = useServerClock(serverNow);
+  const now = useServerClock(serverNow, receivedAt);
   const seconds = Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 1000));
   if (seconds > COUNTDOWN_FROM_SECONDS) {
     return (

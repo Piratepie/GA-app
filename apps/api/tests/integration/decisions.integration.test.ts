@@ -98,7 +98,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
       {
         source: 'VOTE',
         title: 'Approve the budget?',
-        result: 'Approve',
+        result: null,
         outcome: 'ADOPTED',
         kind: 'OTHER',
       },
@@ -143,7 +143,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
       }),
     );
     const detail = await get(nl, `vote-${ballot?.id}`);
-    expect(detail).toMatchObject({ result: 'Reject', outcome: 'REJECTED' });
+    expect(detail).toMatchObject({ result: null, outcome: 'REJECTED' });
     expect(detail.ballot?.options.map((option) => option.weight)).toEqual([1, 3]);
     expect(JSON.stringify(detail)).not.toContain('ESN Italy');
   });
@@ -195,6 +195,28 @@ describe('Register of decisions (PostgreSQL 18)', () => {
     expect(await get(nl, `proposal-${proposal.id}`)).toMatchObject({ outcome: 'ADOPTED' });
   });
 
+  it('lists an amendment that a vote adopted before anybody records it', async () => {
+    const proposal = await publishProposal(admin, await submitProposal(admin, { eventId }));
+    const amendment = await publishProposal(
+      admin,
+      await submitProposal(admin, {
+        eventId,
+        parentId: proposal.id,
+        title: 'Not 40 but 45',
+        proposedText: 'Documents are sent 45 days before.',
+      }),
+    );
+    const session = await holdVote('FORM_PUBLIC');
+    await expectOk(admin('PUT', `/proposals/${proposal.id}/decision`, { outcome: 'ADOPTED' }));
+    await expectOk(
+      admin('PUT', `/proposals/${amendment.id}/decision`, { votingSessionId: session.id }),
+    );
+    await publishResults(session);
+    expect((await get(nl, `proposal-${proposal.id}`)).amendments).toMatchObject([
+      { title: 'P1-A1: Not 40 but 45', outcome: 'ADOPTED' },
+    ]);
+  });
+
   it('gives a choice between candidates a winner and no outcome', async () => {
     const vote = await createVote(admin, { type: 'IMMEDIATE', seats: SEATS, start: false });
     const { ballots } = await expectOk(
@@ -212,6 +234,16 @@ describe('Register of decisions (PostgreSQL 18)', () => {
       }),
     );
     expect((await list(nl)).decisions).toMatchObject([{ result: 'Anna', outcome: null }]);
+
+    // A recorded outcome does not say which option won
+    const proposal = await publishProposal(admin, await submitProposal(admin, { eventId }));
+    await expectOk(
+      admin('PUT', `/proposals/${proposal.id}/decision`, {
+        outcome: 'ADOPTED',
+        votingSessionId: vote.id,
+      }),
+    );
+    expect((await list(nl)).decisions).toMatchObject([{ result: 'Anna', outcome: 'ADOPTED' }]);
   });
 
   it('refuses a yes or no question with three options', async () => {
