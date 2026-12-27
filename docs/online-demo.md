@@ -36,7 +36,7 @@ To become somebody else, choose **Sign out** on your profile (the round button a
 1. As Vera, open **Now** and vote on the budget. As Ruben, see what the other people of the same country see.
 2. As Paula, open **Voting > Budget for next year**. Portugal and Estonia sent nobody and gave Spain a proxy, so Paula chooses a country and votes three times. Each vote can be different.
 3. As Ada, open **Voting**, choose **Manage** next to **Budget for next year** and look at the turnout. You cannot see who chose what. Stop the vote and publish the result. **Voting > Delegates and proxies** shows who gave a proxy to whom.
-4. As Ada, open **Now** and give the floor to somebody who is waiting.
+4. As Ada, open **Now** and give the floor to somebody who is waiting. Under **More actions**, choose **Show on projector** to see what the room sees.
 5. Open **Topics > Questions about the budget** and ask a question, with or without your name.
 6. Open **Calls > Organising committee of the General Assembly, autumn 2027**. As Nora, apply. As Ada, open an application on the same page and make a topic of it, so that everybody can ask the candidates questions.
 7. As Ada, open **More > Proposals**, choose the autumn assembly, and publish the proposal of Daan.
