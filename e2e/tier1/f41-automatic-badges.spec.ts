@@ -60,6 +60,7 @@ test.describe('Tier 1 — F41: Automatic badges', () => {
       const phone = await phoneContext.newPage();
       await loginAs(phone, member.id);
       await phone.goto(`${e2eEnv.baseUrl}/profile`);
+      await phone.getByText('more that you can earn').click();
       const card = phone.getByRole('listitem').filter({ hasText: 'Question Master' });
       await expect(card).toContainText('Ask 500 questions in topics.');
       await expect(card).toContainText(/\d+ of 500/);

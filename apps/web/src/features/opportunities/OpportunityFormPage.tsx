@@ -1,5 +1,5 @@
 import type { CreateOpportunityPayload, OpportunityDto } from '@ga-app/shared';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -236,7 +236,7 @@ function ExpectedFilesEditor({
             aria-label={t('attachments.remove', { name: file.name })}
             onClick={() => onChange(value.filter((item) => item.key !== file.key))}
           >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       ))}

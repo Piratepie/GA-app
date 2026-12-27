@@ -1,4 +1,5 @@
 import { QuestionSortSchema, type TopicDto } from '@ga-app/shared';
+import { MessageSquareText } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
@@ -7,6 +8,7 @@ import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
@@ -208,9 +210,9 @@ function Questions({ topic }: { topic: TopicDto }) {
       {questions.isLoading && <Skeleton className="h-40 w-full" />}
       {questions.error && <Alert variant="error">{errorMessage(questions.error)}</Alert>}
       {questions.data?.questions.length === 0 && (
-        <p className="py-8 text-center text-sm text-muted-foreground">
+        <EmptyState icon={MessageSquareText}>
           {t(filter.search ? 'common.noResults' : 'topics.questions.empty')}
-        </p>
+        </EmptyState>
       )}
       <ul className="space-y-4">
         {questions.data?.questions.map((question) => (

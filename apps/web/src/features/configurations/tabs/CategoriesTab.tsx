@@ -8,6 +8,7 @@ import { Badge, CategoryBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -147,9 +148,7 @@ export function CategoriesTab() {
           {categoriesQuery.isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : categories.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {t('common.noResults')}
-            </p>
+            <EmptyState>{t('common.noResults')}</EmptyState>
           ) : (
             <ul className="divide-y divide-border">
               {categories.map((cat) => (

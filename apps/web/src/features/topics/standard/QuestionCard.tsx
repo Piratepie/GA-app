@@ -1,5 +1,5 @@
 import type { AnswerDto, DraftDto, QuestionDto, TopicDto } from '@ga-app/shared';
-import { Hand, ThumbsUp } from 'lucide-react';
+import { PartyPopper, ThumbsUp } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -159,7 +159,7 @@ function Answer({
       )}
       <div className="flex flex-wrap items-center gap-2">
         <ReactionButton
-          icon={Hand}
+          icon={PartyPopper}
           label={t('topics.clap')}
           count={answer.numOfClaps}
           active={answer.hasClapped}

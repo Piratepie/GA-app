@@ -1,5 +1,4 @@
 import type { AgendaItemDto } from '@ga-app/shared';
-import { FileText } from 'lucide-react';
 import { type FormEvent, lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
@@ -42,7 +41,6 @@ export function EditContextButton({ item }: { item: AgendaItemDto }) {
         aria-label={`${label}: ${item.title}`}
         onClick={() => setEditing(true)}
       >
-        <FileText className="h-4 w-4" aria-hidden="true" />
         {label}
       </Button>
       {editing && <ContextDialog item={item} onClose={() => setEditing(false)} />}

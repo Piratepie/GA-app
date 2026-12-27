@@ -1,9 +1,10 @@
-import { BookOpenText, Plus, Search } from 'lucide-react';
+import { BookOpenText, MessageSquareText, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
@@ -46,7 +47,7 @@ export function TopicsListPage() {
       {(isLoading || topics.isLoading) && <Skeleton className="h-48 w-full" />}
       {problem && <Alert variant="error">{errorMessage(problem)}</Alert>}
       {!isLoading && !problem && (!event || topics.data?.topics.length === 0) && (
-        <p className="py-10 text-center text-sm text-muted-foreground">{t('topics.empty')}</p>
+        <EmptyState icon={MessageSquareText}>{t('topics.empty')}</EmptyState>
       )}
       <TopicRows topics={openFirst} showEvent={false} />
 

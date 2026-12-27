@@ -4,7 +4,7 @@ import {
   type QaOverviewTopicDto,
   type UserSummaryDto,
 } from '@ga-app/shared';
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -12,6 +12,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge, CategoryBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
@@ -178,9 +179,13 @@ export function QaOverviewPage() {
       {overview.isLoading && <Skeleton className="h-64 w-full" />}
       {overview.error && <Alert variant="error">{errorMessage(overview.error)}</Alert>}
       {overview.data && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {questions.length === 0 ? t('topics.overview.empty') : summary}
-        </p>
+        <div role="status" className="text-sm text-muted-foreground">
+          {questions.length === 0 ? (
+            <EmptyState icon={SearchX}>{t('topics.overview.empty')}</EmptyState>
+          ) : (
+            summary
+          )}
+        </div>
       )}
 
       {topics.length > 1 && (

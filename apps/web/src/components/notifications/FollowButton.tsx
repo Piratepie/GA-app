@@ -1,5 +1,5 @@
 import type { FollowTargetType } from '@ga-app/shared';
-import { Bell, BellRing } from 'lucide-react';
+import { BellPlus, BellRing } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
@@ -12,7 +12,7 @@ export function FollowButton({ type, id }: { type: FollowTargetType; id: string 
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
   const { isFollowing = false, change } = useFollow(type, id);
-  const Icon = isFollowing ? BellRing : Bell;
+  const Icon = isFollowing ? BellRing : BellPlus;
   return (
     <Button
       variant={isFollowing ? 'secondary' : 'outline'}

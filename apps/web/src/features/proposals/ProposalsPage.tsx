@@ -1,11 +1,12 @@
 import type { ProposalDeadline, ProposalListDto, ProposalSummaryDto } from '@ga-app/shared';
-import { Plus } from 'lucide-react';
+import { FilePen, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
@@ -109,9 +110,7 @@ function Overview({ data, startsOn }: { data: ProposalListDto; startsOn: string 
         ))}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t('proposals.published')}</h2>
-        {published.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t('proposals.empty')}</p>
-        )}
+        {published.length === 0 && <EmptyState icon={FilePen}>{t('proposals.empty')}</EmptyState>}
         <EntryList>
           {published
             // An amendment to something that was withdrawn stands on its own.

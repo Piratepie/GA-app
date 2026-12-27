@@ -1,4 +1,5 @@
 import type { NotificationDto } from '@ga-app/shared';
+import { Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -7,6 +8,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
@@ -40,7 +42,7 @@ export function NotificationsPage() {
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {!data && !error && <Skeleton className="h-64 w-full" />}
       {data?.notifications.length === 0 && (
-        <p className="py-8 text-center text-sm text-muted-foreground">{t('notifications.empty')}</p>
+        <EmptyState icon={Bell}>{t('notifications.empty')}</EmptyState>
       )}
       {data && data.notifications.length > 0 && (
         <ul className="space-y-2">

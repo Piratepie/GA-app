@@ -6,13 +6,14 @@ import {
   type VotingBallotDto,
   type VotingSessionDto,
 } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, CircleHelp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleHelp, Plus, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -67,9 +68,7 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
     <div className="space-y-4">
       {isLocked && <Alert variant="info">{t('voting.manage.locked')}</Alert>}
       {ballots.length === 0 && editingIndex === null && (
-        <p className="py-6 text-center text-sm text-muted-foreground">
-          {t('voting.ballots.empty')}
-        </p>
+        <EmptyState>{t('voting.ballots.empty')}</EmptyState>
       )}
 
       {session.ballots.map((ballot, index) =>
@@ -310,7 +309,7 @@ function BallotEditor({
                 disabled={options.length <= MIN_BALLOT_OPTIONS}
                 onClick={() => setOptions((prev) => prev.filter((item) => item.key !== option.key))}
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           ))}
