@@ -36,7 +36,7 @@ export function CalendarEntryPage() {
       >
         {can('calendar.manage') && data.source === 'MANUAL' && <ManagerActions entry={data} />}
       </PageHeader>
-      <Card className="space-y-5 p-5 sm:p-8">
+      <Card className="space-y-5 p-5">
         <ItemFacts item={data} />
         {data.description && <RichText html={data.description} />}
         {data.links.length > 0 && (

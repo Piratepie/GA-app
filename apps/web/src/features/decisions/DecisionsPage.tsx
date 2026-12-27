@@ -207,9 +207,9 @@ function ImportCard() {
   const fileInput = useRef<HTMLInputElement>(null);
   const upload = useImportDecisions();
   return (
-    <Card className="p-4">
+    <Card className="p-5">
       <details>
-        <summary className="flex min-h-9 cursor-pointer items-center font-medium">
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium">
           {t('decisions.import.title')}
         </summary>
         <div className="mt-3 space-y-4 text-sm">

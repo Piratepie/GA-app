@@ -112,7 +112,7 @@ function BadgeCard({
 }) {
   return (
     <li>
-      <Card className="flex h-full items-center gap-3 p-3">
+      <Card className="flex h-full items-center gap-3 p-5">
         <BadgeImage url={badge.imageUrl} className="h-14 w-14 shrink-0 opacity-60 grayscale" />
         <div className="min-w-0 flex-1 space-y-1 text-sm break-words">
           <p className="font-semibold">{badge.name}</p>

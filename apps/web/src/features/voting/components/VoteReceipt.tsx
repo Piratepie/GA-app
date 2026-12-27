@@ -14,7 +14,7 @@ export function VoteReceipt({
 }) {
   const { t } = useTranslation();
   return (
-    <Card className="flex flex-col items-center gap-2 p-8 text-center" role="status">
+    <Card className="flex flex-col items-center gap-2 p-5 text-center" role="status">
       <CheckCircle2 className="h-12 w-12 text-success" aria-hidden="true" />
       <p className="text-lg font-semibold text-foreground">{title}</p>
       <p className="text-sm text-muted-foreground">

@@ -115,7 +115,7 @@ export function BallotResult({
 
       {isPublic && (
         <details className="rounded-lg border border-border px-4 py-2 text-sm">
-          <summary className="flex min-h-9 cursor-pointer items-center font-medium">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">
             {t('voting.results.whoVoted')}
           </summary>
           <div className="space-y-3 py-2">

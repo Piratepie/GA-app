@@ -46,7 +46,7 @@ function ArticleForm({ article }: { article?: CommunicationDto }) {
     authorName: article ? article.authorName : `${user?.firstName} ${user?.lastName}`,
     isPinned: article?.isPinned ?? false,
     /** Null is a draft. */
-    publishedSince: article?.isDraft ? null : (article?.date ?? 'now'),
+    publishedSince: article && !article.isDraft ? article.date : null,
     imageMediaId: article?.imageMediaId ?? null,
     eventId: article?.eventId ?? null,
     notifyScheduledAt: article?.notifyScheduledAt ?? null,

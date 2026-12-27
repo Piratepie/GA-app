@@ -45,7 +45,7 @@ export function ActivityEntry({ entry }: { entry: ActivityEntryDto }) {
       )}
       {changes.length > 0 && (
         <details className="text-sm">
-          <summary className="flex min-h-9 w-fit cursor-pointer items-center gap-2 font-medium text-primary">
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 font-medium text-primary">
             {t('activity.changes', { count: changes.length })}
           </summary>
           <dl className="mt-1 space-y-2 border-l-2 border-border pl-3">

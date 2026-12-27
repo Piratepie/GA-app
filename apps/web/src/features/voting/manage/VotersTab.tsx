@@ -61,7 +61,7 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
           <Card className="space-y-4 p-5">
             <WeightsSeats session={session} />
             <details open={startsOpen}>
-              <summary className="flex min-h-9 cursor-pointer items-center font-medium">
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium">
                 {t('voting.voters.addSection')}
               </summary>
               <AddSeats session={session} />

@@ -76,7 +76,7 @@ function NotificationCard({
   const { event, title, path, count, isRead, createdAt } = notification;
   return (
     <Card className={cn('p-0', !isRead && 'border-l-4 border-l-primary')}>
-      <Link to={path} onClick={onOpen} className="block space-y-1 rounded-lg p-4 hover:bg-surface">
+      <Link to={path} onClick={onOpen} className="block space-y-1 rounded-lg p-5 hover:bg-surface">
         <span className="flex flex-wrap items-center gap-2">
           <span className={cn('text-sm', !isRead && 'font-semibold')}>
             {t(`notifications.events.${event}`, { count })}

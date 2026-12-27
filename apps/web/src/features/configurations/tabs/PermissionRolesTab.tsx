@@ -231,7 +231,7 @@ function RoleDialog({
             normalizeLowercase
           />
           <details className="rounded-lg border border-border px-4 py-2">
-            <summary className="flex min-h-9 cursor-pointer items-center text-sm font-medium">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
               {t('configurations.roles.automatic', { count: role.esnRoles.length })}
             </summary>
             <fieldset>

@@ -106,7 +106,7 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
         )}
       </div>
       {current && isFloorMain && (
-        <Card className="space-y-5 border-2 border-primary p-4 sm:p-5">
+        <Card className="space-y-5 border-2 border-primary p-5">
           <Floor agenda={agenda} change={change} onAsk={() => setIsAsking(true)} />
           {canManage && (
             <div>

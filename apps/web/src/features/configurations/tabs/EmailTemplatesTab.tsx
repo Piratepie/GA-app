@@ -240,7 +240,7 @@ export function EmailTemplatesTab() {
                     {t('configurations.emails.previewTitle')}: {preview.subject}
                   </p>
                   <iframe
-                    title="Email HTML preview"
+                    title={t('configurations.emails.previewTitle')}
                     sandbox=""
                     srcDoc={preview.html}
                     className="h-80 w-full rounded border border-border bg-white"

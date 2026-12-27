@@ -7,6 +7,7 @@ import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { choiceClass } from '@/components/ui/choice';
 import { NotLoaded } from '@/components/ui/not-loaded';
 import { LinkedDates } from '@/features/calendar';
 import { cn } from '@/lib/cn';
@@ -100,6 +101,7 @@ export function SessionBody({ session }: { session: VotingSessionDto }) {
             {ballot.options.map((option) => (
               <li key={option.id}>{option.label}</li>
             ))}
+            <li>{t('voting.abstain')}</li>
           </ul>
         </Card>
       ))}
@@ -202,12 +204,7 @@ function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: Vot
                 aria-pressed={seat.id === selected.id}
                 // Stay on this seat after voting, so its receipt remains visible.
                 onClick={() => setSelectedId(seat.id)}
-                className={cn(
-                  'flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-2 text-left text-base',
-                  seat.id === selected.id
-                    ? 'border-primary bg-background font-semibold ring-1 ring-primary'
-                    : 'border-border bg-background hover:bg-surface',
-                )}
+                className={cn(choiceClass, 'min-h-12 justify-between text-base')}
               >
                 <span className="min-w-0 break-words">{seat.label}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">

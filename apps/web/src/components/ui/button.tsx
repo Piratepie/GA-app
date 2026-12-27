@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
 export const buttonVariants = cva(
-  'inline-flex max-w-full items-center justify-center gap-2 rounded-lg text-center text-sm font-semibold [&_svg]:shrink-0 transition-colors disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  'inline-flex max-w-full items-center justify-center gap-2 rounded-lg text-center text-sm font-semibold [&_svg]:shrink-0 transition-colors active:scale-[0.97] motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
   {
     variants: {
       variant: {
@@ -16,7 +16,8 @@ export const buttonVariants = cva(
       },
       size: {
         default: 'min-h-11 px-4 py-2',
-        sm: 'min-h-9 px-3 py-1.5 text-xs',
+        // Small only where there is a mouse and room; a finger needs the full height.
+        sm: 'min-h-11 px-3 py-1.5 text-xs sm:pointer-fine:min-h-9',
         lg: 'min-h-12 px-6 py-3 text-base',
         icon: 'h-11 w-11 p-0',
       },

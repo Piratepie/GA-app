@@ -2,6 +2,8 @@ import type { VotingBallotDto, VotingTicketDto } from '@ga-app/shared';
 import { type KeyboardEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { choiceClass } from '@/components/ui/choice';
+import { cn } from '@/lib/cn';
 
 /** Stands for an abstention, next to the real option ids. */
 export const ABSTAIN = 'abstain';
@@ -97,10 +99,7 @@ export function SeatChoices({
                 </span>
               </legend>
               {options.map((option) => (
-                <label
-                  key={option.id}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
-                >
+                <label key={option.id} className={cn(choiceClass, 'px-3 text-sm')}>
                   <input
                     type="radio"
                     className="sr-only"
