@@ -1,6 +1,12 @@
 import type { AuthUser, PublicConfiguration } from '@ga-app/shared';
 import { describe, expect, it } from 'vitest';
-import { getVisibleNavItems, LAPTOP_PLACES, PHONE_PLACES, splitNavItems } from './navRegistry';
+import {
+  getVisibleNavItems,
+  LAPTOP_PLACES,
+  PHONE_PLACES,
+  phonePlaces,
+  splitNavItems,
+} from './navRegistry';
 
 const baseConfig: PublicConfiguration = {
   appTitle: 'GA app',
@@ -123,5 +129,14 @@ describe('splitNavItems', () => {
   it('has no "More" when everything fits', () => {
     const few = items.slice(0, PHONE_PLACES);
     expect(splitNavItems(few, PHONE_PLACES)).toEqual({ bar: few, more: [] });
+  });
+});
+
+describe('phonePlaces', () => {
+  it('has all places on every common phone, and fewer when the text is larger', () => {
+    expect(phonePlaces(360, 16)).toBe(PHONE_PLACES);
+    expect(phonePlaces(430, 16)).toBe(PHONE_PLACES);
+    expect(phonePlaces(390, 32)).toBe(3);
+    expect(phonePlaces(195, 32)).toBe(2);
   });
 });

@@ -170,6 +170,14 @@ export function getVisibleNavItems(config: PublicConfiguration, user: AuthUser):
 /** How many places the bar has, "More" included. */
 export const PHONE_PLACES = 7;
 export const LAPTOP_PLACES = 7;
+/** What one place needs, in the size of the text that somebody chose. */
+const PHONE_PLACE_REM = 3.2;
+
+/** Fewer places on a narrow phone or with large text, so that nothing falls off the bar. */
+export function phonePlaces(screenWidth: number, textSize: number): number {
+  const fitting = Math.floor(screenWidth / (PHONE_PLACE_REM * textSize));
+  return Math.max(2, Math.min(PHONE_PLACES, fitting));
+}
 
 /**
  * Divides the menu into what is always in sight and what is under "More". Both parts keep the order

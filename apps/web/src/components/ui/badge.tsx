@@ -5,7 +5,7 @@ import { CATEGORY_COLOR_STYLES } from '@/lib/categoryColors';
 import { cn } from '@/lib/cn';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
+  'inline-flex max-w-full items-center gap-1 wrap-anywhere rounded-full border px-2.5 py-0.5 text-xs font-semibold',
   {
     variants: {
       variant: {
@@ -43,7 +43,7 @@ export function CategoryBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold',
+        'inline-flex max-w-full items-center wrap-anywhere rounded-full border px-3 py-1 text-xs font-semibold',
         className,
       )}
       style={{

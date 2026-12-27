@@ -196,7 +196,7 @@ function Toolbar({ editor, allowImages }: { editor: Editor; allowImages: boolean
         />
       )}
       {error && (
-        <p role="alert" className="w-full px-2 py-1 text-xs text-destructive">
+        <p role="alert" className="w-full px-2 py-1 text-xs text-danger">
           {error}
         </p>
       )}

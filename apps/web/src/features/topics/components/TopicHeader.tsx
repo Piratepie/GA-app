@@ -25,7 +25,7 @@ export function TopicHeader({ topic }: { topic: TopicDto }) {
   ].filter(Boolean);
   return (
     <div className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
-      <div className="min-w-0 space-y-2">
+      <div className="max-w-full min-w-0 space-y-2">
         <h1 className="text-2xl font-bold tracking-tight break-words text-foreground">
           {topic.name}
         </h1>

@@ -144,12 +144,19 @@
     font-family: var(--font-sans);
     background-color: var(--background);
     color: var(--foreground);
+    /* A word that is wider than the screen goes on in the next line. */
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
 
   /* Browsers make a fieldset at least as wide as its content, which does not fit on a phone. */
   fieldset {
     min-width: 0;
+  }
+
+  /* A grid without columns has the same problem. A class with columns still wins from this. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Browsers draw the empty part in a grey that looks full on a dark page. */
