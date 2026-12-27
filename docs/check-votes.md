@@ -17,7 +17,7 @@ Everything in this part is for Ada, on the laptop.
 
 ### The countries
 
-Under **Configurations > National Organisations**, fill in these Sections. Switch off **Right to vote** for Germany, France and Poland, and save.
+Under **Settings > National Organisations**, fill in these Sections. Switch off **Right to vote** for Germany, France and Poland, and save.
 
 | Country     | Sections | Who votes                            |
 | ----------- | -------- | ------------------------------------ |
@@ -29,7 +29,7 @@ Under **Configurations > National Organisations**, fill in these Sections. Switc
 
 ### The weights
 
-1. Under **Configurations > Events**, make the event **Vote check**, with a first day about two months from now.
+1. Under **Settings > Events**, make the event **Vote check**, with a first day about two months from now.
 2. On the same screen, choose **Archive** for **Spring General Assembly (demo)**. The app always shows the assembly that is going on, or else the next one. While the one of the demo is there, the **Voting** page leaves out most of your votes.
 3. Go to **Voting > Voting weights**, choose **Vote check** and publish the weights.
 
@@ -57,7 +57,7 @@ Go to **Voting > Delegates and proxies** and choose **Vote check**. Use **Enter*
 
 ### The roll call and the votes
 
-Make these four with **Voting > New voting session**:
+Make these four with **Voting > New vote**:
 
 | Name              | Type of vote |
 | ----------------- | ------------ |
@@ -201,7 +201,7 @@ Now try to find out, as Ada, who chose what. Look at:
 - the results, and the Excel file with the results;
 - **Manage > Voters**, and the voter list that you can download there;
 - the **Decisions** page;
-- **Configurations > Activity Log**.
+- **Settings > Activity Log**.
 
 Expected: you can see **that** Vera and Paula voted and Vito did not, but nowhere **what** somebody chose (33.3(b)).
 
@@ -219,6 +219,6 @@ Write down the date, the version, and which laptop, phone and browsers you used.
 
 ### If your organisation has other rules
 
-The app follows the Statutes of ESN International unless you change the majority rules under **Configurations > Assembly Rules**. In a copy with other rules, work out the expected results again from your own statutes before you vote, and never from what the app shows. The votes here are chosen to be close, so most mistakes change a result: counting countries instead of weights, accepting exactly two thirds, or counting abstentions and absent countries.
+The app follows the Statutes of ESN International unless you change the majority rules under **Settings > Assembly Rules**. In a copy with other rules, work out the expected results again from your own statutes before you vote, and never from what the app shows. The votes here are chosen to be close, so most mistakes change a result: counting countries instead of weights, accepting exactly two thirds, or counting abstentions and absent countries.
 
 This page does not check a show of hands, guests who vote with a link, or a very large assembly.

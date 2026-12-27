@@ -58,7 +58,7 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
 
       await page.reload();
       await expect(page.getByText(/at least one ballot and one voter/)).toHaveCount(0);
-      await page.getByRole('button', { name: 'Publish session' }).click();
+      await page.getByRole('button', { name: 'Publish vote' }).click();
       await expect(page.getByRole('button', { name: 'Start voting' })).toBeVisible();
       await nl.reload();
       await expect(nl.getByText(/Voting opens on/)).toBeVisible();
@@ -86,7 +86,7 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
     const name = `Later vote ${uniqueRunId('later')}`;
     await loginViaCasUI(page, PERSONAS.admin.id);
     await page.goto(`${e2eEnv.baseUrl}/voting`);
-    await page.getByRole('button', { name: 'New voting session' }).click();
+    await page.getByRole('button', { name: 'New vote' }).click();
     await page.getByLabel('Name', { exact: true }).fill(name);
     await expect(page.getByLabel('Visibility')).toHaveValue('draft');
     await page.getByLabel('Visibility').selectOption('date');
@@ -94,7 +94,7 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
     await assertWcagAA(page, 'Form of a vote with a publication time');
     await page.getByRole('button', { name: 'Create' }).click();
     await expect(page).toHaveURL(/\/manage$/);
-    await expect(page.getByText(/Members will see this session from .+9:00/)).toBeVisible();
+    await expect(page.getByText(/Members will see this vote from .+9:00/)).toBeVisible();
     const id = page.url().split('/').at(-2) ?? '';
     await deleteVotingSession(adminClient, id);
   });

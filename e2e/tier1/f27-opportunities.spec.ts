@@ -309,7 +309,7 @@ test.describe('Tier 1 — F27: Opportunities CRUD & Lifecycle', () => {
       await expect(main.getByRole('link', { name: `Archived ${runId}` })).toHaveCount(0);
       await expect(page.getByLabel('Search')).toHaveCount(0);
 
-      await main.getByRole('link', { name: 'Search all opportunities' }).click();
+      await main.getByRole('link', { name: 'Search all calls' }).click();
       await page.getByLabel('Search').fill(runId);
       await expect(main.getByRole('link', { name: `Current ${runId}` })).toBeVisible();
       await page.getByLabel('Show').selectOption(String(new Date().getUTCFullYear()));
@@ -319,7 +319,7 @@ test.describe('Tier 1 — F27: Opportunities CRUD & Lifecycle', () => {
       // A link from when the search was on the opportunities screen itself
       await page.goto(`${e2eEnv.baseUrl}/opportunities?search=${runId}`);
       await expect(page).toHaveURL(`${e2eEnv.baseUrl}/opportunities/search?search=${runId}`);
-      await assertWcagAA(page, 'Search all opportunities');
+      await assertWcagAA(page, 'Search all calls');
     } finally {
       for (const { id } of [current, archived]) {
         await oppClient.delete(`/api/v1/opportunities/${id}`);

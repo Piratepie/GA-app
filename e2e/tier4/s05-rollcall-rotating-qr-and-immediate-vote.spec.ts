@@ -89,6 +89,7 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
     try {
       await loginAs(scrutPage, PERSONAS.scrutineer.id);
       await scrutPage.goto(`${e2eEnv.baseUrl}/voting/${rc.id}/manage`);
+      await expect(scrutPage.getByText('Check-in open')).toBeVisible();
       await assertWcagAA(scrutPage, 'S05 Roll Call QR');
 
       const code = await readCheckInCode(scrutClient, rc.id);

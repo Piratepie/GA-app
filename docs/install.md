@@ -25,9 +25,9 @@ docker compose up -d
 
 The setup asks for the domain, the first administrator, the name and contact address of your organisation, and the SMTP account, and writes them to `.env` with fresh secrets. The database is created and Caddy gets an HTTPS certificate by itself. After about a minute, open `https://<your domain>` and sign in as the administrator you named. Name a member of the GA Chairing Team, or whoever runs your assembly. This administrator always gets in, also when ESN Accounts does not tell the app who is in the team.
 
-The dashboard shows administrators what is still missing: the name and contact address of your organisation, a privacy policy, and a choice about who may sign in. The list disappears when all of it is done.
+The home page shows administrators what is still missing: the name and contact address of your organisation, a privacy policy, and a choice about who may sign in. The list disappears when all of it is done.
 
-Then go to **Configurations** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. The app deletes old personal data by itself, such as applications 12 months after the opportunity closed. You can change the periods under **Privacy**. Administrators get an e-mail 30 days before the first time and can postpone it there. Accounts that nobody signed in to for three years are removed too, 30 days after an e-mail to their owner. Fill in the first day of every event, because around an assembly nothing is deleted.
+Then go to **Settings** to set the title and logo, who may log in, which parts of the app are on, the voting rules, and the e-mail texts. Send yourself a test e-mail there too. The app deletes old personal data by itself, such as applications 12 months after the call closed. You can change the periods under **Privacy**. Administrators get an e-mail 30 days before the first time and can postpone it there. Accounts that nobody signed in to for three years are removed too, 30 days after an e-mail to their owner. Fill in the first day of every event, because around an assembly nothing is deleted.
 
 In the menu, open **Privacy and legal** and add your own privacy policy and data protection information, or link to them. People can read these before they sign in. The app comes with empty drafts only.
 
@@ -40,7 +40,7 @@ Make a backup first. The app updates its own database when it starts.
 docker compose pull && docker compose up -d
 ```
 
-The dashboard tells administrators when the installed version is more than six months old. Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `1.0.0`. `edge` is the newest state of `main`, for test installations only. [All settings](./environment-variables.md) lists what else you can change. You cannot go back to an older version after a database change; restore the backup instead.
+The home page tells administrators when the installed version is more than six months old. Do not update in the week before an assembly. `latest` is the newest release; to stay on one version, set `APP_VERSION` in `.env`, for example to `1.0.0`. `edge` is the newest state of `main`, for test installations only. [All settings](./environment-variables.md) lists what else you can change. You cannot go back to an older version after a database change; restore the backup instead.
 
 ## Back up and restore
 
@@ -63,12 +63,12 @@ Try this once before you need it.
 
 This is advice. Your organisation decides how it runs its assembly.
 
-- Check who is an administrator under **Configurations > Sign-in & Administrators**. Members of the GA Chairing Team are, for as long as they have that role in ESN Accounts. The app asks them to sign in again after 30 days, so let them do that just before the assembly. If another team runs your assembly, switch that off there and take the ESN Accounts role out of the International Board role under **Team Roles**.
-- Give the people who help their role under **Configurations > Team Roles**, such as Scrutineer or Audit Commission. Add the hosts to Organising Committee: that role allows nothing by itself, but it gives them their badge.
-- Fill in the first day of the event under **Configurations > Events**. The deadlines for proposals count back from it.
-- Enter the members that vote, with their number of Sections and whether they have the right to vote, under **Configurations > National Organisations**. Then publish the **Voting weights** of the event, on the Voting page. Does everybody have one equal vote? Then you can skip the weights.
+- Check who is an administrator under **Settings > Sign-in & Administrators**. Members of the GA Chairing Team are, for as long as they have that role in ESN Accounts. The app asks them to sign in again after 30 days, so let them do that just before the assembly. If another team runs your assembly, switch that off there and take the ESN Accounts role out of the International Board role under **Team Roles**.
+- Give the people who help their role under **Settings > Team Roles**, such as Scrutineer or Audit Commission. Add the hosts to Organising Committee: that role allows nothing by itself, but it gives them their badge.
+- Fill in the first day of the event under **Settings > Events**. The deadlines for proposals count back from it.
+- Enter the members that vote, with their number of Sections and whether they have the right to vote, under **Settings > National Organisations**. Then publish the **Voting weights** of the event, on the Voting page. Does everybody have one equal vote? Then you can skip the weights.
 - Ask the national boards to register who represents them and who casts their vote, also by proxy, under **Voting > Delegates and proxies**. Check and confirm what they send. Then choose **Give them their seats** under **Voters** in each roll call and vote, because voter lists do not change by themselves.
-- Check the deadlines and majorities under **Configurations > Assembly Rules**, for when the Statutes have changed.
+- Check the deadlines and majorities under **Settings > Assembly Rules**, for when the Statutes have changed.
 - Check who can submit proposals. The ready-made Proposers role gives it to national boards and the International Board.
 - Prepare the **Agenda** of the event and publish it. Administrators can lead it. Somebody who stands in for the chair needs the permission "Lead the agenda", which the ready-made Chairing Team role has. Open the projector screen from there.
 - Paste the address of the live stream with **Live stream** on the agenda, and watch it once on a phone and a laptop. On YouTube, choose "unlisted" and allow embedding.
@@ -80,7 +80,7 @@ This is advice. Your organisation decides how it runs its assembly.
 
 ### Hold a practice assembly
 
-We strongly advise this before your first assembly with the app, a few weeks ahead, so that there is time to solve what you find. The people who will run it can start alone, with **Configurations > Rehearsal**. After that, invite a few of the people who will vote:
+We strongly advise this before your first assembly with the app, a few weeks ahead, so that there is time to solve what you find. The people who will run it can start alone, with **Settings > Rehearsal**. After that, invite a few of the people who will vote:
 
 - Let everybody use their own phone, with both iPhones and Android phones among them, and sign in with their own account.
 - Go through the agenda, the roll call, the speakers' list, a point of order, an open vote and a secret vote, on the projector too.

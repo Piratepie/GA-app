@@ -1,6 +1,6 @@
 # Working in this repository
 
-GA app: topics, live wall, opportunities and statutory voting for ESN General Assemblies. One installation per organisation. Student volunteers maintain it and hand it over about every six months, so choose the obvious solution over the clever one.
+GA app: topics, live wall, calls and statutory voting for ESN General Assemblies. One installation per organisation. Student volunteers maintain it and hand it over about every six months, so choose the obvious solution over the clever one.
 
 - [docs/architecture.md](./docs/architecture.md): how it fits together. Read this before changing code.
 - [docs/HANDOFF.md](./docs/HANDOFF.md): decisions that are final, status, and choices worth knowing.

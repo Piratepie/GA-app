@@ -40,7 +40,7 @@ const LONG_WORD =
 const DIALOGS = [
   ['/agenda?', 'New item'],
   ['/agenda?', 'Live stream'],
-  ['/voting', 'New voting session'],
+  ['/voting', 'New vote'],
   ['/configurations?tab=events', 'New event'],
   ['/configurations?tab=organisations', 'New NO'],
   ['/configurations?tab=roles', 'New role'],

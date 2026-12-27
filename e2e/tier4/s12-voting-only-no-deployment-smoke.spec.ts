@@ -79,7 +79,7 @@ test.describe
           await expect(mobileNav.getByRole('link', { name: 'Voting' })).toBeVisible();
           await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible();
           await expect(mobileNav.getByRole('link', { name: 'Topics' })).toHaveCount(0);
-          await expect(mobileNav.getByRole('link', { name: 'Opportunities' })).toHaveCount(0);
+          await expect(mobileNav.getByRole('link', { name: 'Calls' })).toHaveCount(0);
 
           await page.goto(`${e2eEnv.baseUrl}/topics`);
           await expect(

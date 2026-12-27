@@ -48,9 +48,9 @@ test.describe
           await page.goto(`${e2eEnv.baseUrl}/dashboard`);
           const nav = page.getByRole('navigation', { name: 'Primary navigation' });
           await expect(nav).toBeVisible();
-          await expect(nav.getByRole('link', { name: /dashboard/i })).toBeVisible();
+          await expect(nav.getByRole('link', { name: 'Home' })).toBeVisible();
           await expect(nav.getByRole('link', { name: 'Topics' })).toHaveCount(0);
-          await expect(nav.getByRole('link', { name: 'Opportunities' })).toHaveCount(0);
+          await expect(nav.getByRole('link', { name: 'Calls' })).toHaveCount(0);
           await expect(nav.getByRole('link', { name: 'Voting' })).toHaveCount(0);
         } finally {
           await ctx.close();

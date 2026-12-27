@@ -87,7 +87,7 @@ describe('ConfigurationsPage', () => {
 
   it('shows an administrator every section on one page, and opens the one they choose', async () => {
     open('/configurations');
-    expect(title()).toBe('Configurations');
+    expect(title()).toBe('Settings');
     const all = SECTION_GROUPS.flatMap((group) => group.sections.map(({ key }) => key));
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(
       all.map((key) => `/configurations?tab=${key}`),
@@ -103,12 +103,12 @@ describe('ConfigurationsPage', () => {
 
   it('shows the overview for an address that does not exist', () => {
     open('/configurations?tab=nothing');
-    expect(title()).toBe('Configurations');
+    expect(title()).toBe('Settings');
   });
 
   it('shows others only the sections their roles are for', () => {
     open('/configurations?tab=access', ['categories.manage']);
-    expect(title()).toBe('Configurations');
+    expect(title()).toBe('Settings');
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Events',
       'Topic Categories',
@@ -118,7 +118,7 @@ describe('ConfigurationsPage', () => {
   it('opens the only section somebody has at once, without a way to an overview', () => {
     open('/configurations', ['emails.manage']);
     expect(title()).toBe('E-mail Texts');
-    expect(screen.queryByRole('link', { name: 'All configurations' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'All settings' })).toBeNull();
   });
 
   it('has a switch that is on for every part of the app that people see', async () => {
@@ -209,7 +209,7 @@ describe('ConfigurationsPage', () => {
     const { saved, changeElsewhere } = open('/configurations?tab=modules');
     await userEvent.click(await screen.findByRole('switch', { name: 'Voting' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await screen.findByText('Configuration saved successfully.');
+    await screen.findByText('Settings saved.');
     await changeElsewhere({ hideVoting: false });
     await userEvent.click(screen.getByRole('switch', { name: 'Agenda' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));

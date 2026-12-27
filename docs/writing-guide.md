@@ -48,7 +48,7 @@ Change it in the same pull request as the code. Write each fact in one place and
 
 - Start with what the reader has to know or do. Use short sentences and common words, and explain a term the first time.
 - Leave out what the reader can see in the code or on the screen, and numbers that change, such as how many tests there are.
-- Write names of files and code in `backticks`, and places in the app as **Configurations > Privacy**, exactly as they are called. Then a search finds them when the name changes.
+- Write names of files and code in `backticks`, and places in the app as **Settings > Privacy**, exactly as they are called. Then a search finds them when the name changes.
 - Every time you add to a page, look for something on it that can go. Make a new page only for a new reader or task.
 
 ## Before you send it in

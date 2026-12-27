@@ -128,7 +128,7 @@ test.describe
           await page.getByRole('button', { name: 'Add to Allowed countries' }).click();
           await page.getByRole('button', { name: 'Save changes' }).click();
 
-          await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
+          await expect(page.getByText('Settings saved.')).toBeVisible();
 
           const cfg = await getAdminConfig(adminClient);
           expect(cfg.allowedCountries).toContain('Netherlands');

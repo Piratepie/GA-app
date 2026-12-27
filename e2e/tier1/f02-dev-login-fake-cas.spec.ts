@@ -81,11 +81,11 @@ test.describe('Tier 1 — F02: Dev Login (DevProvider) & Fake CAS Container', ()
 
       const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
       await primaryNav.getByRole('button', { name: 'More' }).click();
-      await expect(primaryNav.getByRole('link', { name: 'Configurations' })).toBeVisible();
+      await expect(primaryNav.getByRole('link', { name: 'Settings' })).toBeVisible();
 
       await page.reload();
       await primaryNav.getByRole('button', { name: 'More' }).click();
-      await expect(primaryNav.getByRole('link', { name: 'Configurations' })).toBeVisible();
+      await expect(primaryNav.getByRole('link', { name: 'Settings' })).toBeVisible();
     } finally {
       await context.close();
     }

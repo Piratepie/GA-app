@@ -73,8 +73,8 @@ The app does not read a `.env` file by itself, so export the variables in each n
 | Username          | Who                                                          | From                        |
 | ----------------- | ------------------------------------------------------------ | --------------------------- |
 | `admin`           | Administrator, in the GA Chairing Team                       | Belgium, ESN International  |
-| `dashboard_mgr`   | Dashboard manager, on a national board                       | Netherlands, ESN Amsterdam  |
-| `opp_mgr`         | Opportunities manager                                        | Italy, ESN Milano           |
+| `dashboard_mgr`   | Home page manager, on a national board                       | Netherlands, ESN Amsterdam  |
+| `opp_mgr`         | Calls manager                                                | Italy, ESN Milano           |
 | `scrutineer`      | Scrutineer                                                   | Netherlands, ESN Utrecht    |
 | `voter_nl`        | National board, votes for the country in the guided tour     | Netherlands, ESN Groningen  |
 | `rep_nl`          | National board, represents the same country without the vote | Netherlands, ESN Maastricht |
@@ -216,7 +216,7 @@ Enforced automatically by `.dependency-cruiser.cjs` (`pnpm lint:deps`):
 - The policies are in `core/permissions/middleware.ts`:
   - `publicRoute`, `requireAuth`, `requireAdmin`, `requireNotBanned` and `requireGuestCode`
   - `requirePermission(...)` for a [permission](./docs/architecture.md#permissions), and `requireSessionPermission(...)` for a permission in one vote
-  - `requireOpportunityEditor()` for the managers of one opportunity
+  - `requireOpportunityEditor()` for the managers of one call
 - A feature that can be switched off passes `module: '<key>'` to `defineRoute(...)`. When it is off, the API answers `404 MODULE_DISABLED`. The keys are in `core/modules/registry.ts`.
 - **Canonical Error Envelope**: All non-2xx API responses must return `{ "error": { "code": "...", "message": "...", "details"?: ... } }` via helpers in `apps/api/src/core/errors.ts`.
 

@@ -46,16 +46,16 @@ test.describe('Tier 1 — F56: What is left to set up', () => {
         await tasks.getByRole('link', { name: 'Fill in' }).click();
         await admin.getByLabel('Contact address').fill('assembly@example.org');
         await admin.getByRole('button', { name: /^Save/ }).click();
-        await expect(admin.getByText('Configuration saved successfully.')).toBeVisible();
+        await expect(admin.getByText('Settings saved.')).toBeVisible();
         await admin.goto(`${e2eEnv.baseUrl}/dashboard`);
-        await expect(admin.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+        await expect(admin.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
         await expect(contact).toHaveCount(0);
 
         await patchConfig(client, { supportEmail: '' });
         const member = await memberContext.newPage();
         await loginAs(member, PERSONAS.delegateNL.id);
         await member.goto(`${e2eEnv.baseUrl}/dashboard`);
-        await expect(member.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+        await expect(member.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
         await member.waitForLoadState('networkidle');
         await expect(member.getByRole('region', { name: 'Finish setting up the app' })).toHaveCount(
           0,

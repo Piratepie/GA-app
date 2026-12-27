@@ -6,7 +6,7 @@ import { loadWithRetry } from '@/lib/lazyPage';
 
 export { PendingVotesBanner } from './components/PendingVotesBanner';
 
-/** Loaded on demand, because the dashboard only needs the banner. */
+/** Loaded on demand, because the home page only needs the banner. */
 export const CurrentVote = lazy(async () => {
   const { CurrentVote: component } = await loadWithRetry(() => import('./components/CurrentVote'));
   return { default: component };
@@ -18,3 +18,4 @@ export const ProjectorVote = lazy(async () => {
   return { default: component };
 });
 export { BallotResult } from './components/ResultsView';
+export { statusKey } from './components/SessionBadges';

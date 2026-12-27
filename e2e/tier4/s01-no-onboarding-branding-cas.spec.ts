@@ -51,9 +51,7 @@ test.describe
           await assertWcagAA(adminPage, 'S01 Login');
 
           await loginViaCasUI(adminPage, PERSONAS.admin.id);
-          await expect(
-            adminPage.getByRole('heading', { level: 1, name: 'Dashboard' }),
-          ).toBeVisible();
+          await expect(adminPage.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 
           // 2. Branding + logo upload on /configurations?tab=general
           await adminPage.goto(`${e2eEnv.baseUrl}/configurations?tab=general`);
@@ -71,7 +69,7 @@ test.describe
           await expect(adminPage.getByText('Logo uploaded. Save changes to apply.')).toBeVisible();
 
           await adminPage.getByRole('button', { name: 'Save changes' }).click();
-          await expect(adminPage.getByText('Configuration saved successfully.')).toBeVisible();
+          await expect(adminPage.getByText('Settings saved.')).toBeVisible();
 
           // 3. Categories & Events management + WCAG 2.1 AA
           await adminPage.goto(`${e2eEnv.baseUrl}/configurations/categories`);
@@ -121,7 +119,7 @@ test.describe
             .fill('Netherlands');
           await adminPage.getByRole('button', { name: 'Add to Allowed countries' }).click();
           await adminPage.getByRole('button', { name: 'Save changes' }).click();
-          await expect(adminPage.getByText('Configuration saved successfully.')).toBeVisible();
+          await expect(adminPage.getByText('Settings saved.')).toBeVisible();
 
           // 6. Disallowed delegateIT (Italy) on Mobile 390x844 sees Access Restricted alert
           await loginViaCasUI(itPage, PERSONAS.delegateIT.id, { expectRestricted: true });

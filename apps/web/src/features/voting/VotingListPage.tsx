@@ -120,7 +120,7 @@ function SessionRow({
     <EntryRow
       title={session.name}
       to={`/voting/${session.id}`}
-      badges={<SessionStatusBadge status={session.status} />}
+      badges={<SessionStatusBadge session={session} />}
       facts={[
         t(`voting.types.${session.type}`),
         session.status === 'OPEN' &&

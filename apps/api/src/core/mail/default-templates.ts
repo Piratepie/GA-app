@@ -72,7 +72,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>Good news! Your application for <strong>{{title}}</strong> has been approved.</mj-text>
         <mj-text background-color="#f2fbfe" padding="12px 16px">{{message}}</mj-text>`,
-      'View Opportunity',
+      'View the Call',
     ),
   },
   'notify-application-rejected': {
@@ -83,7 +83,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>Your application for <strong>{{title}}</strong> was not approved at this time.</mj-text>
         <mj-text background-color="#f2fbfe" padding="12px 16px">{{message}}</mj-text>
-        <mj-text>While the opportunity remains open, you may revise and resubmit your application.</mj-text>`,
+        <mj-text>While the call is open, you may revise and resubmit your application.</mj-text>`,
       'Review & Resubmit',
     ),
   },
@@ -91,10 +91,10 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
     key: 'notify-voting-open',
     subject: 'Voting is now open: {{title}}',
     bodyMjml: wrapMjml(
-      'Voting Session Open',
+      'Voting Is Open',
       `        <mj-text>Hello {{user}},</mj-text>
-        <mj-text>The voting session <strong>{{title}}</strong> is now open.</mj-text>
-        <mj-text>Sign in to the GA app with your ESN Accounts credentials to cast your ballot.</mj-text>`,
+        <mj-text>You can now vote on <strong>{{title}}</strong>.</mj-text>
+        <mj-text>Sign in to the GA app with your ESN Accounts credentials to cast your vote.</mj-text>`,
       'Open Voting App',
     ),
   },
@@ -102,11 +102,11 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
     key: 'notify-new-communication',
     subject: 'New announcement: {{title}}',
     bodyMjml: wrapMjml(
-      'Assembly Communication',
+      'New Announcement',
       `        <mj-text>Hello {{user}},</mj-text>
-        <mj-text>A new communication has been published: <strong>{{title}}</strong></mj-text>
+        <mj-text>There is a new announcement: <strong>{{title}}</strong></mj-text>
         <mj-text background-color="#f2fbfe" padding="12px 16px">{{detail}}</mj-text>`,
-      'Read Communication',
+      'Read Announcement',
     ),
   },
   'notify-upcoming-deadline': {
@@ -127,8 +127,8 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Guest Voting Access',
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>A one-time voting link has been generated for your seat in <strong>{{title}}</strong>.</mj-text>
-        <mj-text>Keep this link private; it can only be used once to submit your ballot.</mj-text>`,
-      'Cast Guest Ballot',
+        <mj-text>Keep this link private; it can only be used once to cast your vote.</mj-text>`,
+      'Cast Guest Vote',
     ),
   },
   'notify-proposal-reviewed': {

@@ -60,7 +60,7 @@ test.describe('Tier 1 — F51: Calendar', () => {
       await page.getByRole('switch', { name: 'Whole days, without a time' }).click();
       await expect(page.getByLabel('First day')).toHaveValue(DAY);
       await page.getByLabel('Who is this for?').fill('Candidates');
-      await page.getByLabel('Kind').selectOption('Opportunity');
+      await page.getByLabel('Kind').selectOption('Call');
       await page.getByLabel('Item').selectOption(position);
       await assertWcagAA(page, 'Calendar form');
       await page.getByRole('button', { name: 'Create' }).click();
@@ -80,7 +80,7 @@ test.describe('Tier 1 — F51: Calendar', () => {
       await assertWcagAA(phone, 'Month on a phone');
       await phone.getByRole('link', { name, exact: true }).click();
       await expect(phone.getByText('Candidates')).toBeVisible();
-      await phone.getByRole('link', { name: `Opportunity: ${position}` }).click();
+      await phone.getByRole('link', { name: `Call: ${position}` }).click();
       await expect(phone.getByRole('heading', { level: 1, name: position })).toBeVisible();
       await expect(phone.getByRole('heading', { name: 'In the calendar' })).toBeVisible();
       await expect(phone.getByRole('link', { name, exact: true })).toBeVisible();
