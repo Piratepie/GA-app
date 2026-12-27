@@ -7,11 +7,11 @@ import {
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
@@ -26,7 +26,7 @@ export function NewDecisionPage() {
 export function EditDecisionPage() {
   const { id = '' } = useParams();
   const { data, error } = useDecision(id);
-  if (!data) return <NotLoaded error={error} className="h-96" />;
+  if (!data) return <PageNotLoaded error={error} />;
   // The others are changed where they come from: the vote or the proposal.
   if (data.source !== 'PAST') return <Navigate to={`/decisions/${id}`} replace />;
   return <DecisionForm decision={data} />;

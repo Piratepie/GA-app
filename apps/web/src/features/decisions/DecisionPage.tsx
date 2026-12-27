@@ -3,13 +3,13 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { BackLink } from '@/components/layout/BackLink';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { BallotResult } from '@/features/voting';
@@ -26,7 +26,7 @@ export function DecisionPage() {
   const { id = '' } = useParams();
   const { data: decision, error } = useDecision(id);
   if (decision) return <Decision key={decision.id} decision={decision} />;
-  return <NotLoaded error={error} className="h-96" />;
+  return <PageNotLoaded error={error} />;
 }
 
 function Decision({ decision }: { decision: DecisionDto }) {

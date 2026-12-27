@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { BackLink } from '@/components/layout/BackLink';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { ActionBar } from '@/components/ui/action-bar';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichText } from '@/components/ui/rich-text';
 import { useToast } from '@/components/ui/toast';
 import { LinkedDates } from '@/features/calendar';
@@ -23,7 +23,7 @@ export function ArticlePage() {
   const { can } = useAuth();
   const { data, error } = useArticle(id);
 
-  if (!data) return <NotLoaded error={error} />;
+  if (!data) return <PageNotLoaded error={error} />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <BackLink to="/news">{t('news.back')}</BackLink>

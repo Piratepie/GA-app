@@ -9,6 +9,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AttachmentsEditor } from '@/components/attachments/AttachmentsEditor';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { PublishField } from '@/components/publish/PublishField';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -17,7 +18,6 @@ import { DateTimeField } from '@/components/ui/date-time-field';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -35,7 +35,7 @@ export function NewTopicPage() {
 export function EditTopicPage() {
   const { id = '' } = useParams();
   const { data, error } = useTopic(id);
-  if (!data) return <NotLoaded error={error} />;
+  if (!data) return <PageNotLoaded error={error} />;
   return <TopicForm key={data.id} topic={data} />;
 }
 

@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { BackLink } from '@/components/layout/BackLink';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichText } from '@/components/ui/rich-text';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -31,7 +31,7 @@ export function LiveTopicPage() {
   const topic = useTopic(id);
   useLiveTopicUpdates(id, topic.data?.type === 'LIVE');
 
-  if (!topic.data) return <NotLoaded error={topic.error} />;
+  if (!topic.data) return <PageNotLoaded error={topic.error} />;
   if (topic.data.type !== 'LIVE') return <Navigate to={`/topics/${id}/standard`} replace />;
   return <LiveTopic topic={topic.data} />;
 }

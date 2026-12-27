@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { BackLink } from '@/components/layout/BackLink';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { Pagination } from '@/components/ui/pagination';
 import { RichText } from '@/components/ui/rich-text';
 import { Select } from '@/components/ui/select';
@@ -42,7 +42,7 @@ export function StandardTopicPage() {
   const linkedQuestion = params.get('question');
   useStandardTopicUpdates(id);
 
-  if (!topic.data) return <NotLoaded error={topic.error} />;
+  if (!topic.data) return <PageNotLoaded error={topic.error} />;
   if (topic.data.type === 'LIVE') return <Navigate to={`/topics/${id}/live`} replace />;
   return (
     <div className="space-y-6">

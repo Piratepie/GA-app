@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { BackLink } from '@/components/layout/BackLink';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichText } from '@/components/ui/rich-text';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -22,7 +22,7 @@ export function CalendarEntryPage() {
   const { config } = usePublicConfig();
   const { data, error } = useCalendarEntry(id);
 
-  if (!data) return <NotLoaded error={error} />;
+  if (!data) return <PageNotLoaded error={error} />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <BackLink to={`/calendar?day=${daysOf(data, config.timezone).first}`}>

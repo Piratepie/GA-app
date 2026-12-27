@@ -2,6 +2,7 @@ import type { CommunicationDto } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { EventField, NotifyField } from '@/components/publish/fields';
 import { PublishField } from '@/components/publish/PublishField';
 import { Alert } from '@/components/ui/alert';
@@ -11,7 +12,6 @@ import { Field } from '@/components/ui/field';
 import { ImageField } from '@/components/ui/image-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,7 +27,7 @@ export function NewArticlePage() {
 export function EditArticlePage() {
   const { id = '' } = useParams();
   const { data, error } = useArticle(id);
-  if (!data) return <NotLoaded error={error} />;
+  if (!data) return <PageNotLoaded error={error} />;
   return <ArticleForm key={data.id} article={data} />;
 }
 

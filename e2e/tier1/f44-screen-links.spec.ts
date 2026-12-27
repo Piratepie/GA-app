@@ -120,3 +120,28 @@ test.describe('Tier 1 — F44: Links to agenda items, applications and voting ta
     }
   });
 });
+
+test.describe('Tier 1 — F44: Links that do not work', () => {
+  test('T1-F44-02: A wrong or old link says so and shows the way on @ui @wcag', async ({
+    page,
+  }) => {
+    await loginAs(page, PERSONAS.delegateNL.id);
+
+    await page.goto(`${e2eEnv.baseUrl}/no-such-page`);
+    await expect(page.getByRole('heading', { name: 'This page does not exist' })).toBeVisible();
+    await expect(page).toHaveURL(/\/no-such-page$/);
+    await assertWcagAA(page, 'An address that does not exist');
+
+    await page.goto(`${e2eEnv.baseUrl}/voting/deleted`);
+    await expect(page.getByRole('heading', { name: 'You cannot open this' })).toBeVisible();
+    await page.getByRole('link', { name: 'Go to Voting' }).click();
+    await expect(page).toHaveURL(/\/voting$/);
+
+    await page.route('**/api/v1/topics/later', (route) => route.abort());
+    await page.goto(`${e2eEnv.baseUrl}/topics/later/standard`);
+    await expect(page.getByRole('heading', { name: 'This page did not load' })).toBeVisible();
+    await page.unroute('**/api/v1/topics/later');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { name: 'You cannot open this' })).toBeVisible();
+  });
+});

@@ -1,15 +1,15 @@
 import type { ModuleKey, Permission } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { Alert } from '@/components/ui/alert';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { isModuleHidden } from '@/lib/modules';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { PageProblem } from './PageProblem';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
@@ -56,17 +56,10 @@ export function RequirePermission({
 
   if (!anyOf.some(can)) {
     return (
-      <Card className="mx-auto max-w-lg">
-        <CardHeader>
-          <CardTitle>{t('modules.adminRequiredTitle')}</CardTitle>
-          <CardDescription>{t('modules.adminRequiredDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Link to="/dashboard" className={buttonVariants({ variant: 'default' })}>
-            {t('common.backToDashboard')}
-          </Link>
-        </CardContent>
-      </Card>
+      <PageProblem
+        title={t('modules.adminRequiredTitle')}
+        text={t('modules.adminRequiredDescription')}
+      />
     );
   }
 
@@ -85,17 +78,10 @@ export function RequireModuleEnabled({
 
   if (isModuleHidden(config, moduleKey)) {
     return (
-      <Card className="mx-auto max-w-lg">
-        <CardHeader>
-          <CardTitle>{t('modules.disabledModuleTitle')}</CardTitle>
-          <CardDescription>{t('modules.disabledModuleDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Link to="/dashboard" className={buttonVariants({ variant: 'default' })}>
-            {t('common.backToDashboard')}
-          </Link>
-        </CardContent>
-      </Card>
+      <PageProblem
+        title={t('modules.disabledModuleTitle')}
+        text={t('modules.disabledModuleDescription')}
+      />
     );
   }
 

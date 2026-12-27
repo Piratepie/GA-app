@@ -47,7 +47,9 @@ test.describe
           await expect(primaryNav.getByRole('link', { name: 'Voting' })).toHaveCount(0);
 
           await page.goto(`${e2eEnv.baseUrl}/voting`);
-          await expect(page.getByRole('heading', { name: 'Module Disabled' })).toBeVisible();
+          await expect(
+            page.getByRole('heading', { name: 'This part of the app is switched off' }),
+          ).toBeVisible();
         } finally {
           await context.close();
         }
@@ -71,7 +73,9 @@ test.describe
           await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible();
 
           await page.goto(`${e2eEnv.baseUrl}/topics`);
-          await expect(page.getByRole('heading', { name: 'Module Disabled' })).toBeVisible();
+          await expect(
+            page.getByRole('heading', { name: 'This part of the app is switched off' }),
+          ).toBeVisible();
         } finally {
           await context.close();
         }
@@ -103,7 +107,9 @@ test.describe
           await expect(primaryNav.getByRole('link', { name: 'Opportunities' })).toHaveCount(0);
 
           await page.goto(`${e2eEnv.baseUrl}/opportunities`);
-          await expect(page.getByRole('heading', { name: 'Module Disabled' })).toBeVisible();
+          await expect(
+            page.getByRole('heading', { name: 'This part of the app is switched off' }),
+          ).toBeVisible();
         } finally {
           await context.close();
         }

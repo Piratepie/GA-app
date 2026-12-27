@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { BackLink } from '@/components/layout/BackLink';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EntryList } from '@/components/ui/entry-list';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { LinkedDates } from '@/features/calendar';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -23,7 +23,7 @@ import { TextComparison } from './TextComparison';
 export function ProposalPage() {
   const { id = '' } = useParams();
   const { data: proposal, error } = useProposal(id);
-  if (!proposal) return <NotLoaded error={error} className="h-96" />;
+  if (!proposal) return <PageNotLoaded error={error} />;
   return <Proposal key={proposal.id} proposal={proposal} />;
 }
 
