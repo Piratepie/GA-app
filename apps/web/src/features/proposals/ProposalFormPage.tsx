@@ -9,6 +9,7 @@ import {
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -119,11 +120,13 @@ function ProposalForm({
 
   return (
     <form className="mx-auto max-w-3xl space-y-5" onSubmit={(event) => void save(event)}>
-      <h1 className="text-2xl font-bold tracking-tight">
-        {parent
-          ? t('proposals.form.amendTitle', { title: titleOf(parent) })
-          : t(proposal ? 'proposals.form.editTitle' : 'proposals.new')}
-      </h1>
+      <PageHeader
+        title={
+          parent
+            ? t('proposals.form.amendTitle', { title: titleOf(parent) })
+            : t(proposal ? 'proposals.form.editTitle' : 'proposals.new')
+        }
+      />
       {proposal?.status === 'RETURNED' && proposal.reviewNote && (
         <Alert variant="warning" title={t('proposals.toChange')}>
           {proposal.reviewNote}

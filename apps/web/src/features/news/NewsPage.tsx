@@ -1,6 +1,7 @@
 import { Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,15 +23,17 @@ export function NewsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{t('news.title')}</h1>
-        {can('news.manage') && (
-          <Link to="/news/new" className={buttonVariants()}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('news.new')}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t('news.title')}
+        actions={
+          can('news.manage') && (
+            <Link to="/news/new" className={buttonVariants()}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('news.new')}
+            </Link>
+          )
+        }
+      />
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {isLoading && <Skeleton className="h-64 w-full" />}
       {data && <ArticleGrid articles={data.communications} emptyText={t('news.empty')} />}

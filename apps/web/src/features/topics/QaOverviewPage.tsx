@@ -5,10 +5,9 @@ import {
   type UserSummaryDto,
 } from '@ga-app/shared';
 import { Download, Printer } from 'lucide-react';
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Badge, CategoryBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,15 +51,7 @@ export function QaOverviewPage() {
   const topics = filterOverview(overview.data?.topics ?? [], filter);
   const questions = topics.flatMap((topic) => topic.questions);
 
-  // Browsers suggest the title of the page as the name of the PDF.
   const title = t('topics.overview.title');
-  useEffect(() => {
-    const previous = document.title;
-    document.title = `${title} - ${previous}`;
-    return () => {
-      document.title = previous;
-    };
-  }, [title]);
 
   const time = (date: string) => formatDateTime(date, config.timezone);
   const summary = [
@@ -93,23 +84,23 @@ export function QaOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <BackLink to="/topics">{t('topics.back')}</BackLink>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
-          <p className="text-sm text-muted-foreground">{t('topics.overview.intro')}</p>
-        </div>
-        <div className="flex flex-wrap gap-2 print:hidden">
-          <Button variant="outline" disabled={questions.length === 0} onClick={download}>
-            <Download className="h-4 w-4" aria-hidden="true" />
-            {t('topics.overview.markdown')}
-          </Button>
-          <Button disabled={questions.length === 0} onClick={() => window.print()}>
-            <Printer className="h-4 w-4" aria-hidden="true" />
-            {t('topics.overview.print')}
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={title}
+        back={{ to: '/topics', label: t('topics.back') }}
+        intro={t('topics.overview.intro')}
+        actions={
+          <>
+            <Button variant="outline" disabled={questions.length === 0} onClick={download}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t('topics.overview.markdown')}
+            </Button>
+            <Button disabled={questions.length === 0} onClick={() => window.print()}>
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              {t('topics.overview.print')}
+            </Button>
+          </>
+        }
+      />
       <p className="text-xs text-muted-foreground print:hidden">{t('topics.overview.printHint')}</p>
 
       <div className="print:hidden">

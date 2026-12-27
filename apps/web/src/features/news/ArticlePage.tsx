@@ -2,7 +2,7 @@ import type { CommunicationDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -26,20 +26,21 @@ export function ArticlePage() {
   if (!data) return <PageNotLoaded error={error} />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <BackLink to="/news">{t('news.back')}</BackLink>
+      <PageHeader
+        title={data.name}
+        back={{ to: '/news', label: t('news.back') }}
+        badges={<ArticleBadges article={data} />}
+      >
+        <Byline article={data} />
+        {can('news.manage') && <ManagerActions article={data} />}
+      </PageHeader>
       <article>
         <Card>
           {data.imageUrl && (
             <img src={data.imageUrl} alt="" className="max-h-96 w-full rounded-t-xl object-cover" />
           )}
           <div className="space-y-6 p-5 sm:p-8">
-            <header className="space-y-3">
-              <ArticleBadges article={data} />
-              <h1 className="text-3xl font-bold tracking-tight break-words">{data.name}</h1>
-              <Byline article={data} />
-              {data.brief && <p className="text-lg break-words">{data.brief}</p>}
-            </header>
-            {can('news.manage') && <ManagerActions article={data} />}
+            {data.brief && <p className="text-lg break-words">{data.brief}</p>}
             <RichText html={data.content} className="text-base" />
           </div>
         </Card>

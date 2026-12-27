@@ -6,7 +6,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -50,13 +50,11 @@ export function VotingWeightsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink to="/voting">{t('voting.back')}</BackLink>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {t('voting.weights.title')}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('voting.weights.explanation')}</p>
-      </div>
+      <PageHeader
+        title={t('voting.weights.title')}
+        back={{ to: '/voting', label: t('voting.back') }}
+        intro={t('voting.weights.explanation')}
+      />
       {eventId ? (
         <div className="max-w-sm">
           <Field id="weights-event" label={t('agenda.event')}>

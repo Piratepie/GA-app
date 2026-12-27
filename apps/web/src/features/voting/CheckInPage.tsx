@@ -2,6 +2,7 @@ import { ROLL_CALL_NUMBER_LENGTH } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -28,9 +29,7 @@ export function CheckInPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-5">
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">
-        {t('voting.rollCall.checkInTitle')}
-      </h1>
+      <PageHeader title={t('voting.rollCall.checkInTitle')} />
       {!token && <Alert variant="error">{t('voting.rollCall.scanToCheckIn')}</Alert>}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {token && !data && !mustScanAgain && (

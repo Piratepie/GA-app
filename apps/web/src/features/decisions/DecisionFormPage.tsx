@@ -7,6 +7,7 @@ import {
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -77,9 +78,7 @@ function DecisionForm({ decision }: { decision?: DecisionDto }) {
       onChange={markChanged}
       onSubmit={(event) => void submit(event)}
     >
-      <h1 className="text-2xl font-bold tracking-tight">
-        {t(decision ? 'decisions.form.editTitle' : 'decisions.new')}
-      </h1>
+      <PageHeader title={t(decision ? 'decisions.form.editTitle' : 'decisions.new')} />
       {!decision && <Alert variant="info">{t('decisions.form.onlyPast')}</Alert>}
       <Field id="decision-title" label={t('decisions.form.title')}>
         <Input

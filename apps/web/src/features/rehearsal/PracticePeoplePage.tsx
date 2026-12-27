@@ -2,6 +2,7 @@ import { type PracticePersonDto, REHEARSAL_PATH, sanitizeReturnTo } from '@ga-ap
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -123,7 +124,7 @@ function Page({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">{t('rehearsal.whoTitle')}</h1>
+      <PageHeader title={t('rehearsal.whoTitle')} />
       {children}
     </main>
   );

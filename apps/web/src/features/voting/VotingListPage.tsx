@@ -3,6 +3,7 @@ import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EntryList, EntryRow } from '@/components/ui/entry-list';
@@ -41,26 +42,26 @@ export function VotingListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('voting.title')}</h1>
-          {event && <p className="text-sm text-muted-foreground">{event.name}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/voting/delegates" className={buttonVariants({ variant: 'outline' })}>
-            {t('delegations.title')}
-          </Link>
-          <Link to="/voting/weights" className={buttonVariants({ variant: 'outline' })}>
-            {t('voting.weights.title')}
-          </Link>
-          {can('voting.create') && (
-            <Button onClick={() => setCreating(true)}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('voting.newSession')}
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t('voting.title')}
+        intro={event?.name}
+        actions={
+          <>
+            <Link to="/voting/delegates" className={buttonVariants({ variant: 'outline' })}>
+              {t('delegations.title')}
+            </Link>
+            <Link to="/voting/weights" className={buttonVariants({ variant: 'outline' })}>
+              {t('voting.weights.title')}
+            </Link>
+            {can('voting.create') && (
+              <Button onClick={() => setCreating(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('voting.newSession')}
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {!sessions && !all.error && <Skeleton className="h-48 w-full" />}
       {problem && <Alert variant="error">{errorMessage(problem)}</Alert>}

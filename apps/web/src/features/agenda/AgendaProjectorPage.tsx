@@ -7,6 +7,7 @@ import { ProjectorVote, useCurrentVotes } from '@/features/voting';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { usePageTitle } from '@/lib/usePageTitle';
 import { useAgenda } from './api';
 import { MotionAuthor } from './MotionAuthor';
 import { SpeakerContext } from './SpeakerContext';
@@ -23,6 +24,7 @@ export function AgendaProjectorPage() {
   const [params] = useSearchParams();
   const eventId = params.get('event') ?? '';
   const agenda = useAgenda(eventId);
+  usePageTitle(t('agenda.projector'));
 
   return (
     <main className="flex min-h-screen flex-col gap-8 dark bg-background p-6 text-foreground lg:p-10">

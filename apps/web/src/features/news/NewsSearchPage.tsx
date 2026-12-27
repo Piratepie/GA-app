@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Field } from '@/components/ui/field';
 import { FilterPanel } from '@/components/ui/filter-panel';
@@ -32,10 +32,7 @@ export function NewsSearchPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink to="/news">{t('news.title')}</BackLink>
-        <h1 className="text-2xl font-bold tracking-tight">{t('news.searchAll')}</h1>
-      </div>
+      <PageHeader title={t('news.searchAll')} back={{ to: '/news', label: t('news.title') }} />
       <FilterPanel
         className="lg:grid-cols-3"
         activeCount={[filter.eventId, filter.year].filter(Boolean).length}

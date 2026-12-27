@@ -2,7 +2,7 @@ import type { VotingSessionDto, VotingTicketDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
@@ -29,15 +29,16 @@ export function VotingSessionPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header className="space-y-2">
-        <BackLink to="/voting">{t('voting.back')}</BackLink>
-        <div className="flex flex-wrap gap-2">
-          <SessionStatusBadge status={session.status} />
-          <SessionTypeBadge type={session.type} />
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight break-words text-foreground">
-          {session.name}
-        </h1>
+      <PageHeader
+        title={session.name}
+        back={{ to: '/voting', label: t('voting.back') }}
+        badges={
+          <>
+            <SessionStatusBadge status={session.status} />
+            <SessionTypeBadge type={session.type} />
+          </>
+        }
+      >
         {session.description && (
           <p className="text-base whitespace-pre-wrap text-muted-foreground">
             {session.description}
@@ -64,7 +65,7 @@ export function VotingSessionPage() {
             {t('voting.manage.open')}
           </Link>
         )}
-      </header>
+      </PageHeader>
 
       <SessionBody session={session} />
       <LinkedDates type="VOTE" id={session.id} name={session.name} />

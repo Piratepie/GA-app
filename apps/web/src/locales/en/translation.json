@@ -2801,6 +2801,7 @@
   },
   "rehearsal": {
     "title": "Rehearsal",
+    "tabTitle": "Rehearsal: {{title}}",
     "intro": "Practise a GA with made-up countries, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
     "off": "There is no rehearsal at the moment.",
     "running": "Running since {{date}}",

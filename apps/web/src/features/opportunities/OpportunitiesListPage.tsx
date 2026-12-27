@@ -1,6 +1,7 @@
 import { Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Pagination } from '@/components/ui/pagination';
@@ -26,15 +27,17 @@ export function OpportunitiesListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{t('opportunities.title')}</h1>
-        {can('opportunities.create') && (
-          <Link to="/opportunities/new" className={buttonVariants()}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('opportunities.new')}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t('opportunities.title')}
+        actions={
+          can('opportunities.create') && (
+            <Link to="/opportunities/new" className={buttonVariants()}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('opportunities.new')}
+            </Link>
+          )
+        }
+      />
       {isLoading && <Skeleton className="h-48 w-full" />}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {data?.opportunities.length === 0 && (

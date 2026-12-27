@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -30,23 +31,26 @@ export function AgendaPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('agenda.title')}</h1>
-        {events.length > 1 && agenda.data?.event && (
-          <Select
-            aria-label={t('agenda.event')}
-            className="w-auto max-w-full"
-            value={agenda.data.event.id}
-            onChange={(event) => setParams({ event: event.target.value }, { replace: true })}
-          >
-            {events.map((event) => (
-              <option key={event.id} value={event.id}>
-                {event.name}
-              </option>
-            ))}
-          </Select>
-        )}
-      </div>
+      <PageHeader
+        title={t('agenda.title')}
+        actions={
+          events.length > 1 &&
+          agenda.data?.event && (
+            <Select
+              aria-label={t('agenda.event')}
+              className="w-auto max-w-full"
+              value={agenda.data.event.id}
+              onChange={(event) => setParams({ event: event.target.value }, { replace: true })}
+            >
+              {events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.name}
+                </option>
+              ))}
+            </Select>
+          )
+        }
+      />
       {agenda.isLoading && <Skeleton className="h-64 w-full" />}
       {!agenda.data && agenda.error && <Alert variant="error">{errorMessage(agenda.error)}</Alert>}
       {agenda.data && !agenda.data.event && <Alert variant="info">{t('agenda.noEvent')}</Alert>}

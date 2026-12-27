@@ -9,6 +9,7 @@ import {
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { EventField, NotifyField } from '@/components/publish/fields';
 import { Alert } from '@/components/ui/alert';
@@ -119,9 +120,7 @@ function EntryForm({
 
   return (
     <form onInput={markChanged} className="mx-auto max-w-3xl space-y-6" onSubmit={submit}>
-      <h1 className="text-2xl font-bold tracking-tight">
-        {t(entry ? 'calendar.edit' : 'calendar.add')}
-      </h1>
+      <PageHeader title={t(entry ? 'calendar.edit' : 'calendar.add')} />
       <Card className="space-y-5 p-5">
         <div className="grid gap-5 sm:grid-cols-3">
           <Field id="entry-type" label={t('calendar.type')}>

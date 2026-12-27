@@ -397,6 +397,8 @@ async function checkAll(
       await page.goto(`${e2eEnv.baseUrl}${path}`);
       await expect(page.locator('h1').first(), path).toBeVisible();
       await expect(page.locator('.animate-pulse')).toHaveCount(0);
+      // Its own name in front of that of the app, to tell tabs and bookmarks apart.
+      await expect(page, `the browser tab of ${path}`).toHaveTitle(/. - ./);
       const check = async (where: string) => {
         for (const size of sizes) {
           await page.setViewportSize(size);

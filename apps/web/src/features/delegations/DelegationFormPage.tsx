@@ -8,6 +8,7 @@ import { X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PersonSearch } from '@/components/PersonSearch';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -99,16 +100,14 @@ function DelegationForm({
 
   return (
     <form
-      className="mx-auto max-w-2xl space-y-6"
+      className="mx-auto max-w-3xl space-y-6"
       onInput={markChanged}
       onSubmit={(event) => void submit(event)}
     >
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight break-words">
-          {t('delegations.form.title', { name: organisation.name })}
-        </h1>
-        <p className="text-sm text-muted-foreground">{data.event?.name}</p>
-      </div>
+      <PageHeader
+        title={t('delegations.form.title', { name: organisation.name })}
+        intro={data.event?.name}
+      />
       {current?.status === 'RETURNED' && current.reviewNote && (
         <Alert variant="warning" title={t('delegations.toChange')}>
           <p className="break-words whitespace-pre-wrap">{current.reviewNote}</p>

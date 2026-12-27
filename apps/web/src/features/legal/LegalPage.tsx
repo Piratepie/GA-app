@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ExternalLink, FileText, Pencil, Plus, Trash2 } from
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -28,18 +29,18 @@ export function LegalPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('legal.title')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('legal.intro')}</p>
-        </div>
-        {isAdmin && (
-          <Link to="/legal/new" className={buttonVariants({ size: 'sm' })}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('legal.new')}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t('legal.title')}
+        intro={t('legal.intro')}
+        actions={
+          isAdmin && (
+            <Link to="/legal/new" className={buttonVariants()}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('legal.new')}
+            </Link>
+          )
+        }
+      />
       {isLoading && <Skeleton className="h-24 w-full" />}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {data && documents.length === 0 && !config.privacyPolicyUrl && (

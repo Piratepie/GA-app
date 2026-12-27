@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { CoverBand } from '@/components/layout/CoverBand';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/dates';
@@ -96,10 +97,7 @@ function GuestBallot({ session, code }: { session: GuestVotingSessionDto; code: 
 
   return (
     <>
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight break-words text-foreground">
-          {session.name}
-        </h1>
+      <PageHeader title={session.name}>
         {session.description && (
           <p className="text-base whitespace-pre-wrap text-muted-foreground">
             {session.description}
@@ -114,7 +112,7 @@ function GuestBallot({ session, code }: { session: GuestVotingSessionDto; code: 
             {t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) })}
           </p>
         )}
-      </header>
+      </PageHeader>
       {body}
     </>
   );

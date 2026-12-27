@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -24,8 +25,8 @@ export function PageProblem({
   const menu = user ? getVisibleNavItems(config, user) : [];
   const section = menu.find(({ path }) => pathname.startsWith(`${path}/`));
   return (
-    <div role="alert" className="mx-auto max-w-2xl space-y-4 py-6">
-      <h1 className="text-2xl font-bold">{title}</h1>
+    <div role="alert" className="mx-auto max-w-3xl space-y-4 py-6">
+      <PageHeader title={title} />
       <p>{text}</p>
       <div className="flex flex-wrap gap-2">
         {children}

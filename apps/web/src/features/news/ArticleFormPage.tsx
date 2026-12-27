@@ -2,6 +2,7 @@ import type { CommunicationDto } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { EventField, NotifyField } from '@/components/publish/fields';
 import { PublishField } from '@/components/publish/PublishField';
@@ -65,7 +66,7 @@ function ArticleForm({ article }: { article?: CommunicationDto }) {
 
   return (
     <form onInput={markChanged} className="mx-auto max-w-3xl space-y-6" onSubmit={submit}>
-      <h1 className="text-2xl font-bold tracking-tight">{t(article ? 'news.edit' : 'news.new')}</h1>
+      <PageHeader title={t(article ? 'news.edit' : 'news.new')} />
       <Card className="space-y-5 p-5">
         <Field id="article-name" label={t('news.name')}>
           <Input
