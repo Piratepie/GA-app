@@ -95,7 +95,7 @@ export function createWebpBuffer(): Buffer {
 /**
  * Valid minimal PDF 1.4 buffer passing magic-byte (%PDF-) checks.
  */
-export function createPdfBuffer(label = 'ESN Assembly E2E Test PDF'): Buffer {
+export function createPdfBuffer(label = 'GA app E2E Test PDF'): Buffer {
   const body =
     `%PDF-1.4\n` +
     `% ${label}\n` +

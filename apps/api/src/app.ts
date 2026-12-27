@@ -217,8 +217,8 @@ export function createApp(deps: AppDeps) {
     openApiDoc ??= mounted.getOpenAPI31Document({
       openapi: '3.1.0',
       info: {
-        title: 'ESN Assembly v2 API',
-        version: '2.0.0',
+        title: 'GA app API',
+        version: '1.0.0',
       },
     });
     return c.json(openApiDoc, 200);

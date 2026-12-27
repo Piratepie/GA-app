@@ -324,7 +324,7 @@ export async function seedBaseFixtures(pool: pg.Pool): Promise<void> {
         "allowed_countries", "allowed_sections", "role_mapping", "voting_rules",
         "privacy_policy_url", "legal_entity_name", "updated_at"
       ) VALUES (
-        1, 'Assembly app', 'General Assembly platform', 'support@esn.org', 'Europe/Brussels',
+        1, 'GA app', 'General Assembly platform', 'support@esn.org', 'Europe/Brussels',
         'section', false, false, false, false,
         ARRAY['en'], 'en', 'Section',
         ARRAY[]::text[], ARRAY[]::text[], $1::jsonb, $2::jsonb,

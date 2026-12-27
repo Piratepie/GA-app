@@ -109,7 +109,7 @@ async function main(): Promise<void> {
     (info) => {
       logger.info(
         { host: info.address, port: info.port, env: env.NODE_ENV },
-        'ESN Assembly v2 API server listening',
+        'GA app API server listening',
       );
     },
   );

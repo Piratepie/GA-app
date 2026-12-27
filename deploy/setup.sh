@@ -44,7 +44,7 @@ stty -echo 2>/dev/null || true
 smtp_pass=$(ask "SMTP password (hidden)")
 stty echo 2>/dev/null || true
 echo >&2
-mail_from=$(ask "Sender of e-mails" "ESN Assembly <no-reply@$domain>")
+mail_from=$(ask "Sender of e-mails" "GA app <no-reply@$domain>")
 [ "$smtp_port" = 465 ] && smtp_secure=true || smtp_secure=false
 
 umask 077

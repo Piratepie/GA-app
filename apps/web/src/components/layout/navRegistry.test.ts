@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { getVisibleNavItems, LAPTOP_PLACES, PHONE_PLACES, splitNavItems } from './navRegistry';
 
 const baseConfig: PublicConfiguration = {
-  appTitle: 'Assembly app',
+  appTitle: 'GA app',
   appSubtitle: '',
   supportEmail: '',
   appLogoMediaId: null,

@@ -55,7 +55,7 @@ export function makeTestEnv(overrides: Partial<Record<keyof Env, string>> = {}):
     SMTP_HOST: '127.0.0.1',
     SMTP_PORT: '1025',
     SMTP_SECURE: 'false',
-    MAIL_FROM: 'ESN Assembly Test <no-reply@test.local>',
+    MAIL_FROM: 'GA app Test <no-reply@test.local>',
     LOG_LEVEL: 'silent',
     JOBS_ENABLED: 'false',
     ...overrides,

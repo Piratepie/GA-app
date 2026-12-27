@@ -25,12 +25,12 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
     bundle.mailTransport.clear();
   });
 
-  it('public configuration strictly omits all user/manager/ban lists and login filters (fixes v1 Bug #18)', async () => {
+  it('public configuration strictly omits all user/manager/ban lists and login filters', async () => {
     const res = await bundle.app.request('/api/v1/configurations/public');
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
 
-    expect(body.appTitle).toBe('Assembly app');
+    expect(body.appTitle).toBe('GA app');
     expect(body.authProviders).toEqual({ cas: true, oauth: false, dev: true });
 
     const forbiddenKeys = [
@@ -166,7 +166,7 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
     });
     expect(refused.status).toBe(400);
     expect(refused.body.error.code).toBe('AT_LEAST_ONE_ADMIN_REQUIRED');
-    expect((await settings(admin)).appTitle).toBe('Assembly app');
+    expect((await settings(admin)).appTitle).toBe('GA app');
 
     await expectOk(
       admin('PATCH', '/configurations', { dashboardManagers: { add: ['future.manager'] } }),

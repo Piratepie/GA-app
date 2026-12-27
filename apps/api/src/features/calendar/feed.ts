@@ -18,7 +18,7 @@ export function toIcal(
   const calendar = new ICAL.Component('vcalendar');
   const properties = {
     version: '2.0',
-    prodid: '-//ESN Assembly//Calendar//EN',
+    prodid: '-//GA app//Calendar//EN',
     // How often to look for changes. Google decides that by itself.
     'x-published-ttl': 'PT1H',
   };

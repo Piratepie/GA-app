@@ -4,7 +4,7 @@ import type { AppConfiguration, Prisma, PrismaClient } from '../../generated/pri
 export function buildDefaultAppConfigurationRow(): Prisma.AppConfigurationCreateManyInput {
   return {
     id: 1,
-    appTitle: 'Assembly app',
+    appTitle: 'GA app',
     appSubtitle: '',
     supportEmail: '',
     timezone: 'Europe/Brussels',

@@ -33,7 +33,7 @@ ${bodyBlocks}
     <mj-section padding="12px 24px">
       <mj-column>
         <mj-text color="#525252" font-size="12px" align="center">
-          Sent automatically by ESN Assembly. Please do not reply directly to this message.
+          Sent automatically by the GA app. Please do not reply directly to this message.
         </mj-text>
       </mj-column>
     </mj-section>
@@ -94,7 +94,7 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Voting Session Open',
       `        <mj-text>Hello {{user}},</mj-text>
         <mj-text>The voting session <strong>{{title}}</strong> is now open.</mj-text>
-        <mj-text>Sign in to the Assembly app with your ESN Accounts credentials to cast your ballot.</mj-text>`,
+        <mj-text>Sign in to the GA app with your ESN Accounts credentials to cast your ballot.</mj-text>`,
       'Open Voting App',
     ),
   },

@@ -1,6 +1,6 @@
 # Working in this repository
 
-ESN Assembly: topics, live wall, opportunities and statutory voting for ESN General Assemblies. One installation per organisation. Student volunteers maintain it and hand it over about every six months, so choose the obvious solution over the clever one.
+GA app: topics, live wall, opportunities and statutory voting for ESN General Assemblies. One installation per organisation. Student volunteers maintain it and hand it over about every six months, so choose the obvious solution over the clever one.
 
 - [docs/architecture.md](./docs/architecture.md): how it fits together. Read this before changing code.
 - [docs/HANDOFF.md](./docs/HANDOFF.md): decisions that are final, status, and choices worth knowing.
@@ -31,7 +31,7 @@ CONTRIBUTING.md has the separate commands and the environment variables they nee
 9. **Everybody can use it:** WCAG 2.1 AA. Label every control and make it work with a keyboard. Browser tests run axe, but that finds only part of the problems.
 10. **The browser loads nothing from third parties:** no CDN, web fonts or analytics, because that shows them who takes part. The only exception is the player of the live stream, after somebody chooses to watch.
 11. **All text that people see is in `apps/web/src/locales/en/translation.json`**, so that it can be translated.
-12. **Do not copy code, templates or images from the old `esn-assembly`.** Its licence does not allow it.
+12. **Do not copy code, templates or images from `esn-assembly`.** Its licence does not allow it.
 13. **Keep secrets and `.env` files out of git.** This repository is public.
 14. **Search before you write.** Use the helper, component or rule that is already there. When you repair a mistake, search for the same mistake elsewhere and repair the shared cause.
 

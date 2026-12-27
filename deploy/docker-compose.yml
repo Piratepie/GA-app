@@ -1,4 +1,4 @@
-# Runs the Assembly app for one organisation. Settings come from .env, which setup.sh creates.
+# Runs the GA app for one organisation. Settings come from .env, which setup.sh creates.
 name: ga-app
 
 services:

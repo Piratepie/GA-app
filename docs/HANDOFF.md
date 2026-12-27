@@ -8,15 +8,15 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 
 ### Decision 1 — Scope
 
-- Deliver full v1 parity + in-app voting in six steps; see [history.md](./history.md).
+- Questions, opportunities, statistics and voting in one app, built in six steps; see [history.md](./history.md).
 - **Explicitly included in this build**:
   - Rotating-QR `ROLL_CALL` self check-in (informational attendance tracking only; does **not** hard-gate voting).
   - Optional `"voting is open"` email notification (`notify-voting-open`, plain notification with **no** personal link or secret token).
-  - v1 `IMMEDIATE` (in-room keyboard show-of-hands) voting mode, for whoever may run the vote (`voting.run`).
-  - v1 Badges (19 built-in badges with original clean-room EUPL-1.2 SVGs + custom badge CRUD + all 7 automatic award triggers) and Pseudonymised Engagement Statistics. There are more badges now, see "Automatic badges" below.
-- **Explicitly deferred (out of scope for v2.0)**:
+  - `IMMEDIATE` (in-room keyboard show-of-hands) voting mode, for whoever may run the vote (`voting.run`).
+  - Badges (19 built-in badges with original clean-room EUPL-1.2 SVGs + custom badge CRUD + all 7 automatic award triggers) and Pseudonymised Engagement Statistics. There are more badges now, see "Automatic badges" below.
+- **Explicitly deferred (out of scope for version 1.0)**:
   - S3 object storage driver (build `StorageAdapter` abstraction with `LocalStorageAdapter` first).
-  - `deploy/migrations-from-v1/` legacy data migration scripts.
+  - Importing data from another app. Every installation starts empty.
   - Outbound email bounce webhooks.
 
 ### Decision 2 — Authentication Protocol
@@ -32,14 +32,14 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 - **Configurable defaults per NO/session** (`{ excludeAbstentions: true, simpleStrict: true, twoThirdsInclusive: false }`):
   - Abstentions excluded from valid denominator by default: `W_valid = W_cast - W_abstain`.
   - `SIMPLE` majority: `> 50%` (`2n * W_top > W_valid`).
-  - `TWO_THIRDS` qualified majority: `> 2/3` (`3n * W_top > 2n * W_valid`). _Changed on 2026-12-22 from `>= 2/3`: ESN Statutes 33.2(c) require "more than two-thirds (2/3) of the votes cast", and v1 behaves the same way. To reverse it, set `twoThirdsInclusive` back to `true` in `DEFAULT_VOTING_RULES`; organisations can also change it in Configurations or per session._
+  - `TWO_THIRDS` qualified majority: `> 2/3` (`3n * W_top > 2n * W_valid`). _Changed on 2026-12-22 from `>= 2/3`: ESN Statutes 33.2(c) require "more than two-thirds (2/3) of the votes cast". To reverse it, set `twoThirdsInclusive` back to `true` in `DEFAULT_VOTING_RULES`; organisations can also change it in Configurations or per session._
   - `RELATIVE` plurality: strict unique leader (`W_top > 0n`, ties yield no winner).
 - **Roll call QR**: Attendance tracking only (informational for scrutineers; never hard-gates casting a ballot).
   - Since December 2026 people also type the number that appears after the code they scanned, so that a forwarded picture is never enough. Somebody in the room who also passes on the next number within seconds, by message or in a video call, can still check somebody in who is not there. Where that matters, call out the countries and tick them off by hand.
 
 ### Decision 4 — Repository, Git Format, Licence & Container Registry
 
-- **Clean-room target repository**: `Piratepie/GA-app`. Legacy `Piratepie/esn-assembly` (licensed CC BY-NC-SA 4.0) is **strictly read-only** — never copy source code or SVG artwork verbatim.
+- **Repository**: `Piratepie/GA-app`, with only original work. Never copy code, templates or images from `Piratepie/esn-assembly`: its licence (CC BY-NC-SA 4.0) does not allow it.
 - **Git object format**: Keep **SHA-256** (`extensions.objectformat = sha256`) intact — never recreate or downgrade the repo to SHA-1.
 - **Licence**: **EUPL-1.2** (`LICENSE` and all workspace `package.json` manifests).
 - **Container image**: Parameterized GHCR path defaulting to `ghcr.io/piratepie/ga-app`.
@@ -77,7 +77,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 Tests check them on every pull request, and changing those tests needs a review by a person:
 
 1. **Route Policy Walker** (`apps/api/tests/invariants/route-policy-walker.test.ts`): 100% of registered `/health` and `/api/*` Hono routes must declare an explicit policy middleware via `defineRoute({ policy: ... })` (from `core/permissions`). Zero unprotected routes.
-2. **Permission Matrix** (`apps/api/tests/invariants/permission-matrix.test.ts`): Role × Route integration matrix proves forbidden actors receive `401`/`403` (prevents v1 Bugs #1, #2, #18, #19).
+2. **Permission Matrix** (`apps/api/tests/invariants/permission-matrix.test.ts`): Role × Route integration matrix proves forbidden actors receive `401`/`403`.
 3. **One Person, One Vote**: 50 concurrent vote `POST`s for the same ticket → exactly `1` succeeds (`200`) and `49` fail (`409`), totals increment exactly once; retrying with the same `idempotencyKey` returns a `200` receipt with `0` extra increment.
 4. **Secret Means Secret**: `voting_results` contains strictly 4 columns (`session_id`, `ballot_id`, `option_id`, `total_weight`, composite PK `("ballot_id", "option_id")`) with **zero** `user_id`, `ticket_id`, or timestamp columns; `0` rows in `voting_public_choices` for `FORM_SECRET` sessions; application/HTTP logs emit zero ballot choices on vote submission.
 5. **Weights Add Up**: `fast-check` property tests prove exact BigInt fraction arithmetic in `packages/shared/src/voting/` across arbitrary weights, ties, zero valid votes (`W_valid = 0`), and all rule presets.
@@ -87,7 +87,6 @@ Tests check them on every pull request, and changing those tests needs a review 
 
 ### Working agreements
 
-- **Clean-room EUPL-1.2 rule**: Never copy code, templates, or SVGs from legacy CC BY-NC-SA 4.0 `esn-assembly`.
 - **Single-instance-per-NO tenancy**: No table has a column for the organisation; singleton `AppConfiguration` row (`id = 1`).
 - **Node.js 24 LTS**: Required (`>=24.0.0`, `pnpm >=10.0.0`). Production containers use `node:24-slim`.
 - **Few browser tests at once**: Keep `E2E_WORKERS=1` (Playwright default), because they share one database. The database tests run four files at a time, each with a database of its own. If a small machine runs out of memory, add `--maxWorkers=1`: `pnpm --filter @ga-app/api test:integration --maxWorkers=1`.
@@ -131,7 +130,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Choices worth knowing:
     - The app creates its settings, badges and e-mail templates itself at each start and never overwrites changes. `pnpm db:seed` only adds test users on top.
     - Run one app container: live updates and rate limits are in memory.
-    - CI publishes `ghcr.io/piratepie/ga-app` as `edge` after a push to `main`, and as `2.1.0` and `latest` after a release with the tag `v2.1.0`. Installations use `latest`. **Until the first release, `latest` is a very early version** without later fixes for secret votes, so nobody should install it.
+    - CI publishes `ghcr.io/piratepie/ga-app` as `edge` after a push to `main`, and as `1.0.0` and `latest` after a release with the tag `v1.0.0`. Installations use `latest`. **Until the first release, `latest` is a very early version** without later fixes for secret votes, so nobody should install it.
   - Load test on 2026-12-22, everything on one machine with 4 cores: 1,000 open live connections and 1,000 voters in 30 seconds. All votes counted once, 95% of the requests within 25 ms.
 - [x] **Final hardening**
   - All 413 browser tests and everything in `pnpm check` passed on 2026-12-22.

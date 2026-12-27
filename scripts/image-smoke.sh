@@ -46,7 +46,7 @@ expect() { # expect <path> <text>
 }
 expect /health '"ok"'
 expect /dashboard '<div id="root">'
-expect /manifest.webmanifest 'ESN Assembly'
+expect /manifest.webmanifest 'GA app'
 expect /api/v1/configurations/public '"dev":false'
 expect /api/v1/auth/session '"user":null'
 

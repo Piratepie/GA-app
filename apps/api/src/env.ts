@@ -48,7 +48,7 @@ const EnvFieldsSchema = z.object({
   SMTP_SECURE: z.enum(['true', 'false']).default('false'),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
-  MAIL_FROM: z.string().default('ESN Assembly <no-reply@localhost>'),
+  MAIL_FROM: z.string().default('GA app <no-reply@localhost>'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   STATIC_WEB_DIR: z.string().optional(),
   // Set to true only behind a reverse proxy that overwrites X-Forwarded-For (such as the bundled Caddy).

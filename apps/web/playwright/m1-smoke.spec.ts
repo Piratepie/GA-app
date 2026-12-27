@@ -114,7 +114,7 @@ test.describe('M1 Smoke Suite (Fake CAS + PostgreSQL 18 + Mailpit + WCAG 2.1 AA)
     } finally {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/configurations?tab=general');
-      await page.getByLabel('Name of the app').fill('Assembly app');
+      await page.getByLabel('Name of the app').fill('GA app');
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
 

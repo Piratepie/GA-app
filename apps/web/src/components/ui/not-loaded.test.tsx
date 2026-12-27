@@ -13,7 +13,7 @@ import { createAppQueryClient } from '@/lib/queryClient';
 vi.mock('@/components/ui/rich-text', () => ({ RichText: () => null }));
 
 const ANSWERS: Record<string, unknown> = {
-  '/configurations/public': { appTitle: 'Assembly app', timezone: 'Europe/Brussels' },
+  '/configurations/public': { appTitle: 'GA app', timezone: 'Europe/Brussels' },
   '/auth/session': { user: { id: 'voter_nl', permissions: [], isBanned: false } },
   '/opportunities/1': {
     id: '1',
