@@ -11,4 +11,10 @@ export const CurrentVote = lazy(async () => {
   const { CurrentVote: component } = await loadWithRetry(() => import('./components/CurrentVote'));
   return { default: component };
 });
+export const ProjectorVote = lazy(async () => {
+  const { ProjectorVote: component } = await loadWithRetry(
+    () => import('./components/ProjectorVote'),
+  );
+  return { default: component };
+});
 export { BallotResult } from './components/ResultsView';

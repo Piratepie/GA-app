@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { formatClock } from '@/lib/formatClock';
 import type { useChangeAgenda } from './api';
 
 const LIMITS = [30, 60, 90, 120, 180, 300, 600] as const;
@@ -15,11 +16,7 @@ const LIMITS = [30, 60, 90, 120, 180, 300, 600] as const;
 export function useLimitText() {
   const { t } = useTranslation();
   return (seconds: number | null) =>
-    seconds
-      ? t('agenda.limit', {
-          time: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
-        })
-      : t('agenda.noLimit');
+    seconds ? t('agenda.limit', { time: formatClock(seconds) }) : t('agenda.noLimit');
 }
 
 /** What the chair changes now and then: who may join the list, how long, and adding somebody. */

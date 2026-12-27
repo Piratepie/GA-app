@@ -1,11 +1,7 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
-
-function format(seconds: number): string {
-  const abs = Math.abs(seconds);
-  return `${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, '0')}`;
-}
+import { formatClock } from '@/lib/formatClock';
+import { useServerClock } from '@/lib/useServerClock';
 
 /** Time left, or time used when there is no limit. Runs on the clock of the server. */
 export function SpeakingClock({
@@ -22,29 +18,20 @@ export function SpeakingClock({
   lateClassName: string;
 }) {
   const { t } = useTranslation();
-  // The clock of a phone can be minutes off, so only the time since the last answer is ours.
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => {
-    const atAnswer = Date.parse(serverNow) - Date.parse(calledAt);
-    const answeredAt = performance.now();
-    const update = () =>
-      setElapsed(Math.max(0, Math.floor((atAnswer + performance.now() - answeredAt) / 1000)));
-    update();
-    const timer = setInterval(update, 500);
-    return () => clearInterval(timer);
-  }, [calledAt, serverNow]);
+  const now = useServerClock(serverNow);
+  const elapsed = Math.max(0, Math.floor((now - Date.parse(calledAt)) / 1000));
 
   if (limitSeconds === null) {
     return (
       <p className={cn('tabular-nums', className)}>
-        {t('agenda.speakingFor', { time: format(elapsed) })}
+        {t('agenda.speakingFor', { time: formatClock(elapsed) })}
       </p>
     );
   }
   const left = limitSeconds - elapsed;
   return (
     <p className={cn('tabular-nums', className, left < 0 && lateClassName)}>
-      {t(left < 0 ? 'agenda.overTime' : 'agenda.timeLeft', { time: format(left) })}
+      {t(left < 0 ? 'agenda.overTime' : 'agenda.timeLeft', { time: formatClock(left) })}
     </p>
   );
 }

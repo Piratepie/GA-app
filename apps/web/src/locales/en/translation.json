@@ -809,6 +809,11 @@
       "templateElection": "Election",
       "noneOfTheAbove": "None of the above"
     },
+    "projector": {
+      "open": "Voting is open",
+      "closesIn": "Closes in",
+      "how": "Open the app and choose Now to vote."
+    },
     "control": {
       "ballotCount_one": "{{count}} ballot",
       "ballotCount_other": "{{count}} ballots",
