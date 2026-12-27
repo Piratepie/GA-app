@@ -1,8 +1,11 @@
 import type { AgendaDto } from '@ga-app/shared';
 import { ArrowLeft } from 'lucide-react';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
+import { ProjectorVote, useCurrentVotes } from '@/features/voting';
 import { cn } from '@/lib/cn';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useAgenda } from './api';
 import { MotionAuthor } from './MotionAuthor';
@@ -48,6 +51,13 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
   const next = agenda.items.slice(index + 1).find((item) => !item.isDone);
   const { speaking, waiting } = agenda;
   const { open } = agenda.motions;
+  const { config } = usePublicConfig();
+  const votes = useCurrentVotes(
+    agenda.event?.id ?? '',
+    current?.votingSession?.id ?? null,
+    !config.hideVoting,
+  ).filter((vote) => vote.status !== 'READY');
+  const isOnlyVoting = votes.some((vote) => vote.status === 'OPEN') && !open && !speaking;
 
   return (
     <div className="flex flex-1 flex-col gap-10">
@@ -62,6 +72,11 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
           </p>
         )}
       </header>
+      <Suspense>
+        {votes.map((vote) => (
+          <ProjectorVote key={vote.id} summary={vote} serverNow={agenda.now} />
+        ))}
+      </Suspense>
       {current && open && (
         <section className="space-y-3 rounded-xl border-4 border-amber-300 p-6">
           <h2 className="text-2xl font-semibold text-amber-300">
@@ -77,7 +92,7 @@ function Screen({ agenda }: { agenda: AgendaDto }) {
           )}
         </section>
       )}
-      {current && (
+      {current && !isOnlyVoting && (
         <div
           className={cn(
             'grid flex-1 grid-cols-1 items-start gap-10',

@@ -166,4 +166,76 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       await adminClient.post(`/api/v1/events/${event.id}/archive`);
     }
   });
+
+  test('T1-F45-02: The projector shows the open vote and how many voted, but not who @m6 @ui @wcag', async ({
+    adminClient,
+    clientAs,
+    browser,
+    page: projector,
+  }) => {
+    const event = await createEvent(adminClient);
+    const voteId = await createLinkedVote(adminClient, event.id);
+    const agendaPath = `/api/v1/agenda/${event.id}`;
+    const delegateContext = await browser.newContext();
+    let itemId: string | undefined;
+    try {
+      const { body } = await adminClient.post<Agenda>(`${agendaPath}/items`, {
+        title: 'Budget',
+        votingSessionId: voteId,
+      });
+      itemId = body.items[0]?.id;
+      await adminClient.put(`${agendaPath}/current`, { itemId });
+      await adminClient.put(agendaPath, { isPublished: true });
+
+      const ofDelegate = await delegateContext.newPage();
+      await Promise.all([
+        loginViaCasUI(projector, PERSONAS.admin.id),
+        loginViaCasUI(ofDelegate, PERSONAS.delegateIT.id),
+      ]);
+      for (const screen of [projector, ofDelegate]) {
+        await screen.goto(`${e2eEnv.baseUrl}/agenda/projector?event=${event.id}`);
+        await expect(screen.getByRole('heading', { name: '1. Budget' })).toBeVisible();
+        await expect(screen.getByRole('region', { name: 'Vote on the budget' })).toHaveCount(0);
+      }
+
+      await adminClient.post(`/api/v1/voting-sessions/${voteId}/start`, {
+        endsAt: futureIso(10),
+        timezone: 'Europe/Brussels',
+        sendOpenEmail: false,
+      });
+      const vote = projector.getByRole('region', { name: 'Vote on the budget' });
+      await expect(vote.getByText('Voting is open')).toBeVisible();
+      await expect(vote.getByText(/^\d:\d\d$/)).toBeVisible();
+      await expect(vote.getByText('0 of 1 voted')).toBeVisible();
+      await assertWcagAA(projector, 'An open vote on the projector');
+
+      const delegate = await clientAs('delegateNL');
+      const { body: session } = await delegate.get<{
+        ballots: { id: string; options: { id: string }[] }[];
+        tickets: { id: string }[];
+      }>(`/api/v1/voting-sessions/${voteId}`);
+      const ballot = session.ballots[0];
+      const cast = await delegate.post(`/api/v1/voting-sessions/${voteId}/vote`, {
+        ticketId: session.tickets[0]?.id,
+        idempotencyKey: `projector-${voteId}`,
+        choices: [{ ballotId: ballot?.id, optionId: ballot?.options[0]?.id }],
+      });
+      expect(cast.status).toBeLessThan(300);
+      await expect(vote.getByText('1 of 1 voted')).toBeVisible();
+      await expect(projector.getByText('ESN Netherlands')).toHaveCount(0);
+
+      // Somebody who does not run the vote cannot count, so sees no number instead of a wrong one.
+      const plain = ofDelegate.getByRole('region', { name: 'Vote on the budget' });
+      await expect(plain.getByText('Voting is open')).toBeVisible();
+      await expect(plain.getByText(/voted$/)).toHaveCount(0);
+
+      await adminClient.post(`/api/v1/voting-sessions/${voteId}/stop`);
+      for (const region of [vote, plain]) await expect(region.getByText('Closed')).toBeVisible();
+    } finally {
+      await delegateContext.close();
+      if (itemId) await adminClient.delete(`/api/v1/agenda/items/${itemId}`);
+      await adminClient.post(`/api/v1/voting-sessions/${voteId}/archive`);
+      await adminClient.post(`/api/v1/events/${event.id}/archive`);
+    }
+  });
 });

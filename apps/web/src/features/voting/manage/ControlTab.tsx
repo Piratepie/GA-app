@@ -21,6 +21,7 @@ import {
   useUpdateSession,
 } from '../api';
 import { sessionRights } from '../permissions';
+import { countTurnout } from '../turnout';
 import { CurrentQuorum } from './CurrentQuorum';
 import { PlannedOpening, PlanOpeningRow } from './PlannedOpening';
 import { ResultsStep } from './ResultsStep';
@@ -210,9 +211,8 @@ function RunningStep({ session }: { session: VotingSessionDto }) {
   const action = useSessionAction(session.id);
   const [stopping, setStopping] = useState(false);
   const { canRun } = sessionRights(session);
-  const voted = session.tickets.filter((ticket) => ticket.votedAt).length;
+  const { voted, total } = countTurnout(session);
   const signedIn = session.tickets.filter((ticket) => ticket.signedInAt).length;
-  const total = session.tickets.length;
   const onError = (err: unknown) => notify(errorMessage(err), 'error');
 
   return (
