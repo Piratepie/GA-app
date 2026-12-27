@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type Ref, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigationType, useParams, useSearchParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ActivityLogPanel } from '@/features/activity';
@@ -68,23 +68,16 @@ export function ConfigurationsPage() {
     <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
       {hasOverview && <SideMenu groups={groups} active={active} />}
       <div className={cn('min-w-0 space-y-6', !hasOverview && 'lg:col-span-2')}>
-        <div>
-          {hasOverview && (
-            <BackLink to="/configurations" className="lg:hidden">
-              {t('configurations.all')}
-            </BackLink>
-          )}
-          <h1
-            ref={title}
-            tabIndex={-1}
-            className="text-2xl font-bold tracking-tight text-foreground outline-none"
-          >
-            {t(`configurations.sections.${active}.title`)}
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            {t(`configurations.sections.${active}.text`)}
-          </p>
-        </div>
+        <PageHeader
+          titleRef={title}
+          title={t(`configurations.sections.${active}.title`)}
+          intro={t(`configurations.sections.${active}.text`)}
+          back={
+            hasOverview
+              ? { to: '/configurations', label: t('configurations.all'), className: 'lg:hidden' }
+              : undefined
+          }
+        />
         <TabBody tab={active} />
       </div>
     </div>
@@ -101,16 +94,11 @@ function Overview({ groups, title }: { groups: VisibleGroup[]; title: Ref<HTMLHe
   const { t } = useTranslation();
   return (
     <div className="space-y-8">
-      <div>
-        <h1
-          ref={title}
-          tabIndex={-1}
-          className="text-2xl font-bold tracking-tight text-foreground outline-none"
-        >
-          {t('configurations.title')}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('configurations.subtitle')}</p>
-      </div>
+      <PageHeader
+        titleRef={title}
+        title={t('configurations.title')}
+        intro={t('configurations.subtitle')}
+      />
       {groups.map((group) => (
         <section
           key={group.key}

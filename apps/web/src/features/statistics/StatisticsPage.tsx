@@ -6,6 +6,7 @@ import {
 } from '@ga-app/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { labelled, PeopleChart } from '@/components/statistics/PeopleChart';
 import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
@@ -55,10 +56,7 @@ export function StatisticsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t('statistics.title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('statistics.intro')}</p>
-      </div>
+      <PageHeader title={t('statistics.title')} intro={t('statistics.intro')} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field id="statistics-period" label={t('statistics.period')}>
           <Select

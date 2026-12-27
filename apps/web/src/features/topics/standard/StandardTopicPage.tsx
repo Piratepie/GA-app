@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
-import { BackLink } from '@/components/layout/BackLink';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
@@ -36,7 +35,7 @@ import { QuestionForm } from './QuestionForm';
 
 export function StandardTopicPage() {
   const { id = '' } = useParams();
-  const { t } = useTranslation();
+  const { can } = useAuth();
   const topic = useTopic(id);
   const [params] = useSearchParams();
   const linkedQuestion = params.get('question');
@@ -45,8 +44,10 @@ export function StandardTopicPage() {
   if (!topic.data) return <PageNotLoaded error={topic.error} />;
   if (topic.data.type === 'LIVE') return <Navigate to={`/topics/${id}/live`} replace />;
   return (
-    <div className="space-y-6">
-      <BackLink to="/topics">{t('topics.back')}</BackLink>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <TopicHeader topic={topic.data}>
+        {can('topics.manage') && <TopicAdminActions topic={topic.data} />}
+      </TopicHeader>
       <TopicOverview topic={topic.data} />
       <LinkedDates type="TOPIC" id={id} name={topic.data.name} />
       {linkedQuestion ? (
@@ -65,13 +66,10 @@ export function StandardTopicPage() {
 
 function TopicOverview({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
-  const { can } = useAuth();
   const related = useRelatedTopics(topic.id);
   return (
     <Card className="space-y-5 p-5">
-      <TopicHeader topic={topic} />
       {topic.subjects.length > 0 && <Subjects subjects={topic.subjects} />}
-      {can('topics.manage') && <TopicAdminActions topic={topic} />}
       <RichText html={topic.content} />
       {topic.attachments.length > 0 && (
         <section aria-labelledby="topic-attachments" className="space-y-2">

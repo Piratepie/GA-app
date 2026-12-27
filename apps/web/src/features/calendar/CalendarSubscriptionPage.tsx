@@ -1,7 +1,7 @@
 import { Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -23,11 +23,11 @@ export function CalendarSubscriptionPage() {
   if (IS_REHEARSAL) return <Alert>{t('errors.NOT_IN_REHEARSAL')}</Alert>;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <BackLink to="/calendar">{t('calendar.back')}</BackLink>
-        <h1 className="text-2xl font-bold tracking-tight">{t('calendar.subscribe.title')}</h1>
-        <p className="mt-1 text-muted-foreground">{t('calendar.subscribe.intro')}</p>
-      </div>
+      <PageHeader
+        title={t('calendar.subscribe.title')}
+        back={{ to: '/calendar', label: t('calendar.back') }}
+        intro={t('calendar.subscribe.intro')}
+      />
       <Subscription />
     </div>
   );

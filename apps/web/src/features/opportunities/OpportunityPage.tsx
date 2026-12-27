@@ -1,10 +1,10 @@
 import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
 import { ArrowDown } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -52,10 +52,21 @@ export function OpportunityPage() {
     </Button>
   );
   return (
-    <div className="space-y-6">
-      <BackLink to="/opportunities">{t('opportunities.back')}</BackLink>
-      <Overview opportunity={opportunity.data} applyButton={applyButton} />
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title={opportunity.data.name}
+        back={{ to: '/opportunities', label: t('opportunities.back') }}
+        badges={<OpportunityStatusBadge opportunity={opportunity.data} />}
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          <Deadline opportunity={opportunity.data} />
+          {applyButton}
+        </div>
+        {opportunity.data.canManage && <ManagerActions opportunity={opportunity.data} />}
+      </PageHeader>
+      <Overview opportunity={opportunity.data} />
       <LinkedDates type="OPPORTUNITY" id={id} name={opportunity.data.name} />
+      {/* Again, for who reads everything first. */}
       {applyButton}
       {canApply && applying && (
         <Apply opportunity={opportunity.data} onDone={() => setApplying(false)} />
@@ -65,26 +76,10 @@ export function OpportunityPage() {
   );
 }
 
-function Overview({
-  opportunity,
-  applyButton,
-}: {
-  opportunity: OpportunityDto;
-  /** Also below the page, for who reads everything first. */
-  applyButton: ReactNode;
-}) {
+function Overview({ opportunity }: { opportunity: OpportunityDto }) {
   const { t } = useTranslation();
   return (
     <Card className="space-y-5 p-5">
-      <div className="space-y-3">
-        <OpportunityStatusBadge opportunity={opportunity} />
-        <h1 className="text-2xl font-bold tracking-tight break-words">{opportunity.name}</h1>
-        <div className="flex flex-wrap items-center gap-4">
-          <Deadline opportunity={opportunity} />
-          {applyButton}
-        </div>
-      </div>
-      {opportunity.canManage && <ManagerActions opportunity={opportunity} />}
       {opportunity.numOfApplications !== undefined && (
         <a
           href="#applications"

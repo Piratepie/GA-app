@@ -1,6 +1,7 @@
 import type { NotificationDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { useMarkRead, useNotifications } from '@/components/notifications/api';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -21,18 +22,21 @@ export function NotificationsPage() {
   const markRead = useMarkRead();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{t('notifications.title')}</h1>
-        {data && data.unreadCount > 0 && (
-          <Button
-            variant="outline"
-            disabled={markRead.isPending}
-            onClick={() => markRead.mutate(undefined)}
-          >
-            {t('notifications.markAllRead')}
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title={t('notifications.title')}
+        actions={
+          data &&
+          data.unreadCount > 0 && (
+            <Button
+              variant="outline"
+              disabled={markRead.isPending}
+              onClick={() => markRead.mutate(undefined)}
+            >
+              {t('notifications.markAllRead')}
+            </Button>
+          )
+        }
+      />
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {!data && !error && <Skeleton className="h-64 w-full" />}
       {data?.notifications.length === 0 && (

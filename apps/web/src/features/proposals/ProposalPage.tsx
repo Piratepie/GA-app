@@ -2,7 +2,7 @@ import type { ProposalDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { FollowButton } from '@/components/notifications/FollowButton';
 import { Alert } from '@/components/ui/alert';
@@ -35,13 +35,15 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
   const vote = !config.hideVoting && proposal.votingSession?.name ? proposal.votingSession : null;
 
   return (
-    <article className="mx-auto max-w-4xl space-y-6">
-      <header className="space-y-3">
-        <BackLink to={`/proposals?event=${proposal.event.id}`}>
-          {t('proposals.back', { event: proposal.event.name })}
-        </BackLink>
-        <ProposalBadges proposal={proposal} />
-        <h1 className="text-2xl font-bold tracking-tight break-words">{proposal.title}</h1>
+    <article className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title={proposal.title}
+        back={{
+          to: `/proposals?event=${proposal.event.id}`,
+          label: t('proposals.back', { event: proposal.event.name }),
+        }}
+        badges={<ProposalBadges proposal={proposal} />}
+      >
         <p className="text-sm text-muted-foreground">
           {t('proposals.submittedBy', {
             name: proposal.proposerName,
@@ -61,7 +63,7 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
           </p>
         )}
         {status === 'PUBLISHED' && <FollowButton type="proposal" id={proposal.id} />}
-      </header>
+      </PageHeader>
 
       {status === 'SUBMITTED' && !proposal.canManage && (
         <Alert variant="info">{t('proposals.waiting')}</Alert>

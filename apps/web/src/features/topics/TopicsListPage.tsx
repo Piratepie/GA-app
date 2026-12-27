@@ -1,6 +1,7 @@
 import { BookOpenText, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,18 +30,18 @@ export function TopicsListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('topics.title')}</h1>
-          {event && <p className="text-sm text-muted-foreground">{event.name}</p>}
-        </div>
-        {can('topics.manage') && (
-          <Link to="/topics/new" className={buttonVariants()}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('topics.new')}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t('topics.title')}
+        intro={event?.name}
+        actions={
+          can('topics.manage') && (
+            <Link to="/topics/new" className={buttonVariants()}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t('topics.new')}
+            </Link>
+          )
+        }
+      />
 
       {(isLoading || topics.isLoading) && <Skeleton className="h-48 w-full" />}
       {problem && <Alert variant="error">{errorMessage(problem)}</Alert>}

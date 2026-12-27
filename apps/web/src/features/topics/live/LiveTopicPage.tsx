@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
-import { BackLink } from '@/components/layout/BackLink';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
@@ -53,13 +52,9 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
 
   return (
     <div className="space-y-6">
-      <BackLink to="/topics">{t('topics.back')}</BackLink>
-      <Card className="space-y-4 p-5">
-        <TopicHeader topic={topic} />
-        <RichText html={topic.content} />
-        {topic.attachments.length > 0 && <AttachmentList attachments={topic.attachments} />}
+      <TopicHeader topic={topic}>
         {(canManage || can('topics.moderate')) && (
-          <div className="space-y-2">
+          <>
             <Link
               to={`/topics/${topic.id}/live/projector`}
               className={buttonVariants({ variant: 'outline' })}
@@ -68,8 +63,12 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
               {t('topics.live.projector')}
             </Link>
             {canManage && <TopicAdminActions topic={topic} />}
-          </div>
+          </>
         )}
+      </TopicHeader>
+      <Card className="space-y-4 p-5">
+        <RichText html={topic.content} />
+        {topic.attachments.length > 0 && <AttachmentList attachments={topic.attachments} />}
       </Card>
 
       {linkedId && isGone && <Alert variant="warning">{t('topics.link.messageGone')}</Alert>}

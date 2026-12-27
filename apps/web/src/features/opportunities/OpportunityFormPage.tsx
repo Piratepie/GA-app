@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AttachmentsEditor } from '@/components/attachments/AttachmentsEditor';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { PublishField } from '@/components/publish/PublishField';
 import { Alert } from '@/components/ui/alert';
@@ -104,9 +105,7 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
       className="mx-auto max-w-3xl space-y-6"
       onSubmit={(event) => void submit(event)}
     >
-      <h1 className="text-2xl font-bold tracking-tight">
-        {t(opportunity ? 'opportunities.editTitle' : 'opportunities.new')}
-      </h1>
+      <PageHeader title={t(opportunity ? 'opportunities.editTitle' : 'opportunities.new')} />
       <Card className="space-y-5 p-5">
         <Field id="opportunity-name" label={t('topics.form.name')}>
           <Input

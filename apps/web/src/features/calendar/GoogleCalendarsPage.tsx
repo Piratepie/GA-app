@@ -7,7 +7,7 @@ import {
 import { Plus } from 'lucide-react';
 import { type ComponentProps, type FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -36,11 +36,11 @@ export function GoogleCalendarsPage() {
   if (!can('calendar.manage')) return <Alert variant="error">{t('errors.FORBIDDEN')}</Alert>;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <BackLink to="/calendar">{t('calendar.back')}</BackLink>
-        <h1 className="text-2xl font-bold tracking-tight">{t('calendar.google.title')}</h1>
-        <p className="mt-1 text-muted-foreground">{t('calendar.google.intro')}</p>
-      </div>
+      <PageHeader
+        title={t('calendar.google.title')}
+        back={{ to: '/calendar', label: t('calendar.back') }}
+        intro={t('calendar.google.intro')}
+      />
       <LinkedCalendars />
     </div>
   );

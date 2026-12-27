@@ -2,7 +2,7 @@ import { type DecisionDto, DecisionKindSchema } from '@ga-app/shared';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -38,13 +38,14 @@ function Decision({ decision }: { decision: DecisionDto }) {
 
   return (
     <article className="mx-auto max-w-3xl space-y-6">
-      <header className="space-y-3">
-        <BackLink to="/decisions">{t('decisions.back')}</BackLink>
-        <DecisionBadges decision={decision} />
-        <h1 className="text-2xl font-bold tracking-tight break-words">{decision.title}</h1>
+      <PageHeader
+        title={decision.title}
+        back={{ to: '/decisions', label: t('decisions.back') }}
+        badges={<DecisionBadges decision={decision} />}
+      >
         <WhenAndWhere decision={decision} />
         {resultText && <p className="font-medium break-words">{resultText}</p>}
-      </header>
+      </PageHeader>
 
       {decision.text && (
         <Section title={t('decisions.text')}>

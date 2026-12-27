@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -22,10 +22,10 @@ export function OpportunitySearchPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink to="/opportunities">{t('opportunities.title')}</BackLink>
-        <h1 className="text-2xl font-bold tracking-tight">{t('opportunities.searchAll')}</h1>
-      </div>
+      <PageHeader
+        title={t('opportunities.searchAll')}
+        back={{ to: '/opportunities', label: t('opportunities.title') }}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="opportunities-search" label={t('common.search')}>
           <Input

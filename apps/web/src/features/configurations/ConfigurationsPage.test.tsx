@@ -24,6 +24,7 @@ vi.mock('@/lib/AuthContext', () => ({
 }));
 vi.mock('@/lib/PublicConfigContext', () => ({
   usePublicConfig: () => ({ config: { hideBadges: false } }),
+  useAppTitle: () => 'GA app',
 }));
 
 const CONFIG: Partial<AdminConfiguration> = {

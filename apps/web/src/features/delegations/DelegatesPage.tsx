@@ -2,7 +2,7 @@ import type { DelegationListDto } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -26,11 +26,11 @@ export function DelegatesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <BackLink to="/voting">{t('voting.back')}</BackLink>
-        <h1 className="text-2xl font-bold tracking-tight">{t('delegations.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('delegations.intro')}</p>
-      </div>
+      <PageHeader
+        title={t('delegations.title')}
+        back={{ to: '/voting', label: t('voting.back') }}
+        intro={t('delegations.intro')}
+      />
       {event && events.length > 1 && (
         <div className="max-w-sm">
           <Field id="delegations-event" label={t('agenda.event')}>

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Download, ExternalLink, LogOut, Mail, Scale } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,18 +41,16 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {user.firstName} {user.lastName}
-          </h1>
-          {origin && <p className="mt-1 text-sm text-muted-foreground">{origin}</p>}
-        </div>
-        <Button variant="outline" onClick={() => void handleLogout()}>
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          {t('common.signOut')}
-        </Button>
-      </div>
+      <PageHeader
+        title={`${user.firstName} ${user.lastName}`}
+        intro={origin}
+        actions={
+          <Button variant="outline" onClick={() => void handleLogout()}>
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            {t('common.signOut')}
+          </Button>
+        }
+      />
 
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-6">

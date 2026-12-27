@@ -2,7 +2,7 @@ import type { VotingSessionDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -55,17 +55,18 @@ function ManageSession({ session }: { session: VotingSessionDto }) {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-3">
-        <BackLink to="/voting">{t('voting.back')}</BackLink>
-        <div className="flex flex-wrap gap-2">
-          <SessionStatusBadge status={session.status} />
-          <SessionTypeBadge type={session.type} />
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight break-words text-foreground">
-          {session.name}
-        </h1>
+      <PageHeader
+        title={session.name}
+        back={{ to: '/voting', label: t('voting.back') }}
+        badges={
+          <>
+            <SessionStatusBadge status={session.status} />
+            <SessionTypeBadge type={session.type} />
+          </>
+        }
+      >
         <SessionActions session={session} />
-      </header>
+      </PageHeader>
 
       <Tabs
         value={tab}

@@ -1,5 +1,7 @@
 import type { TopicDto } from '@ga-app/shared';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { FollowButton } from '@/components/notifications/FollowButton';
 import { CategoryBadge } from '@/components/ui/badge';
 import { formatDateTime } from '@/lib/dates';
@@ -8,7 +10,7 @@ import { isTopicOpen, TopicStatusBadge } from './TopicStatusBadge';
 import { useNextMoment } from './useNextMoment';
 
 /** The name of a topic and what sets it apart, in the same order as its row in the list. */
-export function TopicHeader({ topic }: { topic: TopicDto }) {
+export function TopicHeader({ topic, children }: { topic: TopicDto; children?: ReactNode }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const nextMoment = useNextMoment();
@@ -24,18 +26,19 @@ export function TopicHeader({ topic }: { topic: TopicDto }) {
       t('topics.answersUntil', { time: time(topic.acceptAnswersUntil) }),
   ].filter(Boolean);
   return (
-    <div className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
-      <div className="max-w-full min-w-0 space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight break-words text-foreground">
-          {topic.name}
-        </h1>
-        <div className="flex flex-wrap items-center gap-2">
+    <PageHeader
+      title={topic.name}
+      back={{ to: '/topics', label: t('topics.back') }}
+      badges={
+        <>
           <CategoryBadge color={topic.category.color} name={topic.category.name} />
           {!isTopicOpen(topic) && <TopicStatusBadge topic={topic} />}
-        </div>
-        <p className="text-sm break-words text-muted-foreground">{facts.join(' · ')}</p>
-      </div>
-      {!topic.isDraft && <FollowButton type="topic" id={topic.id} />}
-    </div>
+        </>
+      }
+      actions={!topic.isDraft && <FollowButton type="topic" id={topic.id} />}
+      intro={facts.join(' · ')}
+    >
+      {children}
+    </PageHeader>
   );
 }

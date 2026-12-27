@@ -2,7 +2,7 @@ import type { CalendarEntryDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -25,16 +25,18 @@ export function CalendarEntryPage() {
   if (!data) return <PageNotLoaded error={error} />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <BackLink to={`/calendar?day=${daysOf(data, config.timezone).first}`}>
-        {t('calendar.back')}
-      </BackLink>
-      <Card className="space-y-5 p-5 sm:p-8">
-        <header className="space-y-3">
-          <TypeBadge type={data.type} />
-          <h1 className="text-2xl font-bold tracking-tight break-words">{itemTitle(data, t)}</h1>
-          <ItemFacts item={data} />
-        </header>
+      <PageHeader
+        title={itemTitle(data, t)}
+        back={{
+          to: `/calendar?day=${daysOf(data, config.timezone).first}`,
+          label: t('calendar.back'),
+        }}
+        badges={<TypeBadge type={data.type} />}
+      >
         {can('calendar.manage') && data.source === 'MANUAL' && <ManagerActions entry={data} />}
+      </PageHeader>
+      <Card className="space-y-5 p-5 sm:p-8">
+        <ItemFacts item={data} />
         {data.description && <RichText html={data.description} />}
         {data.links.length > 0 && (
           <section aria-labelledby="entry-links">

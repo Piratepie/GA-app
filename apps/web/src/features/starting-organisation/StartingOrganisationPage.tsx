@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
 import { formatDateTime } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { usePageTitle } from '@/lib/usePageTitle';
 import { usePickStartingOrganisation, useStartingOrganisation } from './api';
 import { PickAgainDialog } from './PickAgainDialog';
 import { Wheel } from './Wheel';
@@ -24,6 +25,7 @@ export function StartingOrganisationPage() {
   const [params] = useSearchParams();
   const eventId = params.get('event');
   const query = useStartingOrganisation(eventId);
+  usePageTitle(t('startingCountry.title'));
 
   if (!eventId) return <Navigate to="/voting" replace />;
   return (

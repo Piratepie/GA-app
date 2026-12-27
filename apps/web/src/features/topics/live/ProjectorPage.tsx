@@ -9,6 +9,7 @@ import { BASE_PATH } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { usePageTitle } from '@/lib/usePageTitle';
 import { useLiveTopicUpdates, useMessages, useTopic } from '../api';
 import { sortMessages } from './sortMessages';
 
@@ -18,6 +19,7 @@ export function ProjectorPage() {
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
   const topic = useTopic(id);
+  usePageTitle(topic.data?.name ?? t('topics.live.projector'));
   useLiveTopicUpdates(id, topic.data?.type === 'LIVE');
 
   if (topic.data?.type === 'LIVE') return <Projector topic={topic.data} />;

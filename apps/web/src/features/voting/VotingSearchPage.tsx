@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
@@ -30,12 +30,10 @@ export function VotingSearchPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink to="/voting">{t('voting.title')}</BackLink>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {t('voting.searchAll')}
-        </h1>
-      </div>
+      <PageHeader
+        title={t('voting.searchAll')}
+        back={{ to: '/voting', label: t('voting.title') }}
+      />
 
       <FilterPanel
         className="lg:grid-cols-3"

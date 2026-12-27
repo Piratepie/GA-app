@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
@@ -21,23 +21,19 @@ export function LegalDocumentPage() {
   if (!data) return <PageNotLoaded error={error} />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <BackLink to="/legal">{t('legal.back')}</BackLink>
-      {!data.isPublished && <Alert variant="warning">{t('legal.draftNotice')}</Alert>}
-      <Card className="space-y-5 p-5">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-bold tracking-tight break-words">{data.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t('legal.updated', { date: formatDate(data.updatedAt, config.timezone) })}
-          </p>
-        </div>
+      <PageHeader
+        title={data.title}
+        back={{ to: '/legal', label: t('legal.back') }}
+        intro={t('legal.updated', { date: formatDate(data.updatedAt, config.timezone) })}
+      >
         {isAdmin && (
-          <Link
-            to={`/legal/${data.id}/edit`}
-            className={buttonVariants({ size: 'sm', variant: 'outline' })}
-          >
+          <Link to={`/legal/${data.id}/edit`} className={buttonVariants({ variant: 'outline' })}>
             {t('common.edit')}
           </Link>
         )}
+      </PageHeader>
+      {!data.isPublished && <Alert variant="warning">{t('legal.draftNotice')}</Alert>}
+      <Card className="space-y-5 p-5">
         {data.url ? (
           <a
             href={data.url}

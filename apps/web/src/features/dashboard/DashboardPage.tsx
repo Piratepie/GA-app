@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { HappeningNow } from '@/features/agenda';
@@ -20,14 +21,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('dashboard.title')}</h1>
-          {config.appSubtitle && (
-            <p className="mt-1 text-sm text-muted-foreground">{config.appSubtitle}</p>
-          )}
-        </div>
-      </div>
+      <PageHeader title={t('dashboard.title')} intro={config.appSubtitle} />
 
       <HappeningNow />
       {!IS_REHEARSAL && isAdmin && <OldVersionNotice />}

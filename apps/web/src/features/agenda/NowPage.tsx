@@ -2,6 +2,7 @@ import type { AgendaDto } from '@ga-app/shared';
 import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CurrentVote, useCurrentVotes } from '@/features/voting';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { usePageTitle } from '@/lib/usePageTitle';
 import { useAgenda, useChangeAgenda } from './api';
 import { ChairControls, useLimitText } from './ChairControls';
 import { AskForFloor, Floor, WaitingList } from './Floor';
@@ -29,12 +31,12 @@ export function NowPage() {
   const { data: agenda, error } = useAgenda(params.get('event') ?? '');
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5">
       {agenda?.event && (agenda.canManage || agenda.isPublished) ? (
         <Plenary agenda={agenda} eventId={agenda.event.id} />
       ) : (
         <>
-          <h1 className="text-2xl font-bold">{t('now.title')}</h1>
+          <PageHeader title={t('now.title')} />
           {!agenda && !error && <Skeleton className="h-64 w-full" />}
           {!agenda && error && <Alert variant="error">{errorMessage(error)}</Alert>}
           {agenda && (
@@ -170,6 +172,7 @@ function Header({
   change: Change;
 }) {
   const { t } = useTranslation();
+  usePageTitle(t('now.title'));
   const { config } = usePublicConfig();
   const index = agenda.items.findIndex((item) => item.id === agenda.currentItemId);
   const current = agenda.items[index];
@@ -182,7 +185,9 @@ function Header({
             ? t('now.itemOf', { number: index + 1, total: agenda.items.length })
             : t('now.title')}
         </p>
-        <h1 className="text-3xl font-bold break-words">{current?.title ?? t('now.noItem')}</h1>
+        <h1 className="text-2xl font-bold tracking-tight break-words">
+          {current?.title ?? t('now.noItem')}
+        </h1>
       </div>
       {!current && next && (
         <p className="break-words text-muted-foreground">

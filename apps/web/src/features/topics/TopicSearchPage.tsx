@@ -1,6 +1,6 @@
 import { TopicSortSchema, TopicTypeSchema } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
-import { BackLink } from '@/components/layout/BackLink';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Field } from '@/components/ui/field';
 import { FilterPanel } from '@/components/ui/filter-panel';
@@ -39,12 +39,7 @@ export function TopicSearchPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <BackLink to="/topics">{t('topics.back')}</BackLink>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {t('topics.searchAll')}
-        </h1>
-      </div>
+      <PageHeader title={t('topics.searchAll')} back={{ to: '/topics', label: t('topics.back') }} />
 
       <FilterPanel
         className="lg:grid-cols-3"

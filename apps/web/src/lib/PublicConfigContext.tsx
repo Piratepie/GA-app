@@ -1,6 +1,8 @@
 import type { PublicConfiguration } from '@ga-app/shared';
 import { useQuery } from '@tanstack/react-query';
-import { createContext, type ReactNode, useContext, useEffect } from 'react';
+import type { TFunction } from 'i18next';
+import { createContext, type ReactNode, useContext, useLayoutEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { apiUrl, IS_REHEARSAL } from '@/lib/basePath';
 import { apiGet } from './api';
 
@@ -43,7 +45,13 @@ interface PublicConfigContextValue {
 
 const PublicConfigContext = createContext<PublicConfigContextValue | null>(null);
 
+const appTitle = (config: PublicConfiguration, t: TFunction) => {
+  const title = config.appTitle || DEFAULT_PUBLIC_CONFIG.appTitle;
+  return IS_REHEARSAL ? t('rehearsal.tabTitle', { title }) : title;
+};
+
 export function PublicConfigProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const query = useQuery<PublicConfiguration, Error>({
     queryKey: ['configurations', 'public'],
     queryFn: () => apiGet<PublicConfiguration>('/configurations/public'),
@@ -51,22 +59,23 @@ export function PublicConfigProvider({ children }: { children: ReactNode }) {
 
   const config = query.data ?? DEFAULT_PUBLIC_CONFIG;
 
-  useEffect(() => {
-    const title = config.appTitle || 'GA app';
-    document.title = IS_REHEARSAL ? `Rehearsal: ${title}` : title;
-  }, [config.appTitle]);
-
   const getLogoUrl = (dark = false, thumb = true): string | null => {
     const mediaId = dark ? config.appLogoDarkMediaId : config.appLogoMediaId;
     if (!mediaId) return null;
     return apiUrl(`/media/images/${mediaId}${thumb ? '?thumb=true' : ''}`);
   };
 
+  const title = appTitle(config, t);
+  // Before the effects of the page, which puts its own name in front: see `usePageTitle`.
+  useLayoutEffect(() => {
+    document.title = title;
+  }, [title]);
+
   if (query.isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
         <div role="status" className="text-sm font-medium text-muted-foreground">
-          Loading the GA app...
+          {t('common.loading')}
         </div>
       </div>
     );
@@ -93,4 +102,10 @@ export function usePublicConfig(): PublicConfigContextValue {
     throw new Error('usePublicConfig must be used within PublicConfigProvider');
   }
   return ctx;
+}
+
+/** What the browser tab shows: the name of the app, and whether this is a rehearsal. */
+export function useAppTitle() {
+  const { t } = useTranslation();
+  return appTitle(usePublicConfig().config, t);
 }

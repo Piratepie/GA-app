@@ -2,6 +2,7 @@ import type { UsefulLinkDto } from '@ga-app/shared';
 import { ArrowDown, ArrowUp, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { EventField } from '@/components/publish/fields';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -31,20 +32,20 @@ export function UsefulLinksPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('dashboard.links.title')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('dashboard.links.intro')}</p>
-        </div>
-        {can('dashboard.manage') && (
-          <div className="flex min-h-11 items-center gap-4">
-            <EditModeSwitch checked={editMode} onChange={setEditMode} />
-            {editing && (
-              <AddButton label={t('dashboard.links.new')} onClick={() => setForm('new')} />
-            )}
-          </div>
-        )}
-      </div>
+      <PageHeader
+        title={t('dashboard.links.title')}
+        intro={t('dashboard.links.intro')}
+        actions={
+          can('dashboard.manage') && (
+            <div className="flex min-h-11 items-center gap-4">
+              <EditModeSwitch checked={editMode} onChange={setEditMode} />
+              {editing && (
+                <AddButton label={t('dashboard.links.new')} onClick={() => setForm('new')} />
+              )}
+            </div>
+          )
+        }
+      />
       {isLoading && <Skeleton className="h-24 w-full" />}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {data && links.length === 0 && (
