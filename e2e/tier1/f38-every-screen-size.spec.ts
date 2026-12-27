@@ -454,6 +454,53 @@ async function checkDark(browser: Browser, paths: string[], isMobile: boolean): 
   }
 }
 
+/** Somebody who reads with letters of twice the size may only have to scroll down. */
+async function checkLargeText(browser: Browser, paths: string[]): Promise<string[]> {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const problems: string[] = [];
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        document.documentElement.style.fontSize = '200%';
+      });
+    });
+    await loginAs(page, PERSONAS.admin.id);
+    for (const path of paths) {
+      await page.goto(`${e2eEnv.baseUrl}${path}`);
+      await expect(page.locator('h1').first(), path).toBeVisible();
+      await expect(page.locator('.animate-pulse')).toHaveCount(0);
+      const found = await page.evaluate(() => {
+        const { clientWidth } = document.documentElement;
+        const sticksOut = (element: Element) =>
+          element.getBoundingClientRect().right > clientWidth + 1;
+        // Not what is inside a table or a row of tabs that scrolls by itself.
+        const isInScroller = (element: Element | null): boolean =>
+          element !== null &&
+          element !== document.body &&
+          (getComputedStyle(element).overflowX !== 'visible' ||
+            isInScroller(element.parentElement));
+        const outside = Array.from(document.querySelectorAll('body *'))
+          .filter((element) => sticksOut(element) && !isInScroller(element.parentElement))
+          .filter((element) => !Array.from(element.children).some(sticksOut))
+          .map(
+            (element) =>
+              `<${element.tagName.toLowerCase()}> "${element.textContent?.slice(0, 40)}" sticks out`,
+          );
+        return outside;
+      });
+      problems.push(...found.map((problem) => `${path}: ${problem}`));
+    }
+  } finally {
+    await context.close();
+  }
+  return problems;
+}
+
 test.describe('Tier 1 — F38: Phones, tablets and laptops', () => {
   let sharedAdmin: ApiClient | null = null;
   let sharedContent: Awaited<ReturnType<typeof createContent>> | null = null;
@@ -503,5 +550,21 @@ test.describe('Tier 1 — F38: Phones, tablets and laptops', () => {
         false,
       ),
     ]);
+  });
+
+  test('T1-F38-03: Text of twice the size still fits on a phone @ui @wcag', async ({ browser }) => {
+    test.setTimeout(120_000);
+    if (!sharedContent) throw new Error('Shared F38 content was not initialized');
+    // Nobody reads the big screen on a phone.
+    const paths = sharedContent.paths.filter((path) => !path.includes('projector'));
+    const problems = await Promise.all(
+      [0, 1].map((half) =>
+        checkLargeText(
+          browser,
+          paths.filter((_, index) => index % 2 === half),
+        ),
+      ),
+    );
+    expect(problems.flat()).toEqual([]);
   });
 });

@@ -57,7 +57,7 @@ export function SubjectsEditor({
               ))}
             </Select>
             <Input
-              className="w-auto min-w-40 flex-1"
+              className="w-auto min-w-[min(10rem,100%)] flex-1"
               aria-label={t(
                 subject.type === 'USER' ? 'topics.form.subjectUsername' : 'topics.form.subjectName',
                 { number },
@@ -76,7 +76,7 @@ export function SubjectsEditor({
             {subject.type !== 'USER' && (
               <Input
                 type="email"
-                className="w-auto min-w-40 flex-1"
+                className="w-auto min-w-[min(10rem,100%)] flex-1"
                 aria-label={t('topics.form.subjectEmail', { number })}
                 placeholder={t('topics.form.emailPlaceholder')}
                 value={subject.email}

@@ -12,7 +12,10 @@ export function Pagination({
   const { t } = useTranslation();
   if (meta.totalPages <= 1) return null;
   return (
-    <nav aria-label={t('common.pages')} className="flex items-center justify-center gap-3">
+    <nav
+      aria-label={t('common.pages')}
+      className="flex flex-wrap items-center justify-center gap-3"
+    >
       <Button
         variant="outline"
         disabled={meta.page <= 1}

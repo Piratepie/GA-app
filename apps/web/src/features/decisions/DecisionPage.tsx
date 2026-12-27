@@ -78,7 +78,7 @@ function Decision({ decision }: { decision: DecisionDto }) {
       {pastVotes && (
         <Section title={t('decisions.vote')}>
           <Card className="p-5">
-            <dl className="grid grid-cols-3 gap-3 text-sm">
+            <dl className="flex flex-wrap justify-between gap-3 text-sm">
               {(['inFavour', 'against', 'abstentions'] as const).map((key) => (
                 <div key={key}>
                   <dt className="text-muted-foreground">{t(`decisions.votes.${key}`)}</dt>

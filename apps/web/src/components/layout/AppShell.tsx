@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Suspense } from 'react';
+import { Suspense, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { NotificationsLink } from '@/components/notifications/NotificationsLink';
@@ -13,13 +13,24 @@ import { isPushOn } from '@/lib/push';
 import { PUSH_STATUS, useUserSse } from '@/lib/useUserSse';
 import { AppLogo } from './AppLogo';
 import { MoreMenu } from './MoreMenu';
-import { getVisibleNavItems, LAPTOP_PLACES, PHONE_PLACES, splitNavItems } from './navRegistry';
+import { getVisibleNavItems, LAPTOP_PLACES, phonePlaces, splitNavItems } from './navRegistry';
 import { sectionColor } from './sectionColor';
+
+function onResize(update: () => void) {
+  window.addEventListener('resize', update);
+  return () => window.removeEventListener('resize', update);
+}
+
+function readPhonePlaces(): number {
+  const page = document.documentElement;
+  return phonePlaces(page.clientWidth, Number.parseFloat(getComputedStyle(page).fontSize));
+}
 
 export function AppShell() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { config } = usePublicConfig();
+  const places = useSyncExternalStore(onResize, readPhonePlaces);
   const color = sectionColor(useLocation().pathname);
 
   useUserSse();
@@ -30,7 +41,7 @@ export function AppShell() {
 
   const visibleNav = getVisibleNavItems(config, user);
   const laptop = splitNavItems(visibleNav, LAPTOP_PLACES);
-  const phone = splitNavItems(visibleNav, PHONE_PLACES);
+  const phone = splitNavItems(visibleNav, places);
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground lg:pl-3">
@@ -129,7 +140,7 @@ export function AppShell() {
               to={item.path}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-11 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[13px] font-medium transition-colors',
+                  'flex min-h-11 min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[0.8125rem] font-medium transition-colors',
                   isActive ? 'bg-primary text-primary-foreground font-semibold' : 'text-foreground',
                 )
               }

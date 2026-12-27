@@ -79,7 +79,7 @@ export function ActionBar({
 function MenuItem({ action, onChoose }: { action: MenuAction; onChoose: () => void }) {
   const className = cn(
     'flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-surface disabled:cursor-default disabled:opacity-50',
-    action.isDestructive ? 'text-destructive' : 'text-foreground',
+    action.isDestructive ? 'text-danger' : 'text-foreground',
   );
   if ('to' in action) {
     return (

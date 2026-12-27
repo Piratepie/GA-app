@@ -215,7 +215,7 @@ function ExpectedFilesEditor({
       {value.map((file, index) => (
         <div key={file.key} className="flex flex-wrap items-center gap-3">
           <Input
-            className="w-auto min-w-40 flex-1"
+            className="w-auto min-w-[min(10rem,100%)] flex-1"
             aria-label={t('opportunities.expectedFileName', { number: index + 1 })}
             value={file.name}
             onChange={(event) => change(file.key, { name: event.target.value })}
