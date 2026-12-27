@@ -82,7 +82,9 @@ test.describe
           await expect(mobileNav.getByRole('link', { name: 'Opportunities' })).toHaveCount(0);
 
           await page.goto(`${e2eEnv.baseUrl}/topics`);
-          await expect(page.getByRole('heading', { name: 'Module Disabled' })).toBeVisible();
+          await expect(
+            page.getByRole('heading', { name: 'This part of the app is switched off' }),
+          ).toBeVisible();
 
           await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
           await assertWcagAA(page, 'S12 Voting-Only Mobile');

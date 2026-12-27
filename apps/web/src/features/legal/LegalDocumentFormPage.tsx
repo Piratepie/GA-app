@@ -2,13 +2,13 @@ import type { LegalDocumentDto } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -24,7 +24,7 @@ export function NewLegalDocumentPage() {
 export function EditLegalDocumentPage() {
   const { id = '' } = useParams();
   const { data, error } = useLegalDocument(id);
-  if (!data) return <NotLoaded error={error} />;
+  if (!data) return <PageNotLoaded error={error} />;
   return <LegalDocumentForm key={data.id} document={data} />;
 }
 

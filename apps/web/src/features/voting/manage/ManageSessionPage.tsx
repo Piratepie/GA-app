@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { BackLink } from '@/components/layout/BackLink';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Label } from '@/components/ui/label';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
@@ -35,7 +35,7 @@ export function ManageSessionPage() {
   const query = useVotingSession(id);
   useSessionUpdates(id, query.data?.canManage === true);
 
-  if (!query.data) return <NotLoaded error={query.error} />;
+  if (!query.data) return <PageNotLoaded error={query.error} />;
   if (!query.data.canManage) return <Navigate to={`/voting/${id}`} replace />;
   return <ManageSession session={query.data} />;
 }

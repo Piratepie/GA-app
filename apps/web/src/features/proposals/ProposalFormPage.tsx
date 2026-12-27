@@ -9,11 +9,11 @@ import {
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
@@ -30,7 +30,7 @@ export function NewProposalPage() {
   const submit = useSubmitProposal();
   const error = parent.error ?? list.error;
 
-  if (!list.data || (parentId && !parent.data)) return <NotLoaded error={error} className="h-96" />;
+  if (!list.data || (parentId && !parent.data)) return <PageNotLoaded error={error} />;
   const { event } = list.data;
   if (!event) return <Navigate to="/proposals" replace />;
   return (
@@ -53,7 +53,7 @@ export function EditProposalPage() {
   const { id = '' } = useParams();
   const proposal = useProposal(id);
   const update = useUpdateProposal(id);
-  if (!proposal.data) return <NotLoaded error={proposal.error} className="h-96" />;
+  if (!proposal.data) return <PageNotLoaded error={proposal.error} />;
   if (!proposal.data.canEdit) return <Navigate to={`/proposals/${id}`} replace />;
   return <ProposalForm proposal={proposal.data} onSave={(values) => update.mutateAsync(values)} />;
 }

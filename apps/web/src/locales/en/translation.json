@@ -24,7 +24,11 @@
     "skipToContent": "Skip to main content",
     "signOut": "Sign out",
     "backToLogin": "Back to sign in",
-    "backToDashboard": "Back to dashboard",
+    "goTo": "Go to {{place}}",
+    "unknownPageTitle": "This page does not exist",
+    "unknownPageText": "The link may be old, or have a typing mistake.",
+    "notFoundTitle": "You cannot open this",
+    "notLoadedTitle": "This page did not load",
     "choose": "Choose...",
     "moreActions": "More actions",
     "previous": "Previous",
@@ -94,8 +98,8 @@
   },
   "modules": {
     "profileTitle": "Your Profile",
-    "disabledModuleTitle": "Module Disabled",
-    "disabledModuleDescription": "This module is currently turned off by the Assembly administrators.",
+    "disabledModuleTitle": "This part of the app is switched off",
+    "disabledModuleDescription": "The administrators switched it off. Nothing was deleted.",
     "adminRequiredTitle": "No access to this page",
     "adminRequiredDescription": "Your roles do not include this page. An administrator can give you access."
   },

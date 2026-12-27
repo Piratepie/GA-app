@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { SETTINGS_PERMISSIONS } from '@/components/layout/navRegistry';
+import { UnknownPage } from '@/components/layout/PageProblem';
 import {
   RequireAuth,
   RequireModuleEnabled,
@@ -432,10 +433,10 @@ function AppRoutes() {
                 </RequirePermission>
               }
             />
+            <Route path="*" element={<UnknownPage />} />
           </Route>
 
           <Route path={`${REHEARSAL_PATH}/*`} element={<LoadRehearsal />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>

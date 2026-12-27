@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AttachmentsEditor } from '@/components/attachments/AttachmentsEditor';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { PublishField } from '@/components/publish/PublishField';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -11,7 +12,6 @@ import { Card } from '@/components/ui/card';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { useAuth } from '@/lib/AuthContext';
 import { formatDeadline } from '@/lib/dates';
@@ -29,7 +29,7 @@ export function NewOpportunityPage() {
 export function EditOpportunityPage() {
   const { id = '' } = useParams();
   const { data, error } = useOpportunity(id);
-  if (!data) return <NotLoaded error={error} />;
+  if (!data) return <PageNotLoaded error={error} />;
   return <OpportunityForm key={data.id} opportunity={data} />;
 }
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { BackLink } from '@/components/layout/BackLink';
+import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -23,7 +24,7 @@ export function VotingSessionPage() {
   const { config } = usePublicConfig();
   const query = useVotingSession(id);
 
-  if (!query.data) return <NotLoaded error={query.error} />;
+  if (!query.data) return <PageNotLoaded error={query.error} />;
   const session = query.data;
 
   return (
