@@ -178,6 +178,7 @@ test.describe('Tier 1 — F45: "Now" page', () => {
     const agendaPath = `/api/v1/agenda/${event.id}`;
     const delegateContext = await browser.newContext();
     let itemId: string | undefined;
+    let nextId: string | undefined;
     try {
       const { body } = await adminClient.post<Agenda>(`${agendaPath}/items`, {
         title: 'Budget',
@@ -229,11 +230,25 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       await expect(plain.getByText('Voting is open')).toBeVisible();
       await expect(plain.getByText(/voted$/)).toHaveCount(0);
 
+      // The vote stays open during another item, where people speak
+      const speakers = projector.getByRole('heading', { name: 'Speaking now' });
+      await expect(speakers).toHaveCount(0);
+      const { body: withNext } = await adminClient.post<Agenda>(`${agendaPath}/items`, {
+        title: 'Questions',
+      });
+      nextId = withNext.items.find((item) => item.id !== itemId)?.id;
+      await adminClient.put(`${agendaPath}/current`, { itemId: nextId });
+      await expect(speakers).toBeVisible();
+      await expect(vote).toBeVisible();
+      await adminClient.put(`${agendaPath}/current`, { itemId });
+
       await adminClient.post(`/api/v1/voting-sessions/${voteId}/stop`);
       for (const region of [vote, plain]) await expect(region.getByText('Closed')).toBeVisible();
     } finally {
       await delegateContext.close();
-      if (itemId) await adminClient.delete(`/api/v1/agenda/items/${itemId}`);
+      for (const id of [nextId, itemId]) {
+        if (id) await adminClient.delete(`/api/v1/agenda/items/${id}`);
+      }
       await adminClient.post(`/api/v1/voting-sessions/${voteId}/archive`);
       await adminClient.post(`/api/v1/events/${event.id}/archive`);
     }
