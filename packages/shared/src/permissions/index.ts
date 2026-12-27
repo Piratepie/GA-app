@@ -20,18 +20,18 @@ function toDate(value: Date | string | null | undefined): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-/**
- * Case-insensitive role matcher supporting a trailing wildcard `*` prefix match.
- */
+/** Capitals do not matter. A `*` at the start or the end of the pattern stands for anything. */
 export function matchEsnRole(userRole: string, pattern: string): boolean {
-  const normalizedRole = userRole.trim().toLowerCase();
-  const normalizedPattern = pattern.trim().toLowerCase();
-  if (!normalizedRole || !normalizedPattern) return false;
-  if (normalizedPattern.endsWith('*')) {
-    const prefix = normalizedPattern.slice(0, -1);
-    return normalizedRole.startsWith(prefix);
-  }
-  return normalizedRole === normalizedPattern;
+  const role = userRole.trim().toLowerCase();
+  const wanted = pattern.trim().toLowerCase();
+  if (!role || !wanted) return false;
+  const text = wanted.replace(/^\*|\*$/g, '');
+  const openStart = wanted.startsWith('*');
+  const openEnd = wanted.endsWith('*');
+  if (openStart && openEnd) return role.includes(text);
+  if (openStart) return role.endsWith(text);
+  if (openEnd) return role.startsWith(text);
+  return role === wanted;
 }
 
 export function resolveAppRoles(
