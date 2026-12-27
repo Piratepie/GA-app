@@ -19,8 +19,8 @@ Signing in with the real ESN Accounts works in a first test, on one computer. No
 
 ## What it can do
 
-- **Follow the assembly:** a live agenda with speakers' list, points of order, live stream and a screen for the projector. The **Now** page shows what is happening and what you can vote on.
-- **Vote:** secret and public votes, a show of hands, and a roll call with QR codes that checks the quorum. Weighted votes, proxies and guests are possible.
+- **Follow the assembly:** a live agenda with speakers' list, points of order and live stream. The **Now** page shows what is happening and what you can vote on, and the projector shows the same to the room.
+- **Vote:** secret and public votes, a show of hands, and a roll call with QR codes that checks the quorum. The chair follows and stops a vote on the **Now** page, and the result says whether the proposal was adopted. Weighted votes, proxies and guests are possible.
 - **Prepare decisions:** proposals and amendments with their deadlines, registration of delegates and proxies, and voting weights for each National Organisation.
 - **Ask questions:** written questions and answers before the assembly, and a live wall during it, also without your name.
 - **Look back:** a register of decisions and draft minutes to download.

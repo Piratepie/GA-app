@@ -154,7 +154,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Rules per vote, from the ESN Statutes of July 2026: more than half of the votes (33.6 with 38.5, the default), more than half of the members to amend the Statutes or Internal Rules (70.3, 71.1), four fifths of the members to dissolve (73.2), or none for a second meeting.
   - A proxy counts as present, because a check-in marks every seat somebody holds.
 - [x] **Live agenda**
-  - Everybody sees the current item and the speakers' list, delegates ask for the floor on their phone, and `/agenda/projector` shows it all on the big screen. See [architecture.md](./architecture.md#agenda).
+  - Everybody sees the current item and the speakers' list, delegates ask for the floor on their phone, and `/agenda/projector` shows it all on the big screen, with an open vote and its published result. See [architecture.md](./architecture.md#agenda).
   - An item can have an explanation with links to documents, which everybody can open. The chair writes it, or whoever submitted the proposal that the item is about.
   - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and somebody who was named may respond first (art. 3.6). The chair can set a speaking time (art. 3.5).
   - The app orders the list, but the chair can give the floor to anybody on it.
@@ -168,7 +168,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - The majorities are settings under **Settings > Assembly Rules**.
     - Adopting "close the speakers' list" closes it. For the other kinds the chair does what was decided.
 - [x] **"Now" page**
-  - `/now` is the page to keep open during a plenary: it shows one thing at a time (an open vote, a procedural proposal, or who speaks), with the rest in rows that open. The chair leads from it too. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Settings hides it. See [architecture.md](./architecture.md#agenda).
+  - `/now` is the page to keep open during a plenary: it shows one thing at a time (an open vote, a procedural proposal, or who speaks), with the rest in rows that open. The chair leads from it too, and also extends and stops an open vote there. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Settings hides it. See [architecture.md](./architecture.md#agenda).
   - It follows the event whose agenda changed last, or the one in `?event=`.
 - [x] **Proposals and amendments**
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).

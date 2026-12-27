@@ -71,7 +71,7 @@ Do this for each of them:
 1. Switch on **Seats have different numbers of votes** and choose the event **Vote check**. **Do not forget the switch.** Without it, every country has one vote.
 2. Under **Voters**, choose **Add all NOs with their voting weight** and then **Give them their seats**.
 3. Under **Ballots**, add the questions from the tables below. A roll call has none. The options are **Approve** and **Reject**, unless the table says otherwise.
-4. Choose **Publish session** in the first tab. Do not start the voting yet.
+4. Choose **Publish vote** in the first tab. Do not start the voting yet.
 
 **Check: no quorum**
 
