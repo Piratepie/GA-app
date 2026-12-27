@@ -2,6 +2,7 @@ import {
   type ApiClient,
   assertWcagAA,
   attachZeroThirdPartyGuard,
+  chooseInRow,
   e2eEnv,
   expect,
   loginAs,
@@ -64,7 +65,7 @@ test.describe('Tier 1 — F43: National Organisations', () => {
         { code: 'QB', sectionCount: 5, hasVotingRight: false },
       ]);
 
-      await page.getByRole('button', { name: 'Delete Testland QB' }).click();
+      await chooseInRow(page, 'Testland QB', 'Delete');
       await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByText('Testland QB')).toHaveCount(0);
       guard.assertNoThirdPartyRequests();

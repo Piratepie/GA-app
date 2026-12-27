@@ -52,5 +52,5 @@ The app follows the setting of the device. Members can choose light or dark unde
 - For links use `text-esn-cyan-text`. The name is older than this style: it is dark blue on a light page and cyan on a dark one.
 - For a projector, put the class `dark` on the page and use the same tokens.
 - Give a new part of the app a colour in `sectionColor.ts`. Without one it is dark blue.
-- For the buttons to manage something, use `ActionBar`: one or two that people use most, and the rest in its menu with deleting last.
+- For the buttons to manage something, use `ActionBar`: one or two that people use most, and the rest in its menu with deleting last. In a row or a small card, use it with `isInRow`: one round button at the right, with everything in the menu.
 - The colour of a band or label is never the only way to tell something.

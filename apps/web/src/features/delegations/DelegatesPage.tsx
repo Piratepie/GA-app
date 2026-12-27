@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { DisclosureList } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,7 +14,7 @@ import { formatDate } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { formPath, useDelegations } from './api';
-import { DelegationCard } from './DelegationCard';
+import { DelegationRow } from './DelegationRow';
 
 /** Who represents each National Organisation at an assembly, and who casts its vote. */
 export function DelegatesPage() {
@@ -63,14 +64,18 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
   const own = delegations.filter((entry) => entry.organisation.id === ownOrganisation?.id);
   const others = delegations.filter((entry) => !own.includes(entry));
   const missing = organisations.filter((entry) => !registered.has(entry.id));
-  const cards = (entries: typeof delegations) => (
-    <ul className="space-y-3">
+  const rows = (entries: typeof delegations) => (
+    <DisclosureList>
       {entries.map((entry) => (
-        <li key={entry.id}>
-          <DelegationCard delegation={entry} eventId={eventId} canManage={canManage} />
-        </li>
+        <DelegationRow
+          key={entry.id}
+          delegation={entry}
+          eventId={eventId}
+          canManage={canManage}
+          isOpenAtFirst={!canManage}
+        />
       ))}
-    </ul>
+    </DisclosureList>
   );
 
   return (
@@ -86,7 +91,7 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
             return (
               entries.length > 0 && (
                 <Section key={status} title={t(`delegations.groups.${status}`)} entries={entries}>
-                  {cards(entries)}
+                  {rows(entries)}
                 </Section>
               )
             );
@@ -127,10 +132,10 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
             </Card>
           )}
           {own.length > 0 && <h2 className="sr-only">{t('delegations.groups.own')}</h2>}
-          {cards(own)}
+          {rows(own)}
           {others.length > 0 && (
             <Section title={t('delegations.groups.others')} entries={others}>
-              {cards(others)}
+              {rows(others)}
             </Section>
           )}
           {!ownOrganisation && others.length === 0 && (

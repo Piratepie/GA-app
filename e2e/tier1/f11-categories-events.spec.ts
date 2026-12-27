@@ -1,6 +1,7 @@
 import type { CategoryDto, GaEventDto } from '../fixtures/index.js';
 import {
   ALL_CATEGORY_COLORS,
+  chooseInRow,
   createCategory,
   e2eEnv,
   expect,
@@ -171,12 +172,12 @@ test.describe('Tier 1 — F11: Categories & Events CRUD', () => {
       await catDialog.getByRole('button', { name: 'Create' }).click();
       await expect(page.getByText(catName)).toBeVisible();
 
-      await page.getByRole('button', { name: `Archive ${catName}` }).click();
+      await chooseInRow(page, catName, 'Archive');
       await expect(page.getByText(catName)).toHaveCount(0);
       await page.getByRole('switch', { name: 'Show archived' }).click();
       await expect(page.getByText(catName)).toBeVisible();
 
-      await page.getByRole('button', { name: `Delete ${catName}` }).click();
+      await chooseInRow(page, catName, 'Delete');
       await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByText(catName)).toHaveCount(0);
 
@@ -188,7 +189,7 @@ test.describe('Tier 1 — F11: Categories & Events CRUD', () => {
       await evtDialog.getByRole('button', { name: 'Create' }).click();
       await expect(page.getByText(evtName)).toBeVisible();
 
-      await page.getByRole('button', { name: `Delete ${evtName}` }).click();
+      await chooseInRow(page, evtName, 'Delete');
       await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByText(evtName)).toHaveCount(0);
     } finally {

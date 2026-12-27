@@ -67,6 +67,7 @@ export const test = base.extend<E2EFixtures>({
 });
 
 export { assertWcagAA } from './a11y.js';
+export { chooseInRow } from './actions.js';
 export type { ApiErrorBody, ApiResult, BinaryResult } from './api-client.js';
 export { ApiClient, assertCanonicalError } from './api-client.js';
 export type { AuthUserDto, CasLoginResult } from './cas.js';

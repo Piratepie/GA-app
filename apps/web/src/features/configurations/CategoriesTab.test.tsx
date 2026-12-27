@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/toast';
 import { CategoriesTab } from './tabs/CategoriesTab';
 
+// jsdom does not scroll.
+Element.prototype.scrollIntoView = () => {};
+
 describe('CategoriesTab', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -51,8 +54,8 @@ describe('CategoriesTab', () => {
       </QueryClientProvider>,
     );
 
-    const deleteTrigger = await screen.findByRole('button', { name: /Delete Governance/i });
-    await user.click(deleteTrigger);
+    await user.click(await screen.findByRole('button', { name: 'More actions: Governance' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     const confirmButtons = screen.getAllByRole('button', { name: /^Delete$/i });
     const confirmDelete = confirmButtons[confirmButtons.length - 1];

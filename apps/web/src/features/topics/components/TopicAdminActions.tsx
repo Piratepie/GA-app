@@ -1,4 +1,5 @@
 import type { TopicDto } from '@ga-app/shared';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -12,6 +13,12 @@ import { apiUrl } from '@/lib/basePath';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { type TopicAction, useDeleteTopic, useTopicAction } from '../api';
 import { RelatedTopicsDialog } from './RelatedTopicsDialog';
+
+/** For who may only moderate too, so it is not only in the bar of the administrators. */
+export const projectorAction = (topicId: string, t: TFunction) => ({
+  label: t('topics.live.projector'),
+  to: `/topics/${topicId}/live/projector`,
+});
 
 export function TopicAdminActions({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
@@ -50,6 +57,7 @@ export function TopicAdminActions({ topic }: { topic: TopicDto }) {
       <ActionBar
         label={t('topics.admin.label')}
         more={[
+          topic.type === 'LIVE' && projectorAction(topic.id, t),
           { label: t('topics.admin.related'), onSelect: () => setRelating(true) },
           { label: t('topics.admin.export'), downloadHref: apiUrl(`/topics/${topic.id}/export`) },
           can('statistics.view') && {

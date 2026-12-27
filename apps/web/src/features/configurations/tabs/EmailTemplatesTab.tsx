@@ -1,5 +1,5 @@
 import type { EmailTemplateDto, EmailTemplatePreview } from '@ga-app/shared';
-import { Download, Eye, Mail, Pencil, RotateCcw, Save } from 'lucide-react';
+import { Download, Eye, Mail, RotateCcw, Save } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
@@ -140,11 +140,9 @@ export function EmailTemplatesTab() {
               </div>
               <Button
                 variant="outline"
-                size="sm"
                 aria-label={`${t('common.edit')}: ${tpl.title}`}
                 onClick={() => openEditor(tpl)}
               >
-                <Pencil className="h-4 w-4" aria-hidden="true" />
                 {t('common.edit')}
               </Button>
             </li>

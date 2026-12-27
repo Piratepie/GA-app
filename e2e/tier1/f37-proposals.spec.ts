@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
   assertWcagAA,
+  chooseInRow,
   createEvent,
   deleteVotingSession,
   e2eEnv,
@@ -44,7 +45,7 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await expect(phone.getByText('The date of this assembly is not known yet')).toBeVisible();
       await expect(phone.getByRole('link', { name: 'New proposal' })).toHaveCount(0);
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=events`);
-      await page.getByRole('button', { name: `Edit ${event.name}` }).click();
+      await chooseInRow(page, event.name, 'Edit');
       await page.getByLabel('First day of the assembly').fill(dayFromNow(90));
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);

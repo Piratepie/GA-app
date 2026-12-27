@@ -1,7 +1,8 @@
 import type { GaEventDto } from '@ga-app/shared';
-import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -150,11 +151,8 @@ export function EventsTab() {
           ) : (
             <ul className="divide-y divide-border">
               {events.map((ev) => (
-                <li
-                  key={ev.id}
-                  className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
+                <li key={ev.id} className="flex items-center gap-3 py-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 wrap-anywhere">
                     <span className="text-sm font-semibold text-foreground">{ev.name}</span>
                     <span className="text-sm text-muted-foreground">
                       {ev.startsOn
@@ -163,47 +161,25 @@ export function EventsTab() {
                     </span>
                     {ev.archivedAt && <Badge variant="outline">{t('common.archived')}</Badge>}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEdit(ev)}
-                      aria-label={`Edit ${ev.name}`}
-                    >
-                      <Pencil className="h-4 w-4" aria-hidden="true" />
-                      {t('common.edit')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleArchiveToggle(ev)}
-                      aria-label={`${ev.archivedAt ? 'Unarchive' : 'Archive'} ${ev.name}`}
-                    >
-                      {ev.archivedAt ? (
-                        <>
-                          <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
-                          {t('common.unarchive')}
-                        </>
-                      ) : (
-                        <>
-                          <Archive className="h-4 w-4" aria-hidden="true" />
-                          {t('common.archive')}
-                        </>
-                      )}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setDeleting(ev);
-                        setDeleteError(null);
-                      }}
-                      aria-label={`Delete ${ev.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      {t('common.delete')}
-                    </Button>
-                  </div>
+                  <ActionBar
+                    isInRow
+                    label={ev.name}
+                    more={[
+                      { label: t('common.edit'), onSelect: () => openEdit(ev) },
+                      {
+                        label: t(ev.archivedAt ? 'common.unarchive' : 'common.archive'),
+                        onSelect: () => void handleArchiveToggle(ev),
+                      },
+                      {
+                        label: t('common.delete'),
+                        onSelect: () => {
+                          setDeleting(ev);
+                          setDeleteError(null);
+                        },
+                        isDestructive: true,
+                      },
+                    ]}
+                  />
                 </li>
               ))}
             </ul>

@@ -1,5 +1,6 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
+  chooseInRow,
   createEvent,
   createPngBuffer,
   createVotingSession,
@@ -390,7 +391,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       await dashPage.getByLabel('Web address').fill('https://esn.org/handbook');
       await dashPage.getByRole('button', { name: 'Create' }).click();
       await expect(dashPage.getByRole('link', { name })).toBeVisible();
-      await dashPage.getByRole('button', { name: `Delete ${name}` }).click();
+      await chooseInRow(dashPage, name, 'Delete');
       await dashPage.getByRole('button', { name: 'Delete', exact: true }).click();
       await expect(dashPage.getByRole('link', { name })).toHaveCount(0);
     } finally {

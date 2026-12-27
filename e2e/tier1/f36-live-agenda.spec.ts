@@ -203,6 +203,14 @@ test.describe('Tier 1 — F36: Live agenda', () => {
         });
       await expect(page.getByRole('heading', { name: /2027$/, level: 2 })).toHaveCount(2);
       const moved = page.getByRole('listitem').filter({ hasText: 'Budget 2027' });
+
+      // The menu of the last row opens below the frame of the list, and nothing cuts it off.
+      await page.getByText('Second day').click();
+      await page.getByRole('button', { name: 'More actions: Second day' }).click();
+      const remove = page.getByRole('button', { name: 'Delete', exact: true });
+      await expect(remove).toBeInViewport({ ratio: 1 });
+      await assertWcagAA(page, 'The menu of an agenda item');
+      await page.keyboard.press('Escape');
       await page.getByRole('button', { name: 'Move down: Budget 2027' }).click();
       await expect(page.getByRole('main').getByRole('listitem').nth(1)).toContainText('Budget');
       await expect(moved.locator('details')).toHaveAttribute('open');

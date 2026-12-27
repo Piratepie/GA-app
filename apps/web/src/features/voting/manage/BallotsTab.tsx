@@ -6,9 +6,10 @@ import {
   type VotingBallotDto,
   type VotingSessionDto,
 } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, CircleHelp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleHelp, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -114,23 +115,19 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
                 >
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`${t('common.edit')}: ${ballot.text}`}
-                  onClick={() => setEditingIndex(index)}
-                >
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`${t('common.delete')}: ${ballot.text}`}
-                  disabled={replaceBallots.isPending}
-                  onClick={() => void change(ballots.filter((_, i) => i !== index))}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </Button>
+                <ActionBar
+                  isInRow
+                  label={ballot.text}
+                  more={[
+                    { label: t('common.edit'), onSelect: () => setEditingIndex(index) },
+                    {
+                      label: t('common.delete'),
+                      onSelect: () => void change(ballots.filter((_, i) => i !== index)),
+                      disabled: replaceBallots.isPending,
+                      isDestructive: true,
+                    },
+                  ]}
+                />{' '}
               </div>
             )}
           </Card>

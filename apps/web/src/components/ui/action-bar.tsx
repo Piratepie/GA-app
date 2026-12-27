@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Ellipsis } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -15,15 +15,20 @@ type MenuAction = { label: string; isDestructive?: boolean; disabled?: boolean }
 /**
  * The buttons to manage something. Pass the one or two that people use most as children, and the
  * rest as `more`, which opens as a menu. Put deleting last there.
+ *
+ * In a row or a small card use `isInRow`: the menu is then a round button at the right side, and
+ * `label` is the name of that row.
  */
 export function ActionBar({
   label,
   more,
+  isInRow = false,
   children,
 }: {
   label: string;
   /** Actions that somebody may not use can be `false`. */
   more: (MenuAction | false)[];
+  isInRow?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -44,25 +49,42 @@ export function ActionBar({
   };
 
   return (
-    <fieldset className="relative flex flex-wrap gap-2" aria-label={label}>
+    <fieldset
+      className={cn('relative flex flex-wrap gap-2', isInRow && 'ml-auto shrink-0')}
+      aria-label={label}
+    >
       {children}
       {actions.length > 0 && (
         <div ref={container} className="sm:relative">
           <Button
             ref={button}
-            variant="outline"
+            variant={isInRow ? 'ghost' : 'outline'}
+            {...(isInRow && {
+              size: 'icon',
+              'aria-label': `${t('common.moreActions')}: ${label}`,
+              title: t('common.moreActions'),
+            })}
             aria-expanded={isOpen}
             aria-controls={menuId}
             onClick={() => setIsOpen(!isOpen)}
           >
-            {t('common.moreActions')}
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            {isInRow ? (
+              <Ellipsis className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <>
+                {t('common.moreActions')}
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              </>
+            )}
           </Button>
           <ul
             ref={menu}
             id={menuId}
             hidden={!isOpen}
-            className="absolute inset-x-0 top-full z-40 mt-2 scroll-mb-20 rounded-xl border border-border bg-background p-2 shadow-xl sm:right-auto sm:min-w-56"
+            className={cn(
+              'absolute top-full z-40 mt-2 scroll-mb-20 rounded-xl border border-border bg-background p-2 shadow-xl',
+              isInRow ? 'right-0 w-56' : 'inset-x-0 sm:right-auto sm:min-w-56',
+            )}
           >
             {actions.map((action) => (
               <li key={action.label}>

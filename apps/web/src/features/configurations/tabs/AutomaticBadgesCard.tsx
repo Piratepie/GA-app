@@ -8,7 +8,6 @@ import {
   TEAM_BADGE_IDS,
 } from '@ga-app/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pencil } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BadgeImage } from '@/components/badges/BadgeImage';
@@ -87,12 +86,11 @@ function RuleList({
             </p>
           </div>
           <Button
-            size="icon"
             variant="outline"
             aria-label={t('dashboard.editItem', { name: badge.name })}
             onClick={() => onEdit(badge)}
           >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
+            {t('common.edit')}
           </Button>
         </li>
       ))}

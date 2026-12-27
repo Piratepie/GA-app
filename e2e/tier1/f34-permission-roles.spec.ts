@@ -3,6 +3,7 @@ import {
   type AuthUserDto,
   assertWcagAA,
   attachZeroThirdPartyGuard,
+  chooseInRow,
   createVotingSession,
   deleteVotingSession,
   e2eEnv,
@@ -84,7 +85,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
     expect(me.body.permissions).toContain('dashboard.manage');
     expect(me.body.permissions).not.toContain('topics.manage');
 
-    await page.getByRole('button', { name: `Delete: ${name}` }).click();
+    await chooseInRow(page, name, 'Delete');
     await page
       .getByRole('alertdialog')
       .or(page.getByRole('dialog'))

@@ -1,5 +1,6 @@
 import {
   assertWcagAA,
+  chooseInRow,
   e2eEnv,
   expect,
   loginAs,
@@ -41,7 +42,7 @@ test.describe('Tier 1 — F43: Privacy and legal', () => {
       await expect(visitor.getByRole('link', { name: title })).toHaveCount(0);
       await expect(visitor.getByRole('link', { name: 'New document' })).toHaveCount(0);
 
-      await admin.getByRole('link', { name: `Edit ${title}` }).click();
+      await chooseInRow(admin, title, 'Edit');
       await admin.getByRole('switch', { name: 'Published' }).click();
       await admin.getByRole('button', { name: 'Save changes' }).click();
       await expect(
@@ -55,7 +56,7 @@ test.describe('Tier 1 — F43: Privacy and legal', () => {
       await expect(visitor.getByText('We keep as little as we can.')).toBeVisible();
       await assertWcagAA(visitor, 'legal pages');
 
-      await admin.getByRole('button', { name: `Delete ${title}` }).click();
+      await chooseInRow(admin, title, 'Delete');
       await admin.getByRole('button', { name: 'Delete', exact: true }).click();
       await expect(admin.getByRole('link', { name: title, exact: true })).toHaveCount(0);
     } finally {

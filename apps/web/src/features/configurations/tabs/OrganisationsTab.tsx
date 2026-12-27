@@ -3,10 +3,11 @@ import {
   MAX_SECTIONS_PER_ORGANISATION,
   type NationalOrganisationDto,
 } from '@ga-app/shared';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
@@ -263,24 +264,14 @@ function OrganisationRow({
           <span className="text-muted-foreground">{t('configurations.organisations.weight')}</span>{' '}
           <strong>{share}</strong>
         </p>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={`${t('common.edit')} ${row.name}`}
-            onClick={onEdit}
-          >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={`${t('common.delete')} ${row.name}`}
-            onClick={onDelete}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
+        <ActionBar
+          isInRow
+          label={row.name}
+          more={[
+            { label: t('common.edit'), onSelect: onEdit },
+            { label: t('common.delete'), onSelect: onDelete, isDestructive: true },
+          ]}
+        />{' '}
       </div>
     </li>
   );
