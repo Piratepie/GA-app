@@ -99,11 +99,13 @@ describe('RolesAccessTab role mapping editor', () => {
     );
 
     const nationalBoardInput = screen.getByLabelText('National Boards') as HTMLInputElement;
-    expect(nationalBoardInput.value).toBe('national.regularboardmember');
+    expect(nationalBoardInput.value).toBe(ESN_DEFAULT_ROLE_MAP.NATIONAL_BOARD.join(', '));
 
     // Type a comma + second pattern interactively — comma must NOT disappear!
     await user.type(nationalBoardInput, ', national.president');
-    expect(nationalBoardInput.value).toBe('national.regularboardmember, national.president');
+    expect(nationalBoardInput.value).toBe(
+      [...ESN_DEFAULT_ROLE_MAP.NATIONAL_BOARD, 'national.president'].join(', '),
+    );
 
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
@@ -112,7 +114,7 @@ describe('RolesAccessTab role mapping editor', () => {
     });
     const roleMapping = submittedPayloads[0]?.roleMapping as Record<string, string[]>;
     expect(roleMapping).toEqual({
-      NATIONAL_BOARD: ['national.regularboardmember', 'national.president'],
+      NATIONAL_BOARD: [...ESN_DEFAULT_ROLE_MAP.NATIONAL_BOARD, 'national.president'],
     });
   });
 
@@ -159,6 +161,6 @@ describe('RolesAccessTab role mapping editor', () => {
     expect(saveSpy).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: /Reset to ESN defaults/i }));
-    expect(nationalBoardInput.value).toBe('national.regularboardmember');
+    expect(nationalBoardInput.value).toBe(ESN_DEFAULT_ROLE_MAP.NATIONAL_BOARD.join(', '));
   });
 });
