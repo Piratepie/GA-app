@@ -1,9 +1,10 @@
 import type { LegalDocumentSummaryDto } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, ExternalLink, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, FileText, Plus } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -151,10 +152,10 @@ function DocumentActions({
   };
   const name = document.title;
   return (
-    <div className="flex gap-2 pb-2">
+    <div className="flex items-center gap-1 pb-2">
       <Button
         size="icon"
-        variant="outline"
+        variant="ghost"
         aria-label={t('dashboard.links.up', { name })}
         disabled={!previous || swap.isPending}
         onClick={() => swapWith(previous)}
@@ -163,28 +164,21 @@ function DocumentActions({
       </Button>
       <Button
         size="icon"
-        variant="outline"
+        variant="ghost"
         aria-label={t('dashboard.links.down', { name })}
         disabled={!next || swap.isPending}
         onClick={() => swapWith(next)}
       >
         <ArrowDown className="h-4 w-4" aria-hidden="true" />
       </Button>
-      <Link
-        to={`/legal/${document.id}/edit`}
-        aria-label={t('dashboard.editItem', { name })}
-        className={buttonVariants({ size: 'icon', variant: 'outline' })}
-      >
-        <Pencil className="h-4 w-4" aria-hidden="true" />
-      </Link>
-      <Button
-        size="icon"
-        variant="outline"
-        aria-label={t('dashboard.deleteItem', { name })}
-        onClick={onDelete}
-      >
-        <Trash2 className="h-4 w-4" aria-hidden="true" />
-      </Button>
+      <ActionBar
+        isInRow
+        label={name}
+        more={[
+          { label: t('common.edit'), to: `/legal/${document.id}/edit` },
+          { label: t('common.delete'), onSelect: onDelete, isDestructive: true },
+        ]}
+      />
     </div>
   );
 }

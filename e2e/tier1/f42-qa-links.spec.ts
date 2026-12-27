@@ -1,5 +1,6 @@
 import {
   assertWcagAA,
+  chooseInRow,
   createCategory,
   createEvent,
   createTopic,
@@ -92,7 +93,7 @@ test.describe('Tier 1 — F42: Links to questions, answers and live messages', (
       const answerUrl = await copied();
 
       await phone.goto(`${e2eEnv.baseUrl}/topics/${live.id}/live`);
-      await phone.getByRole('button', { name: 'Copy link: Live question 0' }).click();
+      await chooseInRow(phone, 'Live question 0', 'Copy link');
       await expect(phone.getByText('Link copied.')).toBeVisible();
       const messageUrl = await copied();
 

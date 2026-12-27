@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CopyLinkButton } from '@/components/CopyLinkButton';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -90,6 +91,7 @@ export function QuestionCard({
         )}
         {question.canEdit && !editing && (
           <EditActions
+            name={question.summary}
             onEdit={() => setEditing(true)}
             deleteTitle={t('topics.questions.deleteTitle')}
             onDelete={() => deleteQuestion.mutateAsync(undefined)}
@@ -172,6 +174,7 @@ function Answer({
         />
         {canEdit && !editing && (
           <EditActions
+            name={t('topics.answers.by', { name: answer.author.name })}
             onEdit={() => setEditing(true)}
             deleteTitle={t('topics.answers.deleteTitle')}
             onDelete={() => deleteAnswer.mutateAsync(undefined)}
@@ -183,10 +186,12 @@ function Answer({
 }
 
 function EditActions({
+  name,
   onEdit,
   deleteTitle,
   onDelete,
 }: {
+  name: string;
   onEdit: () => void;
   deleteTitle: string;
   onDelete: () => Promise<unknown>;
@@ -195,12 +200,14 @@ function EditActions({
   const [deleting, setDeleting] = useState(false);
   return (
     <>
-      <Button variant="ghost" onClick={onEdit}>
-        {t('common.edit')}
-      </Button>
-      <Button variant="ghost" onClick={() => setDeleting(true)}>
-        {t('common.delete')}
-      </Button>
+      <ActionBar
+        isInRow
+        label={name}
+        more={[
+          { label: t('common.edit'), onSelect: onEdit },
+          { label: t('common.delete'), onSelect: () => setDeleting(true), isDestructive: true },
+        ]}
+      />
       <ConfirmDialog
         open={deleting}
         title={deleteTitle}

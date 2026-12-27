@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field } from '@/components/ui/field';
@@ -45,6 +46,7 @@ function Decision({ decision }: { decision: DecisionDto }) {
       >
         <WhenAndWhere decision={decision} />
         {resultText && <p className="font-medium break-words">{resultText}</p>}
+        {canManage && decision.source === 'PAST' && <PastActions id={decision.id} />}
       </PageHeader>
 
       {decision.text && (
@@ -110,7 +112,6 @@ function Decision({ decision }: { decision: DecisionDto }) {
           </a>
         )}
       </div>
-      {canManage && decision.source === 'PAST' && <PastActions id={decision.id} />}
       {canManage && decision.source === 'VOTE' && <VoteSettings decision={decision} />}
     </article>
   );
@@ -131,13 +132,15 @@ function PastActions({ id }: { id: string }) {
   const remove = useDeleteDecision(id);
   const [asking, setAsking] = useState(false);
   return (
-    <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-      <Link to={`/decisions/${id}/edit`} className={buttonVariants()}>
-        {t('common.edit')}
-      </Link>
-      <Button variant="outline" onClick={() => setAsking(true)}>
-        {t('common.delete')}
-      </Button>
+    <>
+      <ActionBar
+        label={t('decisions.actions')}
+        more={[{ label: t('common.delete'), onSelect: () => setAsking(true), isDestructive: true }]}
+      >
+        <Link to={`/decisions/${id}/edit`} className={buttonVariants({ variant: 'outline' })}>
+          {t('common.edit')}
+        </Link>
+      </ActionBar>
       <ConfirmDialog
         open={asking}
         title={t('decisions.deleteTitle')}
@@ -150,7 +153,7 @@ function PastActions({ id }: { id: string }) {
         }}
         onClose={() => setAsking(false)}
       />
-    </div>
+    </>
   );
 }
 

@@ -6,9 +6,10 @@ import {
   USER_ROLES,
   type UserRole,
 } from '@ga-app/shared';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -80,24 +81,21 @@ export function PermissionRolesTab() {
             <Card className="flex h-full flex-col gap-3 p-5">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="min-w-0 pt-2 font-semibold break-words">{role.name}</h2>
-                <div className="flex shrink-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`${t('common.edit')}: ${role.name}`}
-                    onClick={() => setEditing({ id: role.id, role: toInput(role) })}
-                  >
-                    <Pencil className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`${t('common.delete')}: ${role.name}`}
-                    onClick={() => setDeleting(role)}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
+                <ActionBar
+                  isInRow
+                  label={role.name}
+                  more={[
+                    {
+                      label: t('common.edit'),
+                      onSelect: () => setEditing({ id: role.id, role: toInput(role) }),
+                    },
+                    {
+                      label: t('common.delete'),
+                      onSelect: () => setDeleting(role),
+                      isDestructive: true,
+                    },
+                  ]}
+                />{' '}
               </div>
               {role.description && (
                 <p className="text-sm text-muted-foreground">{role.description}</p>

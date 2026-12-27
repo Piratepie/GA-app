@@ -1,12 +1,11 @@
 import type { LiveMessageDto, TopicDto } from '@ga-app/shared';
-import { MonitorPlay } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { AttachmentList } from '@/components/attachments/AttachmentList';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RichText } from '@/components/ui/rich-text';
@@ -18,7 +17,7 @@ import { cn } from '@/lib/cn';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useLinkedElement } from '@/lib/useLinkedElement';
 import { useLiveTopicUpdates, useMessages, useTopic } from '../api';
-import { TopicAdminActions } from '../components/TopicAdminActions';
+import { projectorAction, TopicAdminActions } from '../components/TopicAdminActions';
 import { TopicHeader } from '../components/TopicHeader';
 import { MessageCard } from './MessageCard';
 import { MessageForm } from './MessageForm';
@@ -53,17 +52,12 @@ function LiveTopic({ topic }: { topic: TopicDto }) {
   return (
     <div className="space-y-6">
       <TopicHeader topic={topic}>
-        {(canManage || can('topics.moderate')) && (
-          <>
-            <Link
-              to={`/topics/${topic.id}/live/projector`}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              <MonitorPlay className="h-4 w-4" aria-hidden="true" />
-              {t('topics.live.projector')}
-            </Link>
-            {canManage && <TopicAdminActions topic={topic} />}
-          </>
+        {canManage ? (
+          <TopicAdminActions topic={topic} />
+        ) : (
+          can('topics.moderate') && (
+            <ActionBar label={t('topics.admin.label')} more={[projectorAction(topic.id, t)]} />
+          )
         )}
       </TopicHeader>
       <Card className="space-y-4 p-5">

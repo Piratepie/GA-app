@@ -1,8 +1,9 @@
 import type { AgendaDto, AgendaItemDto } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, Check, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CopyLinkButton } from '@/components/CopyLinkButton';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -49,7 +50,7 @@ export function AgendaItems({
     <>
       <h2 className="sr-only">{t('agenda.programme')}</h2>
       {/* One list for all days, so that an item stays open when it moves to another day. */}
-      <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
+      <ol className="divide-y divide-border rounded-xl border border-border bg-background [&>:first-child_:is(details,summary)]:rounded-t-xl [&>:last-child_:is(details,summary)]:rounded-b-xl">
         {rows.map(({ item, newDay }, index) => (
           <ItemRow
             key={item.id}
@@ -83,20 +84,24 @@ export function AgendaItems({
                   disabled={index === rows.length - 1 || change.isPending}
                   onClick={() => move(index, 1)}
                 />
-                <IconButton
-                  label={`${t('common.edit')}: ${item.title}`}
-                  icon={Pencil}
-                  onClick={() => setEditing(item)}
-                />
-                <IconButton
-                  label={`${t('common.delete')}: ${item.title}`}
-                  icon={Trash2}
-                  onClick={() => setDeleting(item)}
-                />
               </div>
             )}
             {item.canEditContext && <EditContextButton item={item} />}
             <CopyLinkButton path={`/agenda?event=${eventId}&item=${item.id}`} to={item.title} />
+            {agenda.canManage && (
+              <ActionBar
+                isInRow
+                label={item.title}
+                more={[
+                  { label: t('common.edit'), onSelect: () => setEditing(item) },
+                  {
+                    label: t('common.delete'),
+                    onSelect: () => setDeleting(item),
+                    isDestructive: true,
+                  },
+                ]}
+              />
+            )}
           </ItemRow>
         ))}
       </ol>

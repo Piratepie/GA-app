@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { ActionBar } from '@/components/ui/action-bar';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { RichText } from '@/components/ui/rich-text';
@@ -57,16 +58,17 @@ function ManagerActions({ entry }: { entry: CalendarEntryDto }) {
   const remove = useDeleteCalendarEntry(entry.id);
   const [isDeleting, setIsDeleting] = useState(false);
   return (
-    <fieldset className="flex flex-wrap gap-2" aria-label={t('calendar.manage')}>
-      <Link
-        to={`/calendar/${entry.id}/edit`}
-        className={buttonVariants({ size: 'sm', variant: 'outline' })}
+    <>
+      <ActionBar
+        label={t('calendar.manage')}
+        more={[
+          { label: t('common.delete'), onSelect: () => setIsDeleting(true), isDestructive: true },
+        ]}
       >
-        {t('common.edit')}
-      </Link>
-      <Button size="sm" variant="outline" onClick={() => setIsDeleting(true)}>
-        {t('common.delete')}
-      </Button>
+        <Link to={`/calendar/${entry.id}/edit`} className={buttonVariants({ variant: 'outline' })}>
+          {t('common.edit')}
+        </Link>
+      </ActionBar>
       <ConfirmDialog
         open={isDeleting}
         title={t('dashboard.deleteTitle', { name: entry.name })}
@@ -79,6 +81,6 @@ function ManagerActions({ entry }: { entry: CalendarEntryDto }) {
           navigate('/calendar');
         }}
       />
-    </fieldset>
+    </>
   );
 }

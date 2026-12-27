@@ -1,9 +1,10 @@
 import type { UsefulLinkDto } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EventField } from '@/components/publish/fields';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -126,10 +127,10 @@ function LinkActions({
   };
   const { name } = link;
   return (
-    <div className="flex gap-2 pb-2">
+    <div className="flex items-center gap-1 pb-2">
       <Button
         size="icon"
-        variant="outline"
+        variant="ghost"
         aria-label={t('dashboard.links.up', { name })}
         disabled={!previous || swap.isPending}
         onClick={() => swapWith(previous)}
@@ -138,29 +139,21 @@ function LinkActions({
       </Button>
       <Button
         size="icon"
-        variant="outline"
+        variant="ghost"
         aria-label={t('dashboard.links.down', { name })}
         disabled={!next || swap.isPending}
         onClick={() => swapWith(next)}
       >
         <ArrowDown className="h-4 w-4" aria-hidden="true" />
       </Button>
-      <Button
-        size="icon"
-        variant="outline"
-        aria-label={t('dashboard.editItem', { name })}
-        onClick={onEdit}
-      >
-        <Pencil className="h-4 w-4" aria-hidden="true" />
-      </Button>
-      <Button
-        size="icon"
-        variant="outline"
-        aria-label={t('dashboard.deleteItem', { name })}
-        onClick={onDelete}
-      >
-        <Trash2 className="h-4 w-4" aria-hidden="true" />
-      </Button>
+      <ActionBar
+        isInRow
+        label={name}
+        more={[
+          { label: t('common.edit'), onSelect: onEdit },
+          { label: t('common.delete'), onSelect: onDelete, isDestructive: true },
+        ]}
+      />{' '}
     </div>
   );
 }

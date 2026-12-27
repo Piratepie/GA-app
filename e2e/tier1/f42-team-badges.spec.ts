@@ -1,4 +1,12 @@
-import { assertWcagAA, e2eEnv, expect, loginAs, PERSONAS, test } from '../fixtures/index.js';
+import {
+  assertWcagAA,
+  chooseInRow,
+  e2eEnv,
+  expect,
+  loginAs,
+  PERSONAS,
+  test,
+} from '../fixtures/index.js';
 
 test.describe('Tier 1 — F42: Badges for the teams that run the assembly', () => {
   test('T1-F42-01: An administrator adds a host to the Organising Committee, who finds the badge on a phone @m6 @ui @wcag', async ({
@@ -43,7 +51,7 @@ test.describe('Tier 1 — F42: Badges for the teams that run the assembly', () =
       ).toBeVisible();
       await assertWcagAA(page, 'F42 badge settings');
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=roles`);
-      await page.getByRole('button', { name: 'Edit: Organising Committee' }).click();
+      await chooseInRow(page, 'Organising Committee', 'Edit');
       const dialog = page.getByRole('dialog', { name: 'Edit role' });
       await dialog.getByRole('combobox').fill(host.id);
       await dialog.getByRole('combobox').press('Enter');

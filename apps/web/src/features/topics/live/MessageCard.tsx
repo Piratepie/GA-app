@@ -3,7 +3,8 @@ import { Check, Flag, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { CopyLinkButton } from '@/components/CopyLinkButton';
+import { useCopyLink } from '@/components/CopyLinkButton';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -36,6 +37,7 @@ export function MessageCard({
   const { config } = usePublicConfig();
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
+  const copyLink = useCopyLink();
   const upvote = useUpvoteMessage(topic.id, message);
   const complete = useCompleteMessage(topic.id, message.id);
   const remove = useDeleteMessage(topic.id, message.id);
@@ -46,6 +48,14 @@ export function MessageCard({
   const onError = (err: Error) => notify(errorMessage(err), 'error');
   const isCompleted = message.completedAt !== null;
   const canManage = isModerator || (message.isOwn && !user?.isBanned);
+  const isQuestion = message.type === 'QUESTION';
+  const canComplete = isQuestion && canManage && (!isCompleted || isModerator);
+  const canReport = isQuestion && !isCompleted && !message.isOwn && topic.canReact;
+  const report = {
+    label: t(message.hasReported ? 'topics.reports.reported' : 'topics.reports.report'),
+    disabled: message.hasReported,
+    onSelect: () => setIsReporting(true),
+  };
 
   return (
     <Card
@@ -97,21 +107,7 @@ export function MessageCard({
           topicId={topic.id}
           reactorsPath={`messages/${message.id}/upvotes`}
         />
-        <CopyLinkButton
-          path={messageLink(topic.id, message.id)}
-          to={message.summary ?? message.text.slice(0, 80)}
-        />
-        {message.type === 'QUESTION' && !isCompleted && !message.isOwn && topic.canReact && (
-          <Button
-            variant="ghost"
-            disabled={message.hasReported}
-            onClick={() => setIsReporting(true)}
-          >
-            <Flag className="h-4 w-4" aria-hidden="true" />
-            {t(message.hasReported ? 'topics.reports.reported' : 'topics.reports.report')}
-          </Button>
-        )}
-        {message.type === 'QUESTION' && canManage && (!isCompleted || isModerator) && (
+        {canComplete && (
           <Button
             variant="outline"
             disabled={complete.isPending}
@@ -120,16 +116,35 @@ export function MessageCard({
             {t(isCompleted ? 'topics.live.undoComplete' : 'topics.live.markComplete')}
           </Button>
         )}
-        {canManage && (isModerator || !topic.archivedAt) && (
-          <Button variant="ghost" onClick={() => setConfirming('delete')}>
-            {t('common.delete')}
+        {canReport && !canComplete && (
+          <Button variant="ghost" disabled={message.hasReported} onClick={report.onSelect}>
+            <Flag className="h-4 w-4" aria-hidden="true" />
+            {report.label}
           </Button>
         )}
-        {isModerator && !message.isOwn && (
-          <Button variant="ghost" onClick={() => setConfirming('ban')}>
-            {t('topics.live.ban')}
-          </Button>
-        )}
+        <ActionBar
+          isInRow
+          label={message.summary ?? message.text.slice(0, 80)}
+          more={[
+            {
+              label: t('common.link.copy'),
+              onSelect: () => void copyLink(messageLink(topic.id, message.id)),
+            },
+            canReport && canComplete && report,
+            isModerator &&
+              !message.isOwn && {
+                label: t('topics.live.ban'),
+                onSelect: () => setConfirming('ban'),
+                isDestructive: true,
+              },
+            canManage &&
+              (isModerator || !topic.archivedAt) && {
+                label: t('common.delete'),
+                onSelect: () => setConfirming('delete'),
+                isDestructive: true,
+              },
+          ]}
+        />
       </div>
       {isReporting && (
         <ReportAnsweredDialog

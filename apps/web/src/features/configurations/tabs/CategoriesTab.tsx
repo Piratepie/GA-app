@@ -1,7 +1,8 @@
 import { CATEGORY_COLORS, type CategoryColor, type CategoryDto } from '@ga-app/shared';
-import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Badge, CategoryBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -152,55 +153,30 @@ export function CategoriesTab() {
           ) : (
             <ul className="divide-y divide-border">
               {categories.map((cat) => (
-                <li
-                  key={cat.id}
-                  className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
+                <li key={cat.id} className="flex items-center gap-3 py-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 wrap-anywhere">
                     <CategoryBadge color={cat.color} name={cat.name} />
                     {cat.archivedAt && <Badge variant="outline">{t('common.archived')}</Badge>}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEdit(cat)}
-                      aria-label={`Edit ${cat.name}`}
-                    >
-                      <Pencil className="h-4 w-4" aria-hidden="true" />
-                      {t('common.edit')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleArchiveToggle(cat)}
-                      aria-label={`${cat.archivedAt ? 'Unarchive' : 'Archive'} ${cat.name}`}
-                    >
-                      {cat.archivedAt ? (
-                        <>
-                          <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
-                          {t('common.unarchive')}
-                        </>
-                      ) : (
-                        <>
-                          <Archive className="h-4 w-4" aria-hidden="true" />
-                          {t('common.archive')}
-                        </>
-                      )}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setDeleting(cat);
-                        setDeleteError(null);
-                      }}
-                      aria-label={`Delete ${cat.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      {t('common.delete')}
-                    </Button>
-                  </div>
+                  <ActionBar
+                    isInRow
+                    label={cat.name}
+                    more={[
+                      { label: t('common.edit'), onSelect: () => openEdit(cat) },
+                      {
+                        label: t(cat.archivedAt ? 'common.unarchive' : 'common.archive'),
+                        onSelect: () => void handleArchiveToggle(cat),
+                      },
+                      {
+                        label: t('common.delete'),
+                        onSelect: () => {
+                          setDeleting(cat);
+                          setDeleteError(null);
+                        },
+                        isDestructive: true,
+                      },
+                    ]}
+                  />{' '}
                 </li>
               ))}
             </ul>

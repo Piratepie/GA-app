@@ -1,9 +1,9 @@
 import { type ReactNode, useState } from 'react';
 
-/** One frame around rows that open in place. */
+/** One frame around rows that open in place. It does not cut off a menu that opens in a row. */
 export function DisclosureList({ children }: { children: ReactNode }) {
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background empty:hidden">
+    <div className="divide-y divide-border rounded-xl border border-border bg-background empty:hidden [&>:first-child>summary]:rounded-t-xl [&>:last-child>summary]:rounded-b-xl">
       {children}
     </div>
   );

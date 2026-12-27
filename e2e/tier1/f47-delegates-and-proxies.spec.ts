@@ -87,11 +87,14 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
 
       // The team sends it back once, then confirms it.
       await page.goto(url);
+      const netherlands = page.locator('summary').filter({ hasText: /^Netherlands/ });
+      await expect(netherlands).toContainText('Nora Delegate');
+      await netherlands.click();
       await page.getByRole('button', { name: 'Send back: Netherlands' }).click();
       await page.getByLabel('What has to change').fill('The signature is missing.');
       await assertWcagAA(page, 'Sending a registration back');
       await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click();
-      await expect(page.getByText('To be changed')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Sent back (1)' })).toBeVisible();
       await phone.reload();
       await expect(phone.getByText('The signature is missing.')).toBeVisible();
       await phone.getByRole('link', { name: 'Edit: Netherlands' }).click();
@@ -99,6 +102,7 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       await phone.getByRole('button', { name: 'Send to the GA team' }).click();
       await expect(phone.getByText('Waiting for a check')).toBeVisible();
       await page.reload();
+      await netherlands.click();
       await expect(page.getByRole('link', { name: 'letter.pdf' })).toBeVisible();
       await page.getByRole('button', { name: 'Confirm: Netherlands' }).click();
       await expect(page.getByText('The registration is confirmed.')).toBeVisible();
@@ -108,7 +112,7 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       await page.getByLabel('Who casts your vote?').selectOption('ORGANISATION');
       await page.getByLabel('National Organisation that votes for you').selectOption('Netherlands');
       await page.getByRole('button', { name: 'Save changes' }).click();
-      await expect(page.getByText('Proxy given to')).toBeVisible();
+      await expect(page.getByText('Proxy: Netherlands')).toBeVisible();
       await assertWcagAA(page, 'Registrations for the team');
 
       // One person now holds both seats of the vote.

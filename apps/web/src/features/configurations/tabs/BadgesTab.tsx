@@ -1,9 +1,10 @@
 import type { BadgeDto, SaveBadgeInput, UserBadgeDto, UserSummaryDto } from '@ga-app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BadgeImage } from '@/components/badges/BadgeImage';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -168,22 +169,18 @@ function CustomBadgesCard({ badges }: { badges: BadgeDto[] }) {
                 <p className="font-semibold">{badge.name}</p>
                 <p className="text-muted-foreground">{badge.description}</p>
               </div>
-              <Button
-                size="icon"
-                variant="outline"
-                aria-label={t('dashboard.editItem', { name: badge.name })}
-                onClick={() => setForm(badge)}
-              >
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-              </Button>
-              <Button
-                size="icon"
-                variant="outline"
-                aria-label={t('dashboard.deleteItem', { name: badge.name })}
-                onClick={() => setDeleting(badge)}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </Button>
+              <ActionBar
+                isInRow
+                label={badge.name}
+                more={[
+                  { label: t('common.edit'), onSelect: () => setForm(badge) },
+                  {
+                    label: t('common.delete'),
+                    onSelect: () => setDeleting(badge),
+                    isDestructive: true,
+                  },
+                ]}
+              />{' '}
             </li>
           ))}
         </ul>
