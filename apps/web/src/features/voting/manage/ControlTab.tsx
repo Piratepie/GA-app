@@ -13,27 +13,16 @@ import { useToast } from '@/components/ui/toast';
 import { formatDateTime, toLocalInputValue } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import {
-  useExtendSession,
-  useQuorum,
-  useSessionAction,
-  useStartSession,
-  useUpdateSession,
-} from '../api';
+import { useQuorum, useStartSession, useUpdateSession } from '../api';
+import { RunningVote } from '../components/RunningVote';
 import { sessionRights } from '../permissions';
-import { countTurnout } from '../turnout';
 import { CurrentQuorum } from './CurrentQuorum';
 import { PlannedOpening, PlanOpeningRow } from './PlannedOpening';
 import { ResultsStep } from './ResultsStep';
 import { Step } from './Step';
 
 const DURATIONS = [MIN_SESSION_DURATION_MINUTES, 15, 30, 60, 120, 1440, 2880] as const;
-const EXTENSIONS = [5, 10, 30] as const;
 const CUSTOM = 'custom';
-
-/** Counts from the current end, so when two people do it at once the vote gets the time only once. */
-const minutesLater = (end: string, minutes: number) =>
-  new Date(Date.parse(end) + minutes * 60_000).toISOString();
 
 /** Runs a form-based session from publishing to results: shows only the step that comes next. */
 export function ControlTab({ session }: { session: VotingSessionDto }) {
@@ -205,80 +194,13 @@ function StartStep({ session }: { session: VotingSessionDto }) {
 
 function RunningStep({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
-  const extendSession = useExtendSession(session.id);
-  const action = useSessionAction(session.id);
-  const [stopping, setStopping] = useState(false);
-  const { canRun } = sessionRights(session);
-  const { voted, total } = countTurnout(session);
-  const signedIn = session.tickets.filter((ticket) => ticket.signedInAt).length;
-  const onError = (err: unknown) => notify(errorMessage(err), 'error');
-
+  const { endsAt, timezone } = session;
   return (
     <Step
       title={t('voting.control.runningTitle')}
-      description={
-        session.endsAt
-          ? t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) })
-          : ''
-      }
+      description={endsAt ? t('voting.closesAt', { time: formatDateTime(endsAt, timezone) }) : ''}
     >
-      <div>
-        <p className="text-3xl font-bold text-foreground tabular-nums" aria-live="polite">
-          {t('voting.control.turnout', { voted, total })}
-        </p>
-        <progress
-          className="mt-2 h-3 w-full"
-          value={voted}
-          max={total}
-          aria-label={t('voting.control.turnoutLabel')}
-        />
-        <p className="text-sm text-muted-foreground">
-          {t('voting.control.signedIn', { count: signedIn })}
-        </p>
-      </div>
-      {canRun && (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium">{t('voting.control.extend')}</span>
-            {EXTENSIONS.map((minutes) => (
-              <Button
-                key={minutes}
-                variant="outline"
-                disabled={extendSession.isPending}
-                onClick={() =>
-                  extendSession.mutate(minutesLater(session.endsAt ?? '', minutes), { onError })
-                }
-              >
-                {t('voting.control.extendBy', { count: minutes })}
-              </Button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {voted === total && (
-              <Button
-                disabled={action.isPending}
-                onClick={() => action.mutate('check-early-end', { onError })}
-              >
-                {t('voting.control.endEarly')}
-              </Button>
-            )}
-            <Button variant="destructive" onClick={() => setStopping(true)}>
-              {t('voting.control.stop')}
-            </Button>
-          </div>
-        </>
-      )}
-      <ConfirmDialog
-        open={stopping}
-        title={t('voting.control.stopTitle')}
-        description={t('voting.control.stopText', { remaining: total - voted })}
-        confirmLabel={t('voting.control.stop')}
-        destructive
-        onConfirm={() => action.mutateAsync('stop')}
-        onClose={() => setStopping(false)}
-      />
+      <RunningVote session={session} />
     </Step>
   );
 }
