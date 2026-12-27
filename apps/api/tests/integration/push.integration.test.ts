@@ -72,7 +72,7 @@ describe('Notifications on phones', () => {
     expect(JSON.parse(String(payload))).toEqual({
       web_push: 8030,
       notification: {
-        title: 'Voting is open',
+        title: 'Voting opened',
         body: vote.name,
         navigate: `http://localhost:5173/voting/${vote.id}`,
         tag: `voting.opened:${vote.id}`,
