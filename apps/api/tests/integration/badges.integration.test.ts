@@ -241,6 +241,13 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     });
     await login('delegate_it');
     expect(await earned(it_)).toEqual(['CHAIRING_TEAM', 'GA_CHAIR']);
+    // The newer login has other names
+    await bundle.prismaHandle.prisma.user.update({
+      where: { id: 'delegate_nl' },
+      data: { roles: ['BODY:ga-chair'] },
+    });
+    await login('delegate_nl');
+    expect(await earned(nl)).toEqual(['CHAIRING_TEAM', 'GA_CHAIR']);
   });
 
   it('gives the badge of a team to members an administrator adds, and it stays afterwards', async () => {
