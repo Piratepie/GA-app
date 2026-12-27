@@ -192,7 +192,7 @@
       "allowedSections": "Allowed sections",
       "allowedSectionsPlaceholder": "e.g. ESN Amsterdam or its code",
       "roleMappingTitle": "Advanced: which roles in ESN Accounts count as which group",
-      "roleMappingDescription": "The app recognises boards and teams by their role in ESN Accounts. Change this only when ESN Accounts changes its names. Put a comma between names; a * at the end means everything that starts with it.",
+      "roleMappingDescription": "The app recognises boards and teams by their role in ESN Accounts. Change this only when ESN Accounts changes its names. Put a comma between names; a * at the start or the end means anything can be there.",
       "roleMappingEmptyError": "Fill in at least one name from ESN Accounts for: {{roles}}.",
       "resetRoleMapping": "Reset to ESN defaults",
       "signInTitle": "Who can sign in",
