@@ -31,7 +31,8 @@ test.describe('Tier 1 — F50: News', () => {
       await editor.getByLabel('In short').fill('The next assembly has a home.');
       await editor.getByRole('textbox', { name: 'Full text' }).fill('We will meet in Ljubljana.');
       await editor.getByLabel('Written by').fill('GA Team');
-      await editor.getByLabel('Visibility').selectOption('Draft');
+      // Nothing is public before somebody chooses that
+      await expect(editor.getByLabel('Visibility')).toHaveValue('draft');
       await editor.getByRole('switch', { name: 'Keep at the top of the news' }).click();
       await assertWcagAA(editor, 'Article form');
       await editor.getByRole('button', { name: 'Create' }).click();

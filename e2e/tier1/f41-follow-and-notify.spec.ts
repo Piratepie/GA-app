@@ -79,7 +79,7 @@ test.describe('Tier 1 — F41: Follow and notify', () => {
       });
       expect(start.status).toBe(200);
       await expect(
-        phone.getByRole('status').getByText(`Voting is open: Budget ${run}`),
+        phone.getByRole('status').getByText(`Voting opened: Budget ${run}`),
       ).toBeVisible();
       await phone
         .getByRole('main')

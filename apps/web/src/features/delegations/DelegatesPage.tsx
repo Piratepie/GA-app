@@ -98,7 +98,7 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
           })}
           {missing.length > 0 && (
             <Section title={t('delegations.groups.missing')} entries={missing}>
-              <Card className="px-4 py-2">
+              <Card className="px-5 py-2">
                 <ul className="divide-y divide-border">
                   {missing.map(({ id, name }) => (
                     <li key={id} className="flex items-center justify-between gap-3 py-2">
@@ -120,7 +120,7 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
       ) : (
         <>
           {ownOrganisation && own.length === 0 && (
-            <Card className="space-y-3 p-4">
+            <Card className="space-y-3 p-5">
               <p className="font-semibold">
                 {t('delegations.notRegistered', { name: ownOrganisation.name })}
               </p>

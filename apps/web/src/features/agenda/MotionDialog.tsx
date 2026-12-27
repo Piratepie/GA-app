@@ -8,6 +8,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { choiceClass } from '@/components/ui/choice';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -48,10 +49,7 @@ export function MotionDialog({
             {MotionKindSchema.options.map((option) => {
               const isImpossible = option === 'CLOSE_LIST' && !agenda.isListOpen;
               return (
-                <label
-                  key={option}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-input-border px-3 py-2 has-checked:border-primary has-checked:bg-surface has-disabled:cursor-default has-disabled:text-muted-foreground"
-                >
+                <label key={option} className={choiceClass}>
                   <input
                     type="radio"
                     name="motion-kind"

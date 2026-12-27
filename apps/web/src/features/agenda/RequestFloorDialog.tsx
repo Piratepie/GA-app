@@ -8,6 +8,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { choiceClass } from '@/components/ui/choice';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -54,10 +55,7 @@ export function RequestFloorDialog({
             <legend className="mb-2 text-sm font-medium">{t('agenda.kind')}</legend>
             <div className="grid gap-2 sm:grid-cols-3">
               {SpeakerKindSchema.options.map((option) => (
-                <label
-                  key={option}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-input-border px-3 py-2 has-checked:border-primary has-checked:bg-surface"
-                >
+                <label key={option} className={choiceClass}>
                   <input
                     type="radio"
                     name="speaker-kind"

@@ -169,7 +169,7 @@ function Deadlines({
 }) {
   const { t } = useTranslation();
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 p-5">
       <h2 className="font-semibold">
         {t('proposals.deadlines.title', { date: formatDay(startsOn) })}
       </h2>

@@ -95,7 +95,7 @@ test.describe
           await adminPage.getByRole('button', { name: 'Edit: New Q&A Question' }).click();
           const tplDialog = adminPage.getByRole('dialog');
           await tplDialog.getByRole('button', { name: 'Preview HTML' }).click();
-          await expect(tplDialog.locator('iframe[title="Email HTML preview"]')).toBeVisible();
+          await expect(tplDialog.locator('iframe[title="Preview"]')).toBeVisible();
 
           const sentAt = new Date();
           await tplDialog.getByRole('button', { name: 'Send test email' }).click();

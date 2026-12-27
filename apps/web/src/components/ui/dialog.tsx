@@ -1,6 +1,7 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 
 export function Dialog({
@@ -26,6 +27,7 @@ export function DialogContent({
   className?: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <BaseDialog.Portal>
       <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px]" />
@@ -38,7 +40,7 @@ export function DialogContent({
         >
           {children}
           <BaseDialog.Close
-            aria-label="Close dialog"
+            aria-label={t('common.closeDialog')}
             className="absolute top-3 right-3 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-surface hover:text-foreground"
           >
             <X className="h-5 w-5" aria-hidden="true" />

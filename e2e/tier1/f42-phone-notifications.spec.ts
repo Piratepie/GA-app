@@ -78,7 +78,7 @@ test.describe('Tier 1 — F42: Phone notifications', () => {
         data: JSON.stringify({
           web_push: 8030,
           notification: {
-            title: 'Voting is open',
+            title: 'Voting opened',
             body: 'Budget',
             navigate: `${e2eEnv.baseUrl}/voting`,
             tag: 'voting.opened:1',
@@ -92,7 +92,7 @@ test.describe('Tier 1 — F42: Phone notifications', () => {
           return notifications.map(({ title, body }) => ({ title, body }));
         });
       await expect.poll(() => isShown.evaluate(({ done }) => done)).toBe(true);
-      expect(await shown()).toEqual([{ title: 'Voting is open', body: 'Budget' }]);
+      expect(await shown()).toEqual([{ title: 'Voting opened', body: 'Budget' }]);
 
       // A test cannot tap a notification of the system, so this sends the tap to the app.
       await worker.evaluate(async () => {

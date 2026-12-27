@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { choiceClass } from '@/components/ui/choice';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/cn';
 import { createRandomId } from '@/lib/randomId';
@@ -79,15 +80,7 @@ export function BallotForm({
             </legend>
             <div className="mt-3 space-y-2">
               {[...ballot.options, { id: ABSTAIN, label: t('voting.abstain') }].map((option) => (
-                <label
-                  key={option.id}
-                  className={cn(
-                    'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 text-base',
-                    answers[ballot.id] === option.id
-                      ? 'border-primary bg-surface font-semibold'
-                      : 'border-border hover:bg-surface',
-                  )}
-                >
+                <label key={option.id} className={cn(choiceClass, 'min-h-12 text-base')}>
                   <input
                     type="radio"
                     name={ballot.id}

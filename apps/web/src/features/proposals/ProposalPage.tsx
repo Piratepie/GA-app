@@ -89,7 +89,7 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
         <h2 className="text-lg font-semibold">{t('proposals.rationale')}</h2>
         <p className="text-base break-words whitespace-pre-wrap">{proposal.rationale}</p>
       </section>
-      <Card className="space-y-1 p-4 text-sm">
+      <Card className="space-y-1 p-5 text-sm">
         <p>
           <span className="font-semibold">{t('proposals.neededMajority')}</span>{' '}
           {t(`voting.majority.${proposal.majority}`)}

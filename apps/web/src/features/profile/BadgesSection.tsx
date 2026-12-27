@@ -47,7 +47,7 @@ export function BadgesSection() {
               onClick={() => setOpened(badge)}
               className="h-full w-full cursor-pointer rounded-xl"
             >
-              <Card className="flex h-full flex-col items-center gap-2 p-4 text-center transition-colors hover:border-primary">
+              <Card className="flex h-full flex-col items-center gap-2 p-5 text-center transition-colors hover:border-primary">
                 <BadgeImage url={badge.imageUrl} />
                 <span className="w-full text-sm font-semibold break-words">{badge.name}</span>
                 {!badge.firstSeenAt && <Badge variant="default">{t('badges.unseen')}</Badge>}

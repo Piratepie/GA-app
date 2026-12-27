@@ -49,7 +49,12 @@
       "failed": "Your browser does not allow copying. Here is the link: {{url}}"
     },
     "showOnProjector": "Show on projector",
-    "closeProjector": "Close projector"
+    "closeProjector": "Close projector",
+    "closeMessage": "Close message",
+    "closeDialog": "Close dialog",
+    "addTo": "Add to {{list}}",
+    "removeFrom": "Remove {{item}} from {{list}}",
+    "none": "None"
   },
   "nav": {
     "dashboard": "Home",
@@ -1996,7 +2001,7 @@
     "followHint": "You get a notification in the app when it changes.",
     "events": {
       "voting": {
-        "opened": "Voting is open",
+        "opened": "Voting opened",
         "notOpened": "A planned vote could not open"
       },
       "speaking": {

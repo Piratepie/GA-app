@@ -1,6 +1,7 @@
 import type { UserListItem } from '@ga-app/shared';
 import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ export function ChipListEditor({
   suggestions?: UserListItem[];
   normalizeLowercase?: boolean;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState('');
   const inputId = useId();
   const listId = useId();
@@ -74,9 +76,13 @@ export function ChipListEditor({
             ))}
           </datalist>
         )}
-        <Button variant="outline" onClick={addValue} aria-label={`Add to ${label}`}>
+        <Button
+          variant="outline"
+          onClick={addValue}
+          aria-label={t('common.addTo', { list: label })}
+        >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Add
+          {t('common.add')}
         </Button>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -89,7 +95,7 @@ export function ChipListEditor({
                 type="button"
                 disabled={!canRemove}
                 aria-disabled={!canRemove}
-                aria-label={`Remove ${item} from ${label}`}
+                aria-label={t('common.removeFrom', { item, list: label })}
                 onClick={() => removeValue(item)}
                 className="-my-0.5 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-current/10 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -98,7 +104,9 @@ export function ChipListEditor({
             </Badge>
           );
         })}
-        {items.length === 0 && <span className="text-xs text-muted-foreground">None</span>}
+        {items.length === 0 && (
+          <span className="text-xs text-muted-foreground">{t('common.none')}</span>
+        )}
       </div>
       {minItems > 0 && items.length <= minItems && minItemsHint && (
         <p className="text-xs text-muted-foreground">{minItemsHint}</p>

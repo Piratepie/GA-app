@@ -155,7 +155,7 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
       {session.tickets.length > 0 && !isPerSeat && (
         <Card className="p-5">
           <details>
-            <summary className="flex min-h-9 cursor-pointer items-center font-medium">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">
               {t('voting.immediate.participants', {
                 present: present.size,
                 total: session.tickets.length,

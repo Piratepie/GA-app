@@ -71,6 +71,15 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       for (const label of ['Italy', 'Malta']) {
         await expect(page.getByRole('button', { name: `${label} ${runId}` })).toBeVisible();
       }
+
+      // Who has no seat sees the same choices as the voters, with abstaining
+      await page.context().clearCookies();
+      await loginAs(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
+      await expect(page.getByText('You do not hold a seat in this vote.')).toBeVisible();
+      for (const choice of ['Yes', 'No', 'Abstain']) {
+        await expect(page.getByRole('listitem').filter({ hasText: choice }).first()).toBeVisible();
+      }
     } finally {
       await deleteVotingSession(adminClient, session.id);
     }

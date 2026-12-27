@@ -75,4 +75,6 @@ The app follows the setting of the device. Members can choose light or dark unde
 - For the buttons to manage something, use `ActionBar`: one or two that people use most, and the rest in its menu with deleting last. In a row or a small card, use it with `isInRow`: one round button at the right, with everything in the menu.
 - Where a list has nothing in it, use `EmptyState`: an icon and one sentence, with the next step if there is one.
 - A `Badge` is light. Only buttons and the place where somebody is in the menu are solid blue.
+- For a choice between boxes, use `choiceClass`: the chosen box gets a dark blue frame.
+- The inside of a `Card` has `p-5` on every side.
 - The colour of a band or label is never the only way to tell something.
