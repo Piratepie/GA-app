@@ -1516,6 +1516,10 @@
   },
   "dashboard": {
     "title": "Dashboard",
+    "currentAssembly": "Assembly",
+    "startsOn": "Starts on {{date}}",
+    "followNow": "Follow it live",
+    "toAgenda": "See the agenda",
     "editMode": "Edit mode",
     "add": "Add",
     "name": "Title",
