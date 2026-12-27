@@ -10,7 +10,7 @@ function problemsOf(page, { settings = '| `PORT` |' } = {}) {
     'docs/environment-variables.md': settings,
     'apps/api/src/env.ts': 'const Env = z.object({\n  PORT: z.number(),\n});\n',
     'apps/api/src/votes.ts': 'export function countVotes() {}\n',
-    'apps/web/src/locales/en/translation.json': '{"tabs":{"a":"Configurations","b":"Privacy"}}',
+    'apps/web/src/locales/en/translation.json': '{"tabs":{"a":"Settings","b":"Privacy"}}',
   };
   return findProblems(new Map(Object.entries(files))).map(({ line, problem }) => [line, problem]);
 }
@@ -18,7 +18,7 @@ function problemsOf(page, { settings = '| `PORT` |' } = {}) {
 test('accepts what exists', () => {
   const page = `
 [link](../README.md#try-it--see), [folder](../apps/api), [other site](https://example.org/x.md)
-\`countVotes()\`, \`src/votes.ts\`, \`./votes.ts\`, \`a plain example\`, **Configurations > Privacy**
+\`countVotes()\`, \`src/votes.ts\`, \`./votes.ts\`, \`a plain example\`, **Settings > Privacy**
 \`\`\`ts
 const inAnExample = '\`goneFunction\`';
 \`\`\`
@@ -41,8 +41,8 @@ test('finds files and code that are gone', () => {
 });
 
 test('finds a place in the app that has another name now', () => {
-  assert.deepEqual(problemsOf('Open **Configurations > Modules**.'), [
-    [1, 'the app shows no "Modules" (in Configurations > Modules)'],
+  assert.deepEqual(problemsOf('Open **Settings > Modules**.'), [
+    [1, 'the app shows no "Modules" (in Settings > Modules)'],
   ]);
 });
 

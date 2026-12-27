@@ -50,7 +50,7 @@ test.describe('Tier 1 — F72: Installing the app', () => {
       await expect(page.getByRole('main')).toBeFocused();
 
       await page.reload();
-      await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
       await page.waitForLoadState('networkidle');
       await expect(turn).toHaveCount(0);
 
@@ -69,7 +69,7 @@ test.describe('Tier 1 — F72: Installing the app', () => {
     await loginAs(page, PERSONAS.delegateNL.id);
     await page.goto(dashboard);
     const oneTap = hint(page, 'Keep the app one tap away');
-    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
     await expect(oneTap).toHaveCount(0);
 
     await offerToInstall(page, 'dismissed');

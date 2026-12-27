@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CurrentVote, useCurrentVotes } from '@/features/voting';
+import { CurrentVote, statusKey, useCurrentVotes } from '@/features/voting';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { usePageTitle } from '@/lib/usePageTitle';
@@ -142,7 +142,7 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
         )}
         {current && <OtherWaysRow agenda={agenda} change={change} />}
         {comingVotes.map((vote) => (
-          <Disclosure key={vote.id} title={vote.name} fact={t(`voting.status.${vote.status}`)}>
+          <Disclosure key={vote.id} title={vote.name} fact={t(statusKey(vote))}>
             <Suspense fallback={<Skeleton className="h-32 w-full" />}>
               <CurrentVote summary={vote} isRow />
             </Suspense>

@@ -73,7 +73,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
         const dialog = page.getByRole('dialog');
         await expect(dialog).toContainText('cannot be brought back');
         await dialog.getByRole('button', { name: 'Save changes' }).click();
-        await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
+        await expect(page.getByText('Settings saved.')).toBeVisible();
         await page.reload();
         await expect(period).toHaveValue('36');
       } finally {

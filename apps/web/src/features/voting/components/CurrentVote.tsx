@@ -41,7 +41,7 @@ export function CurrentVote({
       className="space-y-4 rounded-xl border-2 border-primary bg-background p-4 sm:p-5"
     >
       <header className="space-y-1">
-        <SessionStatusBadge status={session.status} />
+        <SessionStatusBadge session={session} />
         <h2 id={headingId} className="text-xl font-bold break-words">
           {session.name}
         </h2>

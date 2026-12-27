@@ -141,7 +141,7 @@ test.describe
           await page.getByLabel('Behind the name of a person').selectOption('country');
           await page.getByRole('button', { name: 'Save changes' }).click();
 
-          await expect(page.getByText('Configuration saved successfully.')).toBeVisible();
+          await expect(page.getByText('Settings saved.')).toBeVisible();
 
           await page.reload();
           await expect(page.getByLabel('Name of the app')).toHaveValue(`ESN GA UI ${runId}`);

@@ -48,7 +48,7 @@ The two logins use different names for the same role. The older one says `Nation
 **Nobody has seen these names in a real login yet.** The description by ESN Hungary gives them another form, such as `NATIONAL_ORGANISATION:president`, and the app gives no rights for a name it does not know. So check it, also for the GA Chairing Team, whose members are administrators because of their role. Rights that you gave to a person by name always stay.
 
 1. Ask somebody with the role to sign in with the newer login. Their profile shows how ESN Accounts names their roles.
-2. If they miss their rights, for example because the newer login names only `NL:country-president` for a president and not also the board role, add those names under **Configurations > Sign-in & Administrators**, under **Advanced**, next to the ones that are there. A `*` at the start or the end stands for anything, so `*:country-president` is the president of every country.
+2. If they miss their rights, for example because the newer login names only `NL:country-president` for a president and not also the board role, add those names under **Settings > Sign-in & Administrators**, under **Advanced**, next to the ones that are there. A `*` at the start or the end stands for anything, so `*:country-president` is the president of every country.
 
 Did you install the app before January 2027? Then your list has only the older names. **Reset to ESN defaults** in the same place puts the newer ones in, but also removes names you added yourself.
 

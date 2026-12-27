@@ -8,7 +8,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 
 ### Decision 1 — Scope
 
-- Questions, opportunities, statistics and voting in one app, built in six steps; see [history.md](./history.md).
+- Questions, calls, statistics and voting in one app, built in six steps; see [history.md](./history.md).
 - **Explicitly included in this build**:
   - Rotating-QR `ROLL_CALL` self check-in (informational attendance tracking only; does **not** hard-gate voting).
   - Optional `"voting is open"` email notification (`notify-voting-open`, plain notification with **no** personal link or secret token).
@@ -32,7 +32,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 - **Configurable defaults per NO/session** (`{ excludeAbstentions: true, simpleStrict: true, twoThirdsInclusive: false }`):
   - Abstentions excluded from valid denominator by default: `W_valid = W_cast - W_abstain`.
   - `SIMPLE` majority: `> 50%` (`2n * W_top > W_valid`).
-  - `TWO_THIRDS` qualified majority: `> 2/3` (`3n * W_top > 2n * W_valid`). _Changed on 2026-12-22 from `>= 2/3`: ESN Statutes 33.2(c) require "more than two-thirds (2/3) of the votes cast". To reverse it, set `twoThirdsInclusive` back to `true` in `DEFAULT_VOTING_RULES`; organisations can also change it in Configurations or per session._
+  - `TWO_THIRDS` qualified majority: `> 2/3` (`3n * W_top > 2n * W_valid`). _Changed on 2026-12-22 from `>= 2/3`: ESN Statutes 33.2(c) require "more than two-thirds (2/3) of the votes cast". To reverse it, set `twoThirdsInclusive` back to `true` in `DEFAULT_VOTING_RULES`; organisations can also change it in Settings or per session._
   - `RELATIVE` plurality: strict unique leader (`W_top > 0n`, ties yield no winner).
 - **Roll call QR**: Attendance tracking only (informational for scrutineers; never hard-gates casting a ballot).
   - Since December 2026 people also type the number that appears after the code they scanned, so that a forwarded picture is never enough. Somebody in the room who also passes on the next number within seconds, by message or in a video call, can still check somebody in who is not there. Where that matters, call out the countries and tick them off by hand.
@@ -113,11 +113,11 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **M3 — Live Wall & Projector Mode** and **M4 — Standard Q&A Topics & Opportunities**
   - API in `features/topics` and `features/opportunities`, tests in `topics.integration.test.ts` and `opportunities.integration.test.ts`.
   - Choices worth knowing:
-    - A deadline is checked on each request. The job that closes topics and opportunities only updates what is stored.
+    - A deadline is checked on each request. The job that closes topics and calls only updates what is stored.
     - Search is PostgreSQL full-text search with English word forms (migration `0002_english_search`).
     - The app never shows who wrote an anonymous message, not even to administrators. They can ban the author without seeing the name, although a new name on the list of banned users can give it away.
     - Making a Q&A topic of an application makes public copies of the files that the administrator ticks. Only the required documents are ticked at first. The originals stay private. The server accepts only approved applications, unless the request also approves a pending one. It does that after making the topic, so that the applicant gets no e-mail when that fails.
-    - Additional managers of one opportunity can edit it and review applications, but cannot appoint managers or delete it.
+    - Additional managers of one call can edit it and review applications, but cannot appoint managers or delete it.
 - [x] **M5 — Dashboard, Profile, Badges & Statistics**
   - API in `features/{dashboard,badges,users,statistics}`, charts in `apps/web/src/components/statistics`.
   - Choices worth knowing:
@@ -137,7 +137,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Added: a Content-Security-Policy that only allows our own server, refusal of changes sent from other websites (`core/web-security.ts`), and cache headers for the web app.
   - Zod runs with `jitless` in the browser because of that policy (`apps/web/src/lib/zod.ts`).
 - [x] **After the milestones**
-  - Personal data (**Configurations > Privacy**): old personal data is deleted every night, 12 months after the opportunity, vote or assembly by default, and the IP addresses of voters after 3 months. Administrators are told 30 days before the first time and can postpone it. See "Old personal data" in `docs/architecture.md`. "Remove a member's data" keeps their posts and votes under a former member without a name. Accounts without a login for three years are removed 30 days after an e-mail, and everybody can download their own data on their profile page. E-mails already queued are not covered; pg-boss removes those itself.
+  - Personal data (**Settings > Privacy**): old personal data is deleted every night, 12 months after the call, vote or assembly by default, and the IP addresses of voters after 3 months. Administrators are told 30 days before the first time and can postpone it. See "Old personal data" in `docs/architecture.md`. "Remove a member's data" keeps their posts and votes under a former member without a name. Accounts without a login for three years are removed 30 days after an e-mail, and everybody can download their own data on their profile page. E-mails already queued are not covered; pg-boss removes those itself.
   - A show of hands can be written down per seat. The totals are then derived from the seats (`voting_public_choices`).
   - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`), and with `alwaysFolds` on a laptop too.
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
@@ -147,8 +147,8 @@ Tests check them on every pull request, and changing those tests needs a review 
     - The GA Chairing Team administers the app and the International Board does not: the team is independent from the board (Internal Rules 5.6). The ready-made International Board role can only publish its own open calls and keep the calendar. It decides on the applications for the calls it opened. Whoever opened a call, and the managers they added, can see its applications until an administrator takes them off the call, so check that when the board changes. Statutory calls, such as for candidates or for the Organising Committee (Statutes 35.1), are for the team, and the board cannot see those applications. Making a Q&A topic of an application is for the team too.
     - The Audit Commission can look but not change.
     - Nobody has a ready-made role until an administrator adds members, except the roles that come with an ESN role, such as International Board and Proposers.
-    - The older lists of dashboard and opportunities managers still work and give the same permissions.
-    - A ban takes away what somebody has through roles, the older lists, or as manager of one opportunity.
+    - The older lists of home page and calls managers still work and give the same permissions.
+    - A ban takes away what somebody has through roles, the older lists, or as manager of one call.
     - Only people with every permission in a vote can change its scrutineers and helpers.
 - [x] **Quorum check**
   - Rules per vote, from the ESN Statutes of July 2026: more than half of the votes (33.6 with 38.5, the default), more than half of the members to amend the Statutes or Internal Rules (70.3, 71.1), four fifths of the members to dissolve (73.2), or none for a second meeting.
@@ -165,21 +165,21 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Two groups cannot be registered as delegates, so add them to that role by name: everybody when voting is switched off, and the people of a National Organisation without the right to vote.
     - Without objections the chair can adopt it at once. The Statutes say so for closing the list (38.12) and for a secret vote (38.6); the app does the same for holding a vote and changing the agenda.
     - Excluding somebody always takes a secret vote with two thirds (34.5, 38.6). Only National Organisations may propose it; the app does not check that, the chair does.
-    - The majorities are settings under **Configurations > Assembly Rules**.
+    - The majorities are settings under **Settings > Assembly Rules**.
     - Adopting "close the speakers' list" closes it. For the other kinds the chair does what was decided.
 - [x] **"Now" page**
-  - `/now` is the page to keep open during a plenary: it shows one thing at a time (an open vote, a procedural proposal, or who speaks), with the rest in rows that open. The chair leads from it too. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Configurations hides it. See [architecture.md](./architecture.md#agenda).
+  - `/now` is the page to keep open during a plenary: it shows one thing at a time (an open vote, a procedural proposal, or who speaks), with the rest in rows that open. The chair leads from it too. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Settings hides it. See [architecture.md](./architecture.md#agenda).
   - It follows the event whose agenda changed last, or the one in `?event=`.
 - [x] **Proposals and amendments**
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
-  - Deadlines and majorities are settings under **Configurations > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).
+  - Deadlines and majorities are settings under **Settings > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).
   - Not built: transitional procedures (70.6). The team can enter one itself after the deadline.
 - [x] **Draft minutes**
   - The chair downloads them from the agenda as Markdown, because ESN works in Google Docs, or for Word. They have the form of the minutes of July 2026. What only people can write is a note between brackets. See [architecture.md](./architecture.md#draft-minutes).
   - From the ESN Statutes of July 2026: a record of all decisions, signatures, and 30 days to send them (40.1, a setting); technical problems that disturbed a vote (37.3); who voted what in a public vote (38.9).
   - The last day is the last day with a planned time on the agenda, or else the first day of the event.
 - [x] **Automatic badges**
-  - The app gives 25 of the 35 built-in badges by itself. Members see on their profile how to earn each one, and **Configurations > Badges** has the goals. See [architecture.md](./architecture.md#badges).
+  - The app gives 25 of the 35 built-in badges by itself. Members see on their profile how to earn each one, and **Settings > Badges** has the goals. See [architecture.md](./architecture.md#badges).
   - Choices worth knowing:
     - Nothing is given for taking part in a vote, for anonymous messages or for applying, because the team can see who has a badge.
     - Seats ticked off by hand in a roll call count once the list is published. Checking in with the QR code counts at once.
@@ -190,14 +190,14 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Whoever creates a vote is its scrutineer, so the chairing team also gets the badges for scrutineers.
 - [x] **Delegates and proxies**
   - National boards register who represents their organisation at an event and who casts its vote, the GA CT confirms it, and the voter lists and roll calls can take it over. See [architecture.md](./architecture.md#delegates-and-proxies).
-  - The number of delegates and proxies, the last day and the signed letter are settings under **Configurations > Assembly Rules**. The defaults follow the Statutes of July 2026 (34.1 and 38.4).
+  - The number of delegates and proxies, the last day and the signed letter are settings under **Settings > Assembly Rules**. The defaults follow the Statutes of July 2026 (34.1 and 38.4).
   - Raise the number of proxies by hand for a decision that needs a notarial deed. The app does not know which decisions those are.
   - Members of the International Board, Arbitration Board, Audit Commission and GA CT cannot be a delegate or hold a proxy.
 - [x] **Phones, tablets and laptops**
   - `e2e/tier1/f38-every-screen-size.spec.ts` opens every screen, tab and main dialog on eight sizes with long names. It fails when something does not fit, is cut off or is too small to tap. **Add a new screen to its list.**
   - It uses Chromium with the size and touch of an iPhone, not Safari itself.
 - [x] **Rehearsal**
-  - A practice GA with 12 made-up seats under **Configurations > Rehearsal**: start, start over, end. People with "Take part in rehearsals" join it and choose who to play. See [architecture.md](./architecture.md#rehearsal).
+  - A practice GA with 12 made-up seats under **Settings > Rehearsal**: start, start over, end. People with "Take part in rehearsals" join it and choose who to play. See [architecture.md](./architecture.md#rehearsal).
   - Choices worth knowing:
     - It has a database of its own, so the database user must be allowed to create one. The user in `deploy/` is.
     - ESN Accounts login and e-mails do not work inside it, on purpose. Excel files from it are called `REHEARSAL-...`.
@@ -210,7 +210,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Voting pages are not counted.
 - [x] **Style of the Visual Identity Manual**
   - Colours, fonts, star and section bands follow ESN's manual; [visual-style.md](./visual-style.md) lists where we depart from it and why.
-  - The new look of the e-mails only reaches new installations by itself, because the app never overwrites stored templates. In an existing one, reset them under **Configurations > E-mail Texts**.
+  - The new look of the e-mails only reaches new installations by itself, because the app never overwrites stored templates. In an existing one, reset them under **Settings > E-mail Texts**.
 - [x] **Links to questions, answers and live messages**
   - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/links.ts`, and `qa-service.ts` uses the same in e-mails.
   - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.
@@ -225,9 +225,9 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Signing out is only on the profile, because people rarely do it, and on a phone the button took the room of the name of the app.
     - The settings are one overview in four groups. Before an assembly you only need the first.
 - [x] **Drafts and planned moments**
-  - News, topics, opportunities and votes can be a draft, or appear at a chosen time. Topics, opportunities and votes can also open and close by themselves. See [architecture.md](./architecture.md#drafts-and-planned-moments).
+  - News, topics, calls and votes can be a draft, or appear at a chosen time. Topics, calls and votes can also open and close by themselves. See [architecture.md](./architecture.md#drafts-and-planned-moments).
   - Choices worth knowing:
-    - Doing it by hand always works, and forgets the plan of a topic or opportunity.
+    - Doing it by hand always works, and forgets the plan of a topic or call.
     - A planned vote needs a job to open it, because opening also fixes the ballots, voters and quorum. When it cannot open it stays closed, and the people who work on it get a notification.
 - [x] **Ways to try it**
   - An [online demo](./online-demo.md) in GitHub Codespaces, [the whole app on your own computer](./try-locally.md), and a guide for [a group of testers](./test-group.md) and [whoever leads them](./test-session.md). The made-up assembly for all of them is in `.devcontainer/demo/sample-data.mjs`; your own computer starts empty until you ask for it.
@@ -242,7 +242,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Links to agenda items, applications and voting tabs**
   - `/agenda?event=…&item=…`, `/opportunities/{id}?application=…` and `/voting/{id}/manage?tab=ballots|voters`. A new list uses `useLinkedElement` and `CopyLinkButton`.
 - [x] **A hint to install the app**
-  - On the dashboard, with the steps for each device, and always in the profile. See [architecture.md](./architecture.md#installing-the-app).
+  - On the home page, with the steps for each device, and always in the profile. See [architecture.md](./architecture.md#installing-the-app).
   - The tests imitate the browsers. **Install it on a real iPhone and a real Android phone** once the app runs on its own domain with HTTPS.
 - [x] **Follow and notify**
   - People follow a published proposal or topic and see at the bell when it changes. People with a seat hear when voting opens, and speakers when they are next or have the floor. See [architecture.md](./architecture.md#following-and-notifications).
@@ -261,10 +261,10 @@ Tests check them on every pull request, and changing those tests needs a review 
   - `/legal` shows the privacy policy, data protection information and other legal texts, also without signing in. Administrators write them there or link to another website.
   - Nothing is written for you: a new installation has two empty drafts, which only administrators see. Each organisation is responsible for its own texts.
 - [x] **News**
-  - News has its own section (`/news`) with full articles, an author, drafts, scheduled and pinned articles, and search. The dashboard shows the latest three. See [architecture.md](./architecture.md#news).
+  - News has its own section (`/news`) with full articles, an author, drafts, scheduled and pinned articles, and search. The home page shows the latest three. See [architecture.md](./architecture.md#news).
   - Existing announcements became articles, and links in e-mails that were already sent still work. An announcement with a date in the future used to be visible at once; it now appears on that date.
 - [x] **Calendar**
-  - Deadlines moved from the dashboard to a full calendar (`/calendar`) with a month and a list. The dashboard shows the next four dates. Every existing deadline became an entry. See [architecture.md](./architecture.md#calendar).
+  - Deadlines moved from the home page to a full calendar (`/calendar`) with a month and a list. The home page shows the next four dates. Every existing deadline became an entry. See [architecture.md](./architecture.md#calendar).
   - The API `/api/v1/calendar` replaces `/api/v1/deadlines`.
   - The team can link Google Calendars, and their events then show in the calendar. Tested with public Google Calendars, **not yet with a secret address**.
   - Everybody can show the calendar in Google Calendar, Apple Calendar or Outlook (`/calendar/subscribe`). **Not tried with the real Google, Apple or Outlook**, because they need a public address.
@@ -272,10 +272,10 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Everybody can search what the assemblies decided, with the vote and the text. Published votes and decided proposals appear by themselves; the team adds older decisions by hand or from a spreadsheet. See [architecture.md](./architecture.md#register-of-decisions).
   - The signed minutes and their register (ESN Statutes of July 2026, 40.2) stay the official record.
 - [x] **Activity log**
-  - Shows who changed what, under **Configurations > Activity Log**. See [architecture.md](./architecture.md#activity-log).
+  - Shows who changed what, under **Settings > Activity Log**. See [architecture.md](./architecture.md#activity-log).
   - Choices worth knowing:
     - Administrators and the ready-made Audit Commission role can read it (`activity.view`). Nobody can change it.
-    - Names and details are taken out after 36 months. Administrators can change that under **Configurations > Privacy**, to 24 months at least, so that it cannot be used to hide something.
+    - Names and details are taken out after 36 months. Administrators can change that under **Settings > Privacy**, to 24 months at least, so that it cannot be used to hide something.
     - Removing a member's data takes them out of the log, except for their username at what they did with extra rights. That stays until the period is over.
     - What members read is not logged. Opening and exporting confidential lists is.
 - [x] **Dark mode**

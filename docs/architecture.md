@@ -27,6 +27,9 @@ Some things have another name in the code than on the screen:
 | `Communication`  | A news article                                                       |
 | `LiveMessage`    | A question or an appreciation on the live wall                       |
 | `GaEvent`        | An event, such as an assembly                                        |
+| `Opportunity`    | A call: something that members can apply for                         |
+| configurations   | Settings                                                             |
+| dashboard        | The page Home                                                        |
 | module           | A part of the app that administrators can switch off                 |
 
 ## A request
@@ -50,11 +53,11 @@ People sign in through ESN Accounts. There are two ways, and `core/auth/sign-in.
 
 `oauth-account.ts` decides which account belongs to somebody who comes in with OAuth. The permanent ID of ESN Accounts (`users.oauth_subject`) goes first. Only the first time does it look at the username, and an account with personal data must then also have the same confirmed e-mail address. **Do not make this looser:** whoever is matched to an account gets its permissions and voting seats.
 
-OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `BODY:ga-chair` for `International.agmchair`. The app stores them as they are. The names we know are next to the older ones in `ESN_DEFAULT_ROLE_MAP`. Any other name gives no permissions until an administrator adds it under **Configurations > Sign-in & Administrators**.
+OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `BODY:ga-chair` for `International.agmchair`. The app stores them as they are. The names we know are next to the older ones in `ESN_DEFAULT_ROLE_MAP`. Any other name gives no permissions until an administrator adds it under **Settings > Sign-in & Administrators**.
 
 ## Permissions
 
-A **permission** is one thing somebody may do, such as `voting.run`. The list is in `packages/shared/src/permissions/catalog.ts`. A **role** is a set of permissions that administrators put together under **Configurations > Team Roles**, so a new team needs no new code.
+A **permission** is one thing somebody may do, such as `voting.run`. The list is in `packages/shared/src/permissions/catalog.ts`. A **role** is a set of permissions that administrators put together under **Settings > Team Roles**, so a new team needs no new code.
 
 - Somebody has a role as a member, because of an ESN role, or as a **helper** in one vote only. Roles add up. Administrators have every permission.
 - Scrutineers of a vote have all permissions that exist for a single vote (`SESSION_PERMISSIONS`).
@@ -90,7 +93,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 ## National Organisations
 
-- The list is under **Configurations > National Organisations** and has the two values that a voting weight depends on: the number of Sections and the right to vote.
+- The list is under **Settings > National Organisations** and has the two values that a voting weight depends on: the number of Sections and the right to vote.
 - `code` is what section codes start with, such as `BE`. `findOwnOrganisation` in `packages/shared` finds the organisation of a member with it.
 - Everybody signed in can read the list. Changing it needs the permission `organisations.manage`.
 
@@ -175,15 +178,15 @@ A rehearsal is a practice GA with made-up people, to train on. It is the same ap
   - The keys that prove who sends it are made on first use and kept in `push_keys`. Without that table (for example in a new database) everybody has to switch it on again.
   - A device belongs to one person. Signing out removes it, and so does somebody else who opens the app on it.
   - An iPhone or iPad only allows this for an app on the home screen (iOS 16.4 or newer).
-  - Administrators switch it off for everybody in **Configurations > Parts of the App**.
+  - Administrators switch it off for everybody in **Settings > Parts of the App**.
 
 ## Installing the app
 
 People can put the app on their home screen, dock or desktop (`apps/web/public/manifest.webmanifest`). It then opens in its own window. It does not work without internet, because an old copy of a vote or a speakers' list would mislead people.
 
 - `lib/install.ts` knows how this browser installs. Chrome, Edge and Samsung Internet have a window of their own, which they offer after some use. Safari and Firefox on Android need steps, which we show. Other browsers get no hint.
-- `InstallHint` is on the dashboard. It hides while somebody still has to vote, in a rehearsal and in the installed app. Who closes it sees it again after 30 days, or once in the week before an assembly. After three times it stays away. The rules are in `features/install/hint.ts`, and the browser remembers it.
-- The hint says something else each time somebody opens the dashboard: a reason, then a joke, then the next reason. It never changes while somebody reads it. The last line is always the practical one. To add a text, add its name to `texts.ts` and the words to `install.hint` in the translation file. A joke must be clear to somebody who learned English at school, and never about a country or a person.
+- `InstallHint` is on the home page. It hides while somebody still has to vote, in a rehearsal and in the installed app. Who closes it sees it again after 30 days, or once in the week before an assembly. After three times it stays away. The rules are in `features/install/hint.ts`, and the browser remembers it.
+- The hint says something else each time somebody opens the home page: a reason, then a joke, then the next reason. It never changes while somebody reads it. The last line is always the practical one. To add a text, add its name to `texts.ts` and the words to `install.hint` in the translation file. A joke must be clear to somebody who learned English at school, and never about a country or a person.
 - `InstallRow` stays available in the profile and on the page of the bell.
 - On an iPhone the installed app and Safari do not share what they remember, so Safari cannot see that the app is installed. That is why the steps end with "I have added it".
 
@@ -209,8 +212,8 @@ A list first shows only what matters now. Everything else stays within reach, bu
 
 ## Calendar
 
-- `calendar_entries` holds what the team writes: events, deadlines and tasks. `calendar_links` connects an entry to opportunities, topics, proposals, votes and articles, and those pages show it.
-- Dates that the app already knows are **not** stored. `apps/api/src/features/calendar/automatic.ts` works them out on each request: the first day of an assembly, the last days for proposals, when opportunities and topics open and close, and when live topics start. Drafts, archived things and hidden modules stay out.
+- `calendar_entries` holds what the team writes: events, deadlines and tasks. `calendar_links` connects an entry to calls, topics, proposals, votes and articles, and those pages show it.
+- Dates that the app already knows are **not** stored. `apps/api/src/features/calendar/automatic.ts` works them out on each request: the first day of an assembly, the last days for proposals, when calls and topics open and close, and when live topics start. Drafts, archived things and hidden modules stay out.
 - An entry for whole days has 00:00 UTC of its first and last day, so it is the same day in every time zone. Everything else is shown in the time zone of the app.
 - Members do not get the name of a linked draft. Only people with `calendar.manage` see that it is linked.
 - `calendar.manage` is enough to change entries. `dashboard.manage` includes it.
@@ -260,7 +263,7 @@ A list first shows only what matters now. Everything else stays within reach, bu
 - **For a new route that changes something:** add a line to `ACTIVITY_RULES` in `core/activity/rules.ts`, the action to `packages/shared/src/schemas/activity.ts` and its text to the translation file. If it must not be logged, add it to `NOT_LOGGED` with the reason. A test fails until you did one of the two. A forgotten route that needs extra rights is still logged, without a description.
 - **Never logged:** casting a vote and checking in (the vote has its own list), anything about an anonymous message that could point to its author, reactions, drafts and what members read. Opening or exporting applications, voter lists and unpublished results is logged.
 - `snapshots.ts` names every field the log may read, so that a secret does not get in by accident. The settings are the exception: they are logged whole.
-- Each entry holds a hash of itself and of the one before it. A trigger in the database refuses changes. Somebody with full access to the server can get around the trigger, but then the check under **Configurations > Activity Log** fails, or a fingerprint that was saved earlier is no longer found.
+- Each entry holds a hash of itself and of the one before it. A trigger in the database refuses changes. Somebody with full access to the server can get around the trigger, but then the check under **Settings > Activity Log** fails, or a fingerprint that was saved earlier is no longer found.
 - Personal data can still be taken out: the hash covers a salted hash of the name and of the details, so the chain stays valid without them.
 - The entry is written after the action. If that fails, the action stands and the next entry says that something is missing.
 - Not covered: changes made in the database by hand.
@@ -274,15 +277,15 @@ Fetching again can fail, for example while the app restarts. What is on the scre
 ## Drafts and planned moments
 
 - **Draft or published:** `publishedSince` is empty for a draft, and in the future for something that publishes itself. Until then only people who manage it can see it.
-- **Opening:** a topic or opportunity can be visible before people can ask or apply. `willOpenAt` is the moment it opens by itself, and it counts as closed until then. Opening, closing or archiving by hand forgets the plan. For a live topic it is a choice in the form; otherwise the chair opens it.
+- **Opening:** a topic or call can be visible before people can ask or apply. `willOpenAt` is the moment it opens by itself, and it counts as closed until then. Opening, closing or archiving by hand forgets the plan. For a live topic it is a choice in the form; otherwise the chair opens it.
 - **Closing:** `willCloseAt`.
 - **Votes** have the same `publishedSince`. A draft with a planned opening becomes public when it opens. See [Voting](#voting) for opening and closing.
-- For topics and opportunities all of these are checked on each request (`isEntityDraft` and `isEntityClosed` in `packages/shared`), so nothing depends on a job. The job only writes down what happened, once, and tells open screens and followers. After a pause it catches up.
+- For topics and calls all of these are checked on each request (`isEntityDraft` and `isEntityClosed` in `packages/shared`), so nothing depends on a job. The job only writes down what happened, once, and tells open screens and followers. After a pause it catches up.
 - `core/planned-opening.ts` has the rules for changing a planned opening.
 
 ## Background jobs
 
-`pg-boss` runs jobs from PostgreSQL inside the app process: opening planned votes, opening and closing topics and opportunities, notification e-mails, and a nightly clean-up of old login sessions, drafts, statistics, unused files and old personal data. A deadline is also checked on each request, so a late job never lets something through.
+`pg-boss` runs jobs from PostgreSQL inside the app process: opening planned votes, opening and closing topics and calls, notification e-mails, and a nightly clean-up of old login sessions, drafts, statistics, unused files and old personal data. A deadline is also checked on each request, so a late job never lets something through.
 
 The clean-up deletes an uploaded file after a week when its id is in no other table (`core/files.ts`). It looks in all text columns, so a new feature with files or rich text needs nothing extra. The public copy of a document from an application has `copyOfId` and disappears together with the original.
 
@@ -290,7 +293,7 @@ The clean-up deletes an uploaded file after a week when its id is in no other ta
 
 `core/personal-data.ts` holds everything about the deletion of old personal data. The nightly clean-up runs it.
 
-- `findOld` says what is old. Applications count from when the opportunity closed or was archived; voter lists from the end of the vote; delegates and proxies from the event, or from their last change if the event has no first day. Seats, weights and who voted stay when the addresses go.
+- `findOld` says what is old. Applications count from when the call closed or was archived; voter lists from the end of the vote; delegates and proxies from the event, or from their last change if the event has no first day. Seats, weights and who voted stay when the addresses go.
 - **Never deleted:** votes, results, public votes, proposals, decisions, published voting weights, topics, questions and answers.
 - **No surprise:** when something is about to become old for the first time, administrators get an e-mail and a notification with the date and the numbers, 30 days ahead. `personalDataDeletionFrom` is that date. Postponing moves it three months and asks for a new warning.
 - Nothing is deleted from two weeks before the first day of an event until 90 days after it.
@@ -307,7 +310,7 @@ The app stores who wrote an anonymous live message, so that a moderator can bloc
 Visits are stored with a keyed hash instead of a user id. Without `STATS_HMAC_SECRET` nobody can link them to a person. They are removed after three years and a month.
 
 - `/statistics` shows the whole app (`features/statistics/overview-service.ts`), and a dialog shows one item. Both need the permission `statistics.view`.
-- **Small groups.** A country or section with fewer than `statisticsSmallestGroup` readers gets no number (**Configurations > Privacy**, 3 by default). The page then also leaves out the next smallest if the total would give the number away. The dialog puts the small ones together without their names. The rules are in `features/statistics/privacy.ts`.
+- **Small groups.** A country or section with fewer than `statisticsSmallestGroup` readers gets no number (**Settings > Privacy**, 3 by default). The page then also leaves out the next smallest if the total would give the number away. The dialog puts the small ones together without their names. The rules are in `features/statistics/privacy.ts`.
 - What people do, such as asking questions, is only counted for the whole app. A number per country could tell who wrote an anonymous message.
 - Turnout counts seats that voted, only after a vote has ended, and only for people who can see votes.
 - **To count something new:** add a value to `StatisticEntityType` with a migration, add it to the schema in `packages/shared`, and call `statistics.recordRead`.

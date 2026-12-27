@@ -34,7 +34,7 @@ export function VotingSessionPage() {
         back={{ to: '/voting', label: t('voting.back') }}
         badges={
           <>
-            <SessionStatusBadge status={session.status} />
+            <SessionStatusBadge session={session} />
             <SessionTypeBadge type={session.type} />
           </>
         }

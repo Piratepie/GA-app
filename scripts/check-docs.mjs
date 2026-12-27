@@ -90,7 +90,7 @@ export function findProblems(files) {
     };
     check(/\]\(([^)\s]+)\)/g, (target) => checkLink(page, target, files));
     check(/`([^`\n]+)`/g, (name) => checkCode(name, files, code));
-    check(/\*\*(Configurations > [^*\n]+)\*\*/g, (place) => checkPlaceInApp(place, labels));
+    check(/\*\*(Settings > [^*\n]+)\*\*/g, (place) => checkPlaceInApp(place, labels));
   }
   return problems;
 }

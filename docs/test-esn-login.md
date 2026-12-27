@@ -28,7 +28,7 @@ Keep the terminal open for the steps below.
 1. Choose **Sign in with ESN Accounts** and sign in.
 2. Open your profile. Are your name, e-mail address, section and country right?
 3. Write down two things: your **Username**, and the names of your roles in ESN Accounts, which are under **Your roles**.
-4. Look at **Your roles** and **What you may do here**. Only somebody from the GA Chairing Team may have rights here that belong to running the assembly. If you are not in it, it must not say **Administrator**, and the menu must not show **Configurations**.
+4. Look at **Your roles** and **What you may do here**. Only somebody from the GA Chairing Team may have rights here that belong to running the assembly. If you are not in it, it must not say **Administrator**, and the menu must not show **Settings**.
 5. Switch off **Send me emails**. Sign out and sign in again. The switch must still be off: that shows you got the same account back, and not a second one.
 
 You probably do not have to type your password the second time. That is normal: signing out of the app does not sign you out of ESN Accounts. **On a computer that others use, close all private windows too**, or the next person can come in as you.
@@ -46,7 +46,7 @@ Whoever installs the app names its first administrator by username. This tests t
 
    On a Mac or Linux, the first line is `export ESN_USERNAME="your-username"`.
 
-2. Sign out of the app and sign in again. Your profile says **Administrator**, the menu shows **Configurations**, and **Send me emails** is still off.
+2. Sign out of the app and sign in again. Your profile says **Administrator**, the menu shows **Settings**, and **Send me emails** is still off.
 
 ## Test 3: others, only if they are with you
 

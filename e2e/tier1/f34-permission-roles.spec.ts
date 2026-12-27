@@ -71,7 +71,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
     await dialog.getByLabel('Role name').fill(name);
     const save = dialog.getByRole('button', { name: 'Save role' });
     await expect(save).toBeDisabled();
-    await dialog.getByRole('checkbox', { name: 'Manage the dashboard' }).check();
+    await dialog.getByRole('checkbox', { name: 'Manage the home page' }).check();
     // A name that was typed but not added with the button must not get lost.
     await dialog
       .getByRole('combobox', { name: 'Members with this role' })
@@ -116,10 +116,10 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       await withRole(adminClient, 'Audit Commission', PERSONAS.delegateNL.id, async () => {
         await loginAs(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/voting`);
-        await expect(page.getByRole('button', { name: 'New session' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'New vote' })).toHaveCount(0);
         await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
         await expect(page.getByRole('heading', { name: session.name })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Publish session' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Publish vote' })).toHaveCount(0);
         for (const name of ['Edit details', 'More actions']) {
           await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
         }
@@ -165,7 +165,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${mine.id}/manage`);
       await page.getByRole('button', { name: 'Edit details' }).click();
-      const ownRules = page.getByRole('switch', { name: 'Use different rules for this session' });
+      const ownRules = page.getByRole('switch', { name: 'Use different rules for this vote' });
       await ownRules.click();
       await expect(page.getByRole('switch', { name: 'Leave out abstentions' })).toBeVisible();
       await ownRules.click();
@@ -212,7 +212,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('E-mail Texts');
-      await expect(page.getByRole('link', { name: 'All configurations' })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'All settings' })).toHaveCount(0);
       await page.goto(`${e2eEnv.baseUrl}/profile`);
       await expect(page.getByText('Edit e-mail texts')).toBeVisible();
     } finally {

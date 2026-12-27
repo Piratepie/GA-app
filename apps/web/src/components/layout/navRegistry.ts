@@ -47,7 +47,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: 'dashboard',
     path: '/dashboard',
     labelKey: 'nav.dashboard',
-    shortLabelKey: 'nav.dashboardShort',
     icon: LayoutDashboard,
     priority: 1,
     isVisible: () => true,
@@ -104,7 +103,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: 'opportunities',
     path: '/opportunities',
     labelKey: 'nav.opportunities',
-    shortLabelKey: 'nav.opportunitiesShort',
     icon: Briefcase,
     priority: 6,
     isVisible: (config) => !config.hideOpportunities,
@@ -155,7 +153,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: 'configurations',
     path: '/configurations',
     labelKey: 'nav.configurations',
-    shortLabelKey: 'nav.configurationsShort',
     icon: Settings,
     priority: 12,
     isVisible: (_config, user) =>

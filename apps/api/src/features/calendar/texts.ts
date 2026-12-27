@@ -13,11 +13,11 @@ export const AUTOMATIC_TITLES: Record<Exclude<CalendarSource, 'MANUAL' | 'GOOGLE
   PROPOSALS_AMENDMENT: 'Last day to submit amendments',
   OPPORTUNITY: {
     one: 'Applications close: {{name}}',
-    other: 'Applications close for {{count}} opportunities',
+    other: 'Applications close for {{count}} calls',
   },
   OPPORTUNITY_OPENS: {
     one: 'Applications open: {{name}}',
-    other: 'Applications open for {{count}} opportunities',
+    other: 'Applications open for {{count}} calls',
   },
   TOPIC: { one: 'Questions close: {{name}}', other: 'Questions close for {{count}} topics' },
   TOPIC_OPENS: { one: 'Questions open: {{name}}', other: 'Questions open for {{count}} topics' },

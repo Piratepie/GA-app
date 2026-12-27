@@ -15,12 +15,12 @@ The app protects people where it can: it deletes old data by itself and reminds 
 ## Before you go live
 
 - [ ] **Name one person** who is responsible for data protection, and somebody who takes over when they leave.
-- [ ] **Finish the list on the dashboard.** Administrators see there what is still missing: the name of your organisation, a contact address, a privacy policy, and who may sign in.
+- [ ] **Finish the list on the home page.** Administrators see there what is still missing: the name of your organisation, a contact address, a privacy policy, and who may sign in.
 - [ ] **Publish a privacy policy** under **Privacy and legal**. The app has two empty drafts there, which visitors cannot see. [What to put in it](#what-to-put-in-your-privacy-policy) is below.
-- [ ] **Check how long data is kept** under **Configurations > Privacy**. The app deletes old data by itself, most of it after 12 months. See [How long to keep data](#how-long-to-keep-data).
+- [ ] **Check how long data is kept** under **Settings > Privacy**. The app deletes old data by itself, most of it after 12 months. See [How long to keep data](#how-long-to-keep-data).
 - [ ] **Choose a server in the EU or EEA**, and accept the data processing agreement of the hosting company. Do the same with your e-mail provider and with whoever stores your backups. Most companies have one ready on their website.
-- [ ] **Limit who can sign in**, under **Configurations > Sign-in & Administrators**. Without a limit, everybody with an ESN Accounts login can enter and read the names in the app.
-- [ ] **Give people only the rights they need**, under **Configurations > Team Roles**. Two or three administrators are enough.
+- [ ] **Limit who can sign in**, under **Settings > Sign-in & Administrators**. Without a limit, everybody with an ESN Accounts login can enter and read the names in the app.
+- [ ] **Give people only the rights they need**, under **Settings > Team Roles**. Two or three administrators are enough.
 - [ ] **Write down what you do with the data**, your record of processing. One page is fine: [the table below](#what-the-app-stores) gives you most of it. Small organisations are only exempt when they handle data occasionally, which is hard to argue for an app that is always online ([GDPR, article 30](https://eur-lex.europa.eu/eli/reg/2016/679/oj)).
 - [ ] **Consider whether you need a risk assessment** (a DPIA). It is required when the risk for people is high. The [European Data Protection Board](https://www.edpb.europa.eu/topics/accountability-and-compliance-tools/data-protection-impact-assessment_en) explains when, and your national authority has a list.
 - [ ] **Set up backups** and check that copies on other machines are deleted too. See [Backups](#backups).
@@ -28,8 +28,8 @@ The app protects people where it can: it deletes old data by itself and reminds 
 ## After every assembly
 
 - [ ] Finish the minutes, get them signed, and save them **outside the app**, together with the results you have to keep.
-- [ ] Close the opportunities that are finished. **The time until automatic deletion only starts when an opportunity closes or is archived.**
-- [ ] Check that every event has a first day, under **Configurations > Events**. Around an assembly the app deletes nothing, and it only knows when that is from this date.
+- [ ] Close the calls that are finished. **The time until automatic deletion only starts when a call closes or is archived.**
+- [ ] Check that every event has a first day, under **Settings > Events**. Around an assembly the app deletes nothing, and it only knows when that is from this date.
 - [ ] Take away rights that people no longer need, also on the server and at your hosting company.
 - [ ] Delete voter lists, applications and other exports that people downloaded to their own computers.
 - [ ] Update the app, and delete old copies of backups on other machines.
@@ -48,7 +48,7 @@ Is there no assembly for a long time? Then still update the app every month, or 
 | Anonymous live messages                                                                                                                                               | To ask something without your name                                                                | Members see the text, nobody sees the author. **The database stores the author for a while**, so that somebody can be banned for abuse | The author: 30 days after the topic closed. The text: never by itself                                                                                                                             |
 | Upvotes and claps                                                                                                                                                     | To show what is popular                                                                           | Everybody sees the number, not the names                                                                                               | Never by itself                                                                                                                                                                                   |
 | Drafts                                                                                                                                                                | To continue writing later                                                                         | Only the author                                                                                                                        | 1 year after the last change                                                                                                                                                                      |
-| Applications: motivation, CV and other files                                                                                                                          | To choose people for an opportunity                                                               | The applicant and who manages the opportunity. In a Q&A topic, members see the name, section, motivation and ticked documents          | After 12 months, counted from when the opportunity closed or was archived                                                                                                                         |
+| Applications: motivation, CV and other files                                                                                                                          | To choose people for a call                                                                       | The applicant and who manages the call. In a Q&A topic, members see the name, section, motivation and ticked documents                 | After 12 months, counted from when the call closed or was archived                                                                                                                                |
 | Voter list: name of the seat, who holds it, e-mail address, when they signed in and voted                                                                             | To let the right people vote once                                                                 | People who work on that vote                                                                                                           | The e-mail address 12 months after the vote. The rest never by itself                                                                                                                             |
 | IP address and browser of voters                                                                                                                                      | To investigate problems with a vote                                                               | People who can export the voter list                                                                                                   | 3 months after the vote                                                                                                                                                                           |
 | Choices in a **public** vote                                                                                                                                          | Everybody may know who voted what                                                                 | Members, once the results are published                                                                                                | Never by itself                                                                                                                                                                                   |
@@ -75,7 +75,7 @@ Whoever manages the server can read the whole database and all files. Keep that 
 
 - **ESN Accounts** checks who signs in, and so knows that somebody signs in to your app.
 - **Your e-mail provider** gets the address and the text of each e-mail.
-- **Google, Apple, Mozilla or Microsoft** deliver notifications to phones and laptops, only for people who switch them on. They see when a device gets something, but not what it says. You can switch this off for everybody under **Configurations > Parts of the App**.
+- **Google, Apple, Mozilla or Microsoft** deliver notifications to phones and laptops, only for people who switch them on. They see when a device gets something, but not what it says. You can switch this off for everybody under **Settings > Parts of the App**.
 - **Google** sees that your server asks for a Google Calendar, only if your team links one. It learns nothing about your members.
 - **Google, Apple, Microsoft or another calendar service** reads the calendar, only for people who add it to their own. It gets the same dates that every member sees, including those of linked Google Calendars.
 - **YouTube or Vimeo** see the IP address of people who press play on the live stream. The app loads nothing from them before that.
@@ -123,7 +123,7 @@ The GDPR gives no number of months. The rule is: **no longer than you need it**,
 - after a week, but not around an assembly: uploaded files and pictures that nothing uses;
 - after 36 months without signing in: the account. Its owner gets an e-mail 30 days before and keeps the account by signing in.
 
-You can change these periods under **Configurations > Privacy**, except the one for anonymous messages.
+You can change these periods under **Settings > Privacy**, except the one for anonymous messages.
 
 **What it never deletes by itself**: votes, results, who held which seat, proposals, decisions, topics, questions and answers.
 
@@ -143,7 +143,7 @@ People can ask what you have about them, or ask you to correct or delete it. **Y
 
 - **To see or receive their data.** Everybody can use **Download my data** on their own profile page. It does not have what others wrote about them, files on your own computers, or what is in backups. For people without an account, such as guests in a vote, collect it by hand with [the table](#what-the-app-stores) as a list. Leave out the data of other people.
 - **To correct it.** Name, e-mail address and section come from ESN Accounts. The person changes them there and signs in again.
-- **To delete it.** Use **Configurations > Privacy > Remove a member's data**. It deletes the account, applications with their files (also the copies in Q&A topics), drafts and badges. A signed letter of a delegation stays. Questions and answers stay under the name "Former member", and votes stay counted.
+- **To delete it.** Use **Settings > Privacy > Remove a member's data**. It deletes the account, applications with their files (also the copies in Q&A topics), drafts and badges. A signed letter of a delegation stays. Questions and answers stay under the name "Former member", and votes stay counted.
 
 After removing somebody, check these by hand:
 

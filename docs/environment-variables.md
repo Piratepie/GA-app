@@ -1,6 +1,6 @@
 # All settings of the server
 
-The app reads these when it starts, and stops with a message when one is wrong (`apps/api/src/env.ts`). Everything else is set in the app itself, under **Configurations**.
+The app reads these when it starts, and stops with a message when one is wrong (`apps/api/src/env.ts`). Everything else is set in the app itself, under **Settings**.
 
 - **You run the app for your organisation:** `setup.sh` fills in what you need. [Installing the app](./install.md) says when to change something in `.env`. Not every setting below is in that file: `docker-compose.yml` sets the others.
 - **You work on the code:** [CONTRIBUTING.md](../CONTRIBUTING.md#1-prerequisites--local-setup) has the values to start with.

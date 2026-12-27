@@ -43,7 +43,7 @@ test.describe
         try {
           await loginAs(page, PERSONAS.delegateNL.id, { navigateTo: '/dashboard' });
           const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
-          await expect(primaryNav.getByRole('link', { name: 'Dashboard' })).toBeVisible();
+          await expect(primaryNav.getByRole('link', { name: 'Home' })).toBeVisible();
           await expect(primaryNav.getByRole('link', { name: 'Voting' })).toHaveCount(0);
 
           await page.goto(`${e2eEnv.baseUrl}/voting`);
@@ -69,7 +69,7 @@ test.describe
           await loginAs(page, PERSONAS.delegateNL.id, { navigateTo: '/dashboard' });
           const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
           await expect(primaryNav.getByRole('link', { name: 'Topics' })).toHaveCount(0);
-          await expect(primaryNav.getByRole('link', { name: 'Dashboard' })).toBeVisible();
+          await expect(primaryNav.getByRole('link', { name: 'Home' })).toBeVisible();
           await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible();
 
           await page.goto(`${e2eEnv.baseUrl}/topics`);
@@ -104,7 +104,7 @@ test.describe
         try {
           await loginAs(page, PERSONAS.delegateNL.id, { navigateTo: '/dashboard' });
           const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
-          await expect(primaryNav.getByRole('link', { name: 'Opportunities' })).toHaveCount(0);
+          await expect(primaryNav.getByRole('link', { name: 'Calls' })).toHaveCount(0);
 
           await page.goto(`${e2eEnv.baseUrl}/opportunities`);
           await expect(

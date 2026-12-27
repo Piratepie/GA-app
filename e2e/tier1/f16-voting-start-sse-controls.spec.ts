@@ -251,7 +251,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       await loginAs(page, PERSONAS.admin.id);
       await page.clock.install({ time: Date.now() - 60 * 60_000 });
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
-      const publish = page.getByRole('button', { name: 'Publish session' });
+      const publish = page.getByRole('button', { name: 'Publish vote' });
       await publish.click();
       await expect(publish).toBeHidden();
       const { body } = await adminClient.get<VotingSessionDto>(path);
