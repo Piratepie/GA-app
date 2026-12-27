@@ -95,7 +95,13 @@ describe('Register of decisions (PostgreSQL 18)', () => {
 
     const { decisions } = await list(nl);
     expect(decisions).toMatchObject([
-      { source: 'VOTE', title: 'Approve the budget?', result: 'Approve', kind: 'OTHER' },
+      {
+        source: 'VOTE',
+        title: 'Approve the budget?',
+        result: 'Approve',
+        outcome: 'ADOPTED',
+        kind: 'OTHER',
+      },
     ]);
     const detail = await get(nl, decisions[0]?.id ?? '');
     expect(detail.ballot).toMatchObject({
@@ -137,7 +143,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
       }),
     );
     const detail = await get(nl, `vote-${ballot?.id}`);
-    expect(detail).toMatchObject({ result: 'Reject' });
+    expect(detail).toMatchObject({ result: 'Reject', outcome: 'REJECTED' });
     expect(detail.ballot?.options.map((option) => option.weight)).toEqual([1, 3]);
     expect(JSON.stringify(detail)).not.toContain('ESN Italy');
   });
@@ -177,6 +183,45 @@ describe('Register of decisions (PostgreSQL 18)', () => {
       ballot: { validWeight: 4 },
       amendments: [{ title: 'P1-A1: Not 40 but 45', outcome: 'ADOPTED' }],
     });
+  });
+
+  it('says that a vote adopted a proposal before anybody records it', async () => {
+    const proposal = await publishProposal(admin, await submitProposal(admin, { eventId }));
+    const session = await holdVote('FORM_PUBLIC');
+    await expectOk(
+      admin('PUT', `/proposals/${proposal.id}/decision`, { votingSessionId: session.id }),
+    );
+    await publishResults(session);
+    expect(await get(nl, `proposal-${proposal.id}`)).toMatchObject({ outcome: 'ADOPTED' });
+  });
+
+  it('gives a choice between candidates a winner and no outcome', async () => {
+    const vote = await createVote(admin, { type: 'IMMEDIATE', seats: SEATS, start: false });
+    const { ballots } = await expectOk(
+      admin<VotingSessionDto>('PUT', `/voting-sessions/${vote.id}/ballots`, {
+        ballots: [{ text: 'President', majorityType: 'SIMPLE', options: ['Anna', 'Boris'] }],
+      }),
+    );
+    const [ballot] = ballots;
+    await expectOk(
+      admin('POST', `/voting-sessions/${vote.id}/immediate-results`, {
+        publish: true,
+        ballotCounts: [
+          { ballotId: ballot?.id, optionWeights: { [ballot?.options[0]?.id ?? '']: 2 } },
+        ],
+      }),
+    );
+    expect((await list(nl)).decisions).toMatchObject([{ result: 'Anna', outcome: null }]);
+  });
+
+  it('refuses a yes or no question with three options', async () => {
+    const vote = await createVote(admin, { type: 'IMMEDIATE', start: false });
+    const { status } = await admin('PUT', `/voting-sessions/${vote.id}/ballots`, {
+      ballots: [
+        { text: 'Host', majorityType: 'SIMPLE', isApproval: true, options: ['A', 'B', 'C'] },
+      ],
+    });
+    expect(status).toBe(400);
   });
 
   it('does not guess which ballot belongs to which proposal', async () => {

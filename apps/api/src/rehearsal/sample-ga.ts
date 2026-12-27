@@ -112,7 +112,7 @@ async function registerDelegates(call: PracticeCall, eventId: string): Promise<v
   }
 }
 
-const APPROVE_OR_REJECT = ['Approve', 'Reject'];
+const APPROVE_OR_REJECT = { isApproval: true, options: ['Approve', 'Reject'] };
 
 async function prepareGa(call: PracticeCall): Promise<void> {
   const published = new Date(Date.now() - 60_000).toISOString();
@@ -153,7 +153,7 @@ async function prepareGa(call: PracticeCall): Promise<void> {
   );
   const showOfHands = await addVote(
     { name: 'Approval of the agenda', description: 'A show of hands.', type: 'IMMEDIATE' },
-    [{ text: 'Approve the agenda?', majorityType: 'SIMPLE', options: APPROVE_OR_REJECT }],
+    [{ text: 'Approve the agenda?', majorityType: 'SIMPLE', ...APPROVE_OR_REJECT }],
   );
   const budget = await addVote(
     {
@@ -162,10 +162,11 @@ async function prepareGa(call: PracticeCall): Promise<void> {
       type: 'FORM_SECRET',
     },
     [
-      { text: 'Approve the practice budget?', majorityType: 'SIMPLE', options: APPROVE_OR_REJECT },
+      { text: 'Approve the practice budget?', majorityType: 'SIMPLE', ...APPROVE_OR_REJECT },
       {
         text: 'Where should the next practice GA take place?',
         majorityType: 'RELATIVE',
+        isApproval: false,
         options: ['Atlantis', 'Camelot', 'Moonbase'],
       },
     ],
@@ -178,7 +179,7 @@ async function prepareGa(call: PracticeCall): Promise<void> {
       type: 'FORM_PUBLIC',
       quorumRule: 'HALF_OF_SEATS',
     },
-    [{ text: 'Approve the change?', majorityType: 'TWO_THIRDS', options: APPROVE_OR_REJECT }],
+    [{ text: 'Approve the change?', majorityType: 'TWO_THIRDS', ...APPROVE_OR_REJECT }],
   );
 
   const wall = await call<{ id: string }>('POST', '/topics', {

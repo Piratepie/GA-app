@@ -92,6 +92,7 @@ export function toBallotDto(ballot: BallotRow): VotingBallotDto {
     id: ballot.id,
     text: ballot.text,
     majorityType: ballot.majorityType,
+    isApproval: ballot.isApproval,
     sortOrder: ballot.sortOrder,
     options: ballot.options
       .filter((option) => !option.isAbstain)

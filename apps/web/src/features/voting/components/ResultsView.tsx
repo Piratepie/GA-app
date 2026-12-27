@@ -1,4 +1,9 @@
-import { type BallotResultDto, lacksQuorum, type VotingResultsDto } from '@ga-app/shared';
+import {
+  approvalOutcome,
+  type BallotResultDto,
+  lacksQuorum,
+  type VotingResultsDto,
+} from '@ga-app/shared';
 import { CheckCircle2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +35,11 @@ function VoterList({ title, voters }: { title: string; voters: string[] }) {
   );
 }
 
+function tieOrNoMajority({ isTie, isApproval }: BallotResultDto): string {
+  if (!isTie) return 'voting.results.noMajority';
+  return isApproval ? 'voting.results.tieOnApproval' : 'voting.results.tie';
+}
+
 export function BallotResult({
   ballot,
   isWithoutQuorum = false,
@@ -46,16 +56,17 @@ export function BallotResult({
   if (isWithoutQuorum) {
     outcome = <Badge variant="destructive">{t('voting.quorum.notMet')}</Badge>;
   } else if (winnerId) {
+    const decision = approvalOutcome(ballot);
     const winner = ballot.options.find((option) => option.optionId === winnerId);
     outcome = (
-      <Badge variant="success">{t('voting.results.winner', { name: winner?.label })}</Badge>
-    );
-  } else {
-    outcome = (
-      <Badge variant="outline">
-        {ballot.isTie ? t('voting.results.tie') : t('voting.results.noMajority')}
+      <Badge variant={decision === 'REJECTED' ? 'destructive' : 'success'}>
+        {decision
+          ? t(`proposals.outcomes.${decision}`)
+          : t('voting.results.winner', { name: winner?.label })}
       </Badge>
     );
+  } else {
+    outcome = <Badge variant="outline">{t(tieOrNoMajority(ballot))}</Badge>;
   }
 
   return (

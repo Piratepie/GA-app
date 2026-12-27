@@ -17,7 +17,7 @@ export const DecisionSummarySchema = z.object({
   reference: z.string().nullable(),
   title: z.string(),
   kind: DecisionKindSchema,
-  /** Null for an election, or as long as nobody recorded it. */
+  /** Recorded by the team, or else what the vote decided. Null for an election. */
   outcome: ProposalOutcomeSchema.nullable(),
   /** The option that won, or for a past decision the result in words. */
   result: z.string().nullable(),

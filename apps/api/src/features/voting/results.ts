@@ -61,6 +61,7 @@ function computeBallot(input: ResultsInput, ballot: BallotRow): BallotResultDto 
     ballotId: ballot.id,
     text: ballot.text,
     majorityType: ballot.majorityType,
+    isApproval: ballot.isApproval,
     castWeight: Number(evaluation.castWeight),
     validWeight: Number(evaluation.validWeight),
     abstainWeight: Number(evaluation.abstainWeight),

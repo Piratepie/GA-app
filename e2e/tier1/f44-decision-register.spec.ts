@@ -69,7 +69,12 @@ test.describe('Tier 1 — F44: Register of decisions', () => {
       // A vote is not there before its results are published.
       await adminClient.put(`/api/v1/voting-sessions/${vote.id}/ballots`, {
         ballots: [
-          { text: `Budget ${run}`, majorityType: 'SIMPLE', options: ['In favour', 'Against'] },
+          {
+            text: `Budget ${run}`,
+            majorityType: 'SIMPLE',
+            isApproval: true,
+            options: ['In favour', 'Against'],
+          },
         ],
       });
       await adminClient.post(`/api/v1/voting-sessions/${vote.id}/voters`, {
@@ -108,7 +113,7 @@ test.describe('Tier 1 — F44: Register of decisions', () => {
       // The team leaves the vote out, for example because it was a test.
       await page.reload();
       await page.getByRole('link', { name: `Budget ${run}` }).click();
-      await expect(page.getByText('“In favour” won the vote.')).toBeVisible();
+      await expect(page.getByText('Adopted')).toHaveCount(2);
       await assertWcagAA(page, 'Decision with a vote');
       await page.getByRole('switch', { name: 'Show this vote in the register' }).click();
       await expect(page.getByText('Not in the register')).toBeVisible();

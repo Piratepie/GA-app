@@ -148,7 +148,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     // Of 10 votes 7 were for and 2 against; the absent one does not count for the majority.
     expect(text).toContain('Approve\n7\n70.00%\n77.78%\n');
     expect(text).toContain('Absent\n1\n10.00%\n');
-    expect(text).toContain('“Approve” won with 77.78%.');
+    expect(text).toContain('Adopted: “Approve” had 77.78%.');
     // 30 days after the last day on the agenda.
     expect(text).toContain('by Tuesday, 15 June 2027');
   });
@@ -202,7 +202,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     // What members write cannot become a link or a picture.
     expect(text).not.toMatch(/(?<!\\)\[Click|(?<!\\)<img/);
     expect(text).toContain('**[Written beforehand]** ');
-    expect(text).toContain('**Outcome:** “Approve” won with 77.78%.');
+    expect(text).toContain('**Outcome:** Adopted: “Approve” had 77.78%.');
   });
 
   it('uses the number of days from the settings', async () => {
