@@ -18,7 +18,8 @@ export type RoleMapping = Record<UserRole, string[]>;
 export const ESN_DEFAULT_ROLE_MAP: RoleMapping = {
   INTERNATIONAL_BOARD: [
     'international.president',
-    'international.vicepresident',
+    'international.vpgovernance',
+    'international.vpdevelopment',
     'international.treasurer',
     'international.webprojectadministrator',
     'international.externalrelations',

@@ -54,6 +54,20 @@ describe('matchEsnRole & resolveAppRoles', () => {
     expect(resolveAppRoles(['local.regularboardmember'])).toEqual(['LOCAL_BOARD', 'LOCAL_LEVEL']);
   });
 
+  it('knows every position in the International Board by its name in ESN Accounts', () => {
+    for (const position of [
+      'president',
+      'vpGovernance',
+      'vpDevelopment',
+      'treasurer',
+      'externalRelations',
+      'webProjectAdministrator',
+    ]) {
+      expect(resolveAppRoles([`International.${position}`])).toContain('INTERNATIONAL_BOARD');
+    }
+    expect(resolveAppRoles(['International.boardAlumnus'])).toEqual(['INTERNATIONAL_LEVEL']);
+  });
+
   it('allows anyone when allowedRoles is empty', () => {
     expect(isAllowedBasedOnRoles([], [])).toBe(true);
     expect(isAllowedBasedOnRoles(['local.member'], ['INTERNATIONAL_BOARD'])).toBe(false);
