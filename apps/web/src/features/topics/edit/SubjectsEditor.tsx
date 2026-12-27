@@ -1,5 +1,5 @@
 import { type SubjectType, SubjectTypeSchema, type TopicSubjectInput } from '@ga-app/shared';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -89,7 +89,7 @@ export function SubjectsEditor({
               aria-label={t('topics.form.removeSubject', { number })}
               onClick={() => onChange(value.filter((item) => item.key !== subject.key))}
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         );

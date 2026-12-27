@@ -1,5 +1,5 @@
 import type { GaEventDto } from '@ga-app/shared';
-import { Plus } from 'lucide-react';
+import { CalendarDays, Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -145,9 +146,7 @@ export function EventsTab() {
           {eventsQuery.isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : events.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {t('common.noResults')}
-            </p>
+            <EmptyState icon={CalendarDays}>{t('common.noResults')}</EmptyState>
           ) : (
             <ul className="divide-y divide-border">
               {events.map((ev) => (

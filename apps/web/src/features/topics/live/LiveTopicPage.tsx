@@ -1,4 +1,5 @@
 import type { LiveMessageDto, TopicDto } from '@ga-app/shared';
+import { MessageSquareText } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router';
@@ -7,6 +8,7 @@ import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Label } from '@/components/ui/label';
 import { RichText } from '@/components/ui/rich-text';
 import { Select } from '@/components/ui/select';
@@ -145,7 +147,7 @@ function Column({
       <h2 id={id} className="text-lg font-semibold">
         {title}
       </h2>
-      {messages.length === 0 && <p className="text-sm text-muted-foreground">{empty}</p>}
+      {messages.length === 0 && <EmptyState icon={MessageSquareText}>{empty}</EmptyState>}
       <ul className="space-y-3">
         {messages.map((message) => (
           <li key={message.id}>

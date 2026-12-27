@@ -1,13 +1,13 @@
 import type { PickedOrganisation } from '@ga-app/shared';
-import { sliceAngle, sliceColor, slicePath } from './wheel';
+import { isAtLeft, sliceAngle, sliceColor, slicePath } from './wheel';
 
 const RADIUS = 100;
 const MAX_NAME_LENGTH = 16;
-const DARK = '#0f172a';
+const DARK = '#000000';
 const COLORS = [
   { fill: 'var(--esn-dark-blue)', text: '#ffffff' },
   { fill: 'var(--esn-cyan)', text: DARK },
-  { fill: 'var(--esn-pink)', text: '#ffffff' },
+  { fill: 'var(--esn-pink)', text: DARK },
   { fill: 'var(--esn-green)', text: DARK },
   { fill: 'var(--esn-orange)', text: DARK },
 ] as const;
@@ -46,6 +46,9 @@ export function Wheel({
         <circle r={RADIUS + 2} className="fill-foreground" />
         {organisations.map(({ code, name }, index) => {
           const color = COLORS[sliceColor(index, count, COLORS.length)] ?? COLORS[0];
+          const middle = (index + 0.5) * angle;
+          // At the left side, turn the name around, so that nobody has to read upside down.
+          const isLeft = isAtLeft(middle + rotation);
           return (
             <g key={code}>
               {count === 1 ? (
@@ -59,9 +62,9 @@ export function Wheel({
                 />
               )}
               <text
-                transform={`rotate(${(index + 0.5) * angle - 90})`}
-                x={RADIUS - 7}
-                textAnchor="end"
+                transform={`rotate(${middle + (isLeft ? 90 : -90)})`}
+                x={isLeft ? 7 - RADIUS : RADIUS - 7}
+                textAnchor={isLeft ? 'start' : 'end'}
                 dominantBaseline="central"
                 fontSize={fontSize}
                 fontWeight={600}

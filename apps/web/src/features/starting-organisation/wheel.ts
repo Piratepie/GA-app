@@ -13,6 +13,12 @@ export function wheelRotation(index: number, count: number, pickNumber: number):
   return pickNumber * TURNS_PER_PICK * 360 - (index + 0.5) * sliceAngle(count);
 }
 
+/** Whether this place is in the left half, in degrees clockwise from the top. */
+export function isAtLeft(degrees: number): boolean {
+  const onCircle = ((Math.round(degrees) % 360) + 360) % 360;
+  return onCircle > 180;
+}
+
 /** The outline of one slice, for a wheel with this radius around 0,0. */
 export function slicePath(index: number, count: number, radius: number): string {
   const point = (degrees: number) => {

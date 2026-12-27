@@ -1,6 +1,8 @@
+import { SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -77,9 +79,7 @@ export function VotingSearchPage() {
 
       {sessions.isLoading && <Skeleton className="h-48 w-full" />}
       {sessions.error && <Alert variant="error">{errorMessage(sessions.error)}</Alert>}
-      {matching?.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">{t('common.noResults')}</p>
-      )}
+      {matching?.length === 0 && <EmptyState icon={SearchX}>{t('common.noResults')}</EmptyState>}
       {matching && <SessionList sessions={matching} />}
     </div>
   );

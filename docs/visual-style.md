@@ -24,6 +24,26 @@ The app follows the spirit of ESN's Visual Identity Manual (the VIM, version of 
 - **Red, green and amber for errors, success and warnings.** People know these from other apps, and the ESN colours have no meaning of their own.
 - **The star next to the name of the app instead of the full logotype.** The descriptor "Erasmus Student Network" would be unreadable at that size. Star on the left and name on the right is how the manual builds event logos (page 17).
 
+## Icons
+
+The icons come from `lucide-react`. One icon has one meaning, so look here before you add one:
+
+| Icon                                 | Meaning                                                          |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| The icons in `navRegistry.ts`        | The parts of the app, in the menu and where such a list is empty |
+| `ChevronLeft`                        | Back                                                             |
+| `X`                                  | Close, or take something out of a list                           |
+| `Ellipsis`                           | More actions, or more parts of the app                           |
+| `FileText`                           | A file or document                                               |
+| `ExternalLink`                       | Opens another website                                            |
+| `Link2`                              | Copy the link                                                    |
+| `Bell`, `BellPlus` and `BellRing`    | Notifications, follow, and following                             |
+| `Hand`                               | Ask to speak                                                     |
+| `PartyPopper` and `ThumbsUp`         | Applause for an answer, and support for a question               |
+| `Search`, `SearchX` and `ListFilter` | Search, nothing found, and filters                               |
+
+Actions in a menu have no icon.
+
 ## Dark mode
 
 The app follows the setting of the device. Members can choose light or dark under **Profile > Preferences**; the browser remembers it, so a phone and a laptop can differ.
@@ -53,4 +73,6 @@ The app follows the setting of the device. Members can choose light or dark unde
 - For a projector, put the class `dark` on the page and use the same tokens.
 - Give a new part of the app a colour in `sectionColor.ts`. Without one it is dark blue.
 - For the buttons to manage something, use `ActionBar`: one or two that people use most, and the rest in its menu with deleting last. In a row or a small card, use it with `isInRow`: one round button at the right, with everything in the menu.
+- Where a list has nothing in it, use `EmptyState`: an icon and one sentence, with the next step if there is one.
+- A `Badge` is light. Only buttons and the place where somebody is in the menu are solid blue.
 - The colour of a band or label is never the only way to tell something.

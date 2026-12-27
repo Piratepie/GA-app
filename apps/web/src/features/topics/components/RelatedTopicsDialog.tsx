@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
@@ -45,7 +45,7 @@ export function RelatedTopicsDialog({
                 aria-label={t('topics.related.remove', { name: topic.name })}
                 onClick={() => setRelated.mutate({ otherId: topic.id, linked: false })}
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </li>
           ))}

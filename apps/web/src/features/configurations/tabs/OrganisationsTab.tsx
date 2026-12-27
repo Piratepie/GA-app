@@ -12,6 +12,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
@@ -156,9 +157,7 @@ export function OrganisationsTab() {
           {error && <Alert variant="error">{errorMessage(error)}</Alert>}
           {list.isLoading && <Skeleton className="h-40 w-full" />}
           {list.data && rows.length === 0 && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {t('configurations.organisations.empty')}
-            </p>
+            <EmptyState>{t('configurations.organisations.empty')}</EmptyState>
           )}
           {rows.length > 0 && (
             <ul className="divide-y divide-border">

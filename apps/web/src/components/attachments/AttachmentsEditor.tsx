@@ -1,5 +1,5 @@
 import type { AttachmentInput } from '@ga-app/shared';
-import { Trash2, Upload } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
@@ -68,7 +68,7 @@ export function AttachmentsEditor({
             aria-label={t('attachments.remove', { name: attachment.label })}
             onClick={() => onChange(value.filter((item) => item !== attachment))}
           >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       ))}

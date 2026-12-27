@@ -4,7 +4,7 @@ import {
   type DecisionSummaryDto,
   ProposalOutcomeSchema,
 } from '@ga-app/shared';
-import { Plus } from 'lucide-react';
+import { Plus, SearchX } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { Field } from '@/components/ui/field';
 import { FilterPanel } from '@/components/ui/filter-panel';
@@ -151,9 +152,13 @@ function Results({
   const { t } = useTranslation();
   return (
     <>
-      <p className="text-sm text-muted-foreground" aria-live="polite">
-        {data.total === 0 ? t('decisions.empty') : t('decisions.count', { count: data.total })}
-      </p>
+      <div className="text-sm text-muted-foreground" aria-live="polite">
+        {data.total === 0 ? (
+          <EmptyState icon={SearchX}>{t('decisions.empty')}</EmptyState>
+        ) : (
+          t('decisions.count', { count: data.total })
+        )}
+      </div>
       <EntryList>
         {data.decisions.map((decision) => (
           <li key={decision.id}>

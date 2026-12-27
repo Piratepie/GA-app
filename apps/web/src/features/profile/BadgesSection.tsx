@@ -1,5 +1,6 @@
 import type { BadgeDto, UserBadgeDto } from '@ga-app/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Award } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BadgeImage } from '@/components/badges/BadgeImage';
@@ -8,6 +9,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { apiGet } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -36,9 +38,7 @@ export function BadgesSection() {
         {t('badges.title')}
       </h2>
       {openError && <Alert variant="error">{errorMessage(openError)}</Alert>}
-      {data?.badges.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t('badges.empty')}</p>
-      )}
+      {data?.badges.length === 0 && <EmptyState icon={Award}>{t('badges.empty')}</EmptyState>}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {data?.badges.map((badge) => (
           <li key={badge.badgeId}>

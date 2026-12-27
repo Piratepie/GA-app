@@ -57,10 +57,9 @@ export function BadgesToEarn({
   return (
     <>
       {forEverybody.length > 0 && (
-        <div className="space-y-3 pt-2">
-          <h3 className="font-semibold">{t('badges.toEarn')}</h3>
-          <ul className={GRID}>{forEverybody.map(card)}</ul>
-        </div>
+        <MoreBadges title={t('badges.toEarn', { count: forEverybody.length })}>
+          {forEverybody.map(card)}
+        </MoreBadges>
       )}
       {forTeams.length > 0 && (
         <MoreBadges
@@ -88,7 +87,7 @@ function MoreBadges({
   children,
 }: {
   title: string;
-  hint: string;
+  hint?: string;
   children: ReactNode;
 }) {
   return (
@@ -96,7 +95,7 @@ function MoreBadges({
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline-offset-4 hover:underline">
         {title}
       </summary>
-      <p className="mb-3 text-sm text-muted-foreground">{hint}</p>
+      {hint && <p className="mb-3 text-sm text-muted-foreground">{hint}</p>}
       <ul className={GRID}>{children}</ul>
     </details>
   );

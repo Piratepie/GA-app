@@ -1,11 +1,12 @@
 import type { VotingSessionSummaryDto } from '@ga-app/shared';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Vote } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EntryList, EntryRow } from '@/components/ui/entry-list';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
@@ -65,9 +66,7 @@ export function VotingListPage() {
 
       {!sessions && !all.error && <Skeleton className="h-48 w-full" />}
       {problem && <Alert variant="error">{errorMessage(problem)}</Alert>}
-      {sessions?.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">{t('voting.empty')}</p>
-      )}
+      {sessions?.length === 0 && <EmptyState icon={Vote}>{t('voting.empty')}</EmptyState>}
       {sessions && <SessionList sessions={sessions} />}
 
       <Link to="/voting/search" className={buttonVariants({ variant: 'outline' })}>

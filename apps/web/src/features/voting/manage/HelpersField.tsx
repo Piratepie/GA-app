@@ -1,5 +1,5 @@
 import type { VotingRolesDto } from '@ga-app/shared';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,7 +56,7 @@ export function HelpersField({
             aria-label={t('voting.form.removeHelper', { number: index + 1 })}
             onClick={() => onChange(helpers.filter((_, i) => i !== index))}
           >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       ))}

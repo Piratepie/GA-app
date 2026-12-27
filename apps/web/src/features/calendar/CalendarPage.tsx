@@ -1,11 +1,12 @@
 import { CalendarEntryTypeSchema, type CalendarItemDto, dayIn } from '@ga-app/shared';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { Select } from '@/components/ui/select';
@@ -201,9 +202,7 @@ function Day({ day, items }: { day: string; items: CalendarItemDto[] }) {
       <h2 id="calendar-day" className="text-xl font-bold">
         {formatDay(day)}
       </h2>
-      {items.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t('calendar.emptyDay')}</p>
-      )}
+      {items.length === 0 && <EmptyState icon={CalendarDays}>{t('calendar.emptyDay')}</EmptyState>}
       <ItemList items={items} showsDay={false} />
     </section>
   );
@@ -220,7 +219,7 @@ function Upcoming({ items, today }: { items: CalendarItemDto[]; today: string })
     months.set(month, [...(months.get(month) ?? []), item]);
   }
   if (items.length === 0) {
-    return <p className="py-8 text-sm text-muted-foreground">{t('calendar.empty')}</p>;
+    return <EmptyState icon={CalendarDays}>{t('calendar.empty')}</EmptyState>;
   }
   return [...months].map(([month, ofMonth]) => (
     <section key={month} aria-labelledby={`month-${month}`} className="space-y-3">

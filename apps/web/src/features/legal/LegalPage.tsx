@@ -1,5 +1,5 @@
 import type { LegalDocumentSummaryDto } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, ExternalLink, FileText, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, FileText, Plus, Scale } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
@@ -45,7 +46,7 @@ export function LegalPage() {
       {isLoading && <Skeleton className="h-24 w-full" />}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {data && documents.length === 0 && !config.privacyPolicyUrl && (
-        <p className="py-2 text-sm text-muted-foreground">{t('legal.empty')}</p>
+        <EmptyState icon={Scale}>{t('legal.empty')}</EmptyState>
       )}
       {(documents.length > 0 || config.privacyPolicyUrl) && (
         <Card>

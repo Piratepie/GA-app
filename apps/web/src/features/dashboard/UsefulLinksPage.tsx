@@ -1,5 +1,5 @@
 import type { UsefulLinkDto } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bookmark, ExternalLink } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -50,7 +51,7 @@ export function UsefulLinksPage() {
       {isLoading && <Skeleton className="h-24 w-full" />}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {data && links.length === 0 && (
-        <p className="py-2 text-sm text-muted-foreground">{t('dashboard.links.empty')}</p>
+        <EmptyState icon={Bookmark}>{t('dashboard.links.empty')}</EmptyState>
       )}
       {links.length > 0 && (
         <Card>

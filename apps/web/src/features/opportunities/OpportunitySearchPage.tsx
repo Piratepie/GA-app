@@ -1,6 +1,8 @@
+import { SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
@@ -54,7 +56,7 @@ export function OpportunitySearchPage() {
       {isLoading && <Skeleton className="h-48 w-full" />}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {data?.opportunities.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">{t('common.noResults')}</p>
+        <EmptyState icon={SearchX}>{t('common.noResults')}</EmptyState>
       )}
       {data && <OpportunityRows opportunities={data.opportunities} />}
       {data && (

@@ -1,8 +1,9 @@
 import { ACTIVITY_AREAS } from '@ga-app/shared';
-import { Download } from 'lucide-react';
+import { Download, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -123,7 +124,7 @@ export function ActivityLogPanel() {
       {activity.isLoading && <Skeleton className="h-64 w-full" />}
       {activity.error && <Alert variant="error">{errorMessage(activity.error)}</Alert>}
       {activity.data?.entries.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">{t('common.noResults')}</p>
+        <EmptyState icon={SearchX}>{t('common.noResults')}</EmptyState>
       )}
       {activity.data && (
         <>

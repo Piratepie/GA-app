@@ -1,7 +1,9 @@
 import { TopicSortSchema, TopicTypeSchema } from '@ga-app/shared';
+import { SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { Input } from '@/components/ui/input';
@@ -125,7 +127,7 @@ export function TopicSearchPage() {
       {topics.isLoading && <Skeleton className="h-48 w-full" />}
       {topics.error && <Alert variant="error">{errorMessage(topics.error)}</Alert>}
       {topics.data?.topics.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">{t('common.noResults')}</p>
+        <EmptyState icon={SearchX}>{t('common.noResults')}</EmptyState>
       )}
       {topics.data && <TopicRows topics={topics.data.topics} />}
       {topics.data && (

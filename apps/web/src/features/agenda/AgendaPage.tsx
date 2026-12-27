@@ -1,5 +1,5 @@
 import type { AgendaDto } from '@ga-app/shared';
-import { Plus } from 'lucide-react';
+import { ListOrdered, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PendingVotesBanner } from '@/features/voting';
@@ -88,7 +89,7 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
         </div>
       )}
       {agenda.items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('agenda.empty')}</p>
+        <EmptyState icon={ListOrdered}>{t('agenda.empty')}</EmptyState>
       ) : (
         <AgendaItems agenda={agenda} eventId={eventId} linkedId={linkedId} />
       )}

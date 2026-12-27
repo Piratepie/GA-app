@@ -1,4 +1,6 @@
 import type { CommunicationSummaryDto } from '@ga-app/shared';
+import { Newspaper } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ArticleCard } from './components';
 
 /** One large article and four rows of two or three. */
@@ -13,7 +15,7 @@ export function ArticleGrid({
   emptyText: string;
 }) {
   const [lead, ...rest] = articles;
-  if (!lead) return <p className="py-8 text-sm text-muted-foreground">{emptyText}</p>;
+  if (!lead) return <EmptyState icon={Newspaper}>{emptyText}</EmptyState>;
   return (
     <>
       <ArticleCard article={lead} isLead />

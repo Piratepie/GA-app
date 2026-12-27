@@ -1,6 +1,6 @@
 import type { BadgeDto, SaveBadgeInput, UserBadgeDto, UserSummaryDto } from '@ga-app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BadgeImage } from '@/components/badges/BadgeImage';
@@ -106,7 +106,7 @@ function MemberBadges({ user, badges }: { user: UserSummaryDto; badges: BadgeDto
               disabled={revoke.isPending}
               onClick={() => revoke.mutate(badge.badgeId, { onError })}
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </Button>
           </li>
         ))}
