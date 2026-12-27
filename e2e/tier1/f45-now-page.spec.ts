@@ -238,4 +238,54 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       await adminClient.post(`/api/v1/events/${event.id}/archive`);
     }
   });
+
+  test('T1-F45-03: The chair follows, extends and stops the vote without leaving "Now" @m6 @ui @wcag', async ({
+    adminClient,
+    page: chair,
+  }) => {
+    const event = await createEvent(adminClient);
+    const voteId = await createLinkedVote(adminClient, event.id);
+    const agendaPath = `/api/v1/agenda/${event.id}`;
+    let itemId: string | undefined;
+    try {
+      const { body } = await adminClient.post<Agenda>(`${agendaPath}/items`, {
+        title: 'Budget',
+        votingSessionId: voteId,
+      });
+      itemId = body.items[0]?.id;
+      await adminClient.put(`${agendaPath}/current`, { itemId });
+      await adminClient.put(agendaPath, { isPublished: true });
+      await adminClient.post(`/api/v1/voting-sessions/${voteId}/start`, {
+        endsAt: futureIso(10),
+        timezone: 'Europe/Brussels',
+        sendOpenEmail: false,
+      });
+      const endsAt = async () =>
+        (await adminClient.get<{ endsAt: string }>(`/api/v1/voting-sessions/${voteId}`)).body
+          .endsAt;
+      const before = Date.parse(await endsAt());
+
+      await chair.setViewportSize(PHONE);
+      await loginViaCasUI(chair, PERSONAS.admin.id);
+      await chair.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);
+      const vote = chair.getByRole('region', { name: 'Vote on the budget' });
+      await expect(vote.getByText('0 of 1 voted')).toBeVisible();
+      await expect(vote.getByRole('link', { name: 'Manage this vote' })).toBeVisible();
+      await assertWcagAA(chair, 'The chair during a vote on Now');
+
+      await vote.getByRole('button', { name: '+5 min' }).click();
+      await expect.poll(async () => Date.parse(await endsAt()) - before).toBe(5 * 60_000);
+
+      await vote.getByRole('button', { name: 'Stop voting' }).click();
+      const dialog = chair.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Stop voting' }).click();
+      await expect(vote.getByText('Closed', { exact: true })).toBeVisible();
+      await expect(vote.getByRole('button', { name: 'Stop voting' })).toHaveCount(0);
+      await expect(chair).toHaveURL(/\/now/);
+    } finally {
+      if (itemId) await adminClient.delete(`/api/v1/agenda/items/${itemId}`);
+      await adminClient.post(`/api/v1/voting-sessions/${voteId}/archive`);
+      await adminClient.post(`/api/v1/events/${event.id}/archive`);
+    }
+  });
 });

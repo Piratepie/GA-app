@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/dates';
-import { useVotingSession } from '../api';
+import { useSessionUpdates, useVotingSession } from '../api';
 import { SessionBody } from '../VotingSessionPage';
+import { RunningVote } from './RunningVote';
 import { SessionStatusBadge } from './SessionBadges';
 
 /** A vote in the plenary, where people can vote without leaving it. */
@@ -18,16 +19,18 @@ export function CurrentVote({
 }) {
   const { t } = useTranslation();
   const { data } = useVotingSession(summary.id);
+  useSessionUpdates(summary.id, summary.canManage);
   const session = data ?? summary;
   const headingId = `vote-${summary.id}`;
   const body = (
     <>
+      {data?.canManage && data.status === 'OPEN' && <RunningVote session={data} />}
       {data ? <SessionBody session={data} /> : <Skeleton className="h-32 w-full" />}
       <Link
-        to={`/voting/${summary.id}`}
+        to={`/voting/${summary.id}${summary.canManage ? '/manage' : ''}`}
         className="inline-flex min-h-11 items-center text-sm font-semibold text-esn-cyan-text underline-offset-4 hover:underline"
       >
-        {t('voting.toVotePage')}
+        {t(summary.canManage ? 'voting.manage.actions' : 'voting.toVotePage')}
       </Link>
     </>
   );
