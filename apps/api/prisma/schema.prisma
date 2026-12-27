@@ -904,6 +904,8 @@ model VotingBallot {
   text         String       @map("text")
   majorityType MajorityType @map("majority_type")
   sortOrder    Int          @default(0) @map("sort_order")
+  /// Yes or no to one proposal: the first option adopts it and the second one rejects it
+  isApproval   Boolean      @default(false) @map("is_approval")
   /// Only for the register of decisions, once the results are published
   decisionKind DecisionKind @default(OTHER) @map("decision_kind")
   inRegister   Boolean      @default(true) @map("in_register")

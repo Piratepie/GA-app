@@ -239,6 +239,7 @@ A list first shows only what matters now. Everything else stays within reach, bu
 - `/decisions` lists what every assembly decided, for everybody who is signed in. `features/decisions/register.ts` puts it together on each request, so nothing is stored twice.
 - It has every ballot with published results (`features/voting/decisions.ts`, which `app.ts` passes to it), every published proposal with a decision, and what the team entered or imported (`past_decisions`). This is the same rule as for the draft minutes.
 - A ballot and a proposal become one entry when the ballot has the name of the proposal, or when both are the only one in that vote. Otherwise the register does not guess and links to the whole vote.
+- A ballot with `is_approval` is a yes or no question: its first option adopts the proposal and the second one rejects it (`approvalOutcome` in `packages/shared`). The results, the register and the draft minutes then say "Adopted" or "Rejected". Do not look at the names of the options for this, because a team can write them in its own language.
 - Only totals: it never has who voted what, not even for a public vote. The page of the vote has that.
 - Somebody with `decisions.manage` can leave out a ballot, such as a test vote, and say what kind of decision it was. These are two columns of `voting_ballots`. They do not change the vote.
 - An import is all or nothing. A decision with the same day, assembly and title is skipped.

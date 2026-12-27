@@ -14,7 +14,9 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
@@ -25,6 +27,7 @@ function toInput(ballot: VotingBallotDto): BallotInput {
   return {
     text: ballot.text,
     majorityType: ballot.majorityType,
+    isApproval: ballot.isApproval,
     options: ballot.options.map((option) => option.label),
   };
 }
@@ -140,6 +143,7 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
           initial={{
             text: '',
             majorityType: 'SIMPLE',
+            isApproval: true,
             options: [t('voting.ballots.approve'), t('voting.ballots.reject')],
           }}
           onSave={(input) => saveEdited(ballots.length, input)}
@@ -180,6 +184,7 @@ function BallotEditor({
   const [text, setText] = useState(initial.text);
   const [majorityType, setMajorityType] = useState<MajorityType>(initial.majorityType);
   const [options, setOptions] = useState(() => toDrafts(initial.options));
+  const [isApproval, setIsApproval] = useState(initial.isApproval);
   const noneOfTheAbove = t('voting.ballots.noneOfTheAbove');
   const [showHelp, setShowHelp] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -190,6 +195,7 @@ function BallotEditor({
     // "None of the above" stays the last choice when another candidate is added.
     const position = options.at(-1)?.label === noneOfTheAbove ? options.length - 1 : options.length;
     setOptions(options.toSpliced(position, 0, option));
+    setIsApproval(false);
   };
 
   const save = async (event: FormEvent) => {
@@ -197,7 +203,12 @@ function BallotEditor({
     setSaving(true);
     setError(null);
     try {
-      await onSave({ text, majorityType, options: options.map((option) => option.label) });
+      await onSave({
+        text,
+        majorityType,
+        isApproval,
+        options: options.map((option) => option.label),
+      });
     } catch (err) {
       setError(errorMessage(err));
       setSaving(false);
@@ -259,14 +270,20 @@ function BallotEditor({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setOptions(toDrafts(initial.options))}
+                onClick={() => {
+                  setOptions(toDrafts(initial.options));
+                  setIsApproval(true);
+                }}
               >
                 {t('voting.ballots.templateMotion')}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setOptions(toDrafts(['', '', noneOfTheAbove]))}
+                onClick={() => {
+                  setOptions(toDrafts(['', '', noneOfTheAbove]));
+                  setIsApproval(false);
+                }}
               >
                 {t('voting.ballots.templateElection')}
               </Button>
@@ -279,13 +296,15 @@ function BallotEditor({
                 value={option.label}
                 required
                 maxLength={300}
-                onChange={(event) =>
+                onChange={(event) => {
                   setOptions((prev) =>
                     prev.map((item) =>
                       item.key === option.key ? { ...item, label: event.target.value } : item,
                     ),
-                  )
-                }
+                  );
+                  // Somebody who types the names of two candidates here must not read "Adopted" later.
+                  setIsApproval(false);
+                }}
               />
               <Button
                 variant="ghost"
@@ -303,6 +322,12 @@ function BallotEditor({
             {t('voting.ballots.addOption')}
           </Button>
           <p className="text-xs text-muted-foreground">{t('voting.ballots.abstainHint')}</p>
+          {options.length === 2 && (
+            <div className="flex items-center gap-3 pt-2">
+              <Switch id="ballot-approval" checked={isApproval} onCheckedChange={setIsApproval} />
+              <Label htmlFor="ballot-approval">{t('voting.ballots.isApproval')}</Label>
+            </div>
+          )}
         </fieldset>
 
         {error && <Alert variant="error">{error}</Alert>}

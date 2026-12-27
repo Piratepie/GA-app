@@ -329,6 +329,7 @@ export class VotingSessionsService {
         ballots.map((ballot) => ({
           text: ballot.text,
           majorityType: ballot.majorityType,
+          isApproval: ballot.isApproval,
           options: toBallotDto(ballot).options.map((option) => option.label),
         })),
         ABSTAIN_LABEL,

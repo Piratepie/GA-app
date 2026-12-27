@@ -213,6 +213,7 @@ export class VotingRepository {
           sessionId,
           text: ballot.text,
           majorityType: ballot.majorityType,
+          isApproval: ballot.isApproval,
           sortOrder: index,
           options: {
             create: [

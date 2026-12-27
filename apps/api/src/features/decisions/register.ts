@@ -1,4 +1,5 @@
 import {
+  approvalOutcome,
   type DecisionBallotDto,
   type DecisionDto,
   type DecisionKind,
@@ -82,15 +83,17 @@ function fromProposal(
   proposals: readonly ProposalRow[],
   timezone: string,
 ): Decision {
+  // What a person recorded counts more than the roll call and the votes in the app
+  const isWithoutQuorum = vote?.isWithoutQuorum === true && !proposal.outcome;
+  const votedOutcome = ballot && !isWithoutQuorum ? approvalOutcome(ballot) : null;
   return {
-    // What a person recorded counts more than the roll call in the app
-    ...resultOf(ballot, vote?.isWithoutQuorum === true && !proposal.outcome),
+    ...resultOf(ballot, isWithoutQuorum),
     id: `proposal-${proposal.id}`,
     source: 'PROPOSAL',
     reference: proposalReference(proposal),
     title: proposal.title,
     kind: proposal.kind,
-    outcome: proposal.outcome,
+    outcome: proposal.outcome ?? votedOutcome,
     assembly: proposal.event.name,
     decidedOn: vote ? dayIn(timezone, vote.heldAt) : isoDay(proposal.event.startsOn),
     isIncluded: true,
@@ -122,7 +125,7 @@ function fromBallot(
     reference: null,
     title: result.text,
     kind,
-    outcome: null,
+    outcome: vote.isWithoutQuorum ? null : approvalOutcome(result),
     assembly: vote.assembly,
     decidedOn: dayIn(timezone, vote.heldAt),
     isIncluded,

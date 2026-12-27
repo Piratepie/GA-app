@@ -1,4 +1,5 @@
 import {
+  approvalOutcome,
   type BallotResultDto,
   lacksQuorum,
   type MajorityType,
@@ -474,6 +475,10 @@ function ballotBlocks(ballot: BallotResultDto, quorum: QuorumDto | null): Block[
 function outcomeOf(ballot: BallotResultDto, quorum: QuorumDto | null): string {
   if (lacksQuorum(quorum)) return 'Quorum not reached — no valid decision.';
   const winner = ballot.options.find((option) => option.optionId === ballot.winnerOptionId);
+  const outcome = approvalOutcome(ballot);
+  if (winner && outcome) {
+    return `${PROPOSAL_RESULT[outcome]}: “${winner.label}” had ${percent(winner.validPercent)}.`;
+  }
   if (winner) return `“${winner.label}” won with ${percent(winner.validPercent)}.`;
   if (ballot.isTie) return 'Tied, so no option won.';
   if (ballot.validWeight === 0) return 'No votes that count were cast.';

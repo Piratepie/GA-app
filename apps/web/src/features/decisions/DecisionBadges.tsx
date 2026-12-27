@@ -29,13 +29,14 @@ export function OutcomeBadges({ decision }: { decision: DecisionSummaryDto }) {
   );
 }
 
-/** What came out of it in words, next to or instead of "Adopted" or "Rejected". */
+/** What came out of it in words, when "Adopted" or "Rejected" does not say it all. */
 export function useResultText(): (decision: DecisionSummaryDto) => string | null {
   const { t } = useTranslation();
-  return ({ source, result, isWithoutWinner, isWithoutQuorum }) => {
+  return ({ source, result, isWithoutWinner, isWithoutQuorum, outcome }) => {
     if (isWithoutQuorum) return t('decisions.noQuorum');
     if (isWithoutWinner) return t('decisions.noWinner');
     if (!result) return null;
-    return source === 'PAST' ? result : t('decisions.winner', { name: result });
+    if (source === 'PAST') return result;
+    return outcome ? null : t('decisions.winner', { name: result });
   };
 }

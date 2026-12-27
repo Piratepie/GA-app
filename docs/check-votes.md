@@ -151,11 +151,11 @@ As Ada, close the vote and publish the results. Compare them on the laptop **and
 
 | Question               | Votes                                | Percentages            | Expected           | The app says                  |
 | ---------------------- | ------------------------------------ | ---------------------- | ------------------ | ----------------------------- |
-| M1 Budget              | 31 for, 29 against                   | 51.67% and 48.33%      | **Adopted**        | Elected: Approve              |
+| M1 Budget              | 31 for, 29 against                   | 51.67% and 48.33%      | **Adopted**        | Adopted                       |
 | M2 New Section         | 40 for, 20 against                   | 66.67% and 33.33%      | **Not adopted**    | Required majority not reached |
-| M3 Change the Statutes | 41 for, 19 against                   | 68.33% and 31.67%      | **Adopted**        | Elected: Approve              |
-| M4 Overturn a decision | 34 for, 10 against, 16 abstentions   | 77.27% and 22.73%      | **Adopted**        | Elected: Approve              |
-| M5 New logo            | 30 for, 30 against                   | 50% and 50%            | **Tie**            | Tie: nobody is elected        |
+| M3 Change the Statutes | 41 for, 19 against                   | 68.33% and 31.67%      | **Adopted**        | Adopted                       |
+| M4 Overturn a decision | 34 for, 10 against, 16 abstentions   | 77.27% and 22.73%      | **Adopted**        | Adopted                       |
+| M5 New logo            | 30 for, 30 against                   | 50% and 50%            | **Tie**            | Tie: nothing is decided       |
 | M6 President           | Anna 30, Boris 20, Carla 10          | 50%, 33.33% and 16.67% | **Nobody elected** | Required majority not reached |
 | M7 Next host           | Atlantis 21, Camelot 22, Moonbase 17 | 35%, 36.67% and 28.33% | **Camelot**        | Elected: Camelot              |
 
@@ -184,10 +184,10 @@ As Ada, start **Check: secret**. The others vote:
 
 As Ada, stop the voting and publish the results. Compare them on both devices:
 
-| Question           | Votes                                              | Percentages       | Expected    | The app says     |
-| ------------------ | -------------------------------------------------- | ----------------- | ----------- | ---------------- |
-| S1 Remove a member | 34 for, 16 against, 10 did not vote                | 68% and 32%       | **Adopted** | Elected: Approve |
-| S2 Year plan       | 22 for, 21 against, 7 abstentions, 10 did not vote | 51.16% and 48.84% | **Adopted** | Elected: Approve |
+| Question           | Votes                                              | Percentages       | Expected    | The app says |
+| ------------------ | -------------------------------------------------- | ----------------- | ----------- | ------------ |
+| S1 Remove a member | 34 for, 16 against, 10 did not vote                | 68% and 32%       | **Adopted** | Adopted      |
+| S2 Year plan       | 22 for, 21 against, 7 abstentions, 10 did not vote | 51.16% and 48.84% | **Adopted** | Adopted      |
 
 Why:
 

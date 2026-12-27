@@ -82,6 +82,7 @@ export const VotingBallotSchema = z.object({
   text: z.string(),
   majorityType: MajorityTypeSchema,
   sortOrder: z.number().int(),
+  isApproval: z.boolean(),
   options: z.array(VotingOptionSchema),
 });
 export type VotingBallotDto = z.infer<typeof VotingBallotSchema>;
@@ -194,14 +195,21 @@ export type CreateVotingSessionPayload = z.input<typeof CreateVotingSessionSchem
 export const UpdateVotingSessionSchema = z.object(sessionFields).partial();
 export type UpdateVotingSessionInput = z.infer<typeof UpdateVotingSessionSchema>;
 
-export const BallotInputSchema = z.object({
-  text: z.string().trim().min(1, 'Ballot question is required').max(2_000),
-  majorityType: MajorityTypeSchema,
-  options: z
-    .array(z.string().trim().min(1, 'Option label is required').max(300))
-    .min(MIN_BALLOT_OPTIONS, 'A ballot needs at least two options')
-    .max(MAX_BALLOT_OPTIONS),
-});
+export const BallotInputSchema = z
+  .object({
+    text: z.string().trim().min(1, 'Ballot question is required').max(2_000),
+    majorityType: MajorityTypeSchema,
+    /** Yes or no to one proposal: the first option adopts it and the second one rejects it. */
+    isApproval: z.boolean().default(false),
+    options: z
+      .array(z.string().trim().min(1, 'Option label is required').max(300))
+      .min(MIN_BALLOT_OPTIONS, 'A ballot needs at least two options')
+      .max(MAX_BALLOT_OPTIONS),
+  })
+  .refine(({ isApproval, options }) => !isApproval || options.length === 2, {
+    path: ['options'],
+    message: 'A yes or no question has exactly two options',
+  });
 export type BallotInput = z.infer<typeof BallotInputSchema>;
 
 export const ReplaceBallotsSchema = z.object({
@@ -368,6 +376,7 @@ export const BallotResultSchema = z.object({
   ballotId: z.string(),
   text: z.string(),
   majorityType: MajorityTypeSchema,
+  isApproval: z.boolean(),
   castWeight: z.number(),
   validWeight: z.number(),
   abstainWeight: z.number(),

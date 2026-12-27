@@ -1,4 +1,5 @@
 import {
+  approvalOutcome,
   type ImmediateResultsInput,
   lacksQuorum,
   type QuorumDto,
@@ -44,6 +45,12 @@ const MAJORITY_LABELS = {
   RELATIVE: 'Relative majority',
   SIMPLE: 'Simple majority',
   TWO_THIRDS: 'Two-thirds majority',
+} as const;
+
+const WINNER_LABELS = {
+  ADOPTED: 'Adopted',
+  REJECTED: 'Rejected',
+  ELECTED: 'Elected',
 } as const;
 
 /** A roll call has no secrets for its helpers: its result is the list they tick off. */
@@ -324,7 +331,7 @@ export class VotingResultsService {
     const sheets: SheetSpec[] = [
       {
         name: 'Results',
-        header: ['Ballot', 'Majority', 'Option', 'Weight', '% of valid', '% of total', 'Elected'],
+        header: ['Ballot', 'Majority', 'Option', 'Weight', '% of valid', '% of total', 'Outcome'],
         rows: results.ballots.flatMap((ballot) => [
           ...ballot.options.map((option) => [
             ballot.text,
@@ -333,7 +340,9 @@ export class VotingResultsService {
             option.weight,
             option.validPercent,
             option.rawPercent,
-            hasQuorum && option.optionId === ballot.winnerOptionId ? 'yes' : '',
+            hasQuorum && option.optionId === ballot.winnerOptionId
+              ? WINNER_LABELS[approvalOutcome(ballot) ?? 'ELECTED']
+              : '',
           ]),
           [ballot.text, '', 'Abstentions', ballot.abstainWeight, '', '', ''],
           [ballot.text, '', 'Absent', ballot.absentWeight, '', '', ''],

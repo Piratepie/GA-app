@@ -90,7 +90,9 @@ export const useCreateVote = (proposal: ProposalDto, options: string[]) =>
     // Linked first: if the next step fails, the vote can still be found from the proposal.
     await apiPut(`/proposals/${proposal.id}/decision`, { votingSessionId: session.id });
     const ballots: ReplaceBallotsInput = {
-      ballots: [{ text: titleOf(proposal), majorityType: proposal.majority, options }],
+      ballots: [
+        { text: titleOf(proposal), majorityType: proposal.majority, isApproval: true, options },
+      ],
     };
     await apiPut(`/voting-sessions/${session.id}/ballots`, ballots);
     return session;

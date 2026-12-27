@@ -48,7 +48,12 @@ export async function createVote(
     await expectOk(
       admin('PUT', `/voting-sessions/${id}/ballots`, {
         ballots: [
-          { text: 'Approve the budget?', majorityType: 'SIMPLE', options: ['Approve', 'Reject'] },
+          {
+            text: 'Approve the budget?',
+            majorityType: 'SIMPLE',
+            isApproval: true,
+            options: ['Approve', 'Reject'],
+          },
         ],
       }),
     );
