@@ -194,7 +194,7 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       ]);
       for (const screen of [projector, ofDelegate]) {
         await screen.goto(`${e2eEnv.baseUrl}/agenda/projector?event=${event.id}`);
-        await expect(screen.getByRole('heading', { name: 'Speakers' })).toBeVisible();
+        await expect(screen.getByRole('heading', { name: '1. Budget' })).toBeVisible();
         await expect(screen.getByRole('region', { name: 'Vote on the budget' })).toHaveCount(0);
       }
 
