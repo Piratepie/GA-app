@@ -47,7 +47,9 @@ export function PageHeader({
           </h1>
           {intro && <p className="text-sm break-words text-muted-foreground">{intro}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
+        {actions && (
+          <div className="flex max-w-full flex-wrap items-center gap-2 print:hidden">{actions}</div>
+        )}
       </div>
       {children}
     </header>
