@@ -23,7 +23,7 @@ export function LatestNews() {
           {t('news.all')}
         </Link>
       </div>
-      {isLoading && <Skeleton className="h-40 w-full" />}
+      {isLoading && <Skeleton className="h-96 w-full" />}
       {error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {data && !lead && <p className="py-2 text-sm text-muted-foreground">{t('news.empty')}</p>}
       {lead && <ArticleCard article={lead} isLead headingLevel={3} />}

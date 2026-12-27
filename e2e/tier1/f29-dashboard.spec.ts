@@ -320,6 +320,38 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     }
   });
 
+  test('T1-F29-08: The first card follows the agenda of the assembly live @ui @sse', async ({
+    adminClient,
+    page,
+  }) => {
+    const runId = uniqueRunId('home');
+    const event = await createEvent(adminClient, `Assembly ${runId}`);
+    const today = new Date().toISOString().slice(0, 10);
+    await adminClient.put(`/api/v1/events/${event.id}`, { name: event.name, startsOn: today });
+    const agendaPath = `/api/v1/agenda/${event.id}`;
+    const { body } = await adminClient.post<{ items: { id: string }[] }>(`${agendaPath}/items`, {
+      title: `Budget ${runId}`,
+    });
+    const itemId = body.items[0]?.id;
+    try {
+      await adminClient.put(agendaPath, { isPublished: true });
+      await loginAs(page, PERSONAS.delegateNL.id);
+      await page.goto(`${e2eEnv.baseUrl}/dashboard`);
+      await expect(page.getByRole('heading', { name: event.name, exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'See the agenda' })).toBeVisible();
+
+      await adminClient.put(`${agendaPath}/current`, { itemId });
+      await expect(page.getByRole('heading', { name: `Budget ${runId}` })).toBeVisible();
+      await expect(page.getByText('Now, item 1 of 1')).toBeVisible();
+      await page.getByRole('link', { name: 'Follow it live' }).click();
+      await expect(page).toHaveURL(/\/now$/);
+      await expect(page.getByRole('heading', { name: `Budget ${runId}`, level: 1 })).toBeVisible();
+    } finally {
+      await adminClient.delete(`/api/v1/agenda/items/${itemId}`);
+      await adminClient.post(`/api/v1/events/${event.id}/archive`);
+    }
+  });
+
   test('T1-F29-07: Edit mode of the links and Admin Statistics visibility differ cleanly by role @m5 @ui', async ({
     browser,
   }) => {

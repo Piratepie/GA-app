@@ -2,10 +2,11 @@ import { Vote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
 import { usePendingVotes } from '../api';
 
 /** Counts the seats somebody still has to vote for. The user's event stream keeps it current. */
-export function PendingVotesBanner() {
+export function PendingVotesBanner({ isInCard = false }: { isInCard?: boolean }) {
   const { t } = useTranslation();
   const { data } = usePendingVotes();
   const sessions = data?.sessions ?? [];
@@ -17,7 +18,10 @@ export function PendingVotesBanner() {
   return (
     <section
       aria-labelledby="pending-votes"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-primary bg-background p-4"
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-3 p-4',
+        !isInCard && 'rounded-xl border-2 border-primary bg-background',
+      )}
     >
       <div className="min-w-0">
         <h2 id="pending-votes" className="flex items-center gap-2 font-semibold">
