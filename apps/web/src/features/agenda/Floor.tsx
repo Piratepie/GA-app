@@ -1,9 +1,11 @@
 import type { AgendaDto, SpeakerDto } from '@ga-app/shared';
-import { Hand, Mic, X } from 'lucide-react';
+import { Hand, Mic } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import type { useChangeAgenda } from './api';
+import { CoveredQuestions } from './CoveredQuestions';
 import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
 import { SpeakerRow } from './SpeakerRow';
@@ -15,13 +17,16 @@ interface Props {
   change: ReturnType<typeof useChangeAgenda>;
 }
 
-interface AskProps extends Props {
-  /** Opens the dialog, which the page keeps, so that it stays when the floor moves to a row. */
+/** These open a dialog, which the page keeps, so that it stays when the floor moves to a row. */
+interface CoverProps extends Props {
+  onCover: (question: SpeakerDto) => void;
+}
+interface AskProps extends CoverProps {
   onAsk: () => void;
 }
 
 /** Who speaks and for how long, and the next step: for the chair, or for somebody who wants to speak. */
-export function Floor({ agenda, change, onAsk }: AskProps) {
+export function Floor({ agenda, change, onAsk, onCover }: AskProps) {
   const { t } = useTranslation();
   const { speaking, canManage, motions } = agenda;
   return (
@@ -53,7 +58,7 @@ export function Floor({ agenda, change, onAsk }: AskProps) {
       {canManage ? (
         <ChairSteps agenda={agenda} change={change} />
       ) : (
-        <AskForFloor agenda={agenda} change={change} onAsk={onAsk} />
+        <AskForFloor agenda={agenda} change={change} onAsk={onAsk} onCover={onCover} />
       )}
     </div>
   );
@@ -89,33 +94,46 @@ function ChairSteps({ agenda, change }: Props) {
   );
 }
 
-export function WaitingList({ agenda, change }: Props) {
+export function WaitingList({ agenda, change, onCover }: CoverProps) {
   const { t } = useTranslation();
-  const { waiting, canManage } = agenda;
+  const { waiting, canManage, covered } = agenda;
   return (
-    <ol className="divide-y divide-border">
-      {waiting.map((speaker, index) => (
-        <SpeakerRow key={speaker.id} speaker={speaker} place={index + 1}>
-          {/* The first one has the large button above the list */}
-          {canManage && index > 0 && (
-            <RowButton
-              label={t('agenda.giveFloorTo', { name: nameWithTitle(speaker) })}
-              icon={Mic}
-              disabled={change.isPending}
-              onClick={() => change.mutate({ action: 'giveFloor', id: speaker.id })}
-            />
-          )}
-          {canManage && !speaker.isOwn && (
-            <RowButton
-              label={t('agenda.removeSpeaker', { name: nameWithTitle(speaker) })}
-              icon={X}
-              disabled={change.isPending}
-              onClick={() => change.mutate({ action: 'removeSpeaker', id: speaker.id })}
-            />
-          )}
-        </SpeakerRow>
-      ))}
-    </ol>
+    <>
+      <ol className="divide-y divide-border">
+        {waiting.map((speaker, index) => (
+          <SpeakerRow key={speaker.id} speaker={speaker} place={index + 1}>
+            {canManage && (
+              <ActionBar
+                isInRow
+                label={nameWithTitle(speaker)}
+                more={[
+                  speaker.kind === 'QUESTION' && {
+                    label: t('agenda.cover'),
+                    onSelect: () => onCover(speaker),
+                  },
+                  !speaker.isOwn && {
+                    label: t('agenda.removeSpeaker'),
+                    isDestructive: true,
+                    disabled: change.isPending,
+                    onSelect: () => change.mutate({ action: 'removeSpeaker', id: speaker.id }),
+                  },
+                ]}
+              >
+                {/* The first one has the large button above the list */}
+                {index > 0 && (
+                  <GiveFloorButton
+                    name={nameWithTitle(speaker)}
+                    disabled={change.isPending}
+                    onClick={() => change.mutate({ action: 'giveFloor', id: speaker.id })}
+                  />
+                )}
+              </ActionBar>
+            )}
+          </SpeakerRow>
+        ))}
+      </ol>
+      <CoveredQuestions covered={covered} />
+    </>
   );
 }
 
@@ -124,28 +142,29 @@ function nameWithTitle({ name, title }: SpeakerDto): string {
   return [name, title].filter(Boolean).join(': ');
 }
 
-function RowButton({
-  label,
-  icon: Icon,
+function GiveFloorButton({
+  name,
   ...props
 }: {
-  label: string;
-  icon: typeof Mic;
+  name: string;
   disabled: boolean;
   onClick: () => void;
 }) {
+  const { t } = useTranslation();
+  const label = t('agenda.giveFloorTo', { name });
   return (
     <Button variant="ghost" size="icon" aria-label={label} title={label} {...props}>
-      <Icon className="h-4 w-4" aria-hidden="true" />
+      <Mic className="h-4 w-4" aria-hidden="true" />
     </Button>
   );
 }
 
 /** Somebody's places on the list, and the button to join it. */
-export function AskForFloor({ agenda, change, onAsk }: AskProps) {
+export function AskForFloor({ agenda, change, onAsk, onCover }: AskProps) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const own = agenda.waiting.filter((speaker) => speaker.isOwn);
+  const ownCovered = agenda.covered.filter((question) => question.isOwn);
   const places = own.map((speaker) => String(agenda.waiting.indexOf(speaker) + 1));
   if (user?.isBanned) return null;
   return (
@@ -161,20 +180,47 @@ export function AskForFloor({ agenda, change, onAsk }: AskProps) {
                 <div className="min-w-0">
                   <SpeakerSubject speaker={speaker} />
                 </div>
-                <Button
-                  variant="link"
-                  className="px-0"
-                  disabled={change.isPending}
-                  aria-label={[t('agenda.withdraw'), speaker.title].filter(Boolean).join(': ')}
-                  onClick={() => change.mutate({ action: 'removeSpeaker', id: speaker.id })}
-                >
-                  {t('agenda.withdraw')}
-                </Button>
+                <div className="flex flex-wrap gap-x-4">
+                  {speaker.kind === 'QUESTION' && (
+                    <Button
+                      variant="link"
+                      className="px-0"
+                      aria-label={`${t('agenda.cover')}: ${speaker.title}`}
+                      onClick={() => onCover(speaker)}
+                    >
+                      {t('agenda.cover')}
+                    </Button>
+                  )}
+                  <Button
+                    variant="link"
+                    className="px-0"
+                    disabled={change.isPending}
+                    aria-label={[t('agenda.withdraw'), speaker.title].filter(Boolean).join(': ')}
+                    onClick={() => change.mutate({ action: 'removeSpeaker', id: speaker.id })}
+                  >
+                    {t('agenda.withdraw')}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
         </div>
       )}
+      {/* Always there, because a screen reader only announces what changes inside it. */}
+      <div role="status" className="empty:absolute">
+        {ownCovered.length > 0 && (
+          <ul className="space-y-2">
+            {ownCovered.map((question) => (
+              <li key={question.id} className="rounded-lg bg-surface px-4 py-3">
+                <SpeakerSubject speaker={question} />
+                <p className="break-words">
+                  {t('agenda.coveredByName', { name: question.coveredBy })}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <Button
         className="w-full"
         size="lg"

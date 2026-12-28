@@ -48,7 +48,7 @@ export interface MinutesItem {
   proposalId: string | null;
   voteId: string | null;
   topic: { name: string; url: string } | null;
-  /** Everybody who had the floor, in that order. */
+  /** Everybody who had the floor, in that order, and then the questions that were covered already. */
   speakers: ReadonlyArray<{
     name: string;
     origin: string;
@@ -56,6 +56,8 @@ export interface MinutesItem {
     kind: SpeakerKind | null;
     title: string;
     context: string;
+    /** Who covered the question, when it did not need the floor any more. */
+    coveredBy: string | null;
   }>;
 }
 
@@ -345,14 +347,14 @@ function discussion({ speakers }: MinutesItem): Block[] {
   return [
     heading(3, 'Question round'),
     ...(speakers.length > 0
-      ? speakers.flatMap(({ name, origin, type, kind, title, context }) => [
+      ? speakers.flatMap(({ name, origin, type, kind, title, context, coveredBy }) => [
           paragraph(
             bold(
               [name, origin].filter(Boolean).join(' - ') +
                 (kind ? SPEAKER_KIND[kind] : SPEAKER_NOTE[type]),
             ),
             title ? `: ${title}. ` : ': ',
-            todo('Summary'),
+            coveredBy ? `Already covered by ${coveredBy}.` : todo('Summary'),
           ),
           // What they wrote beforehand helps to write the summary, but is not what they said.
           // Outside the note, because the text of a note is not escaped.

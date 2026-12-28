@@ -65,10 +65,10 @@ export class AgendaRepository {
     return this.prisma.agendaItem.findUnique({ where: { id }, include: ITEM_INCLUDE });
   }
 
-  /** Everybody who waits or speaks, first come first served. */
+  /** Everybody who waits or speaks, and the covered questions, first come first served. */
   listSpeakers(itemId: string): Promise<SpeakerRow[]> {
     return this.prisma.speakerRequest.findMany({
-      where: { itemId, finishedAt: null },
+      where: { itemId, OR: [{ finishedAt: null }, { coveredBy: { not: null } }] },
       include: SPEAKER_INCLUDE,
       orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }],
     });
@@ -184,10 +184,15 @@ export class AgendaRepository {
     return tx.agendaItem.update({ where: { id: itemId }, data: { doneAt } });
   }
 
-  listWaitingOf(tx: Tx, itemId: string, userId: string) {
+  /** What one person has on the list: what waits, and the covered questions that everybody sees. */
+  listOwn(tx: Tx, itemId: string, userId: string) {
     return tx.speakerRequest.findMany({
-      where: { itemId, userId, calledAt: null, finishedAt: null },
-      select: { type: true, title: true },
+      where: {
+        itemId,
+        userId,
+        OR: [{ calledAt: null, finishedAt: null }, { coveredBy: { not: null } }],
+      },
+      select: { type: true, title: true, coveredBy: true },
     });
   }
 
@@ -204,6 +209,11 @@ export class AgendaRepository {
 
   removeSpeaker(tx: Tx, requestId: string): Promise<unknown> {
     return tx.speakerRequest.delete({ where: { id: requestId } });
+  }
+
+  coverQuestion(tx: Tx, requestId: string, coveredBy: string, now: Date): Promise<unknown> {
+    const data = { coveredBy, finishedAt: now };
+    return tx.speakerRequest.update({ where: { id: requestId }, data });
   }
 
   giveFloor(tx: Tx, requestId: string, now: Date): Promise<unknown> {

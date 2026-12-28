@@ -3,6 +3,7 @@ import {
   AgendaChangesSchema,
   AgendaItemContextSchema,
   AgendaSchema,
+  CoverQuestionSchema,
   OrderAgendaSchema,
   ProposeMotionSchema,
   RequestFloorSchema,
@@ -250,6 +251,26 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     async (c) => {
       const { eventId, id } = c.req.valid('param');
       return c.json(await service.giveFloor(eventId, id, currentUser(c)), 200);
+    },
+  );
+
+  // Also for whoever asked the question; the service checks whose it is.
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{eventId}/speakers/{id}/covered',
+      tags,
+      policy: requireNotBanned,
+      module: 'agenda',
+      request: { params: SpeakerParam, body: body(CoverQuestionSchema) },
+      responses,
+    }),
+    async (c) => {
+      const { eventId, id } = c.req.valid('param');
+      return c.json(
+        await service.coverQuestion(eventId, id, c.req.valid('json'), currentUser(c)),
+        200,
+      );
     },
   );
 

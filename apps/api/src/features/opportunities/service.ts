@@ -1,7 +1,5 @@
 import {
   type CreateOpportunityInput,
-  type ExpectedAttachment,
-  ExpectedAttachmentSchema,
   isEntityClosed,
   isEntityDraft,
   type OpportunitiesListDto,
@@ -10,6 +8,7 @@ import {
   type PaginationQuery,
   type UpdateOpportunityInput,
 } from '@ga-app/shared';
+import { parseExpectedAttachments } from '../../core/application-documents.js';
 import {
   assertPublicAttachments,
   buildAttachments,
@@ -35,11 +34,6 @@ function canAdminister(actor: Actor): boolean {
 
 export function canManage(opportunity: OpportunityRow, actor: Actor): boolean {
   return canAdminister(actor) || (!actor.isBanned && opportunity.managers.length > 0);
-}
-
-export function parseExpectedAttachments(opportunity: OpportunityRow): ExpectedAttachment[] {
-  const parsed = ExpectedAttachmentSchema.array().safeParse(opportunity.expectedAttachments);
-  return (parsed.data ?? []).sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 function toSummaryDto(row: OpportunityRow, actor: Actor, now: Date): OpportunitySummaryDto {
@@ -126,7 +120,7 @@ export class OpportunitiesService {
       content: opportunity.content,
       contactEmail: opportunity.contactEmail,
       attachments: details.attachments.map(toAttachmentDto),
-      expectedAttachments: parseExpectedAttachments(opportunity),
+      expectedAttachments: parseExpectedAttachments(opportunity.expectedAttachments),
       additionalManagers: canManage(opportunity, actor)
         ? details.managers.map(({ user }) => toUserSummary(user))
         : [],
