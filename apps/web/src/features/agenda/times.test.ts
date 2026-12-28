@@ -49,6 +49,16 @@ describe('itemTimes', () => {
     expect(next?.startsAt).toBe(doneAt);
   });
 
+  it('does not let an item start in the past during a break, until the day is over', () => {
+    const items = [
+      { startsAt: nine, startedAt: nine, doneAt: '2027-05-01T09:10:00.000Z', minutes: 30 },
+      { startsAt: null, minutes: 5 },
+    ];
+    const next = (now: string) => itemTimes(items, { id: null, now })[1]?.startsAt;
+    expect(next('2027-05-01T09:40:00.000Z')).toBe('2027-05-01T09:40:00.000Z');
+    expect(next('2027-05-03T09:40:00.000Z')).toBe('2027-05-01T09:10:00.000Z');
+  });
+
   it('does not count from an item that was done before its turn', () => {
     const early = '2027-05-01T09:10:00.000Z';
     const times = itemTimes([

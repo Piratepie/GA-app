@@ -102,6 +102,24 @@ describe('Agenda (PostgreSQL 18)', () => {
     ]);
   });
 
+  it('moves an item with another time only when the times would be out of order', async () => {
+    const at = (day: number, hour: string) => ({ startsAt: `2027-05-0${day}T${hour}:00:00.000Z` });
+    await addItem('Friday', at(1, '09'));
+    const report = await addItem('Report', at(1, '11'));
+    await addItem('Questions');
+    await addItem('Saturday', at(2, '09'));
+    const save = async (time: object) => {
+      const item = { title: 'Report', ...time };
+      const agenda = await expectOk(chair<AgendaDto>('PUT', `/agenda/items/${report}`, item));
+      return agenda.items.map(({ title }) => title);
+    };
+    // A little later: what follows still follows
+    const order = ['Friday', 'Report', 'Questions', 'Saturday'];
+    expect(await save(at(1, '12'))).toEqual(order);
+    expect(await save(at(2, '10'))).toEqual(['Friday', 'Questions', 'Saturday', 'Report']);
+    expect(await save(at(1, '08'))).toEqual(['Report', 'Friday', 'Questions', 'Saturday']);
+  });
+
   it('shows the live stream with the published agenda, and only takes a safe address', async () => {
     const streamUrl = 'https://youtu.be/aB3_-xyz789';
     expect((await expectOk(chair<AgendaDto>('PUT', path, { streamUrl }))).streamUrl).toBe(

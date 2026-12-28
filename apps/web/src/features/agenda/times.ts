@@ -26,6 +26,9 @@ export function itemTimes(
     if (!item.doneAt) previousEnd = isLate ? current.now : endsAt;
     // An item that was done before its turn does not pull the ones after it forward.
     else if (!previousEnd || item.doneAt > previousEnd) previousEnd = item.doneAt;
+    // Nothing starts in the past during a break either. That ends with the day.
+    const isBreak = current?.id === null && item.doneAt?.slice(0, 10) === current.now.slice(0, 10);
+    if (isBreak && previousEnd && previousEnd < current.now) previousEnd = current.now;
     return { startsAt, endsAt };
   });
 }

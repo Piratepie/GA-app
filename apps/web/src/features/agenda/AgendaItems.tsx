@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
-import { formatPeriod, formatWeekday } from '@/lib/dates';
+import { formatDate, formatPeriod, formatWeekday } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { AgendaItemDialog } from './AgendaItemDialog';
 import { useChangeAgenda } from './api';
@@ -52,9 +52,22 @@ export function AgendaItems({
     change.mutate({ action: 'order', itemIds });
   };
 
+  /**
+   * An item with a time cannot leave its day, and the first one of a day stays first. Otherwise the
+   * items without a time, which follow the one before them, would end up on another day.
+   */
+  const canMove = (row: number, by: -1 | 1) => {
+    const { item, index = 0 } = rows[row] ?? {};
+    if (!agenda.items[index + by]) return false;
+    return !item?.startsAt || (rows[row + by] !== undefined && (row > 0 || index === 0));
+  };
+
   const timeText = (index: number) => {
     const { startsAt, endsAt = null } = times[index] ?? {};
-    return startsAt ? formatPeriod(startsAt, endsAt, config.timezone) : null;
+    if (!startsAt) return null;
+    // An item that was taken up on another day than planned also says which day.
+    const isOtherDay = shown !== null && formatDate(startsAt, config.timezone) !== shown;
+    return formatPeriod(startsAt, endsAt, config.timezone, isOtherDay);
   };
 
   const list = (
@@ -84,13 +97,13 @@ export function AgendaItems({
               <IconButton
                 label={t('agenda.moveUp', { title: item.title })}
                 icon={ArrowUp}
-                disabled={index === 0 || change.isPending}
+                disabled={!canMove(row, -1) || change.isPending}
                 onClick={() => move(row, -1)}
               />
               <IconButton
                 label={t('agenda.moveDown', { title: item.title })}
                 icon={ArrowDown}
-                disabled={index === agenda.items.length - 1 || change.isPending}
+                disabled={!canMove(row, 1) || change.isPending}
                 onClick={() => move(row, 1)}
               />
             </div>

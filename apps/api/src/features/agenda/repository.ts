@@ -115,26 +115,44 @@ export class AgendaRepository {
 
   async addItem(tx: Tx, eventId: string, input: AddAgendaItemInput): Promise<void> {
     const { afterItemId, ...item } = input;
+    const others = await this.listPlaces(tx, eventId);
     const data = toItemData(item);
-    const others = await tx.agendaItem.findMany({
+    const { id } = await tx.agendaItem.create({
+      data: { ...data, eventId, sortOrder: (others.at(-1)?.sortOrder ?? 0) + 1 },
+    });
+    const place = data.startsAt
+      ? placeByTime(others, data.startsAt)
+      : others.findIndex((other) => other.id === afterItemId) + 1 || others.length;
+    if (place < others.length) await this.orderItems(tx, idsWith(others, id, place));
+  }
+
+  /** An item with another time only changes place when the times would no longer be in order. */
+  async updateItem(tx: Tx, itemId: string, input: SaveAgendaItemInput): Promise<void> {
+    const { startsAt } = toItemData(input);
+    const { eventId, startsAt: previous } = await tx.agendaItem.findUniqueOrThrow({
+      where: { id: itemId },
+    });
+    await tx.agendaItem.update({ where: { id: itemId }, data: toItemData(input) });
+    if (!startsAt || startsAt.getTime() === previous?.getTime()) return;
+
+    const all = await this.listPlaces(tx, eventId);
+    const index = all.findIndex((item) => item.id === itemId);
+    const others = all.toSpliced(index, 1);
+    const isInOrder = others.every(
+      (other, place) =>
+        !other.startsAt ||
+        (place < index ? other.startsAt <= startsAt : other.startsAt >= startsAt),
+    );
+    if (isInOrder) return;
+    await this.orderItems(tx, idsWith(others, itemId, placeByTime(others, startsAt)));
+  }
+
+  private listPlaces(tx: Tx, eventId: string) {
+    return tx.agendaItem.findMany({
       where: { eventId },
       select: { id: true, startsAt: true, sortOrder: true },
       orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     });
-    const { startsAt } = data;
-    const place = startsAt
-      ? others.findIndex((other) => other.startsAt && other.startsAt > startsAt)
-      : others.findIndex((other) => other.id === afterItemId) + 1 || -1;
-    const { id } = await tx.agendaItem.create({
-      data: { ...data, eventId, sortOrder: (others.at(-1)?.sortOrder ?? 0) + 1 },
-    });
-    if (place === -1) return;
-    const itemIds = others.map((other) => other.id);
-    await this.orderItems(tx, itemIds.toSpliced(place, 0, id));
-  }
-
-  updateItem(tx: Tx, itemId: string, input: SaveAgendaItemInput): Promise<unknown> {
-    return tx.agendaItem.update({ where: { id: itemId }, data: toItemData(input) });
   }
 
   /** Changes nothing and returns false when the text is not what the writer started from. */
@@ -305,6 +323,16 @@ export class AgendaRepository {
     await tx.speakerRequest.update({ where: { id: speaking.id }, data: { calledAt } });
   }
 }
+
+/** Before the first item that starts later, else at the end. */
+function placeByTime(items: readonly { startsAt: Date | null }[], startsAt: Date): number {
+  const place = items.findIndex((item) => item.startsAt && item.startsAt > startsAt);
+  return place === -1 ? items.length : place;
+}
+
+/** The ids in their order, with one more at the given place. */
+const idsWith = (items: readonly { id: string }[], id: string, place: number) =>
+  items.map((item) => item.id).toSpliced(place, 0, id);
 
 function toItemData(input: SaveAgendaItemInput) {
   return { ...input, startsAt: input.startsAt ? new Date(input.startsAt) : null };
