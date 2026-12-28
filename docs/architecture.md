@@ -9,6 +9,8 @@ browser ── HTTPS ── Caddy ── app (Hono) ──┬── PostgreSQL 1
                                           └── ESN Accounts   (CAS and OAuth login)
 ```
 
+What each of these parts does and why we chose it is in [tech-stack.md](./tech-stack.md), and the tables are in [data-model.md](./data-model.md).
+
 **Run one app container.** Live updates go through memory (`core/realtime/hub.ts`) and so do rate limits, so a second container would miss events. One process handles a large assembly: see [load-tests](../load-tests/README.md).
 
 ## Words in the code
