@@ -106,12 +106,14 @@ export {
   readCheckInCode,
 } from './domain-helpers.js';
 export { e2eEnv } from './env.js';
-export type { AdminConfigurationDto } from './isolation.js';
+export type { AdminConfigurationDto, MajorityDto } from './isolation.js';
 export {
+  AT_LEAST_TWO_THIRDS,
   getAdminConfig,
   patchConfig,
   uniqueRunId,
   withConfigBackup,
+  withMajority,
   withTemplateBackup,
 } from './isolation.js';
 export { MailpitClient } from './mailpit.js';

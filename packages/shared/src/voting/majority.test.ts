@@ -1,191 +1,207 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_VOTING_RULES, type VotingRules } from '../constants/index.js';
+import {
+  type CountedOver,
+  CountedOverSchema,
+  DEFAULT_MAJORITIES,
+  findMajority,
+  MajoritiesSchema,
+  type Majority,
+  MajoritySchema,
+} from '../schemas/majorities.js';
 import { evaluateBallot } from './index.js';
 
-describe('evaluateBallot — exact-fraction BigInt statutory math (Invariant #5)', () => {
-  it('handles exact 50% tie on SIMPLE (strict vs non-strict) and RELATIVE', () => {
-    const ballot = { id: 'b1', majorityType: 'SIMPLE' as const, optionIds: ['yes', 'no'] };
-    const tie = evaluateBallot(ballot, { yes: 10n, no: 10n }, 0n, 20n);
-    expect(tie.winnerOptionId).toBeNull();
-    expect(tie.isTie).toBe(true);
-    expect(tie.metThreshold).toBe(false);
+const byDefault = (id: string) => findMajority(DEFAULT_MAJORITIES, id);
 
-    // 3 options: 10 vs 5 vs 5 -> unique top = 10, valid = 20 -> exactly 50%
-    const b3 = { id: 'b2', majorityType: 'SIMPLE' as const, optionIds: ['a', 'b', 'c'] };
-    const strict = evaluateBallot(b3, { a: 10n, b: 5n, c: 5n }, 0n, 20n, {
-      ...DEFAULT_VOTING_RULES,
-      simpleStrict: true,
-    });
-    expect(strict.winnerOptionId).toBeNull();
-    expect(strict.isTie).toBe(false);
-    expect(strict.metThreshold).toBe(false);
+function majority(
+  comparison: 'more than' | 'at least',
+  [numerator, denominator]: [number, number],
+  countedOver: CountedOver = 'VOTES_FOR_OPTIONS',
+): Majority {
+  return {
+    id: 'own',
+    name: 'Own majority',
+    needed: { numerator, denominator },
+    isInclusive: comparison === 'at least',
+    countedOver,
+  };
+}
 
-    const inclusive = evaluateBallot(b3, { a: 10n, b: 5n, c: 5n }, 0n, 20n, {
-      ...DEFAULT_VOTING_RULES,
-      simpleStrict: false,
-    });
-    expect(inclusive.winnerOptionId).toBe('a');
-    expect(inclusive.metThreshold).toBe(true);
+/** The option that wins, where everybody in the list voted unless `allVotes` is larger. */
+function winner(
+  needed: Majority,
+  totals: Record<string, bigint>,
+  { abstain = 0n, allVotes }: { abstain?: bigint; allVotes?: bigint } = {},
+) {
+  const cast = Object.values(totals).reduce((sum, weight) => sum + weight, abstain);
+  return evaluateBallot(
+    { id: 'ballot', majority: needed, optionIds: Object.keys(totals) },
+    totals,
+    abstain,
+    allVotes ?? cast,
+  );
+}
+
+describe('evaluateBallot: exact vote maths', () => {
+  it('elects nobody at a tie', () => {
+    for (const id of ['RELATIVE', 'SIMPLE', 'TWO_THIRDS']) {
+      const tie = winner(byDefault(id), { yes: 10n, no: 10n });
+      expect(tie).toMatchObject({ winnerOptionId: null, isTie: true, metThreshold: false });
+    }
   });
 
-  it('handles exact 2/3 boundary without floating-point drift', () => {
-    const ballot = { id: 'b3', majorityType: 'TWO_THIRDS' as const, optionIds: ['yes', 'no'] };
-    // Exact 2/3: 200_000 / 300_000
-    const exactInclusive = evaluateBallot(ballot, { yes: 200_000n, no: 100_000n }, 0n, 300_000n, {
-      ...DEFAULT_VOTING_RULES,
-      twoThirdsInclusive: true,
+  it('takes the option with the most votes, also below half', () => {
+    const totals = { a: 40n, b: 35n, c: 25n };
+    expect(winner(byDefault('RELATIVE'), totals).winnerOptionId).toBe('a');
+    expect(winner(byDefault('SIMPLE'), totals)).toMatchObject({
+      winnerOptionId: null,
+      isTie: false,
     });
-    expect(exactInclusive.winnerOptionId).toBe('yes');
-    expect(exactInclusive.metThreshold).toBe(true);
-
-    // 1 vote short of 2/3: 199_999 / 300_000
-    const oneShort = evaluateBallot(ballot, { yes: 199_999n, no: 100_001n }, 0n, 300_000n, {
-      ...DEFAULT_VOTING_RULES,
-      twoThirdsInclusive: true,
-    });
-    expect(oneShort.winnerOptionId).toBeNull();
-    expect(oneShort.metThreshold).toBe(false);
-
-    // Strict > 2/3 rejects exact 2/3
-    const exactStrict = evaluateBallot(ballot, { yes: 2n, no: 1n }, 0n, 3n, {
-      ...DEFAULT_VOTING_RULES,
-      twoThirdsInclusive: false,
-    });
-    expect(exactStrict.winnerOptionId).toBeNull();
-    expect(exactStrict.metThreshold).toBe(false);
   });
 
-  it('rejects exactly 2/3 under the default rules (ESN Statutes 33.2(c))', () => {
-    const ballot = { id: 'b3d', majorityType: 'TWO_THIRDS' as const, optionIds: ['yes', 'no'] };
-    expect(evaluateBallot(ballot, { yes: 2n, no: 1n }, 0n, 3n).winnerOptionId).toBeNull();
-    expect(evaluateBallot(ballot, { yes: 201n, no: 100n }, 0n, 301n).winnerOptionId).toBe('yes');
+  it('knows whether exactly the limit is enough', () => {
+    const half = { a: 10n, b: 5n, c: 5n };
+    expect(winner(majority('more than', [1, 2]), half).winnerOptionId).toBeNull();
+    expect(winner(majority('at least', [1, 2]), half).winnerOptionId).toBe('a');
+
+    const twoThirds = { yes: 200_000n, no: 100_000n };
+    expect(winner(majority('more than', [2, 3]), twoThirds).winnerOptionId).toBeNull();
+    expect(winner(majority('at least', [2, 3]), twoThirds).winnerOptionId).toBe('yes');
+
+    const threeQuarters = { yes: 75n, no: 25n };
+    expect(winner(majority('more than', [3, 4]), threeQuarters).winnerOptionId).toBeNull();
+    expect(winner(majority('at least', [3, 4]), threeQuarters).winnerOptionId).toBe('yes');
   });
 
-  it('handles all-abstain (validWeight = 0) with zero NaN', () => {
-    const ballot = { id: 'b4', majorityType: 'SIMPLE' as const, optionIds: ['yes', 'no'] };
-    const result = evaluateBallot(ballot, { yes: 0n, no: 0n }, 50n, 100n);
-    expect(result.validWeight).toBe(0n);
-    expect(result.castWeight).toBe(50n);
-    expect(result.absentWeight).toBe(50n);
-    expect(result.winnerOptionId).toBeNull();
-    expect(result.validPercentages.yes).toBe(0);
-    expect(result.validPercentages.no).toBe(0);
-    expect(result.abstainRawPercentage).toBe(50);
-    expect(result.absentRawPercentage).toBe(50);
+  it('sees a difference of one vote', () => {
+    const atLeast = majority('at least', [2, 3]);
+    expect(winner(atLeast, { yes: 199_999n, no: 100_001n }).winnerOptionId).toBeNull();
+    const moreThan = majority('more than', [2, 3]);
+    expect(winner(moreThan, { yes: 200_001n, no: 99_999n }).winnerOptionId).toBe('yes');
   });
 
-  it('supports including abstentions in valid denominator when configured', () => {
-    const ballot = { id: 'b5', majorityType: 'SIMPLE' as const, optionIds: ['yes', 'no'] };
-    // yes=6, no=4, abstain=5 -> excluding abstentions: 6/10 wins; including abstentions: 6/15 loses
-    const excl = evaluateBallot(ballot, { yes: 6n, no: 4n }, 5n, 15n, {
-      ...DEFAULT_VOTING_RULES,
-      excludeAbstentions: true,
+  it('needs more than 2/3 by default (ESN Statutes 33.2(c))', () => {
+    expect(winner(byDefault('TWO_THIRDS'), { yes: 2n, no: 1n }).winnerOptionId).toBeNull();
+    expect(winner(byDefault('TWO_THIRDS'), { yes: 201n, no: 100n }).winnerOptionId).toBe('yes');
+  });
+
+  it('counts over the votes that the majority asks for', () => {
+    // 6 for, 4 against, 1 abstention and 4 who did not vote.
+    const votes = [
+      { yes: 6n, no: 4n },
+      { abstain: 1n, allVotes: 15n },
+    ] as const;
+    const overOptions = winner(majority('more than', [1, 2]), ...votes);
+    expect(overOptions).toMatchObject({ winnerOptionId: 'yes', validPercentages: { yes: 60 } });
+
+    const overCast = winner(majority('more than', [1, 2], 'VOTES_CAST'), ...votes);
+    expect(overCast).toMatchObject({ winnerOptionId: 'yes', validPercentages: { yes: 54.55 } });
+
+    const overAll = winner(majority('more than', [1, 2], 'ALL_VOTES'), ...votes);
+    expect(overAll).toMatchObject({ winnerOptionId: null, validPercentages: { yes: 40 } });
+
+    for (const result of [overOptions, overCast, overAll]) {
+      expect(result).toMatchObject({ validWeight: 10n, castWeight: 11n, absentWeight: 4n });
+    }
+  });
+
+  it('can need the votes of everybody', () => {
+    const unanimous = majority('at least', [1, 1], 'ALL_VOTES');
+    expect(winner(unanimous, { yes: 9n, no: 0n }).winnerOptionId).toBe('yes');
+    expect(winner(unanimous, { yes: 9n, no: 0n }, { abstain: 1n }).winnerOptionId).toBeNull();
+    expect(winner(unanimous, { yes: 9n, no: 0n }, { allVotes: 10n }).winnerOptionId).toBeNull();
+  });
+
+  it('gives no winner and no NaN when everybody abstains', () => {
+    for (const countedOver of CountedOverSchema.options) {
+      const needed = majority('at least', [1, 2], countedOver);
+      const result = winner(needed, { yes: 0n, no: 0n }, { abstain: 50n, allVotes: 100n });
+      expect(result).toMatchObject({
+        winnerOptionId: null,
+        isTie: false,
+        validWeight: 0n,
+        castWeight: 50n,
+        absentWeight: 50n,
+        validPercentages: { yes: 0, no: 0 },
+        abstainRawPercentage: 50,
+        absentRawPercentage: 50,
+      });
+    }
+  });
+
+  it('counts an option that is in the list twice once', () => {
+    const result = evaluateBallot(
+      { id: 'ballot', majority: byDefault('SIMPLE'), optionIds: ['a', 'a', 'b'] },
+      { a: 10n, b: 2n },
+      0n,
+      12n,
+    );
+    expect(result).toMatchObject({ validWeight: 12n, isTie: false, winnerOptionId: 'a' });
+  });
+
+  it('loses no votes and agrees with the fraction for any numbers', () => {
+    const votes = fc.bigInt({ min: 0n, max: 999_999n });
+    const majorities = fc.record({
+      denominator: fc.integer({ min: 1, max: 100 }),
+      numerator: fc.integer({ min: 1, max: 100 }),
+      isInclusive: fc.boolean(),
+      countedOver: fc.constantFrom(...CountedOverSchema.options),
     });
-    expect(excl.winnerOptionId).toBe('yes');
-    expect(excl.validWeight).toBe(10n);
-
-    const incl = evaluateBallot(ballot, { yes: 6n, no: 4n }, 5n, 15n, {
-      ...DEFAULT_VOTING_RULES,
-      excludeAbstentions: false,
-    });
-    expect(incl.winnerOptionId).toBeNull();
-    expect(incl.validWeight).toBe(15n);
-  });
-
-  it('deduplicates duplicate optionIds to prevent double-counting and false ties', () => {
-    const ballot = { id: 'b-dup', majorityType: 'SIMPLE' as const, optionIds: ['A', 'A', 'B'] };
-    const res = evaluateBallot(ballot, { A: 10n, B: 2n }, 0n, 12n);
-    expect(res.validWeight).toBe(12n);
-    expect(res.castWeight).toBe(12n);
-    expect(res.isTie).toBe(false);
-    expect(res.winnerOptionId).toBe('A');
-    expect(res.metThreshold).toBe(true);
-  });
-
-  it('property test: conservation of weights and exact threshold agreement across arbitrary inputs', () => {
-    const rulesArb: fc.Arbitrary<VotingRules> = fc.record({
-      excludeAbstentions: fc.boolean(),
-      simpleStrict: fc.boolean(),
-      twoThirdsInclusive: fc.boolean(),
-    });
-
     fc.assert(
       fc.property(
-        fc.constantFrom('RELATIVE' as const, 'SIMPLE' as const, 'TWO_THIRDS' as const),
-        fc.array(fc.bigInt({ min: 0n, max: 999_999n }), { minLength: 2, maxLength: 8 }),
-        fc.bigInt({ min: 0n, max: 999_999n }),
-        fc.bigInt({ min: 0n, max: 999_999n }),
-        rulesArb,
-        (majorityType, weights, abstainWeight, extraAbsent, rules) => {
-          const optionIds = weights.map((_, idx) => `opt_${idx}`);
-          const totals: Record<string, bigint> = {};
-          let optionsSum = 0n;
-          for (let i = 0; i < optionIds.length; i++) {
-            const id = optionIds[i];
-            const w = weights[i] ?? 0n;
-            if (id !== undefined) {
-              totals[id] = w;
-              optionsSum += w;
-            }
-          }
-          const castWeight = optionsSum + abstainWeight;
-          const totalSessionWeight = castWeight + extraAbsent;
-
-          const res = evaluateBallot(
-            { id: 'prop', majorityType, optionIds },
-            totals,
-            abstainWeight,
-            totalSessionWeight,
-            rules,
+        fc.array(votes, { minLength: 2, maxLength: 8 }),
+        votes,
+        votes,
+        majorities,
+        (weights, abstain, absent, { numerator, denominator, isInclusive, countedOver }) => {
+          fc.pre(numerator <= denominator);
+          const needed = majority(
+            isInclusive ? 'at least' : 'more than',
+            [numerator, denominator],
+            countedOver,
           );
+          const totals = Object.fromEntries(weights.map((weight, i) => [`option ${i}`, weight]));
+          const forOptions = weights.reduce((sum, weight) => sum + weight, 0n);
+          const allVotes = forOptions + abstain + absent;
+          const result = winner(needed, totals, { abstain, allVotes });
 
-          // 1. Exact weight conservation
-          expect(res.castWeight).toBe(castWeight);
-          expect(res.absentWeight).toBe(extraAbsent);
-          expect(res.castWeight + res.absentWeight).toBe(totalSessionWeight);
-          expect(res.validWeight).toBe(rules.excludeAbstentions ? optionsSum : castWeight);
+          expect(result.validWeight).toBe(forOptions);
+          expect(result.castWeight).toBe(forOptions + abstain);
+          expect(result.absentWeight).toBe(absent);
 
-          // 2. No NaN percentages and bounded [0, 100]
-          for (const id of optionIds) {
-            expect(Number.isFinite(res.rawPercentages[id])).toBe(true);
-            expect(Number.isFinite(res.validPercentages[id])).toBe(true);
-            expect(res.rawPercentages[id]).toBeGreaterThanOrEqual(0);
-            expect(res.rawPercentages[id]).toBeLessThanOrEqual(100);
-          }
-
-          // 3. Reference exact arithmetic check on winner
-          let maxW = 0n;
-          for (const w of weights) {
-            if (w > maxW) maxW = w;
-          }
-          const winnersWithMax = weights.filter((w) => w === maxW).length;
-          if (res.validWeight === 0n || maxW === 0n || winnersWithMax !== 1) {
-            expect(res.winnerOptionId).toBeNull();
-          } else {
-            const expectedPass =
-              majorityType === 'RELATIVE'
-                ? maxW > 0n
-                : majorityType === 'SIMPLE'
-                  ? rules.simpleStrict
-                    ? 2n * maxW > res.validWeight
-                    : 2n * maxW >= res.validWeight
-                  : rules.twoThirdsInclusive
-                    ? 3n * maxW >= 2n * res.validWeight
-                    : 3n * maxW > 2n * res.validWeight;
-
-            if (expectedPass) {
-              const expectedIdx = weights.indexOf(maxW);
-              expect(res.winnerOptionId).toBe(`opt_${expectedIdx}`);
-              expect(res.metThreshold).toBe(true);
-            } else {
-              expect(res.winnerOptionId).toBeNull();
-              expect(res.metThreshold).toBe(false);
-            }
-          }
+          const most = weights.toSorted((a, b) => (a < b ? 1 : -1))[0] ?? 0n;
+          const isAlone = most > 0n && weights.filter((weight) => weight === most).length === 1;
+          const over = {
+            VOTES_FOR_OPTIONS: forOptions,
+            VOTES_CAST: forOptions + abstain,
+            ALL_VOTES: allVotes,
+          }[countedOver];
+          const difference = most * BigInt(denominator) - over * BigInt(numerator);
+          const isEnough = isInclusive ? difference >= 0n : difference > 0n;
+          expect(result.winnerOptionId).toBe(
+            isAlone && isEnough ? `option ${weights.indexOf(most)}` : null,
+          );
         },
       ),
       { numRuns: 300 },
     );
+  });
+});
+
+describe('the majorities of an organisation', () => {
+  it('refuses a majority that nobody can reach, or that says nothing', () => {
+    expect(MajoritySchema.safeParse(majority('at least', [1, 1])).success).toBe(true);
+    expect(MajoritySchema.safeParse(majority('more than', [1, 1])).success).toBe(false);
+    expect(MajoritySchema.safeParse(majority('more than', [0, 1])).success).toBe(false);
+    expect(MajoritySchema.safeParse(majority('at least', [4, 3])).success).toBe(false);
+    const mostOfAll = { ...majority('at least', [1, 1], 'ALL_VOTES'), needed: null };
+    expect(MajoritySchema.safeParse(mostOfAll).success).toBe(false);
+  });
+
+  it('refuses two majorities with one name or one id', () => {
+    const own = majority('at least', [3, 4]);
+    expect(MajoritiesSchema.safeParse([...DEFAULT_MAJORITIES, own]).success).toBe(true);
+    expect(MajoritiesSchema.safeParse([own, { ...own, id: 'other' }]).success).toBe(false);
+    expect(MajoritiesSchema.safeParse([own, { ...own, name: 'Other' }]).success).toBe(false);
   });
 });

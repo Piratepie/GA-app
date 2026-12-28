@@ -2,7 +2,6 @@ import {
   approvalOutcome,
   type BallotResultDto,
   lacksQuorum,
-  type MajorityType,
   type QuorumDto,
   type QuorumRule,
   type SpeakerKind,
@@ -11,6 +10,7 @@ import {
   type VotingResultsDto,
   type VotingSessionType,
 } from '@ga-app/shared';
+import { describeMajority } from '../../core/majority.js';
 import type { Block, Text, TextPart } from '../../core/text-document.js';
 
 export interface MinutesVote {
@@ -75,11 +75,6 @@ export interface MinutesInput {
   votes: readonly MinutesVote[];
 }
 
-const MAJORITY: Record<MajorityType, string> = {
-  RELATIVE: 'relative majority',
-  SIMPLE: 'simple majority',
-  TWO_THIRDS: 'two-thirds majority',
-};
 const QUORUM: Record<QuorumRule, string> = {
   HALF_OF_VOTES: 'more than half of the votes',
   HALF_OF_SEATS: 'more than half of the members',
@@ -242,7 +237,7 @@ function decisions({ votes, proposals }: MinutesInput): Block[] {
       const quorum = vote.results?.quorum ?? null;
       return (vote.results?.ballots ?? []).map((ballot) => [
         ballot.text,
-        capitalise(MAJORITY[ballot.majorityType]),
+        ballot.majority.name,
         outcomeOf(ballot, quorum),
       ]);
     }),
@@ -374,7 +369,7 @@ const voteBlocks =
   ({ seatName }: MinutesInput) =>
   (vote: MinutesVote): Block[] => {
     if (!vote.results) return [];
-    const { quorum, rules, ballots, isWeighted } = vote.results;
+    const { quorum, ballots, isWeighted } = vote.results;
     if (vote.type === 'ROLL_CALL') {
       return [
         heading(3, `Roll call: ${vote.name}`),
@@ -394,12 +389,7 @@ const voteBlocks =
     }
     return [
       heading(3, `Voting: ${vote.name}`),
-      paragraph(
-        `${VOTE_TYPE[vote.type]}. `,
-        rules.excludeAbstentions
-          ? 'Abstentions and votes that were not cast do not count for the majority.'
-          : 'Abstentions count for the majority, votes that were not cast do not.',
-      ),
+      paragraph(`${VOTE_TYPE[vote.type]}.`),
       quorumLine(quorum),
       ...ballots.flatMap((ballot) => ballotBlocks(ballot, quorum)),
     ];
@@ -436,7 +426,14 @@ function ballotBlocks(ballot: BallotResultDto, quorum: QuorumDto | null): Block[
   return [
     {
       type: 'paragraph',
-      text: [bold(`${ballot.text} (${MAJORITY[ballot.majorityType]})`)],
+      text: [bold(ballot.text)],
+      keepWithNext: true,
+    },
+    {
+      type: 'paragraph',
+      text: [
+        `${ballot.majority.name}: the winning option needs ${describeMajority(ballot.majority)}.`,
+      ],
       keepWithNext: true,
     },
     {
@@ -484,7 +481,7 @@ function outcomeOf(ballot: BallotResultDto, quorum: QuorumDto | null): string {
   if (winner) return `“${winner.label}” won with ${percent(winner.validPercent)}.`;
   if (ballot.isTie) return 'Tied, so no option won.';
   if (ballot.validWeight === 0) return 'No votes that count were cast.';
-  return `No option reached the required ${MAJORITY[ballot.majorityType]}.`;
+  return `No option had the majority it needed (${ballot.majority.name}).`;
 }
 
 function signatures(): Block[] {
@@ -522,5 +519,3 @@ function findVoteOwners({ items, proposals }: MinutesInput): Map<string, Minutes
   for (const item of items) for (const id of voteIdsOf(item, proposals)) claim(id, item);
   return owners;
 }
-
-const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

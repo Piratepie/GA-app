@@ -1,10 +1,13 @@
 import {
   type AgendaDto,
+  findMajority,
   type GaRules,
+  type Majority,
   type MotionDto,
   type MotionStatus,
   type ProposeMotionInput,
   parseGaRules,
+  parseMajorities,
   type UpdateMotionInput,
 } from '@ga-app/shared';
 import { toLink } from '../../core/db/links.js';
@@ -40,10 +43,11 @@ export class AgendaMotions {
       this.repo.listMotions(eventId, currentItemId),
       this.repo.storedRules(),
     ]);
-    const rules = parseGaRules(stored);
+    const rules = parseGaRules(stored?.gaRules);
+    const majorities = parseMajorities(stored?.majorities);
     const motions = rows
       .filter((row) => isVisible(row, actor))
-      .map((row) => toMotionDto(row, actor, rules));
+      .map((row) => toMotionDto(row, actor, rules, majorities));
     return {
       open: motions.find((motion) => BEING_HEARD.includes(motion.status)) ?? null,
       waiting: motions.filter((motion) => motion.status === 'WAITING'),
@@ -251,7 +255,12 @@ const isVisible = (row: MotionRow, actor: CurrentUser): boolean =>
   BEING_HEARD.includes(row.status) ||
   actor.permissions.has('agenda.manage');
 
-function toMotionDto(row: MotionRow, actor: CurrentUser, rules: GaRules): MotionDto {
+function toMotionDto(
+  row: MotionRow,
+  actor: CurrentUser,
+  rules: GaRules,
+  majorities: readonly Majority[],
+): MotionDto {
   const canManage = actor.permissions.has('agenda.manage');
   const isOwn = row.userId === actor.id;
   const showsAuthor = row.kind !== 'EXCLUDE' || isOwn || canManage;
@@ -270,7 +279,10 @@ function toMotionDto(row: MotionRow, actor: CurrentUser, rules: GaRules): Motion
       ? row.objections.map((objection) => toUserSummary(objection.user).name)
       : [],
     needsVote: needsVote(row),
-    majority: row.kind === 'EXCLUDE' ? rules.exclusionMajority : rules.proceduralMajority,
+    majority: findMajority(
+      majorities,
+      row.kind === 'EXCLUDE' ? rules.exclusionMajority : rules.proceduralMajority,
+    ),
     votingSession: toLink(row.votingSession, actor.permissions.has('voting.view'), new Date()),
   };
 }

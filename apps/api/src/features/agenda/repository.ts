@@ -209,12 +209,11 @@ export class AgendaRepository {
     });
   }
 
-  async storedRules(): Promise<unknown> {
-    const config = await this.prisma.appConfiguration.findUnique({
+  storedRules() {
+    return this.prisma.appConfiguration.findUnique({
       where: { id: 1 },
-      select: { gaRules: true },
+      select: { gaRules: true, majorities: true },
     });
-    return config?.gaRules;
   }
 
   findMotion(tx: Tx, eventId: string, id: string): Promise<MotionRow | null> {

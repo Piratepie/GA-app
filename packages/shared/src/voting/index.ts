@@ -1,9 +1,8 @@
-import { DEFAULT_VOTING_RULES, type VotingRules } from '../constants/index.js';
-import type { MajorityType } from '../schemas/voting.js';
+import type { Majority } from '../schemas/majorities.js';
 
 export interface BallotDefinition {
   id: string;
-  majorityType: MajorityType;
+  majority: Majority;
   optionIds: readonly string[];
 }
 
@@ -12,12 +11,14 @@ export interface BallotEvaluationResult {
   winnerOptionId: string | null;
   metThreshold: boolean;
   isTie: boolean;
+  /** Votes for an option, so without abstentions. */
   validWeight: bigint;
   castWeight: bigint;
   abstainWeight: bigint;
   absentWeight: bigint;
   totalSessionWeight: bigint;
   rawPercentages: Record<string, number>;
+  /** Of the votes that this majority is counted over. */
   validPercentages: Record<string, number>;
   abstainRawPercentage: number;
   absentRawPercentage: number;
@@ -40,7 +41,6 @@ export function evaluateBallot(
   totalsByOptionId: Readonly<Record<string, bigint>>,
   abstainWeight: bigint,
   totalSessionWeight: bigint,
-  rules: VotingRules = DEFAULT_VOTING_RULES,
 ): BallotEvaluationResult {
   const uniqueOptionIds = Array.from(new Set(ballot.optionIds));
   const safeAbstain = abstainWeight < 0n ? 0n : abstainWeight;
@@ -52,7 +52,11 @@ export function evaluateBallot(
 
   const castWeight = optionsSum + safeAbstain;
   const absentWeight = totalSessionWeight > castWeight ? totalSessionWeight - castWeight : 0n;
-  const validWeight = rules.excludeAbstentions ? optionsSum : castWeight;
+  const countedWeight = {
+    VOTES_FOR_OPTIONS: optionsSum,
+    VOTES_CAST: castWeight,
+    ALL_VOTES: castWeight + absentWeight,
+  }[ballot.majority.countedOver];
 
   const rawPercentages: Record<string, number> = {};
   const validPercentages: Record<string, number> = {};
@@ -61,29 +65,11 @@ export function evaluateBallot(
     const w = totalsByOptionId[optionId] ?? 0n;
     const safeW = w < 0n ? 0n : w;
     rawPercentages[optionId] = toPercentage(safeW, totalSessionWeight);
-    validPercentages[optionId] = toPercentage(safeW, validWeight);
+    validPercentages[optionId] = toPercentage(safeW, countedWeight);
   }
 
   const abstainRawPercentage = toPercentage(safeAbstain, totalSessionWeight);
   const absentRawPercentage = toPercentage(absentWeight, totalSessionWeight);
-
-  if (validWeight === 0n || uniqueOptionIds.length === 0) {
-    return {
-      ballotId: ballot.id,
-      winnerOptionId: null,
-      metThreshold: false,
-      isTie: false,
-      validWeight,
-      castWeight,
-      abstainWeight: safeAbstain,
-      absentWeight,
-      totalSessionWeight,
-      rawPercentages,
-      validPercentages,
-      abstainRawPercentage,
-      absentRawPercentage,
-    };
-  }
 
   let maxWeight = -1n;
   let topOptionIds: string[] = [];
@@ -105,7 +91,7 @@ export function evaluateBallot(
       winnerOptionId: null,
       metThreshold: false,
       isTie,
-      validWeight,
+      validWeight: optionsSum,
       castWeight,
       abstainWeight: safeAbstain,
       absentWeight,
@@ -118,30 +104,14 @@ export function evaluateBallot(
   }
 
   const candidateId = topOptionIds[0] ?? null;
-  let metThreshold = false;
-
-  switch (ballot.majorityType) {
-    case 'RELATIVE':
-      metThreshold = maxWeight > 0n;
-      break;
-    case 'SIMPLE':
-      metThreshold = rules.simpleStrict
-        ? 2n * maxWeight > validWeight
-        : 2n * maxWeight >= validWeight;
-      break;
-    case 'TWO_THIRDS':
-      metThreshold = rules.twoThirdsInclusive
-        ? 3n * maxWeight >= 2n * validWeight
-        : 3n * maxWeight > 2n * validWeight;
-      break;
-  }
+  const metThreshold = isEnough(ballot.majority, maxWeight, countedWeight);
 
   return {
     ballotId: ballot.id,
     winnerOptionId: metThreshold ? candidateId : null,
     metThreshold,
     isTie: false,
-    validWeight,
+    validWeight: optionsSum,
     castWeight,
     abstainWeight: safeAbstain,
     absentWeight,
@@ -151,4 +121,12 @@ export function evaluateBallot(
     abstainRawPercentage,
     absentRawPercentage,
   };
+}
+
+/** Compares whole numbers, so a result of exactly two thirds is never rounded up or down. */
+function isEnough({ needed, isInclusive }: Majority, weight: bigint, countedWeight: bigint) {
+  if (!needed) return true;
+  const reached = weight * BigInt(needed.denominator);
+  const threshold = countedWeight * BigInt(needed.numerator);
+  return isInclusive ? reached >= threshold : reached > threshold;
 }

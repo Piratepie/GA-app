@@ -36,7 +36,6 @@ import type { AppDeps } from '../../types.js';
 import {
   holderName,
   isVisibleToMembers,
-  resolveRules,
   sessionStatus,
   ticketStatus,
   toBallotDto,
@@ -45,6 +44,7 @@ import {
 } from './mappers.js';
 import { findQuorum } from './quorum.js';
 import {
+  type BallotRow,
   NO_PLAN,
   type SessionRow,
   type TicketRow,
@@ -198,7 +198,6 @@ export class VotingSessionsService {
         isWeighted: input.isWeighted,
         eventId: input.eventId,
         publishedSince: input.publishedSince ? new Date(input.publishedSince) : null,
-        majorityRulesOverride: input.majorityRulesOverride ?? Prisma.DbNull,
         quorumRule: input.quorumRule,
         rollCallQrSecret: input.type === 'ROLL_CALL' ? createQrSecret() : null,
       },
@@ -219,7 +218,7 @@ export class VotingSessionsService {
     this.assertMayChangeTeam(current, input, actor);
     if (input.helpers) await this.assertRolesExist(input.helpers);
     await this.editSetup(id, async (tx, session) => {
-      const { scrutineers, helpers, publishedSince, majorityRulesOverride, ...plain } = input;
+      const { scrutineers, helpers, publishedSince, ...plain } = input;
       // The form sends everything, also what did not change
       const before = current.scrutineers.map(({ userId }) => userId);
       const addedScrutineers = scrutineers?.filter((userId) => !before.includes(userId)) ?? [];
@@ -236,9 +235,6 @@ export class VotingSessionsService {
           ...(publishedSince === undefined
             ? {}
             : { publishedSince: publishedSince ? new Date(publishedSince) : null }),
-          ...(majorityRulesOverride === undefined
-            ? {}
-            : { majorityRulesOverride: majorityRulesOverride ?? Prisma.DbNull }),
         },
         tx,
       );
@@ -257,9 +253,33 @@ export class VotingSessionsService {
       if (session.type === 'ROLL_CALL') {
         throw badRequest('WRONG_SESSION_TYPE', 'A roll call does not have ballots');
       }
-      await this.repo.replaceBallots(tx, id, ballots, ABSTAIN_LABEL);
+      await this.saveBallots(tx, id, ballots, await this.repo.listBallots(id, tx));
     });
     return this.getDetail(id, actor);
+  }
+
+  /**
+   * Copies the majority of the settings into each ballot. One that is no longer in the settings can
+   * stay, when a ballot from before had it.
+   */
+  private async saveBallots(
+    tx: Tx,
+    id: string,
+    ballots: readonly BallotInput[],
+    before: readonly BallotRow[],
+  ): Promise<void> {
+    const majorities = [
+      ...(await this.repo.lockMajorities(tx)),
+      ...before.map((ballot) => toBallotDto(ballot).majority),
+    ];
+    const rows = ballots.map(({ majorityType, ...ballot }) => {
+      const majority = majorities.find((item) => item.id === majorityType);
+      if (!majority) {
+        throw badRequest('UNKNOWN_MAJORITY', 'This majority is not in the settings (any more)');
+      }
+      return { ...ballot, majority };
+    });
+    await this.repo.replaceBallots(tx, id, rows, ABSTAIN_LABEL);
   }
 
   async setArchived(id: string, archived: boolean, actor: Actor): Promise<VotingSessionDto> {
@@ -316,7 +336,6 @@ export class VotingSessionsService {
         type: source.type,
         isWeighted: source.isWeighted,
         eventId: source.eventId,
-        majorityRulesOverride: source.majorityRulesOverride ?? Prisma.DbNull,
         quorumRule: source.quorumRule,
         rollCallQrSecret: source.type === 'ROLL_CALL' ? createQrSecret() : null,
       },
@@ -324,17 +343,13 @@ export class VotingSessionsService {
       source.helpers,
     );
     await this.repo.transaction(async (tx) => {
-      await this.repo.replaceBallots(
-        tx,
-        copyId,
-        ballots.map((ballot) => ({
-          text: ballot.text,
-          majorityType: ballot.majorityType,
-          isApproval: ballot.isApproval,
-          options: toBallotDto(ballot).options.map((option) => option.label),
-        })),
-        ABSTAIN_LABEL,
-      );
+      const inputs = ballots.map(toBallotDto).map(({ text, majority, isApproval, options }) => ({
+        text,
+        majorityType: majority.id,
+        isApproval,
+        options: options.map((option) => option.label),
+      }));
+      await this.saveBallots(tx, copyId, inputs, ballots);
       if (tickets.length > 0) {
         await this.repo.insertTickets(tx, copyId, tickets.map(toCleanSeat));
       }
@@ -379,6 +394,8 @@ export class VotingSessionsService {
           `Voting must stay open for at least ${MIN_SESSION_DURATION_MINUTES} minutes`,
         );
       }
+      // From here on, a change of the settings leaves the majorities of this vote alone.
+      await this.repo.lockMajorities(tx);
       if ((await this.repo.listBallots(id, tx)).length === 0) {
         throw badRequest('NO_BALLOTS', 'Add at least one ballot before starting');
       }
@@ -397,7 +414,6 @@ export class VotingSessionsService {
           // Only a planned vote can still be a draft here
           ...(isVisibleToMembers(session, now) ? {} : { publishedSince: now }),
           timezone: chosen.timezone ?? defaults?.timezone ?? 'UTC',
-          appliedMajorityRules: { ...resolveRules(session, defaults?.votingRules) },
           appliedQuorum: (await findQuorum(this.repo, session, tx)) ?? Prisma.DbNull,
         },
         tx,

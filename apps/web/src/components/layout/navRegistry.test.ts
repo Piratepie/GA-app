@@ -1,4 +1,9 @@
-import { type AuthUser, DEFAULT_GA_RULES, type PublicConfiguration } from '@ga-app/shared';
+import {
+  type AuthUser,
+  DEFAULT_GA_RULES,
+  DEFAULT_MAJORITIES,
+  type PublicConfiguration,
+} from '@ga-app/shared';
 import { describe, expect, it } from 'vitest';
 import {
   getVisibleNavItems,
@@ -29,6 +34,7 @@ const baseConfig: PublicConfiguration = {
   defaultLanguage: 'en',
   votingEntityLabel: 'Section',
   equalVoteShare: DEFAULT_GA_RULES.equalVoteShare,
+  majorities: DEFAULT_MAJORITIES,
   privacyPolicyUrl: '',
   legalEntityName: '',
   authProviders: { cas: true, oauth: false, dev: false },

@@ -70,10 +70,6 @@ describe('Votes that open and close by themselves (PostgreSQL 18)', () => {
     const open = await get(nl, vote.id);
     expect(open).toMatchObject({ status: 'OPEN', endsAt: willEndAt, plannedOpening: null });
     expect(open.timezone).toBeTruthy();
-    const row = await bundle.prismaHandle.prisma.votingSession.findUniqueOrThrow({
-      where: { id: vote.id },
-    });
-    expect(row.appliedMajorityRules).not.toBeNull();
     expect(await notified('voting.opened')).toEqual(['delegate_it', 'delegate_nl']);
     const cast = await nl('POST', `${path(vote.id)}/vote`, {
       ticketId: seatOf(open, 'NL'),

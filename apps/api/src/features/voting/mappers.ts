@@ -1,9 +1,7 @@
 import {
-  DEFAULT_VOTING_RULES,
-  MajorityRulesSchema,
+  MajoritySchema,
   type SessionPermission,
   type VotingBallotDto,
-  type VotingRules,
   type VotingSessionStatus,
   type VotingSessionSummaryDto,
   type VotingTicketDto,
@@ -13,21 +11,6 @@ import { iso } from '../../core/dates.js';
 import { fullName } from '../../core/db/users.js';
 import type { VotingSession } from '../../generated/prisma/client.js';
 import type { BallotRow, SessionRow, TicketRow } from './repository.js';
-
-export function parseRules(raw: unknown): VotingRules | null {
-  const parsed = MajorityRulesSchema.safeParse(raw);
-  return parsed.success ? parsed.data : null;
-}
-
-/** Once voting has started the rules are fixed, whatever happens to the defaults later. */
-export function resolveRules(session: VotingSession, instanceDefault: unknown): VotingRules {
-  return (
-    parseRules(session.appliedMajorityRules) ??
-    parseRules(session.majorityRulesOverride) ??
-    parseRules(instanceDefault) ??
-    DEFAULT_VOTING_RULES
-  );
-}
 
 export function isVisibleToMembers(session: VotingSession, now: Date): boolean {
   return session.publishedSince !== null && session.publishedSince <= now;
@@ -81,7 +64,6 @@ export function toSummaryDto(
             roleName: role.name,
           }))
         : [],
-    majorityRulesOverride: parseRules(session.majorityRulesOverride),
     quorumRule: session.quorumRule,
   };
 }
@@ -91,7 +73,7 @@ export function toBallotDto(ballot: BallotRow): VotingBallotDto {
   return {
     id: ballot.id,
     text: ballot.text,
-    majorityType: ballot.majorityType,
+    majority: MajoritySchema.parse(ballot.majority),
     isApproval: ballot.isApproval,
     sortOrder: ballot.sortOrder,
     options: ballot.options

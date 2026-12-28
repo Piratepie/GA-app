@@ -1,4 +1,4 @@
-import type { BallotInput, VoterInput } from '@ga-app/shared';
+import { type BallotInput, type Majority, parseMajorities, type VoterInput } from '@ga-app/shared';
 import { ensureUserStubs } from '../../core/db/users.js';
 import { confirmedVoters, type RegisteredVoter } from '../../core/delegations.js';
 import { SESSION_ACCESS_INCLUDE } from '../../core/permissions/index.js';
@@ -37,6 +37,9 @@ export const NO_PLAN = {
   willSendEmail: false,
   plannedById: null,
 };
+
+/** With its own copy of the majority instead of the id. */
+export type NewBallot = Omit<BallotInput, 'majorityType'> & { majority: Majority };
 
 export interface HelperInput {
   userId: string;
@@ -203,7 +206,7 @@ export class VotingRepository {
   async replaceBallots(
     tx: Tx,
     sessionId: string,
-    ballots: readonly BallotInput[],
+    ballots: readonly NewBallot[],
     abstainLabel: string,
   ): Promise<void> {
     await tx.votingBallot.deleteMany({ where: { sessionId } });
@@ -212,7 +215,7 @@ export class VotingRepository {
         data: {
           sessionId,
           text: ballot.text,
-          majorityType: ballot.majorityType,
+          majority: ballot.majority,
           isApproval: ballot.isApproval,
           sortOrder: index,
           options: {
@@ -587,7 +590,17 @@ export class VotingRepository {
   async getDefaults(tx: Tx = this.prisma) {
     return tx.appConfiguration.findUnique({
       where: { id: 1 },
-      select: { votingRules: true, timezone: true, defaultLanguage: true },
+      select: { timezone: true, defaultLanguage: true },
     });
+  }
+
+  /**
+   * The majorities of the organisation. Until this transaction ends nobody can change them, so a
+   * change either reaches the ballots of a vote before it opens, or not at all.
+   */
+  async lockMajorities(tx: Tx): Promise<Majority[]> {
+    const [row] = await tx.$queryRaw<{ majorities: unknown }[]>`
+      SELECT majorities FROM app_configurations WHERE id = 1 FOR SHARE`;
+    return parseMajorities(row?.majorities);
   }
 }

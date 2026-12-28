@@ -1,5 +1,6 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
+  AT_LEAST_TWO_THIRDS,
   assertWcagAA,
   createVotingSession,
   deleteVotingSession,
@@ -10,12 +11,13 @@ import {
   parseXlsxBuffer,
   test,
   uniqueRunId,
+  withMajority,
 } from '../fixtures/index.js';
 
 async function setupImmediateSession(
   adminClient: Parameters<typeof createVotingSession>[0],
   runId: string,
-  majorityType: 'SIMPLE' | 'TWO_THIRDS' = 'SIMPLE',
+  majorityType = 'SIMPLE',
   weights: [number, number, number] = [10, 20, 30],
 ) {
   const session = await createVotingSession(adminClient, {
@@ -24,17 +26,14 @@ async function setupImmediateSession(
     isWeighted: true,
     publishedSince: new Date().toISOString(),
     scrutineers: [PERSONAS.scrutineer.id],
-    majorityRulesOverride: {
-      excludeAbstentions: true,
-      simpleStrict: true,
-      twoThirdsInclusive: true,
-    },
   });
   expect(
     (
-      await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-        ballots: [{ text: `Show of Hands ${runId}`, majorityType, options: ['Yes', 'No'] }],
-      })
+      await withMajority(adminClient, AT_LEAST_TWO_THIRDS, () =>
+        adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          ballots: [{ text: `Show of Hands ${runId}`, majorityType, options: ['Yes', 'No'] }],
+        }),
+      )
     ).status,
   ).toBe(200);
   expect(
@@ -158,14 +157,14 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     }
   });
 
-  test('T1-F21-03: Admin publishes IMMEDIATE results with exact-fraction TWO_THIRDS threshold (66/99) @m2', async ({
+  test('T1-F21-03: Admin publishes IMMEDIATE results with exact-fraction threshold of at least two thirds (66/99) @m2', async ({
     adminClient,
   }) => {
     const runId = uniqueRunId('imm3');
     const { session, ballotId, yesId, noId, ticketIds } = await setupImmediateSession(
       adminClient,
       runId,
-      'TWO_THIRDS',
+      AT_LEAST_TWO_THIRDS.id,
       [33, 33, 33],
     );
 

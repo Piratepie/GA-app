@@ -51,9 +51,9 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       );
       expect(getRes.status).toBe(200);
       expect(getRes.body.ballots).toHaveLength(3);
-      expect(getRes.body.ballots?.[0]?.majorityType).toBe('RELATIVE');
-      expect(getRes.body.ballots?.[1]?.majorityType).toBe('SIMPLE');
-      expect(getRes.body.ballots?.[2]?.majorityType).toBe('TWO_THIRDS');
+      expect(getRes.body.ballots?.[0]?.majority.id).toBe('RELATIVE');
+      expect(getRes.body.ballots?.[1]?.majority.id).toBe('SIMPLE');
+      expect(getRes.body.ballots?.[2]?.majority.id).toBe('TWO_THIRDS');
     } finally {
       await deleteVotingSession(adminClient, session.id);
     }
@@ -185,7 +185,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
     }
   });
 
-  test('T1-F14-05: UI Manage Voting Session Ballots tab displays majority explanation popover @m2 @ui', async ({
+  test('T1-F14-05: UI Manage Voting Session Ballots tab says in words what a majority needs @m2 @ui', async ({
     adminClient,
     browser,
   }) => {
@@ -208,9 +208,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       await page.getByLabel(/ballot question|text/i).fill(`Statute Motion ${runId}`);
       await page.getByLabel(/majority/i).selectOption('TWO_THIRDS');
 
-      const helpTrigger = page.getByRole('button', { name: /majority.*help|explain|info/i });
-      await helpTrigger.click();
-      await expect(page.getByText(/2\/3|two-thirds/i)).toBeVisible();
+      await expect(page.getByText('An option needs more than 2/3 of the votes')).toBeVisible();
 
       await page.getByRole('button', { name: /save/i }).click();
       await page.reload();

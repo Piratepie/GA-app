@@ -1,8 +1,8 @@
 import {
   type AdminConfiguration,
   type GaRules,
-  MajorityTypeSchema,
-  type VotingRules,
+  MAJORITY_RULES,
+  type Majority,
 } from '@ga-app/shared';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/toast';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUpdateConfig } from '../api';
 import { SettingGroup, SettingRow } from '../SettingRows';
+import { MajoritiesFields } from './MajoritiesFields';
 
 const DAYS = [
   'boardSubmitDays',
@@ -30,25 +31,10 @@ const DAYS = [
   'weightPublishDays',
 ] as const satisfies readonly (keyof GaRules)[];
 
-const MAJORITIES = [
-  'statutesMajority',
-  'internalRulesMajority',
-  'otherMajority',
-  'amendmentMajority',
-  'proceduralMajority',
-  'exclusionMajority',
-] as const satisfies readonly (keyof GaRules)[];
-
 const NUMBERS = [
   ['maxDelegates', 1, 50],
   ['maxProxies', 0, 100],
 ] as const satisfies readonly [keyof GaRules, min: number, max: number][];
-
-const COUNTING = [
-  'excludeAbstentions',
-  'simpleStrict',
-  'twoThirdsInclusive',
-] as const satisfies readonly (keyof VotingRules)[];
 
 /** The numbers from the Statutes, for when the assembly changes them. */
 export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
@@ -58,19 +44,19 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
   const updateConfig = useUpdateConfig();
   // Only what somebody changed here, so that saving does not undo what another administrator did.
   const [changes, setChanges] = useState<Partial<GaRules>>({});
-  const [votingChanges, setVotingChanges] = useState<Partial<VotingRules>>({});
+  const [majorityChange, setMajorityChange] = useState<{ from: Majority[]; to: Majority[] }>();
   const rules = { ...config.gaRules, ...changes };
-  const votingRules = { ...config.votingRules, ...votingChanges };
+  const majorities = majorityChange?.to ?? config.majorities;
   const change = (patch: Partial<GaRules>) => setChanges((prev) => ({ ...prev, ...patch }));
 
   const save = (event: FormEvent) => {
     event.preventDefault();
     updateConfig.mutate(
-      { gaRules: changes, votingRules: votingChanges },
+      { gaRules: changes, ...(majorityChange && { majorities: majorityChange }) },
       {
         onSuccess: () => {
           setChanges({});
-          setVotingChanges({});
+          setMajorityChange(undefined);
           notify(t('configurations.savedSuccess'), 'success');
         },
       },
@@ -98,37 +84,28 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
         ))}
       </SettingGroup>
 
+      <MajoritiesFields
+        majorities={majorities}
+        usedIds={MAJORITY_RULES.map((key) => rules[key])}
+        onChange={(to) =>
+          setMajorityChange((prev) => ({ from: prev?.from ?? config.majorities, to }))
+        }
+      />
+
       <SettingGroup title={t('configurations.assembly.majorities')}>
-        {MAJORITIES.map((key) => (
+        {MAJORITY_RULES.map((key) => (
           <RuleRow key={key} name={key} isWide>
             <Select
               id={key}
               value={rules[key]}
-              onChange={(event) => change({ [key]: MajorityTypeSchema.parse(event.target.value) })}
+              onChange={(event) => change({ [key]: event.target.value })}
             >
-              {MajorityTypeSchema.options.map((type) => (
-                <option key={type} value={type}>
-                  {t(`voting.majority.${type}`)}
+              {majorities.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </Select>
-          </RuleRow>
-        ))}
-      </SettingGroup>
-
-      <SettingGroup
-        title={t('configurations.assembly.counting')}
-        text={t('configurations.assembly.countingHint')}
-      >
-        {COUNTING.map((key) => (
-          <RuleRow key={key} name={key}>
-            <Switch
-              id={key}
-              checked={votingRules[key]}
-              onCheckedChange={(checked) =>
-                setVotingChanges((prev) => ({ ...prev, [key]: checked }))
-              }
-            />
           </RuleRow>
         ))}
       </SettingGroup>

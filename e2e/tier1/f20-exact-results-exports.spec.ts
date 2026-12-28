@@ -1,5 +1,6 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
+  AT_LEAST_TWO_THIRDS,
   createVotingSession,
   deleteVotingSession,
   e2eEnv,
@@ -10,6 +11,7 @@ import {
   parseXlsxBuffer,
   test,
   uniqueRunId,
+  withMajority,
 } from '../fixtures/index.js';
 
 interface ComputedBallotDto {
@@ -160,7 +162,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
     }
   });
 
-  test('T1-F20-02: Exact BigInt TWO_THIRDS — 666666/999999 wins, 666665/999999 fails (Bug #12) @m2 @invariant @bug-fix', async ({
+  test('T1-F20-02: Exact BigInt for at least two thirds — 666666/999999 wins, 666665/999999 fails (Bug #12) @m2 @invariant @bug-fix', async ({
     adminClient,
     clientAs,
   }) => {
@@ -174,22 +176,20 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       type: 'FORM_SECRET',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
-      majorityRulesOverride: {
-        excludeAbstentions: true,
-        simpleStrict: true,
-        twoThirdsInclusive: true,
-      },
     });
 
     try {
       expect(
         (
-          await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-            ballots: [
-              { text: 'B_EXACT', majorityType: 'TWO_THIRDS', options: ['Yes', 'No'] },
-              { text: 'B_SHORT', majorityType: 'TWO_THIRDS', options: ['Yes', 'No'] },
-            ],
-          })
+          await withMajority(adminClient, AT_LEAST_TWO_THIRDS, () =>
+            adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+              ballots: ['B_EXACT', 'B_SHORT'].map((text) => ({
+                text,
+                majorityType: AT_LEAST_TWO_THIRDS.id,
+                options: ['Yes', 'No'],
+              })),
+            }),
+          )
         ).status,
       ).toBe(200);
       expect(

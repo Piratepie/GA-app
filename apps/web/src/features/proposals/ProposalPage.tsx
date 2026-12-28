@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EntryList } from '@/components/ui/entry-list';
 import { LinkedDates } from '@/features/calendar';
 import { formatDateTime } from '@/lib/dates';
+import { describeMajority } from '@/lib/describeMajority';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { titleOf, useProposal, useWithdrawProposal } from './api';
 import { DecisionPanel } from './DecisionPanel';
@@ -92,7 +93,7 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
       <Card className="space-y-1 p-5 text-sm">
         <p>
           <span className="font-semibold">{t('proposals.neededMajority')}</span>{' '}
-          {t(`voting.majority.${proposal.majority}`)}
+          {proposal.majority.name}. {describeMajority(proposal.majority, t)}
         </p>
         <p>
           <span className="font-semibold">{t('proposals.neededQuorum')}</span>{' '}

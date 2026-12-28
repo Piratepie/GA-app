@@ -1,12 +1,13 @@
 import {
   type AdminConfiguration,
   DEFAULT_GA_RULES,
-  DEFAULT_VOTING_RULES,
+  DEFAULT_MAJORITIES,
   ESN_DEFAULT_ROLE_MAP,
   type Permission,
+  type UpdateConfigurationInput,
 } from '@ga-app/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,11 +33,11 @@ const CONFIG: Partial<AdminConfiguration> = {
   appSubtitle: '',
   votingEntityLabel: 'Country',
   equalVoteShare: DEFAULT_GA_RULES.equalVoteShare,
+  majorities: DEFAULT_MAJORITIES,
   hideVoting: false,
   statisticsSmallestGroup: 5,
   hideProposals: true,
   gaRules: DEFAULT_GA_RULES,
-  votingRules: DEFAULT_VOTING_RULES,
   roleMapping: ESN_DEFAULT_ROLE_MAP,
   administrators: ['admin'],
   teamAdministrators: [],
@@ -137,13 +138,10 @@ describe('ConfigurationsPage', () => {
   it('does not undo what another administrator changed in the meantime', async () => {
     const { saved, changeElsewhere } = open('/configurations?tab=assembly');
     await userEvent.type(await screen.findByLabelText('Proxies that one holder can have'), '0');
-    await changeElsewhere({ votingRules: { ...DEFAULT_VOTING_RULES, twoThirdsInclusive: true } });
+    await changeElsewhere({ majorities: DEFAULT_MAJORITIES.slice(0, 2) });
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toEqual({
-      gaRules: { maxProxies: DEFAULT_GA_RULES.maxProxies * 10 },
-      votingRules: {},
-    });
+    expect(saved[0]).toEqual({ gaRules: { maxProxies: DEFAULT_GA_RULES.maxProxies * 10 } });
   });
 
   it('keeps what somebody is typing when another administrator saves something', async () => {
@@ -226,14 +224,48 @@ describe('ConfigurationsPage', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
-  it('saves how votes are counted together with the other assembly rules', async () => {
+  it('saves an own majority together with the rule that needs it', async () => {
     const { saved } = open('/configurations?tab=assembly');
-    await userEvent.click(await screen.findByRole('switch', { name: 'Leave out abstentions' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a majority' }));
+    // The form of the new majority is the only one that is open.
+    const own = within(screen.getByText('New majority').closest('details') as HTMLElement);
+    await userEvent.type(own.getByLabelText('Name'), 'Three quarters');
+    await userEvent.selectOptions(own.getByLabelText('What is needed'), 'At least a part');
+    await userEvent.clear(own.getByLabelText('Which part'));
+    await userEvent.type(own.getByLabelText('Which part'), '3');
+    await userEvent.clear(own.getByLabelText('Divided by'));
+    await userEvent.type(own.getByLabelText('Divided by'), '4');
+    await userEvent.selectOptions(
+      own.getByLabelText('Counted over'),
+      'All votes, also of those who do not vote',
+    );
+    expect(own.getByText(/^An option needs at least 3\/4 of all votes, also of/)).toBeVisible();
+
+    await userEvent.selectOptions(
+      screen.getByLabelText('Changes to the Statutes'),
+      'Three quarters',
+    );
+    // Now that a rule needs it, it has to stay.
+    expect(own.getByRole('button', { name: 'Delete' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(saved).toHaveLength(1));
+    const change = (saved[0] as UpdateConfigurationInput).majorities;
+    const added = change?.to.at(-1);
     expect(saved[0]).toEqual({
-      gaRules: {},
-      votingRules: { excludeAbstentions: !DEFAULT_VOTING_RULES.excludeAbstentions },
+      gaRules: { statutesMajority: added?.id },
+      majorities: {
+        from: DEFAULT_MAJORITIES,
+        to: [
+          ...DEFAULT_MAJORITIES,
+          {
+            id: expect.any(String),
+            name: 'Three quarters',
+            needed: { numerator: 3, denominator: 4 },
+            isInclusive: true,
+            countedOver: 'ALL_VOTES',
+          },
+        ],
+      },
     });
   });
 });

@@ -1,4 +1,4 @@
-import type { VotingSessionDto } from '../fixtures/index.js';
+import type { MajorityDto, VotingSessionDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   createVotingSession,
@@ -8,6 +8,7 @@ import {
   PERSONAS,
   test,
   uniqueRunId,
+  withMajority,
 } from '../fixtures/index.js';
 
 interface ResBallot {
@@ -26,8 +27,23 @@ interface ResBody {
   ballots: ResBallot[];
 }
 
+const HALF_OF_VOTES_CAST: MajorityDto = {
+  id: 'HALF_OF_VOTES_CAST',
+  name: 'More than half of the votes cast',
+  needed: { numerator: 1, denominator: 2 },
+  isInclusive: false,
+  countedOver: 'VOTES_CAST',
+};
+const AT_LEAST_HALF: MajorityDto = {
+  id: 'AT_LEAST_HALF',
+  name: 'At least half',
+  needed: { numerator: 1, denominator: 2 },
+  isInclusive: true,
+  countedOver: 'VOTES_FOR_OPTIONS',
+};
+
 test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Access Control', () => {
-  test('T2-F20-01: excludeAbstentions=false includes abstentions in denominator blocking 40/20/40 SIMPLE win @m2 @invariant @bug-fix', async ({
+  test('T2-F20-01: A majority counted over all votes cast includes abstentions, blocking a 40/20/40 win @m2 @invariant @bug-fix', async ({
     adminClient,
     clientAs,
   }) => {
@@ -41,17 +57,14 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       type: 'FORM_SECRET',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
-      majorityRulesOverride: {
-        excludeAbstentions: false,
-        simpleStrict: true,
-        twoThirdsInclusive: true,
-      },
     });
 
     try {
-      await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-        ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
-      });
+      await withMajority(adminClient, HALF_OF_VOTES_CAST, () =>
+        adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          ballots: [{ text: 'Q', majorityType: HALF_OF_VOTES_CAST.id, options: ['Yes', 'No'] }],
+        }),
+      );
       await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
         voters: [
           {
@@ -105,14 +118,15 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       );
       const res = await adminClient.get<ResBody>(`/api/v1/voting-sessions/${session.id}/results`);
       expect(res.status).toBe(200);
-      expect(res.body.ballots[0]?.validWeight).toBe(100);
+      expect(res.body.ballots[0]).toMatchObject({ validWeight: 60, abstainWeight: 40 });
+      expect(res.body.ballots[0]?.options[0]?.validPercent).toBe(40);
       expect(res.body.ballots[0]?.winnerOptionId).toBeNull();
     } finally {
       await deleteVotingSession(adminClient, session.id);
     }
   });
 
-  test('T2-F20-02: twoThirdsInclusive=false rejects exact 2/3 while simpleStrict=false accepts exact 50% unique max @m2 @invariant @bug-fix', async ({
+  test('T2-F20-02: The default two thirds beside an own majority of at least half, which accepts exact 50% unique max @m2 @invariant @bug-fix', async ({
     adminClient,
     clientAs,
   }) => {
@@ -126,20 +140,17 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       type: 'FORM_SECRET',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
-      majorityRulesOverride: {
-        excludeAbstentions: true,
-        simpleStrict: false,
-        twoThirdsInclusive: false,
-      },
     });
 
     try {
-      await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-        ballots: [
-          { text: 'B_23', majorityType: 'TWO_THIRDS', options: ['Yes', 'No'] },
-          { text: 'B_50', majorityType: 'SIMPLE', options: ['OptA', 'OptB', 'OptC'] },
-        ],
-      });
+      await withMajority(adminClient, AT_LEAST_HALF, () =>
+        adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          ballots: [
+            { text: 'B_23', majorityType: 'TWO_THIRDS', options: ['Yes', 'No'] },
+            { text: 'B_50', majorityType: AT_LEAST_HALF.id, options: ['OptA', 'OptB', 'OptC'] },
+          ],
+        }),
+      );
       await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
         voters: [
           {
@@ -204,7 +215,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       );
       const res = await adminClient.get<ResBody>(`/api/v1/voting-sessions/${session.id}/results`);
       expect(res.status).toBe(200);
-      // B_50: 50 / 30 / 20 with simpleStrict: false -> 2*50 >= 100 -> OptA wins!
+      // B_50: 50 / 30 / 20 with at least half -> 2*50 >= 100 -> OptA wins!
       expect(res.body.ballots.find((b) => b.ballotId === b50?.id)?.winnerOptionId).toBe(
         b50?.options[0]?.id,
       );

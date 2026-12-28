@@ -1,4 +1,5 @@
-import { BUILT_IN_BADGES } from '@ga-app/shared';
+import { readFile } from 'node:fs/promises';
+import { BUILT_IN_BADGES, MajoritiesSchema, MajoritySchema } from '@ga-app/shared';
 import { resetDatabase } from '@ga-app/test-utils';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -47,8 +48,8 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
     // 1. Singleton CHECK (id = 1) rejects id = 2
     await expect(
       pool.query(
-        `INSERT INTO "app_configurations" ("id", "role_mapping", "voting_rules", "updated_at")
-         VALUES (2, '{}'::jsonb, '{}'::jsonb, NOW())`,
+        `INSERT INTO "app_configurations" ("id", "role_mapping", "majorities", "updated_at")
+         VALUES (2, '{}'::jsonb, '[]'::jsonb, NOW())`,
       ),
     ).rejects.toThrow(/app_configurations_singleton_check/);
 
@@ -117,8 +118,8 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
 
     // 5. Voting results CHECK (total_weight >= 0)
     await pool.query(
-      `INSERT INTO "voting_ballots" ("id", "session_id", "text", "majority_type", "sort_order")
-       VALUES ('bal_1', 'sess_1', 'Motion 1', 'SIMPLE', 0)`,
+      `INSERT INTO "voting_ballots" ("id", "session_id", "text", "majority", "sort_order")
+       VALUES ('bal_1', 'sess_1', 'Motion 1', '{}'::jsonb, 0)`,
     );
     await pool.query(
       `INSERT INTO "voting_options" ("id", "ballot_id", "label", "sort_order")
@@ -162,5 +163,79 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
       'SELECT "users_origin_display", "voting_entity_label" FROM "app_configurations"',
     );
     expect(rows).toEqual([{ users_origin_display: 'country', voting_entity_label: 'Country' }]);
+  });
+
+  it('keeps the rules of every earlier vote when majorities become a setting (migration 0075)', async () => {
+    const migration = await readFile(
+      new URL('../../prisma/migrations/0075_own_majorities/migration.sql', import.meta.url),
+      'utf8',
+    );
+    const rules = (
+      excludeAbstentions: boolean,
+      simpleStrict: boolean,
+      twoThirdsInclusive: boolean,
+    ) => JSON.stringify({ excludeAbstentions, simpleStrict, twoThirdsInclusive });
+    const client = await pool.connect();
+    try {
+      // Only the columns that the migration changes, as they were before it.
+      await client.query(`
+        BEGIN;
+        CREATE SCHEMA before_0075;
+        SET LOCAL search_path TO before_0075;
+        CREATE TYPE majority_type AS ENUM ('RELATIVE', 'SIMPLE', 'TWO_THIRDS');
+        CREATE TABLE app_configurations (id INT, voting_rules JSONB);
+        CREATE TABLE voting_sessions (id TEXT, applied_majority_rules JSONB, majority_rules_override JSONB);
+        CREATE TABLE voting_ballots (session_id TEXT, majority_type majority_type);
+        INSERT INTO voting_ballots
+          VALUES ('ended', 'SIMPLE'), ('own', 'TWO_THIRDS'), ('prepared', 'RELATIVE');
+      `);
+      await client.query('INSERT INTO app_configurations VALUES (1, $1)', [
+        rules(false, true, true),
+      ]);
+      await client.query(
+        `INSERT INTO voting_sessions VALUES
+          ('ended', $1, NULL), ('own', NULL, $2), ('prepared', NULL, NULL)`,
+        [rules(true, false, false), rules(true, true, false)],
+      );
+      await client.query(migration);
+
+      const { rows } = await client.query<{ majority: unknown }>(
+        'SELECT majority FROM voting_ballots ORDER BY session_id',
+      );
+      expect(rows.map(({ majority }) => MajoritySchema.parse(majority))).toEqual([
+        {
+          id: 'SIMPLE',
+          name: 'Simple majority',
+          needed: { numerator: 1, denominator: 2 },
+          isInclusive: true,
+          countedOver: 'VOTES_FOR_OPTIONS',
+        },
+        {
+          id: 'OWN_TWO_THIRDS',
+          name: 'Two-thirds majority (own rules of this vote)',
+          needed: { numerator: 2, denominator: 3 },
+          isInclusive: false,
+          countedOver: 'VOTES_FOR_OPTIONS',
+        },
+        {
+          id: 'RELATIVE',
+          name: 'Relative majority',
+          needed: null,
+          isInclusive: false,
+          countedOver: 'VOTES_FOR_OPTIONS',
+        },
+      ]);
+      const settings = await client.query<{ majorities: unknown }>(
+        'SELECT majorities FROM app_configurations',
+      );
+      expect(MajoritiesSchema.parse(settings.rows[0]?.majorities)).toMatchObject([
+        { id: 'RELATIVE' },
+        { id: 'SIMPLE', isInclusive: false, countedOver: 'VOTES_CAST' },
+        { id: 'TWO_THIRDS', isInclusive: true, countedOver: 'VOTES_CAST' },
+      ]);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
   });
 });

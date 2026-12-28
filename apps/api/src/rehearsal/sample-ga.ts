@@ -1,4 +1,5 @@
 import type {
+  AdminConfiguration,
   AgendaDto,
   BallotInput,
   CreateTopicPayload,
@@ -72,7 +73,7 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
         // A practice GA must not send anything to the phones of real people
         hidePush: true,
         roleMapping: copied.roleMapping as Prisma.InputJsonValue,
-        votingRules: copied.votingRules as Prisma.InputJsonValue,
+        majorities: copied.majorities as Prisma.InputJsonValue,
         gaRules: copied.gaRules as Prisma.InputJsonValue,
         // Only the practice chair leads the practice GA, although the scrutineer is in the team too
         gaCtAreAdministrators: false,
@@ -115,6 +116,7 @@ async function registerDelegates(call: PracticeCall, eventId: string): Promise<v
 const APPROVE_OR_REJECT = { isApproval: true, options: ['Approve', 'Reject'] };
 
 async function prepareGa(call: PracticeCall): Promise<void> {
+  const { gaRules } = await call<AdminConfiguration>('GET', '/configurations');
   const published = new Date(Date.now() - 60_000).toISOString();
   const event = await call<{ id: string }>('POST', '/events', {
     name: 'Practice GA',
@@ -153,7 +155,13 @@ async function prepareGa(call: PracticeCall): Promise<void> {
   );
   const showOfHands = await addVote(
     { name: 'Approval of the agenda', description: 'A show of hands.', type: 'IMMEDIATE' },
-    [{ text: 'Approve the agenda?', majorityType: 'SIMPLE', ...APPROVE_OR_REJECT }],
+    [
+      {
+        text: 'Approve the agenda?',
+        majorityType: gaRules.internalRulesMajority,
+        ...APPROVE_OR_REJECT,
+      },
+    ],
   );
   const budget = await addVote(
     {
@@ -162,10 +170,14 @@ async function prepareGa(call: PracticeCall): Promise<void> {
       type: 'FORM_SECRET',
     },
     [
-      { text: 'Approve the practice budget?', majorityType: 'SIMPLE', ...APPROVE_OR_REJECT },
+      {
+        text: 'Approve the practice budget?',
+        majorityType: gaRules.internalRulesMajority,
+        ...APPROVE_OR_REJECT,
+      },
       {
         text: 'Where should the next practice GA take place?',
-        majorityType: 'RELATIVE',
+        majorityType: gaRules.otherMajority,
         isApproval: false,
         options: ['Atlantis', 'Camelot', 'Moonbase'],
       },
@@ -174,12 +186,11 @@ async function prepareGa(call: PracticeCall): Promise<void> {
   const statutes = await addVote(
     {
       name: 'Practice change of the Statutes',
-      description:
-        'A public vote that needs a two-thirds majority and more than half of the members.',
+      description: 'A public vote that needs more than half of the members to be present.',
       type: 'FORM_PUBLIC',
       quorumRule: 'HALF_OF_SEATS',
     },
-    [{ text: 'Approve the change?', majorityType: 'TWO_THIRDS', ...APPROVE_OR_REJECT }],
+    [{ text: 'Approve the change?', majorityType: gaRules.statutesMajority, ...APPROVE_OR_REJECT }],
   );
 
   const wall = await call<{ id: string }>('POST', '/topics', {

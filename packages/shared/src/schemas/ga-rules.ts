@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { FractionSchema } from './fraction.js';
-import { MajorityTypeSchema } from './voting.js';
 
+/** The id of a majority of the organisation. The server checks that it exists. */
+const majorityId = z.string().min(1).max(60);
 const daysBefore = z.number().int().min(0).max(365);
 
 /**
@@ -25,19 +26,19 @@ export const GaRulesSchema = z.object({
   /** Statutes 38.2: the part of all votes that every member gets as much of. */
   equalVoteShare: FractionSchema,
   /** Statutes 70.5. */
-  statutesMajority: MajorityTypeSchema,
+  statutesMajority: majorityId,
   /** Statutes 71.2. */
-  internalRulesMajority: MajorityTypeSchema,
+  internalRulesMajority: majorityId,
   /** Statutes 33.5. */
-  otherMajority: MajorityTypeSchema,
+  otherMajority: majorityId,
   /** Statutes 70.4 and 71.3. */
-  amendmentMajority: MajorityTypeSchema,
+  amendmentMajority: majorityId,
   /** Statutes 40.1: days after the last day in which the minutes are sent to all members. */
   minutesDays: daysBefore,
   /** Statutes 33.5: procedural proposals. */
-  proceduralMajority: MajorityTypeSchema,
+  proceduralMajority: majorityId,
   /** Statutes 34.5: to exclude somebody from the assembly. */
-  exclusionMajority: MajorityTypeSchema,
+  exclusionMajority: majorityId,
   /** Statutes 34.1 and 38.4: before the meeting begins. */
   delegationSubmitDays: daysBefore,
   /** Statutes 34.1, Internal Rules 2.1. */
@@ -50,6 +51,16 @@ export const GaRulesSchema = z.object({
   speakingSeconds: z.number().int().min(10).max(3_600).nullable(),
 });
 export type GaRules = z.infer<typeof GaRulesSchema>;
+
+/** The rules that point to a majority. */
+export const MAJORITY_RULES = [
+  'statutesMajority',
+  'internalRulesMajority',
+  'otherMajority',
+  'amendmentMajority',
+  'proceduralMajority',
+  'exclusionMajority',
+] as const satisfies readonly (keyof GaRules)[];
 
 /** From the ESN Statutes of July 2026. */
 export const DEFAULT_GA_RULES: GaRules = {

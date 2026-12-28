@@ -110,11 +110,11 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       sessionId = page.url().split('/').at(-2);
       const { body: session } = await adminClient.get<{
         quorumRule: string;
-        ballots: { majorityType: string; options: { text: string }[] }[];
+        ballots: { majority: { id: string }; options: { text: string }[] }[];
       }>(`/api/v1/voting-sessions/${sessionId}`);
       expect(session.quorumRule).toBe('HALF_OF_SEATS');
       expect(session.ballots).toHaveLength(1);
-      expect(session.ballots[0]?.majorityType).toBe('TWO_THIRDS');
+      expect(session.ballots[0]?.majority.id).toBe('TWO_THIRDS');
 
       await page.goto(proposalUrl);
       await expect(page.getByRole('link', { name: 'Open the vote' })).toBeVisible();

@@ -1,5 +1,12 @@
-import { parseGaRules, VotingWeightRowSchema } from '@ga-app/shared';
+import {
+  type Majority,
+  MajoritySchema,
+  parseGaRules,
+  parseMajorities,
+  VotingWeightRowSchema,
+} from '@ga-app/shared';
 import type { PrismaClient } from '../../generated/prisma/client.js';
+import { describeMajority } from '../majority.js';
 import type { Values } from './diff.js';
 
 /** What the log may know about a thing. */
@@ -62,6 +69,8 @@ export const access: Loader = async (prisma) => ({
   values: await loadAccess(prisma),
 });
 
+const majorityText = (majority: Majority) => `${majority.name}: ${describeMajority(majority)}`;
+
 export const settings: Loader = async (prisma) => {
   const config = await prisma.appConfiguration.findUnique({ where: { id: 1 } });
   if (!config) return null;
@@ -69,7 +78,11 @@ export const settings: Loader = async (prisma) => {
   const { id: _id, updatedAt: _updatedAt, personalDataNoticeSentAt: _, ...values } = config;
   return {
     label: '',
-    values: { ...values, gaRules: parseGaRules(config.gaRules) } as Values,
+    values: {
+      ...values,
+      gaRules: parseGaRules(config.gaRules),
+      majorities: parseMajorities(config.majorities).map(majorityText),
+    } as Values,
   };
 };
 
@@ -374,7 +387,6 @@ export const vote: Loader = async (prisma, id) => {
       endsAt: true,
       resultsPublished: true,
       quorumRule: true,
-      majorityRulesOverride: true,
       event: { select: { name: true } },
       scrutineers: { select: { userId: true } },
       helpers: { select: { userId: true, role: { select: { name: true } } } },
@@ -382,7 +394,7 @@ export const vote: Loader = async (prisma, id) => {
         orderBy: { sortOrder: 'asc' },
         select: {
           text: true,
-          majorityType: true,
+          majority: true,
           options: {
             where: { isAbstain: false },
             orderBy: { sortOrder: 'asc' },
@@ -399,13 +411,12 @@ export const vote: Loader = async (prisma, id) => {
     mayMention: [...new Set([...scrutineers, ...ids(row.helpers)])],
     values: {
       ...row,
-      majorityRulesOverride: row.majorityRulesOverride as Values | null,
       event: row.event?.name,
       scrutineers,
       helpers: row.helpers.map((helper) => `${helper.userId} (${helper.role.name})`).sort(),
       ballots: row.ballots.map(
         (ballot) =>
-          `${quote(ballot.text)} [${ballot.majorityType}] ${ballot.options.map((option) => option.label).join(' / ')}`,
+          `${quote(ballot.text)} [${majorityText(MajoritySchema.parse(ballot.majority))}] ${ballot.options.map((option) => option.label).join(' / ')}`,
       ),
     },
   };

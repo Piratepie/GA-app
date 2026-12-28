@@ -144,7 +144,7 @@ export function OpenMotion({
       )}
       {(isVoting || motion.needsVote) && (
         <p className="text-sm">
-          {t('agenda.motions.majority', { majority: t(`voting.majority.${motion.majority}`) })}
+          {t('agenda.motions.majority', { majority: motion.majority.name })}
         </p>
       )}
       {votingSession?.name && (

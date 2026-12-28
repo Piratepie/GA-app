@@ -126,7 +126,7 @@ describe('Procedural proposals (PostgreSQL 18)', () => {
       kind: 'CLOSE_LIST',
       isOwn: false,
       needsVote: false,
-      majority: 'RELATIVE',
+      majority: { id: 'RELATIVE' },
     });
     const done = await expectOk(set(id, 'ADOPTED'));
     expect(done).toMatchObject({ isListOpen: false, motions: { open: null } });
@@ -167,7 +167,7 @@ describe('Procedural proposals (PostgreSQL 18)', () => {
     await expectOk(propose(nl, { kind: 'EXCLUDE', text: 'Sam, for shouting' }));
     const [motion] = (await get(chair)).motions.waiting;
     const id = motion?.id ?? '';
-    expect(motion).toMatchObject({ text: 'Sam, for shouting', majority: 'TWO_THIRDS' });
+    expect(motion).toMatchObject({ text: 'Sam, for shouting', majority: { id: 'TWO_THIRDS' } });
     expect(motion?.name).toBeTruthy();
     expect((await get(nl)).motions.waiting).toHaveLength(1);
     expect((await get(it_)).motions.waiting).toEqual([]);

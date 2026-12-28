@@ -107,7 +107,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
     expect(detail.ballot).toMatchObject({
       validWeight: 4,
       absentWeight: 0,
-      majorityType: 'SIMPLE',
+      majority: { id: 'SIMPLE' },
     });
     expect(detail.ballot?.options.map((option) => option.weight)).toEqual([3, 1]);
   });

@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { apiUrl } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
+import { describeMajority } from '@/lib/describeMajority';
 import { QuorumNotice } from './QuorumNotice';
 
 function Stat({ label, value }: { label: string; value: number }) {
@@ -77,7 +78,9 @@ export function BallotResult({
         </h3>
         {outcome}
       </div>
-      <p className="text-xs text-muted-foreground">{t(`voting.majority.${ballot.majorityType}`)}</p>
+      <p className="text-xs text-muted-foreground">
+        {ballot.majority.name}. {describeMajority(ballot.majority, t)}
+      </p>
 
       <ul className="space-y-3">
         {ballot.options.map((option) => {

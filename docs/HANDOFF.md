@@ -29,11 +29,11 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 
 - **Ballot model**: Single-choice (+ implicit `Abstain`) ballots only. Integer voter seat weights (`1..999_999`).
 - **Exact BigInt fraction arithmetic** (`packages/shared/src/voting/`): zero floating-point threshold comparisons.
-- **Configurable defaults per NO/session** (`{ excludeAbstentions: true, simpleStrict: true, twoThirdsInclusive: false }`):
-  - Abstentions excluded from valid denominator by default: `W_valid = W_cast - W_abstain`.
-  - `SIMPLE` majority: `> 50%` (`2n * W_top > W_valid`).
-  - `TWO_THIRDS` qualified majority: `> 2/3` (`3n * W_top > 2n * W_valid`). _Changed on 2026-12-22 from `>= 2/3`: ESN Statutes 33.2(c) require "more than two-thirds (2/3) of the votes cast". To reverse it, set `twoThirdsInclusive` back to `true` in `DEFAULT_VOTING_RULES`; organisations can also change it in Settings or per session._
-  - `RELATIVE` plurality: strict unique leader (`W_top > 0n`, ties yield no winner).
+- **Every organisation describes its own majorities** under Settings > Assembly Rules (`packages/shared/src/schemas/majorities.ts`). _Changed in December 2026: before, there were three fixed majorities and three settings that changed what they meant._ A majority says:
+  - what an option needs: the most votes, or more than or at least a part such as 3/4;
+  - what that part is counted over: the votes for an option (`VOTES_FOR_OPTIONS`), all votes cast with abstentions (`VOTES_CAST`), or all votes, also of those who did not vote (`ALL_VOTES`).
+- **An option wins only alone**: with two options on the same highest number of votes, nobody wins.
+- **The defaults follow ESN Statutes 33.2**: a relative majority (the most votes), a simple majority (more than 1/2) and a two-thirds majority (more than 2/3, so exactly 2/3 is not enough). Abstentions do not count for them. There are no presets per country, because we cannot keep those correct.
 - **Roll call QR**: Attendance tracking only (informational for scrutineers; never hard-gates casting a ballot).
   - Since December 2026 people also type the number that appears after the code they scanned, so that a forwarded picture is never enough. Somebody in the room who also passes on the next number within seconds, by message or in a video call, can still check somebody in who is not there. Where that matters, call out the countries and tick them off by hand.
 
@@ -105,7 +105,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Every ballot has a hidden "abstain" option in the database, so abstentions are counted like any other option.
     - Nobody can read results while voting is open, administrators included.
     - Creating and deleting sessions are permissions of their own; assigned scrutineers can do everything else in their session.
-    - The majority rules are copied into the session when voting starts. Changing the defaults later never changes an old result.
+    - Every ballot has its own copy of its majority. A change of the settings also changes the copies of votes that are still being prepared, and never those of a vote that started or was published.
     - A ban does not take away a statutory vote. It does take away what a scrutineer may do.
     - A scrutineer cannot have a seat in the same vote (Statutes 38.8). In a vote of an event, the rules for delegates and proxies also count for seats that somebody gives by hand (19.1, 38.4).
     - Guest codes are stored as a hash and shown once. Only wrong codes count towards the rate limit, so guests who share the venue's network do not lock each other out.

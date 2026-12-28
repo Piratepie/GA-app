@@ -27,7 +27,7 @@ export interface VotingOptionDto {
 export interface VotingBallotDto {
   id: string;
   text: string;
-  majorityType: 'RELATIVE' | 'SIMPLE' | 'TWO_THIRDS';
+  majority: { id: string; name: string };
   sortOrder?: number;
   options: VotingOptionDto[];
 }

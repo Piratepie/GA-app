@@ -1,12 +1,11 @@
 import {
   type BallotInput,
-  type MajorityType,
-  MajorityTypeSchema,
+  type Majority,
   MIN_BALLOT_OPTIONS,
   type VotingBallotDto,
   type VotingSessionDto,
 } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, CircleHelp, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -21,6 +20,8 @@ import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
+import { describeMajority } from '@/lib/describeMajority';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useReplaceBallots } from '../api';
 import { sessionRights } from '../permissions';
@@ -28,7 +29,7 @@ import { sessionRights } from '../permissions';
 function toInput(ballot: VotingBallotDto): BallotInput {
   return {
     text: ballot.text,
-    majorityType: ballot.majorityType,
+    majorityType: ballot.majority.id,
     isApproval: ballot.isApproval,
     options: ballot.options.map((option) => option.label),
   };
@@ -46,6 +47,7 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
   const replaceBallots = useReplaceBallots(session.id);
+  const { majorities } = usePublicConfig().config;
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const isLocked = session.startsAt !== null || session.resultsPublished;
   const canEdit = !isLocked && sessionRights(session).canSetUp;
@@ -76,6 +78,12 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
           <BallotEditor
             key={ballot.id}
             initial={toInput(ballot)}
+            // The settings may no longer have the majority of this ballot.
+            majorities={
+              majorities.some(({ id }) => id === ballot.majority.id)
+                ? majorities
+                : [...majorities, ballot.majority]
+            }
             onSave={(input) => saveEdited(index, input)}
             onCancel={() => setEditingIndex(null)}
           />
@@ -86,7 +94,8 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
                 {ballot.text}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {t(`voting.majority.${ballot.majorityType}`)}
+                <span className="font-medium text-foreground">{ballot.majority.name}</span>{' '}
+                {describeMajority(ballot.majority, t)}
               </p>
               <ol className="mt-2 list-decimal pl-5 text-sm text-foreground">
                 {ballot.options.map((option) => (
@@ -136,9 +145,10 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
       {editingIndex === ballots.length && (
         <BallotEditor
           isNew
+          majorities={majorities}
           initial={{
             text: '',
-            majorityType: 'SIMPLE',
+            majorityType: (majorities.find(({ id }) => id === 'SIMPLE') ?? majorities[0])?.id ?? '',
             isApproval: true,
             options: [t('voting.ballots.approve'), t('voting.ballots.reject')],
           }}
@@ -166,11 +176,13 @@ const toDrafts = (labels: readonly string[]): OptionDraft[] =>
 
 function BallotEditor({
   isNew = false,
+  majorities,
   initial,
   onSave,
   onCancel,
 }: {
   isNew?: boolean;
+  majorities: Majority[];
   initial: BallotInput;
   onSave: (ballot: BallotInput) => Promise<void>;
   onCancel: () => void;
@@ -178,11 +190,11 @@ function BallotEditor({
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
   const [text, setText] = useState(initial.text);
-  const [majorityType, setMajorityType] = useState<MajorityType>(initial.majorityType);
+  const [majorityType, setMajorityType] = useState(initial.majorityType);
+  const majority = majorities.find(({ id }) => id === majorityType);
   const [options, setOptions] = useState(() => toDrafts(initial.options));
   const [isApproval, setIsApproval] = useState(initial.isApproval);
   const noneOfTheAbove = t('voting.ballots.noneOfTheAbove');
-  const [showHelp, setShowHelp] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -222,41 +234,23 @@ function BallotEditor({
             required
           />
         </Field>
-        <div className="flex items-end gap-2">
-          <div className="flex-1">
-            <Field id="ballot-majority" label={t('voting.ballots.majority')}>
-              <Select
-                id="ballot-majority"
-                value={majorityType}
-                onChange={(event) => setMajorityType(MajorityTypeSchema.parse(event.target.value))}
-              >
-                {MajorityTypeSchema.options.map((option) => (
-                  <option key={option} value={option}>
-                    {t(`voting.majority.${option}`)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t('voting.ballots.explain')}
-            aria-expanded={showHelp}
-            onClick={() => setShowHelp((open) => !open)}
+        <Field
+          id="ballot-majority"
+          label={t('voting.ballots.majority')}
+          {...(majority && { hint: describeMajority(majority, t) })}
+        >
+          <Select
+            id="ballot-majority"
+            value={majorityType}
+            onChange={(event) => setMajorityType(event.target.value)}
           >
-            <CircleHelp className="h-5 w-5" aria-hidden="true" />
-          </Button>
-        </div>
-        {showHelp && (
-          <Alert variant="info">
-            <ul className="space-y-1">
-              <li>{t('voting.ballots.helpRelative')}</li>
-              <li>{t('voting.ballots.helpSimple')}</li>
-              <li>{t('voting.ballots.helpTwoThirds')}</li>
-            </ul>
-          </Alert>
-        )}
+            {majorities.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t('voting.ballots.options')}</legend>

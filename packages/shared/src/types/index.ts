@@ -8,7 +8,6 @@ export type {
   PrismaEmailTemplateKey,
   RoleMapping,
   UserRole,
-  VotingRules,
 } from '../constants/index.js';
 export type {
   AdminConfiguration,
@@ -23,7 +22,7 @@ export type {
   EmailTemplatePreview,
   GaEventDto,
   ListChange,
-  MajorityType,
+  Majority,
   MediaFileDto,
   MediaKind,
   PaginationMeta,

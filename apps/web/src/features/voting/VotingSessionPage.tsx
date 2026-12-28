@@ -12,6 +12,7 @@ import { NotLoaded } from '@/components/ui/not-loaded';
 import { LinkedDates } from '@/features/calendar';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
+import { describeMajority } from '@/lib/describeMajority';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useSubmitVote, useVotingResults, useVotingSession } from './api';
 import { BallotForm } from './components/BallotForm';
@@ -97,6 +98,9 @@ export function SessionBody({ session }: { session: VotingSessionDto }) {
           <h2 className="text-base font-semibold whitespace-pre-wrap text-foreground">
             {ballot.text}
           </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {describeMajority(ballot.majority, t)}
+          </p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground">
             {ballot.options.map((option) => (
               <li key={option.id}>{option.label}</li>

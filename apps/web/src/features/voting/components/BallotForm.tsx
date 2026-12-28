@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { choiceClass } from '@/components/ui/choice';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/cn';
+import { describeMajority } from '@/lib/describeMajority';
 import { createRandomId } from '@/lib/randomId';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 
@@ -78,6 +79,9 @@ export function BallotForm({
             <legend className="text-base font-semibold whitespace-pre-wrap text-foreground">
               {ballot.text}
             </legend>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {describeMajority(ballot.majority, t)}
+            </p>
             <div className="mt-3 space-y-2">
               {[...ballot.options, { id: ABSTAIN, label: t('voting.abstain') }].map((option) => (
                 <label key={option.id} className={cn(choiceClass, 'min-h-12 text-base')}>

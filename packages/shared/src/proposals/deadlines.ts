@@ -1,6 +1,6 @@
 import type { GaRules } from '../schemas/ga-rules.js';
 import type { ProposalDeadline, ProposalKind, ProposerType } from '../schemas/proposals.js';
-import type { MajorityType, QuorumRule } from '../schemas/voting.js';
+import type { QuorumRule } from '../schemas/voting.js';
 
 /** The calendar day of `now` in a time zone, as YYYY-MM-DD. */
 export function dayIn(timeZone: string, now: Date): string {
@@ -51,10 +51,11 @@ export function proposalDeadlines(
   });
 }
 
+/** The id of the majority that this proposal needs. */
 export function proposalMajority(
   proposal: { kind: ProposalKind; isAmendment: boolean },
   rules: GaRules,
-): MajorityType {
+): string {
   if (proposal.isAmendment) return rules.amendmentMajority;
   switch (proposal.kind) {
     case 'STATUTES':
