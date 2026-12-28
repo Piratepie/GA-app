@@ -43,6 +43,7 @@ const DIALOGS = [
   ['/voting', 'New vote'],
   ['/configurations?tab=events', 'New event'],
   ['/configurations?tab=organisations', 'New NO'],
+  ['/configurations?tab=regions', 'New region'],
   ['/configurations?tab=roles', 'New role'],
 ] as const;
 
@@ -128,6 +129,13 @@ async function createContent(admin: ApiClient) {
     hasVotingRight: true,
   });
   expect(organisation.status).toBe(201);
+  const region = await admin.post<{ id: string }>('/api/v1/regions', {
+    name: `${LONG_NAME} ${run}`,
+    organisationCodes: ['QX'],
+    coordinatorIds: [],
+    updatedAt: null,
+  });
+  expect(region.status).toBe(201);
   const topic = { categoryId: category.id, eventId: event.id, content, publishedSince: now };
   const standard = await createTopic(admin, {
     ...topic,
@@ -356,6 +364,7 @@ async function createContent(admin: ApiClient) {
         'categories',
         'events',
         'organisations',
+        'regions',
         'badges',
         'privacy',
         'rehearsal',
@@ -374,6 +383,7 @@ async function createContent(admin: ApiClient) {
       for (const { id } of [standard, live]) await admin.delete(`/api/v1/topics/${id}`);
       await admin.delete(`/api/v1/categories/${category.id}`);
       await admin.delete(`/api/v1/delegations/${delegation.body.id}`);
+      await admin.delete(`/api/v1/regions/${region.body.id}`);
       await admin.delete(`/api/v1/national-organisations/${organisation.body.id}`);
       // An event with an agenda or proposals cannot be deleted.
       await admin.post(`/api/v1/events/${event.id}/archive`);

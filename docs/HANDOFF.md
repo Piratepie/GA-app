@@ -196,6 +196,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - The number of delegates and proxies, the last day and the signed letter are settings under **Settings > Assembly Rules**. The defaults follow the Statutes of July 2026 (34.1 and 38.4).
   - Raise the number of proxies by hand for a decision that needs a notarial deed. The app does not know which decisions those are.
   - Members of the International Board, Arbitration Board, Audit Commission and GA CT cannot be a delegate or hold a proxy.
+  - Regional coordinators can see whether the National Organisations of their region registered, and only the GA CT confirms. A new installation starts with the five regions of ESN, and administrators can change them. The countries of each region are in migration 0076.
 - [x] **Phones, tablets and laptops**
   - `e2e/tier1/f38-every-screen-size.spec.ts` opens every screen, tab and main dialog on eight sizes with long names. It fails when something does not fit, is cut off or is too small to tap. **Add a new screen to its list.**
   - It uses Chromium with the size and touch of an iPhone, not Safari itself.

@@ -222,6 +222,7 @@ model User {
   scrutineerSessions     VotingScrutineer[]
   helperSessions         VotingHelper[]
   permissionRoles        PermissionRoleMember[]
+  coordinatedRegions     RegionCoordinator[]
   heldTickets            VotingTicket[]             @relation("TicketHolder")
   previousHolderChanges  TicketHolderChange[]       @relation("TicketPreviousHolder")
   newHolderChanges       TicketHolderChange[]       @relation("TicketNewHolder")
@@ -408,6 +409,42 @@ model NationalOrganisation {
   heldProxies Delegation[] @relation("ProxyHolder")
 
   @@map("national_organisations")
+}
+
+/// National Organisations that are supported together. Its coordinators see their registrations.
+model Region {
+  id   String @id @default(cuid()) @map("id")
+  name String @unique @map("name")
+  /// Also when an organisation moves to another region, so that nobody saves over that
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organisations RegionOrganisation[]
+  coordinators  RegionCoordinator[]
+
+  @@map("regions")
+}
+
+/// The code of a National Organisation, such as BE. It can be in a region before it is in the list
+model RegionOrganisation {
+  code     String @id @map("code")
+  regionId String @map("region_id")
+
+  region Region @relation(fields: [regionId], references: [id], onDelete: Cascade)
+
+  @@index([regionId])
+  @@map("region_organisations")
+}
+
+model RegionCoordinator {
+  regionId String @map("region_id")
+  userId   String @map("user_id")
+
+  region Region @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([regionId, userId])
+  @@index([userId])
+  @@map("region_coordinators")
 }
 
 /// The voting weights as published for one assembly (Statutes 38.3)

@@ -60,6 +60,7 @@ const APPLICATION_TABLES = [
   'ga_events',
   'published_voting_weights',
   'national_organisations',
+  'regions',
   'categories',
   'email_templates',
   'past_decisions',

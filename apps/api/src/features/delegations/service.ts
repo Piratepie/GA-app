@@ -40,6 +40,8 @@ interface Context extends Settings {
   event: GaEvent;
   organisations: NationalOrganisation[];
   own: NationalOrganisation | null;
+  /** The regions that the user coordinates. The team sees everything without them. */
+  regions: { id: string; name: string; organisations: NationalOrganisation[] }[];
   submitBy: string | null;
   isOpen: boolean;
   actor: CurrentUser;
@@ -67,6 +69,12 @@ export class DelegationsService {
       maxProxies,
       isDocumentRequired: delegationDocumentRequired,
       organisations: context?.organisations.map(toRef) ?? [],
+      regions:
+        context?.regions.map(({ id, name, organisations }) => ({
+          id,
+          name,
+          organisations: organisations.map(toRef),
+        })) ?? [],
       delegations: context
         ? rows
             .filter((row) => isVisible(row, rows, context))
@@ -186,6 +194,8 @@ export class DelegationsService {
     actor: CurrentUser,
   ): Promise<Context> {
     const organisations = await this.repo.listVotingOrganisations();
+    const regions =
+      isTeam(actor) || actor.isBanned ? [] : await this.repo.listCoordinatedRegions(actor.id);
     const startsOn = isoDay(event.startsOn);
     const submitBy = startsOn && daysBefore(startsOn, settings.rules.delegationSubmitDays);
     return {
@@ -196,6 +206,13 @@ export class DelegationsService {
         (actor.permissions.has('delegations.submit') &&
           findOwnOrganisation(actor, organisations)) ||
         null,
+      regions: regions.map(({ id, name, organisations: members }) => ({
+        id,
+        name,
+        organisations: organisations.filter(({ code }) =>
+          members.some((member) => member.code === code),
+        ),
+      })),
       submitBy,
       isOpen: !event.archivedAt && submitBy !== null && settings.today <= submitBy,
       actor,
@@ -310,10 +327,16 @@ function assertProxyLimit(rows: readonly DelegationRow[], own: VoterChoice, max:
   }
 }
 
-/** The team sees everything; others see their own organisation, and proxies they give or hold. */
+const isInRegion = (row: DelegationRow, { regions }: Context): boolean =>
+  regions.some((region) => region.organisations.some(({ id }) => id === row.organisationId));
+
+/**
+ * The team sees everything; others see their own organisation, those in a region they coordinate,
+ * and proxies they give or hold.
+ */
 function isVisible(row: DelegationRow, all: readonly DelegationRow[], context: Context): boolean {
   const { actor, own } = context;
-  if (isTeam(actor)) return true;
+  if (isTeam(actor) || isInRegion(row, context)) return true;
   if (own && [row.organisationId, row.proxyOrganisationId].includes(own.id)) return true;
   if (row.delegates.some((delegate) => delegate.userId === actor.id)) return true;
   const voter = findVoter(row, all);
@@ -325,6 +348,7 @@ const toRef = ({ id, code, name }: NationalOrganisation): OrganisationRef => ({ 
 function toDto(row: DelegationRow, all: readonly DelegationRow[], context: Context): DelegationDto {
   const { actor, own, isOpen } = context;
   const isOwn = own?.id === row.organisationId;
+  const isInvolved = isTeam(actor) || isOwn;
   const voter = findVoter(row, all);
   const holder = all.find((entry) => entry.organisationId === row.proxyOrganisationId);
   const person = row.proxyOrganisationId
@@ -343,15 +367,19 @@ function toDto(row: DelegationRow, all: readonly DelegationRow[], context: Conte
     voter: 'userId' in voter && person ? toUserSummary(person) : null,
     problem: 'problem' in voter ? voter.problem : null,
     document:
-      row.document && (isTeam(actor) || isOwn)
+      row.document && isInvolved
         ? {
             id: row.document.id,
             name: row.document.originalName,
             url: canOpen ? `/api/v1/media/attachments/${row.document.id}` : null,
           }
         : null,
-    reviewNote: isTeam(actor) || isOwn ? row.reviewNote : null,
-    submittedBy: row.submittedBy && toUserSummary(row.submittedBy),
+    // A coordinator helps with what has to change, and needs no other names for that.
+    reviewNote: isInvolved || isInRegion(row, context) ? row.reviewNote : null,
+    submittedBy:
+      row.submittedBy && (isInvolved || !isInRegion(row, context))
+        ? toUserSummary(row.submittedBy)
+        : null,
     submittedAt: iso(row.submittedAt),
     updatedAt: iso(row.updatedAt),
     canEdit: isTeam(actor) || (isOwn && isOpen),

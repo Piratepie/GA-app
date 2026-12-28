@@ -523,6 +523,27 @@ export const organisations: Loader = async (prisma) => {
   };
 };
 
+export const region: Loader = async (prisma, id) => {
+  const row = await prisma.region.findUnique({
+    where: { id },
+    include: {
+      organisations: { orderBy: { code: 'asc' } },
+      coordinators: true,
+    },
+  });
+  if (!row) return null;
+  const coordinators = ids(row.coordinators);
+  return {
+    label: row.name,
+    mayMention: coordinators,
+    values: {
+      name: row.name,
+      organisations: row.organisations.map(({ code }) => code),
+      coordinators,
+    },
+  };
+};
+
 export const votingWeights: Loader = async (prisma, eventId) => {
   const row = await prisma.gaEvent.findUnique({
     where: { id: eventId },
