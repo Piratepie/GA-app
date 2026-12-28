@@ -70,7 +70,7 @@ This is advice. Your organisation decides how it runs its assembly.
 - Ask the national boards to register who represents them and who casts their vote, also by proxy, under **Voting > Delegates and proxies**. Check and confirm what they send. Then choose **Give them their seats** under **Voters** in each roll call and vote, because voter lists do not change by themselves.
 - Check the deadlines and majorities under **Settings > Assembly Rules**, for when the Statutes have changed.
 - Check who can submit proposals. The ready-made Proposers role gives it to national boards and the International Board.
-- Prepare the **Agenda** of the event and publish it. Administrators can lead it. Somebody who stands in for the chair needs the permission "Lead the agenda", which the ready-made Chairing Team role has. Open the projector screen from there.
+- Prepare the **Agenda** of the event. Publish the provisional agenda first, and the final one after people could react to it. **Settings > Assembly Rules** says how many days before the assembly. Administrators can lead it. Somebody who stands in for the chair needs the permission "Lead the agenda", which the ready-made Chairing Team role has. Open the projector screen from there.
 - Paste the address of the live stream with **Live stream** on the agenda, and watch it once on a phone and a laptop. On YouTube, choose "unlisted" and allow embedding.
 - Put the roll call and the votes in the same event and give their seats the same identifiers, so that the app can check the quorum.
 - Run a trial vote with a few people, including a guest with a code.

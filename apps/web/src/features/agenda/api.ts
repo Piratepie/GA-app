@@ -8,6 +8,7 @@ import type {
   MotionDto,
   ProposalListDto,
   ProposeMotionPayload,
+  PublishAgendaInput,
   RejectQuestionInput,
   ReplaceBallotsInput,
   RequestFloorPayload,
@@ -60,6 +61,7 @@ export function useAgenda(eventId: string) {
 
 type AgendaChange =
   | { action: 'settings'; input: UpdateAgendaInput }
+  | { action: 'publish'; input: PublishAgendaInput }
   | { action: 'current'; itemId: string | null }
   | { action: 'order'; itemIds: string[] }
   | { action: 'deleteItem'; id: string }
@@ -79,6 +81,8 @@ function send(eventId: string, change: AgendaChange): Promise<AgendaDto> {
   switch (change.action) {
     case 'settings':
       return apiPut(base, change.input);
+    case 'publish':
+      return apiPost(`${base}/publications`, change.input);
     case 'current':
       return apiPut(`${base}/current`, { itemId: change.itemId });
     case 'order':

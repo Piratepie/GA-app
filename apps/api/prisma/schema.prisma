@@ -369,6 +369,7 @@ model GaEvent {
   agendaItems     AgendaItem[]
   motions         Motion[]
   agendaChanges   AgendaChange[]
+  agendaPublications AgendaPublication[]
   startingPicks   StartingOrganisationPick[]
   votingWeights   PublishedVotingWeights?
 
@@ -1379,6 +1380,26 @@ model AgendaChange {
 
   @@index([eventId, adoptedAt])
   @@map("agenda_changes")
+}
+
+enum AgendaStage {
+  PROVISIONAL
+  FINAL
+}
+
+/// The agenda exactly as the team sent it to everybody
+model AgendaPublication {
+  id          String      @id @default(cuid()) @map("id")
+  eventId     String      @map("event_id")
+  stage       AgendaStage @map("stage")
+  /// PublishedAgendaItem[]
+  items       Json        @map("items")
+  publishedAt DateTime    @default(now()) @map("published_at") @db.Timestamptz(3)
+
+  event GaEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, publishedAt])
+  @@map("agenda_publications")
 }
 
 model MotionObjection {

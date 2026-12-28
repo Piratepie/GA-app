@@ -1,8 +1,8 @@
-import { findOwnOrganisation, type RoleMapping, resolveAppRoles } from '@ga-app/shared';
+import { findOwnOrganisation } from '@ga-app/shared';
 import { findCurrentEvent } from '../../core/current-event.js';
 import { ensureAppConfiguration } from '../../core/db/app-configuration.js';
 import { FORMER_MEMBER_ID, USER_SUMMARY_SELECT } from '../../core/db/users.js';
-import { findAdministrators } from '../../core/permissions/administrators.js';
+import { findPeopleWith } from '../../core/permissions/index.js';
 import type {
   AppConfiguration,
   GaEvent,
@@ -161,41 +161,28 @@ export class DelegationsRepository {
     return (await this.prisma.mediaFile.count({ where })) > 0;
   }
 
-  /** Everybody who may register this organisation, in the same way as `withPermissions` works. */
-  async findRepresentatives(
-    organisation: NationalOrganisation,
-    roleMapping: RoleMapping | undefined,
-  ): Promise<string[]> {
-    const [organisations, administrators, roles, people] = await Promise.all([
+  /** Everybody who may register this organisation. */
+  async findRepresentatives(organisation: NationalOrganisation): Promise<string[]> {
+    const [organisations, submitters, people] = await Promise.all([
       this.listVotingOrganisations(),
-      findAdministrators(this.prisma),
-      this.prisma.permissionRole.findMany({
-        where: { permissions: { hasSome: ['delegations.submit', 'delegations.manage'] } },
-        select: { esnRoles: true, members: { select: { userId: true } } },
-      }),
+      findPeopleWith(this.prisma, ['delegations.submit', 'delegations.manage']),
       this.prisma.user.findMany({
         where: {
-          isBanned: false,
           lastLoginAt: { not: null },
           OR: [
             { sectionCode: { startsWith: organisation.code, mode: 'insensitive' } },
             { country: { equals: organisation.name, mode: 'insensitive' } },
           ],
         },
-        select: { id: true, roles: true, sectionCode: true, country: true },
+        select: { id: true, sectionCode: true, country: true },
       }),
     ]);
-    const members = new Set([
-      ...administrators,
-      ...roles.flatMap((role) => role.members.map(({ userId }) => userId)),
-    ]);
-    const esnRoles = new Set(roles.flatMap((role) => role.esnRoles));
+    const maySubmit = new Set(submitters);
     return people
-      .filter((person) => findOwnOrganisation(person, organisations)?.id === organisation.id)
       .filter(
         (person) =>
-          members.has(person.id) ||
-          resolveAppRoles(person.roles, roleMapping).some((role) => esnRoles.has(role)),
+          maySubmit.has(person.id) &&
+          findOwnOrganisation(person, organisations)?.id === organisation.id,
       )
       .map((person) => person.id);
   }

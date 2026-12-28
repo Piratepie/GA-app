@@ -120,6 +120,7 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'DELETE /useful-links/:id': on('dashboard.linkDeleted', load.usefulLink),
 
   'PUT /agenda/:eventId': on('agenda.changed', load.agenda, agenda),
+  'POST /agenda/:eventId/publications': on('agenda.published', load.agenda, agenda),
   'POST /agenda/:eventId/items': on('agenda.itemAdded', load.agenda, agenda),
   'PUT /agenda/items/:id': on('agenda.itemChanged', load.agendaItem),
   'PUT /agenda/items/:id/context': on('agenda.itemChanged', load.agendaItem),

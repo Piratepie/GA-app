@@ -86,6 +86,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'PUT /agenda/items/:id/context',
     'DELETE /agenda/items/:id',
     'PUT /agenda/:eventId',
+    'POST /agenda/:eventId/publications',
     'POST /agenda/:eventId/items',
     'PUT /agenda/:eventId/order',
     'PUT /agenda/:eventId/current',

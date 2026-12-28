@@ -63,12 +63,32 @@ export const AgendaItemSchema = z.object({
 });
 export type AgendaItemDto = z.infer<typeof AgendaItemSchema>;
 
+/** Statutes 37.5: first a provisional agenda, on which delegates can react, and then the final one. */
+export const AgendaStageSchema = z.enum(['PROVISIONAL', 'FINAL']);
+export type AgendaStage = z.infer<typeof AgendaStageSchema>;
+
+export const PublishAgendaSchema = z.object({ stage: AgendaStageSchema });
+export type PublishAgendaInput = z.infer<typeof PublishAgendaSchema>;
+
+export const NextPublicationSchema = z.object({
+  stage: AgendaStageSchema,
+  /** The last day for it, as YYYY-MM-DD, with how close it is. Null when the event has no first day. */
+  deadline: z.object({ day: z.string(), status: z.enum(['FAR', 'NEAR', 'PAST']) }).nullable(),
+  /** The provisional one can still go out late, although the final one is what counts now. */
+  isProvisionalMissed: z.boolean(),
+});
+export type NextPublicationDto = z.infer<typeof NextPublicationSchema>;
+
 export const AgendaSchema = z.object({
   /** Null when there are no events at all. */
   event: z.object({ id: z.string(), name: z.string() }).nullable(),
   canManage: z.boolean(),
   /** Until then only those who can manage it see the items. */
   isPublished: z.boolean(),
+  /** The last time that the team sent it out. Null for an agenda that people can only see. */
+  publication: z.object({ stage: AgendaStageSchema, publishedAt: z.string() }).nullable(),
+  /** What the team has to send out next. Null for members, and when there is nothing left. */
+  nextPublication: NextPublicationSchema.nullable(),
   isListOpen: z.boolean(),
   speakingSeconds: z.number().int().nullable(),
   /** Where the plenary can be watched. Hidden together with the items. */
@@ -107,8 +127,27 @@ const AgendaChangeItemSchema = AgendaItemSchema.pick({
 });
 export type AgendaChangeItem = z.infer<typeof AgendaChangeItemSchema>;
 
-/** Every change of the agenda that the assembly adopted, the last one first. */
+/** With the explanation too, so that everybody can read later what was sent (Statutes 38.13). */
+const PublishedAgendaItemSchema = AgendaChangeItemSchema.extend({
+  description: z.string(),
+  context: z.string(),
+});
+export type PublishedAgendaItem = z.infer<typeof PublishedAgendaItemSchema>;
+
+/** The earlier agendas: what the team sent out, and what the assembly changed. */
 export const AgendaChangesSchema = z.object({
+  /** The last one first. */
+  publications: z.array(
+    z.object({
+      id: z.string(),
+      stage: AgendaStageSchema,
+      publishedAt: z.string(),
+      items: z.array(PublishedAgendaItemSchema),
+    }),
+  ),
+  /** The agenda as it is now, to compare with. */
+  now: z.array(PublishedAgendaItemSchema),
+  /** What the assembly adopted, the last one first. */
   changes: z.array(
     z.object({
       id: z.string(),

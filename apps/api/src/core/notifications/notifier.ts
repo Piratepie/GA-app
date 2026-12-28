@@ -6,7 +6,13 @@ import type { PushSender } from '../push/sender.js';
 import { type RealtimeHub, realtimeChannels } from '../realtime/hub.js';
 
 type TargetType =
-  FollowTargetType | 'votingSession' | 'agendaItem' | 'speakerRequest' | 'delegation' | 'settings';
+  | FollowTargetType
+  | 'votingSession'
+  | 'agenda'
+  | 'agendaItem'
+  | 'speakerRequest'
+  | 'delegation'
+  | 'settings';
 
 interface Target<T extends TargetType = TargetType> {
   type: T;

@@ -12,6 +12,7 @@ import { DEVICE_ADDED_TEXT, PUSH_TEXTS } from './texts.js';
 
 /** After this many seconds, a phone that was off does not get it any more: it is old news. */
 const KEEP_SECONDS: Record<NotificationGroup, number> = {
+  agenda: 24 * 60 * 60,
   voting: 60 * 60,
   speaking: 5 * 60,
   proposals: 24 * 60 * 60,

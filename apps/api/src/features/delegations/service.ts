@@ -417,10 +417,7 @@ export class DelegationsService {
     if (!row) return;
     const holder = row.proxyOrganisation;
     const people = holder
-      ? [
-          ...(await this.repo.findRepresentatives(holder, context.roleMapping)),
-          votingDelegateOf(holder.id, rows),
-        ]
+      ? [...(await this.repo.findRepresentatives(holder)), votingDelegateOf(holder.id, rows)]
       : [row.proxyUserId];
     await this.ask(row, people, context);
   }
@@ -457,7 +454,7 @@ export class DelegationsService {
     isAccepted: boolean,
     context: Context,
   ): Promise<void> {
-    const board = await this.repo.findRepresentatives(row.organisation, context.roleMapping);
+    const board = await this.repo.findRepresentatives(row.organisation);
     const ids = exceptActor([...board, row.submittedById], context.actor);
     await this.deps.notifier.notify(
       {

@@ -6,6 +6,7 @@ import type {
   AgendaItemContextDto,
   AgendaItemDto,
   CoverQuestionInput,
+  PublishedAgendaItem,
   RejectQuestionInput,
   RequestFloorInput,
   SaveAgendaItemContextInput,
@@ -25,6 +26,7 @@ import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Agenda } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import { AgendaMotions } from './motions.js';
+import { AgendaPublications } from './publications.js';
 import type {
   AgendaItemRow,
   AgendaRepository,
@@ -40,12 +42,17 @@ const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 
 
 export class AgendaService {
   readonly motions: AgendaMotions;
+  readonly publications: AgendaPublications;
 
   constructor(
     private readonly repo: AgendaRepository,
-    private readonly deps: Pick<AppDeps, 'badges' | 'realtime' | 'notifier' | 'statistics'>,
+    private readonly deps: Pick<
+      AppDeps,
+      'badges' | 'prisma' | 'realtime' | 'notifier' | 'statistics'
+    >,
   ) {
     this.motions = new AgendaMotions(repo, (...args) => this.change(...args));
+    this.publications = new AgendaPublications(repo, deps, (...args) => this.change(...args));
   }
 
   async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
@@ -59,11 +66,20 @@ export class AgendaService {
     const currentItemId = isVisible ? (agenda?.currentItemId ?? null) : null;
     const requests = currentItemId ? await this.repo.listSpeakers(currentItemId) : [];
     const speakers = requests.filter((row) => row.finishedAt === null);
+    const publication = event && isVisible ? await this.repo.findLastPublication(event.id) : null;
     const now = new Date();
     return {
       event: event ? { id: event.id, name: event.name } : null,
       canManage,
       isPublished: agenda?.isPublished ?? false,
+      publication: publication && {
+        stage: publication.stage,
+        publishedAt: iso(publication.publishedAt),
+      },
+      nextPublication:
+        event && canManage
+          ? await this.publications.next(event, agenda, publication?.stage ?? null, now)
+          : null,
       isListOpen: agenda?.isListOpen ?? true,
       speakingSeconds: agenda?.speakingSeconds ?? null,
       streamUrl: isVisible ? (agenda?.streamUrl ?? null) : null,
@@ -99,25 +115,33 @@ export class AgendaService {
     return agenda;
   }
 
-  /** Each earlier agenda next to the one that followed it. */
+  /** What the team sent out, and each earlier agenda next to the one that followed it. */
   async listChanges(eventId: string, actor: CurrentUser): Promise<AgendaChangesDto> {
     if (!(await this.repo.findEvent(eventId))) throw this.eventNotFound();
     const isVisible =
       actor.permissions.has('agenda.manage') ||
       (await this.repo.findAgenda(eventId))?.isPublished === true;
-    if (!isVisible) return { changes: [] };
-    const [rows, now] = await Promise.all([
+    if (!isVisible) return { publications: [], now: [], changes: [] };
+    const [publications, rows, now] = await Promise.all([
+      this.repo.listPublications(eventId),
       this.repo.listChanges(eventId),
-      this.repo.listChangeItems(eventId),
+      this.repo.listPublishedItems(eventId),
     ]);
     const before = rows.map((row) => row.itemsBefore as unknown as AgendaChangeItem[]);
     return {
+      publications: publications.map(({ id, stage, publishedAt, items }) => ({
+        id,
+        stage,
+        publishedAt: iso(publishedAt),
+        items: items as unknown as PublishedAgendaItem[],
+      })),
+      now,
       changes: rows.map((row, index) => ({
         id: row.id,
         reason: row.reason ?? '',
         adoptedAt: iso(row.adoptedAt) ?? '',
         before: before[index] ?? [],
-        after: before[index - 1] ?? now,
+        after: before[index - 1] ?? now.map(toChangeItem),
       })),
     };
   }
@@ -428,6 +452,13 @@ export class AgendaService {
     return notFound('AGENDA_ITEM_NOT_FOUND', 'Agenda item not found');
   }
 }
+
+const toChangeItem = ({ id, title, startsAt, minutes }: PublishedAgendaItem): AgendaChangeItem => ({
+  id,
+  title,
+  startsAt,
+  minutes,
+});
 
 function toProposalLink(
   proposal: AgendaItemRow['proposal'],

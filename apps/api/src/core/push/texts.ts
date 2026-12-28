@@ -5,6 +5,9 @@ import type { NotificationEvent } from '@ga-app/shared';
  * cannot. A test checks that they are the same as in the translation file of the web app.
  */
 export const PUSH_TEXTS: Record<NotificationEvent, string> = {
+  'agenda.provisional': 'The provisional agenda is out',
+  'agenda.final': 'The final agenda is out',
+  'agenda.deadline': 'The agenda has to go out soon',
   'voting.opened': 'Voting opened',
   'voting.notOpened': 'A planned vote could not open',
   'speaking.next': 'You are next to speak',

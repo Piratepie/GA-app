@@ -17,6 +17,7 @@ import { RealtimeHub } from './core/realtime/hub.js';
 import { StatisticsRecorder } from './core/statistics/recorder.js';
 import { LocalStorageAdapter } from './core/storage/local-adapter.js';
 import { assertSafeProductionConfig, isDevAuthEnabled, parseEnv } from './env.js';
+import { registerAgendaJobs } from './features/agenda/jobs.js';
 import { registerGoogleCalendarJob } from './features/calendar/google-calendars.js';
 import { registerCalendarJobs } from './features/calendar/notifications.js';
 import { registerDashboardJobs } from './features/dashboard/notifications.js';
@@ -84,6 +85,7 @@ async function main(): Promise<void> {
     rehearsal,
     activity: new ActivityLog(prismaHandle.prisma, logger),
   };
+  await registerAgendaJobs(deps);
   await registerTopicJobs(deps);
   await registerOpportunityJobs(deps);
   await registerDashboardJobs(deps);

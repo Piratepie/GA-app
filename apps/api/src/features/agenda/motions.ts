@@ -17,7 +17,7 @@ import type { CurrentUser } from '../../core/permissions/index.js';
 import type { Agenda } from '../../generated/prisma/client.js';
 import type { AgendaRepository, MotionRow, Tx } from './repository.js';
 
-type ChangeAgenda = (
+export type ChangeAgenda = (
   eventId: string,
   actor: CurrentUser,
   fn: (tx: Tx, agenda: Agenda) => Promise<unknown>,
