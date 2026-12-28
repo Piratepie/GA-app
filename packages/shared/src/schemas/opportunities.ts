@@ -10,6 +10,8 @@ export type ApplicationStatus = z.infer<typeof ApplicationStatusSchema>;
 export const ExpectedAttachmentSchema = z.object({
   name: z.string().trim().min(1).max(100),
   required: z.boolean().default(false),
+  /** May be shown to all members in a Q&A topic. Private when nobody said so. */
+  isPublic: z.boolean().default(false),
   sortOrder: z.number().int().min(0).default(0),
 });
 export type ExpectedAttachment = z.infer<typeof ExpectedAttachmentSchema>;
@@ -106,6 +108,8 @@ export const ApplicationAttachmentSchema = z.object({
   mediaFileId: z.string(),
   originalName: z.string(),
   url: z.string(),
+  /** May go into a Q&A topic. */
+  isPublic: z.boolean(),
 });
 export type ApplicationAttachmentDto = z.infer<typeof ApplicationAttachmentSchema>;
 
@@ -135,6 +139,8 @@ const applicationAttachments = z
     z.object({
       expectedAttachmentName: z.string().trim().min(1).max(100),
       mediaFileId: z.string().min(1),
+      /** The form told the applicant that this document can become public. */
+      isPublic: z.boolean().default(false),
     }),
   )
   .max(20)

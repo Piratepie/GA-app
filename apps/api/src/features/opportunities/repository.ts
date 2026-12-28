@@ -28,6 +28,7 @@ export type ApplicationRow = Prisma.ApplicationGetPayload<{ include: typeof APPL
 export interface ApplicationFiles {
   expectedAttachmentName: string;
   mediaFileId: string;
+  isPublic: boolean;
 }
 
 export class OpportunitiesRepository {

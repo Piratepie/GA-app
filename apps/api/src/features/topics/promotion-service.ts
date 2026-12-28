@@ -1,6 +1,7 @@
 import type { TopicDto, TopicFromApplicationInput } from '@ga-app/shared';
 import { createId } from '@paralleldrive/cuid2';
 import { actorKindOf } from '../../core/activity/index.js';
+import { mayBecomePublic, parseExpectedAttachments } from '../../core/application-documents.js';
 import { fullName } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { deleteFiles } from '../../core/files.js';
@@ -38,9 +39,7 @@ export class PromotionService {
     if (application.promotedTopicId) throw alreadyPromoted();
 
     const { applicant, opportunity } = application;
-    const files = await this.copyFiles(
-      choosePublicFiles(application.attachments, input.publicFileIds),
-    );
+    const files = await this.copyFiles(choosePublicFiles(application, input.publicFileIds));
     let topic: TopicDto;
     try {
       topic = await this.topics.create(
@@ -155,14 +154,21 @@ export class PromotionService {
 
 /** Stops when a chosen file is not there any more, because then the administrator saw other files. */
 function choosePublicFiles(
-  files: ApplicationFile[],
+  { attachments: files, opportunity }: Application,
   publicFileIds: readonly string[],
 ): ApplicationFile[] {
   const existing = new Set(files.map((file) => file.mediaFileId));
   if (publicFileIds.some((id) => !existing.has(id))) {
     throw badRequest('INVALID_ATTACHMENT', 'A chosen document does not belong to the application');
   }
-  return files.filter((file) => publicFileIds.includes(file.mediaFileId));
+  const chosen = files.filter((file) => publicFileIds.includes(file.mediaFileId));
+  const expected = parseExpectedAttachments(opportunity.expectedAttachments);
+  const isPrivate = chosen.filter((file) => !mayBecomePublic(file, expected));
+  if (isPrivate.length > 0) {
+    const names = isPrivate.map((file) => file.expectedAttachmentName).join(', ');
+    throw badRequest('PRIVATE_DOCUMENT', `These documents are private: ${names}`);
+  }
+  return chosen;
 }
 
 function applicationChanged() {

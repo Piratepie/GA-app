@@ -1,5 +1,5 @@
-import { type ApplicationDto, formatUserOrigin, type OpportunityDto } from '@ga-app/shared';
-import { Check } from 'lucide-react';
+import { type ApplicationDto, formatUserOrigin } from '@ga-app/shared';
+import { Check, Lock } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -16,11 +16,9 @@ import { useCreateTopicFromApplication } from './api';
 
 /** Makes a draft Q&A topic of an application, after showing what becomes public. */
 export function MakeTopicDialog({
-  opportunity,
   application,
   onClose,
 }: {
-  opportunity: OpportunityDto;
   application: ApplicationDto;
   onClose: () => void;
 }) {
@@ -32,11 +30,13 @@ export function MakeTopicDialog({
   const createTopic = useCreateTopicFromApplication();
   const [categoryId, setCategoryId] = useState('');
   const [eventId, setEventId] = useState('');
-  const [publicFileIds, setPublicFileIds] = useState(() =>
-    requiredFileIds(opportunity, application),
-  );
   const { config } = usePublicConfig();
   const { applicant, attachments } = application;
+  const publicFiles = attachments.filter((file) => file.isPublic);
+  const privateFiles = attachments.filter((file) => !file.isPublic);
+  const [publicFileIds, setPublicFileIds] = useState(() =>
+    publicFiles.map((file) => file.mediaFileId),
+  );
   const mustApprove = application.status !== 'APPROVED';
   const { error, isPending } = createTopic;
 
@@ -99,7 +99,7 @@ export function MakeTopicDialog({
                 .join(', ')}
             </AlwaysPublic>
             <AlwaysPublic>{t('opportunities.wholeMotivation')}</AlwaysPublic>
-            {attachments.map(({ mediaFileId, expectedAttachmentName, originalName }) => (
+            {publicFiles.map(({ mediaFileId, expectedAttachmentName, originalName }) => (
               <label
                 key={mediaFileId}
                 className="flex min-h-11 cursor-pointer items-center gap-3 text-base"
@@ -121,10 +121,27 @@ export function MakeTopicDialog({
                 </span>
               </label>
             ))}
-            {attachments.length > 0 && (
-              <p className="text-sm text-muted-foreground">{t('opportunities.staysPrivate')}</p>
+            {publicFiles.length > 0 && (
+              <p className="text-sm text-muted-foreground">{t('opportunities.untickToHide')}</p>
             )}
           </fieldset>
+          {privateFiles.length > 0 && (
+            <section aria-labelledby="stays-private" className="space-y-1 px-4">
+              <h3 id="stays-private" className="text-sm font-medium">
+                {t('opportunities.staysPrivate')}
+              </h3>
+              <ul>
+                {privateFiles.map(({ mediaFileId, expectedAttachmentName, originalName }) => (
+                  <li key={mediaFileId} className="flex min-h-11 items-center gap-3 text-base">
+                    <Lock className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 break-words">
+                      {expectedAttachmentName} ({originalName})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {mustApprove && <p className="text-base">{t('opportunities.alsoApproves')}</p>}
           {error && <Alert variant="error">{errorMessage(error)}</Alert>}
           <div className="flex justify-end gap-2">
@@ -148,14 +165,4 @@ function AlwaysPublic({ children }: { children: string }) {
       <span className="min-w-0 break-words">{children}</span>
     </p>
   );
-}
-
-/** Optional documents can hold more than members need to read, so those start unticked. */
-function requiredFileIds(opportunity: OpportunityDto, application: ApplicationDto): string[] {
-  const required = new Set(
-    opportunity.expectedAttachments.filter((file) => file.required).map((file) => file.name),
-  );
-  return application.attachments
-    .filter((file) => required.has(file.expectedAttachmentName))
-    .map((file) => file.mediaFileId);
 }
