@@ -14,6 +14,7 @@ import {
   SESSION_PERMISSIONS,
   type SessionPermission,
   type StartVotingSessionInput,
+  seatWeight,
   sessionPart,
   type TicketHistoryDto,
   type UpdateVotingSessionInput,
@@ -545,12 +546,14 @@ export class VotingSessionsService {
         (await this.repo.listTickets(id, {}, tx)).map((seat) => [seat.voterIdentifier, seat]),
       );
       const added: VoterInput[] = [];
-      for (const { code, name, weight } of published.rows) {
+      for (const row of published.rows) {
+        const { code, name } = row;
+        const weight = seatWeight(row, session.isWeighted);
         const seat = seats.get(code);
         if (seat && weight === 0) {
           await this.repo.deleteTicket(tx, id, seat.id);
         } else if (seat) {
-          await this.repo.setTicketWeight(tx, seat.id, session.isWeighted ? weight : 1);
+          await this.repo.setTicketWeight(tx, seat.id, weight);
         } else if (weight > 0) {
           added.push({
             voterIdentifier: code,

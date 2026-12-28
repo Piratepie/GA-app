@@ -1,5 +1,6 @@
 import {
   calculateVotingWeights,
+  isSameFraction,
   type VotingWeightRow,
   type VotingWeightsDto,
 } from '@ga-app/shared';
@@ -22,10 +23,12 @@ import { useAuth } from '@/lib/AuthContext';
 import { apiUrl } from '@/lib/basePath';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { usePublishWeights, useVotingWeights, useWithdrawWeights } from './api';
+import { explainWeights } from './explainWeights';
 import { WeightsTable } from './WeightsTable';
 
 const LIST_PATH = '/configurations?tab=organisations';
@@ -47,13 +50,15 @@ export function VotingWeightsPage() {
   const [params, setParams] = useSearchParams();
   const eventId = params.get('event') ?? currentEvent?.id ?? null;
   const { data, error, isLoading } = useVotingWeights(eventId);
+  const { equalVoteShare } = usePublicConfig().config;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t('voting.weights.title')}
         back={{ to: '/voting', label: t('voting.back') }}
-        intro={t('voting.weights.explanation')}
+        // Published weights keep the rule they were made with.
+        intro={explainWeights(data?.published?.equalShare ?? equalVoteShare, t)}
       />
       {eventId ? (
         <div className="max-w-sm">
@@ -136,6 +141,7 @@ function PublishCard({ data: { event, dates, published } }: { data: VotingWeight
   const { t } = useTranslation();
   const { notify } = useToast();
   const list = useNationalOrganisations();
+  const { equalVoteShare } = usePublicConfig().config;
   const publish = usePublishWeights(event.id);
   const withdraw = useWithdrawWeights(event.id);
   const [hasOnlineVoting, setHasOnlineVoting] = useState(
@@ -146,8 +152,11 @@ function PublishCard({ data: { event, dates, published } }: { data: VotingWeight
   const [dialog, setDialog] = useState<'publish' | 'withdraw' | null>(null);
 
   if (!list.data) return <NotLoaded error={list.error} />;
-  const { rows, totalWeight } = calculateVotingWeights(list.data.organisations);
-  const isPublished = published !== null && isSame(rows, published.rows);
+  const { rows, totalWeight } = calculateVotingWeights(list.data.organisations, equalVoteShare);
+  const isPublished =
+    published !== null &&
+    isSameFraction(published.equalShare, equalVoteShare) &&
+    isSame(rows, published.rows);
   const reference = dates && (hasOnlineVoting ? dates.referenceOnline : dates.reference);
   const isUpToDate = isPublished && published.referenceDate === reference;
 
@@ -162,6 +171,11 @@ function PublishCard({ data: { event, dates, published } }: { data: VotingWeight
       <CardContent className="space-y-4">
         {!dates && <Alert variant="info">{t('voting.weights.noDate')}</Alert>}
         {totalWeight === 0 && <Alert variant="info">{t('voting.weights.nothing')}</Alert>}
+        {published && !isSameFraction(published.equalShare, equalVoteShare) && (
+          <Alert variant="info">
+            {t('voting.weights.ruleChanged')} {explainWeights(equalVoteShare, t)}
+          </Alert>
+        )}
         {dates && reference && (
           <div className="space-y-2 text-sm">
             <div className="flex min-h-11 items-center gap-3">
@@ -218,6 +232,7 @@ function PublishCard({ data: { event, dates, published } }: { data: VotingWeight
         onConfirm={async () => {
           await publish.mutateAsync({
             hasOnlineVoting,
+            equalShare: equalVoteShare,
             basis: rows.map(({ code, sectionCount, hasVotingRight }) => ({
               code,
               sectionCount,

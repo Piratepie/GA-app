@@ -8,6 +8,7 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FractionInput } from '@/components/ui/fraction-input';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -130,6 +131,16 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
             />
           </RuleRow>
         ))}
+      </SettingGroup>
+
+      <SettingGroup title={t('voting.weights.title')}>
+        <RuleRow name="equalVoteShare" isWide>
+          <FractionInput
+            id="equalVoteShare"
+            value={rules.equalVoteShare}
+            onChange={(equalVoteShare) => change({ equalVoteShare })}
+          />
+        </RuleRow>
       </SettingGroup>
 
       <SettingGroup title={t('delegations.title')}>

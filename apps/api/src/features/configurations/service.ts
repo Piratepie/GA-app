@@ -78,6 +78,7 @@ function buildPublicProjection(config: AppConfiguration, env: Env): PublicConfig
     enabledLanguages: config.enabledLanguages,
     defaultLanguage: config.defaultLanguage,
     votingEntityLabel: config.votingEntityLabel,
+    equalVoteShare: parseGaRules(config.gaRules).equalVoteShare,
     privacyPolicyUrl: config.privacyPolicyUrl,
     legalEntityName: config.legalEntityName,
     authProviders: {

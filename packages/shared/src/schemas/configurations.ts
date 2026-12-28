@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EMAIL_TEMPLATE_KEYS } from '../constants/index.js';
 import { UserRoleSchema } from './auth.js';
+import { FractionSchema } from './fraction.js';
 import { GaRulesSchema } from './ga-rules.js';
 
 export const UsersOriginDisplaySchema = z.enum(['country', 'section', 'both']);
@@ -75,6 +76,8 @@ export const PublicConfigurationSchema = z.object({
   enabledLanguages: z.array(z.string().min(1)),
   defaultLanguage: z.string().min(1),
   votingEntityLabel: z.string().min(1),
+  /** From the assembly rules, for everybody who sees voting weights. */
+  equalVoteShare: FractionSchema,
   privacyPolicyUrl: z.string(),
   legalEntityName: z.string(),
   authProviders: PublicAuthProvidersSummarySchema,

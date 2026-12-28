@@ -1,4 +1,4 @@
-import type { VotingSessionDto } from '@ga-app/shared';
+import { seatWeight, type VotingSessionDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
@@ -35,8 +35,7 @@ export function WeightsSeats({ session }: { session: VotingSessionDto }) {
   const seats = new Map(session.tickets.map((seat) => [seat.voterIdentifier, seat.weight]));
   const isStarted = published.rows.some((row) => seats.has(row.code));
   const isUpToDate = published.rows.every(
-    (row) =>
-      seats.get(row.code) === (row.weight === 0 ? undefined : session.isWeighted ? row.weight : 1),
+    (row) => (seats.get(row.code) ?? 0) === seatWeight(row, session.isWeighted),
   );
   // Added by hand, or of a National Organisation that is no longer on the list. Only a person can
   // tell which, so filling again leaves them alone.

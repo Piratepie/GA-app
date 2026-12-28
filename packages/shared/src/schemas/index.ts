@@ -11,6 +11,7 @@ export * from './dashboard.js';
 export * from './decisions.js';
 export * from './delegations.js';
 export * from './events.js';
+export * from './fraction.js';
 export * from './ga-rules.js';
 export * from './legal.js';
 export * from './media.js';

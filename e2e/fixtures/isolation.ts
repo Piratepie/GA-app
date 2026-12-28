@@ -63,6 +63,7 @@ const READ_ONLY = [
   'appLogoUrl',
   'appLogoDarkUrl',
   'authProviders',
+  'equalVoteShare',
   'teamAdministrators',
   'personalDataDeletionFrom',
   'updatedAt',

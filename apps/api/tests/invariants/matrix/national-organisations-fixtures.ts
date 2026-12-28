@@ -1,3 +1,4 @@
+import { DEFAULT_GA_RULES } from '@ga-app/shared';
 import { apiAs } from '../../setup/api-client.js';
 import { expectOk } from '../../setup/expect-ok.js';
 import { dayFromNow } from '../../setup/proposals.js';
@@ -21,7 +22,11 @@ export async function createOrganisationsFixtures(
     admin<{ id: string }>('POST', '/events', { name: 'Weights GA', startsOn: dayFromNow(40) }),
   );
   await expectOk(
-    admin('PUT', `/voting-weights/${event.id}`, { hasOnlineVoting: false, basis: [values] }),
+    admin('PUT', `/voting-weights/${event.id}`, {
+      hasOnlineVoting: false,
+      equalShare: DEFAULT_GA_RULES.equalVoteShare,
+      basis: [values],
+    }),
   );
   return { id, eventId: event.id };
 }

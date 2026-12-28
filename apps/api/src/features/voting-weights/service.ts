@@ -2,6 +2,9 @@ import {
   calculateVotingWeights,
   dayIn,
   daysBefore,
+  type Fraction,
+  isSameFraction,
+  MAX_TICKET_WEIGHT,
   type PublishWeightsInput,
   parseGaRules,
   type VotingWeightsDto,
@@ -36,6 +39,7 @@ export class VotingWeightsService {
       published: published && {
         referenceDate: published.referenceDate.toISOString().slice(0, 10),
         publishedAt: published.publishedAt.toISOString(),
+        equalShare: published.equalShare,
         rows: published.rows,
         totalWeight: published.rows.reduce((sum, row) => sum + row.weight, 0),
       },
@@ -52,9 +56,14 @@ export class VotingWeightsService {
     if (!dates) {
       throw badRequest('ASSEMBLY_DATE_MISSING', 'The event does not have a first day yet');
     }
-    const organisations = await this.repo.listOrganisations();
+    const [organisations, settings] = await Promise.all([
+      this.repo.listOrganisations(),
+      this.repo.getSettings(),
+    ]);
+    const { equalVoteShare } = parseGaRules(settings?.gaRules);
     const seen = new Map(input.basis.map((row) => [row.code, row]));
     const isUnchanged =
+      isSameFraction(input.equalShare, equalVoteShare) &&
       seen.size === organisations.length &&
       organisations.every((row) => {
         const before = seen.get(row.code);
@@ -63,14 +72,24 @@ export class VotingWeightsService {
         );
       });
     if (!isUnchanged) {
-      throw conflict('WEIGHTS_CHANGED', 'The list of National Organisations was changed');
+      throw conflict(
+        'WEIGHTS_CHANGED',
+        'The list of National Organisations or the rule was changed',
+      );
     }
-    const { rows, totalWeight } = calculateVotingWeights(organisations);
+    const { rows, totalWeight } = calculateVotingWeights(organisations, equalVoteShare);
     if (totalWeight === 0) {
       throw badRequest('NO_WEIGHTS', 'No National Organisation has Sections and the right to vote');
     }
+    if (rows.some((row) => row.weight > MAX_TICKET_WEIGHT)) {
+      throw badRequest(
+        'WEIGHTS_TOO_LARGE',
+        'The exact weights are too large. Choose a part with a smaller number below the line',
+      );
+    }
     await this.repo.publish(eventId, {
       referenceDate: toDate(input.hasOnlineVoting ? dates.referenceOnline : dates.reference),
+      equalShare: equalVoteShare,
       rows,
       publishedById: userId,
     });
@@ -84,7 +103,7 @@ export class VotingWeightsService {
   async export(eventId: string): Promise<{ file: Buffer; name: string }> {
     const { event, published } = await this.get(eventId);
     if (!published) throw notPublished();
-    const { rows, totalWeight, referenceDate, publishedAt } = published;
+    const { rows, totalWeight, referenceDate, publishedAt, equalShare } = published;
     const file = await buildXlsx([
       {
         name: 'Voting weights',
@@ -106,16 +125,18 @@ export class VotingWeightsService {
           ['Reference date', referenceDate],
           ['Published at', publishedAt],
           ['Total votes', totalWeight],
-          [
-            'Calculation',
-            '50% divided by the number of NOs with the right to vote, plus 50% divided by the number of their Sections, times the Sections of the NO (Statutes 38.2)',
-          ],
+          ['Calculation', calculationText(equalShare)],
           ['Votes', 'Exact whole numbers with the same proportions as the percentages'],
         ],
       },
     ]);
     return { file, name: `voting-weights-${event.name}.xlsx` };
   }
+}
+
+function calculationText({ numerator, denominator }: Fraction): string {
+  const rest = `${denominator - numerator}/${denominator}`;
+  return `${numerator}/${denominator} divided by the number of NOs with the right to vote, plus ${rest} divided by the number of their Sections, times the Sections of the NO`;
 }
 
 function notPublished() {

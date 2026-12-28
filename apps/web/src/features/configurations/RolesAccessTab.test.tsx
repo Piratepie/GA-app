@@ -32,6 +32,7 @@ function makeAdminConfig(): AdminConfiguration {
     enabledLanguages: ['en'],
     defaultLanguage: 'en',
     votingEntityLabel: 'Section',
+    equalVoteShare: DEFAULT_GA_RULES.equalVoteShare,
     privacyPolicyUrl: '',
     legalEntityName: 'ESN',
     authProviders: { cas: true, oauth: false, dev: true },

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MAX_NATIONAL_ORGANISATIONS } from '../constants/index.js';
 import { GaEventSchema } from './events.js';
+import { FractionSchema } from './fraction.js';
 
 const basis = {
   code: z.string(),
@@ -20,6 +21,8 @@ export type VotingWeightRow = z.infer<typeof VotingWeightRowSchema>;
 export const PublishedWeightsSchema = z.object({
   referenceDate: z.iso.date(),
   publishedAt: z.string(),
+  /** The rule of that moment: which part of the votes was shared equally. */
+  equalShare: FractionSchema,
   rows: z.array(VotingWeightRowSchema),
   totalWeight: z.number().int(),
 });
@@ -44,7 +47,8 @@ export type VotingWeightsDto = z.infer<typeof VotingWeightsSchema>;
 
 export const PublishWeightsSchema = z.object({
   hasOnlineVoting: z.boolean(),
-  /** What the publisher saw. Refused when somebody changed the list in the meantime. */
+  /** What the publisher saw. Refused when somebody changed the rule or the list in the meantime. */
+  equalShare: FractionSchema,
   basis: z.array(z.object(basis)).max(MAX_NATIONAL_ORGANISATIONS),
 });
 export type PublishWeightsInput = z.infer<typeof PublishWeightsSchema>;

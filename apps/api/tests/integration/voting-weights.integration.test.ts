@@ -1,6 +1,7 @@
 import {
   DEFAULT_GA_RULES,
   daysBefore,
+  type Fraction,
   type NationalOrganisationDto,
   type VoterRollDto,
   type VotingSessionDto,
@@ -50,8 +51,16 @@ describe('Voting weights', () => {
     }
   });
 
-  const publish = (basis: object[] = BASIS, hasOnlineVoting = false) =>
-    admin<VotingWeightsDto>('PUT', `/voting-weights/${eventId}`, { hasOnlineVoting, basis });
+  const publish = (
+    basis: object[] = BASIS,
+    hasOnlineVoting = false,
+    equalShare: Fraction = DEFAULT_GA_RULES.equalVoteShare,
+  ) =>
+    admin<VotingWeightsDto>('PUT', `/voting-weights/${eventId}`, {
+      hasOnlineVoting,
+      equalShare,
+      basis,
+    });
   const read = () => expectOk(member<VotingWeightsDto>('GET', `/voting-weights/${eventId}`));
   const createSession = (input: object = {}) =>
     expectOk(
@@ -99,6 +108,46 @@ describe('Voting weights', () => {
       reference: daysBefore(START, 20),
       publishBy: daysBefore(START, 5),
     });
+  });
+
+  it('uses the part of the votes that administrators chose, and keeps what was published', async () => {
+    await expectOk(publish());
+    const before = await read();
+    const equal = { numerator: 1, denominator: 1 };
+    await expectOk(admin('PATCH', '/configurations', { gaRules: { equalVoteShare: equal } }));
+    expect((await read()).published).toEqual(before.published);
+
+    // Somebody who still sees the old rule does not publish something else by accident.
+    expect((await publish()).body).toMatchObject({ error: { code: 'WEIGHTS_CHANGED' } });
+    await expectOk(publish(BASIS, false, equal));
+    const { published } = await read();
+    expect(published).toMatchObject({ equalShare: equal, totalWeight: 3 });
+    expect(published?.rows.map((row) => row.weight)).toEqual([1, 1, 1, 0]);
+  });
+
+  it('refuses a part above the whole, and weights that do not fit in a seat', async () => {
+    const setShare = (numerator: number, denominator: number) =>
+      admin('PATCH', '/configurations', {
+        gaRules: { equalVoteShare: { numerator, denominator } },
+      });
+    expect((await setShare(3, 2)).status).toBe(400);
+    expect((await setShare(0, 0)).status).toBe(400);
+
+    await expectOk(setShare(49, 100));
+    const { prisma } = bundle.deps;
+    await prisma.nationalOrganisation.createMany({
+      data: Array.from({ length: 150 }, (_, index) => ({
+        code: `A${String.fromCharCode(65 + (index % 26), 65 + Math.floor(index / 26))}`,
+        name: `Country ${index}`,
+        sectionCount: 499,
+        hasVotingRight: true,
+      })),
+    });
+    const { body } = await publish(await prisma.nationalOrganisation.findMany(), false, {
+      numerator: 49,
+      denominator: 100,
+    });
+    expect(body).toMatchObject({ error: { code: 'WEIGHTS_TOO_LARGE' } });
   });
 
   it('stays as published when the list changes afterwards', async () => {
@@ -176,6 +225,24 @@ describe('Voting weights', () => {
     const { id } = await createSession({ isWeighted: false });
     await expectOk(fill(id));
     expect(seatsOf(await expectOk(fill(id)))).toEqual({ BE: 1, IT: 1, NL: 1 });
+  });
+
+  it('gives an NO without Sections a seat only in a session without weights', async () => {
+    await expectOk(
+      admin('PATCH', '/configurations', {
+        gaRules: { equalVoteShare: { numerator: 0, denominator: 1 } },
+      }),
+    );
+    const changed = BASIS.map((row) => (row.code === 'IT' ? { ...row, sectionCount: 0 } : row));
+    await expectOk(admin('PUT', `/national-organisations/${ids[1]}`, changed[1]));
+    await expectOk(publish(changed, false, { numerator: 0, denominator: 1 }));
+
+    const { id: unweighted } = await createSession({ isWeighted: false });
+    expect(seatsOf(await expectOk(fill(unweighted)))).toEqual({ BE: 1, IT: 1, NL: 1 });
+    // Filling again keeps the seat.
+    expect(seatsOf(await expectOk(fill(unweighted)))).toEqual({ BE: 1, IT: 1, NL: 1 });
+    const { id: weighted } = await createSession();
+    expect(seatsOf(await expectOk(fill(weighted)))).toEqual({ BE: 1, NL: 3 });
   });
 
   it('needs the event of the session', async () => {

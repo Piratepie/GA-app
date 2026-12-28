@@ -20,6 +20,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiUrl } from '@/lib/basePath';
 import { formatShare } from '@/lib/formatShare';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { OrganisationDialog } from '../OrganisationDialog';
@@ -54,6 +55,7 @@ export function OrganisationsTab() {
   const [editing, setEditing] = useState<NationalOrganisationDto | 'new' | null>(null);
   const [deleting, setDeleting] = useState<NationalOrganisationDto | null>(null);
 
+  const { equalVoteShare } = usePublicConfig().config;
   const rows = list.data?.organisations ?? [];
   const valuesOf = (row: NationalOrganisationDto) => drafts[row.id] ?? savedValues(row);
   const changedRows = rows.filter((row) => {
@@ -70,6 +72,7 @@ export function OrganisationsTab() {
       const { sectionCount, hasVotingRight } = valuesOf(row);
       return { ...row, sectionCount: Number(sectionCount), hasVotingRight };
     }),
+    equalVoteShare,
   );
   const isPossible = rows.every((row) => /^\d+$/.test(valuesOf(row).sectionCount));
 
