@@ -280,6 +280,34 @@ describe('Agenda (PostgreSQL 18)', () => {
     );
   });
 
+  it('lets the chair and whoever asked it mark a question as covered, and says by whom', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    const question = (title: string) => ({ kind: 'QUESTION', title });
+    await expectOk(ask(nl, question('Travel costs')));
+    await expectOk(ask(nl, question('Venue')));
+    await expectOk(ask(nl, { kind: 'COMMENT', title: 'Well done' }));
+    const [travel, venue, comment] = (await get(nl)).waiting;
+    const cover = (client: ApiClient, id: string | undefined, coveredBy = 'The Treasurer') =>
+      client<AgendaDto & ErrorBody>('POST', `${path}/speakers/${id}/covered`, { coveredBy });
+
+    expect((await cover(it_, travel?.id)).status).toBe(403);
+    expect((await cover(nl, travel?.id, '  ')).status).toBe(400);
+    expect((await cover(nl, comment?.id)).body.error.code).toBe('NOT_A_QUESTION');
+    await expectOk(cover(nl, travel?.id));
+    await expectOk(cover(chair, venue?.id, 'Ruben from Spain'));
+    expect((await cover(chair, venue?.id)).body.error.code).toBe('SPEAKER_NOT_FOUND');
+
+    const agenda = await get(it_);
+    expect(agenda.waiting.map((speaker) => speaker.title)).toEqual(['Well done']);
+    expect(agenda.covered).toMatchObject([
+      { title: 'Travel costs', coveredBy: 'The Treasurer', calledAt: null },
+      { title: 'Venue', coveredBy: 'Ruben from Spain', calledAt: null },
+    ]);
+    // It turned out not to be covered after all.
+    await expectOk(ask(nl, question('Travel costs')));
+  });
+
   it('ticks off items, takes them up again, and keeps the order of the chair', async () => {
     const [a, b, c] = [await addItem('A'), await addItem('B'), await addItem('C')];
     await setCurrent(a);

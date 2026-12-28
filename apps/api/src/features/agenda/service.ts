@@ -2,6 +2,8 @@ import type {
   AgendaDto,
   AgendaItemContextDto,
   AgendaItemDto,
+  CoverQuestionInput,
+  NotificationEvent,
   RequestFloorInput,
   SaveAgendaItemContextInput,
   SaveAgendaItemInput,
@@ -46,7 +48,8 @@ export class AgendaService {
     const isVisible = canManage || agenda?.isPublished === true;
     const items = event && isVisible ? await this.repo.listItems(event.id) : [];
     const currentItemId = isVisible ? (agenda?.currentItemId ?? null) : null;
-    const speakers = currentItemId ? await this.repo.listSpeakers(currentItemId) : [];
+    const requests = currentItemId ? await this.repo.listSpeakers(currentItemId) : [];
+    const speakers = requests.filter((row) => row.finishedAt === null);
     const now = new Date();
     return {
       event: event ? { id: event.id, name: event.name } : null,
@@ -63,6 +66,9 @@ export class AgendaService {
         .filter((row) => !row.calledAt)
         // The sort is stable, so within a type it stays first come, first served.
         .sort((a, b) => PRIORITY[a.type] - PRIORITY[b.type])
+        .map((row) => toSpeakerDto(row, actor)),
+      covered: requests
+        .filter((row) => row.coveredBy !== null)
         .map((row) => toSpeakerDto(row, actor)),
       canPropose: event ? await this.motions.canPropose(event.id, actor) : false,
       motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
@@ -213,6 +219,28 @@ export class AgendaService {
     });
   }
 
+  /** Takes a question off the list because somebody covered it already, and keeps who that was. */
+  async coverQuestion(
+    eventId: string,
+    requestId: string,
+    { coveredBy }: CoverQuestionInput,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    const canManage = actor.permissions.has('agenda.manage');
+    let askerId: string | null = null;
+    const agenda = await this.change(eventId, actor, async (tx, locked) => {
+      const request = await this.requireWaiting(tx, locked, requestId, canManage);
+      if (request.userId !== actor.id && !canManage) {
+        throw forbidden('FORBIDDEN', 'Only the chair and whoever asked it can do this');
+      }
+      this.assertIsQuestion(request);
+      await this.repo.coverQuestion(tx, requestId, coveredBy, new Date());
+      askerId = request.userId;
+    });
+    await this.notifyAbout('speaking.covered', eventId, agenda, askerId, actor);
+    return agenda;
+  }
+
   async giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
     let speakerId: string | null = null;
     const agenda = await this.change(eventId, actor, async (tx, locked) => {
@@ -239,25 +267,32 @@ export class AgendaService {
 
   private async notifySpeakers(
     eventId: string,
-    { items, currentItemId, speaking, waiting }: AgendaDto,
+    agenda: AgendaDto,
+    actor: CurrentUser,
+  ): Promise<void> {
+    const speakingId = agenda.speaking?.user?.id ?? null;
+    const nextId = agenda.waiting[0]?.user?.id ?? null;
+    await this.notifyAbout('speaking.floor', eventId, agenda, speakingId, actor);
+    // Whoever speaks now and asked for more than one turn does not need two messages at once.
+    if (nextId !== speakingId) {
+      await this.notifyAbout('speaking.next', eventId, agenda, nextId, actor);
+    }
+  }
+
+  /** Tells one person something about the current item. Somebody the chair added has no account. */
+  private async notifyAbout(
+    event: NotificationEvent,
+    eventId: string,
+    { items, currentItemId }: AgendaDto,
+    userId: string | null,
     actor: CurrentUser,
   ): Promise<void> {
     const item = items.find((entry) => entry.id === currentItemId);
-    if (!item) return;
-    const news = {
-      target: { type: 'agendaItem' as const, id: item.id },
-      title: item.title,
-      path: `/now?event=${eventId}`,
-      actorId: actor.id,
-    };
-    const next = waiting[0]?.user;
-    if (speaking?.user) {
-      await this.deps.notifier.notify({ ...news, event: 'speaking.floor' }, [speaking.user.id]);
-    }
-    // Whoever speaks now and asked for more than one turn does not need two messages at once.
-    if (next && next.id !== speaking?.user?.id) {
-      await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
-    }
+    if (!item || !userId) return;
+    const target = { type: 'agendaItem' as const, id: item.id };
+    const path = `/now?event=${eventId}`;
+    const news = { event, target, title: item.title, path, actorId: actor.id };
+    await this.deps.notifier.notify(news, [userId]);
   }
 
   private async change(
@@ -285,6 +320,10 @@ export class AgendaService {
       throw notFound('SPEAKER_NOT_FOUND', 'This person is not waiting for the floor any more');
     }
     return request;
+  }
+
+  private assertIsQuestion({ kind }: Pick<SpeakerRow, 'kind'>): void {
+    if (kind !== 'QUESTION') throw conflict('NOT_A_QUESTION', 'This is not a question');
   }
 
   /** Members only see the items of a published agenda. */
@@ -368,5 +407,6 @@ function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
     context: row.context,
     isOwn: row.userId === actor.id,
     calledAt: iso(row.calledAt),
+    coveredBy: row.coveredBy,
   };
 }

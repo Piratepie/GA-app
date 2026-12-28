@@ -579,6 +579,7 @@
     "SPEAKERS_LIST_CLOSED": "The speakers' list is closed for this item.",
     "ALREADY_WAITING": "This is already on the speakers' list.",
     "TOO_MANY_REQUESTS_WAITING": "You already have 10 requests waiting. Take one back, or ask again after your turn.",
+    "NOT_A_QUESTION": "This works only for a question.",
     "ITEM_FINISHED": "The assembly has moved on to another item. Copy your text if you still want to use it.",
     "NO_CURRENT_ITEM": "No item of the agenda is being discussed now.",
     "SPEAKER_NOT_FOUND": "This person is not waiting for the floor any more.",
@@ -1792,7 +1793,15 @@
     "yourPlace": "You are number {{place}} on the speakers' list.",
     "withdraw": "Take back my request",
     "remove": "Remove",
-    "removeSpeaker": "Remove {{name}}",
+    "removeSpeaker": "Remove from the list",
+    "cover": "Already covered",
+    "coverTitle": "Has this question been covered already?",
+    "coverIntro": "It leaves the speakers' list. Everybody can still see it, with the name you fill in, and it goes into the draft minutes.",
+    "coveredBy": "Who covered it?",
+    "coveredByHint": "The speaker or presenter who asked or answered it.",
+    "coveredByName": "Already covered by {{name}}",
+    "covered_one": "{{count}} question already covered",
+    "covered_other": "{{count}} questions already covered",
     "giveFloor": "Give the floor",
     "giveFloorTo": "Give the floor to {{name}}",
     "endSpeech": "End this speech",
@@ -2006,7 +2015,9 @@
       },
       "speaking": {
         "next": "You are next to speak",
-        "floor": "You have the floor"
+        "floor": "You have the floor",
+        "covered_one": "Your question was already covered",
+        "covered_other": "{{count}} of your questions were already covered"
       },
       "proposal": {
         "amended_one": "An amendment was published",
@@ -2035,7 +2046,7 @@
       "hint": "E-mails have their own switch in your profile.",
       "groups": {
         "voting": "Votes I have a seat in",
-        "speaking": "My turn to speak",
+        "speaking": "My place on the speakers' list",
         "proposals": "Proposals I follow",
         "topics": "Topics I follow"
       }
@@ -2673,6 +2684,7 @@
         "floorGiven": "Gave somebody the floor",
         "floorFinished": "Ended a speaking turn",
         "floorRemoved": "Took somebody off the speakers' list",
+        "questionCovered": "Marked a question as already covered",
         "startingOrganisationPicked": "Picked at random who starts the roll call or the speeches",
         "motionMade": "Made a procedural proposal",
         "motionHandled": "Handled a procedural proposal",

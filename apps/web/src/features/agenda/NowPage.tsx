@@ -1,4 +1,4 @@
-import type { AgendaDto } from '@ga-app/shared';
+import type { AgendaDto, SpeakerDto } from '@ga-app/shared';
 import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -15,6 +15,7 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { usePageTitle } from '@/lib/usePageTitle';
 import { useAgenda, useChangeAgenda } from './api';
 import { ChairControls, useLimitText } from './ChairControls';
+import { CoverQuestionDialog } from './CoverQuestionDialog';
 import { AskForFloor, Floor, WaitingList } from './Floor';
 import { ItemDetails } from './ItemContext';
 import { LiveStream } from './LiveStream';
@@ -60,6 +61,7 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   const limitText = useLimitText();
   const { config } = usePublicConfig();
   const [isAsking, setIsAsking] = useState(false);
+  const [covering, setCovering] = useState<SpeakerDto | null>(null);
   const { canManage, waiting, motions } = agenda;
   const current = agenda.items.find((item) => item.id === agenda.currentItemId);
   const votes = useCurrentVotes(eventId, current?.votingSession?.id ?? null, !config.hideVoting);
@@ -107,13 +109,18 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
       </div>
       {current && isFloorMain && (
         <Card className="space-y-5 border-2 border-primary p-5">
-          <Floor agenda={agenda} change={change} onAsk={() => setIsAsking(true)} />
+          <Floor
+            agenda={agenda}
+            change={change}
+            onAsk={() => setIsAsking(true)}
+            onCover={setCovering}
+          />
           {canManage && (
             <div>
               <h2 className="font-sans text-sm font-semibold text-muted-foreground">
                 {waitingText}
               </h2>
-              <WaitingList agenda={agenda} change={change} />
+              <WaitingList agenda={agenda} change={change} onCover={setCovering} />
             </div>
           )}
         </Card>
@@ -122,9 +129,14 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
         {current && !(isFloorMain && canManage) && (
           <Disclosure title={t('agenda.speakersList')} fact={waitingText}>
             {!isFloorMain && (
-              <Floor agenda={agenda} change={change} onAsk={() => setIsAsking(true)} />
+              <Floor
+                agenda={agenda}
+                change={change}
+                onAsk={() => setIsAsking(true)}
+                onCover={setCovering}
+              />
             )}
-            <WaitingList agenda={agenda} change={change} />
+            <WaitingList agenda={agenda} change={change} onCover={setCovering} />
           </Disclosure>
         )}
         {current && canManage && (
@@ -136,7 +148,12 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
           >
             <div className="space-y-4">
               <ChairControls agenda={agenda} change={change} />
-              <AskForFloor agenda={agenda} change={change} onAsk={() => setIsAsking(true)} />
+              <AskForFloor
+                agenda={agenda}
+                change={change}
+                onAsk={() => setIsAsking(true)}
+                onCover={setCovering}
+              />
             </div>
           </Disclosure>
         )}
@@ -156,6 +173,13 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
           itemId={agenda.currentItemId}
           change={change}
           onClose={() => setIsAsking(false)}
+        />
+      )}
+      {covering && (
+        <CoverQuestionDialog
+          question={covering}
+          change={change}
+          onClose={() => setCovering(null)}
         />
       )}
     </>

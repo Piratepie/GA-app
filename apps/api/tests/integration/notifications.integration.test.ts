@@ -228,6 +228,28 @@ describe('Following and notifications', () => {
     expect((await events(it_)).sort()).toEqual(['speaking.floor x1', 'speaking.next x1']);
   });
 
+  it('tells whoever asked a question that the chair marked it as covered', async () => {
+    const { id } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA' });
+    const path = `/agenda/${id}`;
+    const { items } = await expectOk(
+      admin<AgendaDto>('POST', `${path}/items`, { title: 'Budget' }),
+    );
+    await expectOk(admin('PUT', path, { isPublished: true }));
+    await expectOk(admin('PUT', `${path}/current`, { itemId: items[0]?.id }));
+    await expectOk(nl('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'First' }));
+    const { waiting } = await expectOk(
+      nl<AgendaDto>('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'Second' }),
+    );
+    const cover = (client: ApiClient, index: number) =>
+      client('POST', `${path}/speakers/${waiting[index]?.id}/covered`, { coveredBy: 'Somebody' });
+    await expectOk(cover(nl, 0));
+    expect(await events(nl)).toEqual([]);
+    await expectOk(cover(admin, 1));
+    expect((await inbox(nl)).notifications).toMatchObject([
+      { event: 'speaking.covered', title: 'Budget', path: `/now?event=${id}` },
+    ]);
+  });
+
   it('leaves out what somebody switched off', async () => {
     const topic = await createStandardTopic(admin, context);
     await expectOk(follow(it_, 'topic', topic.id));

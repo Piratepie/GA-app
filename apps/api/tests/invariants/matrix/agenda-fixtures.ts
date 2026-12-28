@@ -6,7 +6,7 @@ import type { TestAppBundle } from '../../setup/test-app.js';
 export interface AgendaFixtures {
   eventId: string;
   itemId: string;
-  /** Somebody the chair added, so not one of the actors. */
+  /** A question of somebody the chair added, so not one of the actors. */
   waitingId: string;
   /** A procedural proposal of somebody else, which is being heard. */
   motionId: string;
@@ -26,7 +26,11 @@ export async function createAgendaFixtures(
   await expectOk(admin('PUT', path, { isPublished: true }));
   await expectOk(admin('PUT', `${path}/current`, { itemId }));
   const { waiting } = await expectOk(
-    admin<AgendaDto>('POST', `${path}/speakers`, { name: 'Guest' }),
+    admin<AgendaDto>('POST', `${path}/speakers`, {
+      name: 'Guest',
+      kind: 'QUESTION',
+      title: 'A question',
+    }),
   );
   const { motions } = await expectOk(
     admin<AgendaDto>('POST', `${path}/motions`, { kind: 'HOLD_VOTE', name: 'Guest' }),

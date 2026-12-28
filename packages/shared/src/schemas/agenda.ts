@@ -33,6 +33,8 @@ export const SpeakerSchema = z.object({
   context: z.string(),
   isOwn: z.boolean(),
   calledAt: z.string().nullable(),
+  /** Who covered this question, so that it did not need the floor any more. */
+  coveredBy: z.string().nullable(),
 });
 export type SpeakerDto = z.infer<typeof SpeakerSchema>;
 
@@ -70,6 +72,8 @@ export const AgendaSchema = z.object({
   speaking: SpeakerSchema.nullable(),
   /** In the order in which they get the floor. */
   waiting: z.array(SpeakerSchema),
+  /** Questions about the current item that somebody covered before they got the floor. */
+  covered: z.array(SpeakerSchema),
   /** Whether the current user may make procedural proposals and object to them. */
   canPropose: z.boolean(),
   motions: z.object({
@@ -148,3 +152,9 @@ export const RequestFloorSchema = z
   });
 export type RequestFloorInput = z.infer<typeof RequestFloorSchema>;
 export type RequestFloorPayload = z.input<typeof RequestFloorSchema>;
+
+export const CoverQuestionSchema = z.object({
+  /** A name in free text, because a presenter is often not on the speakers' list. */
+  coveredBy: z.string().trim().min(1).max(140),
+});
+export type CoverQuestionInput = z.infer<typeof CoverQuestionSchema>;
