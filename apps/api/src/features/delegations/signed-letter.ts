@@ -4,6 +4,7 @@ import type { UserSummaryDto } from '@ga-app/shared';
 import { layoutText, PDF, type Signer } from '@libpdf/core';
 import { iso, isoDay } from '../../core/dates.js';
 import { toUserSummary } from '../../core/db/users.js';
+import { badRequest } from '../../core/errors.js';
 import type { GaEvent } from '../../generated/prisma/client.js';
 import type { DelegationRow } from './repository.js';
 
@@ -85,7 +86,13 @@ export async function makeSignedLetter({
   pdf.setLanguage('en');
   const font = pdf.embedFont(await readFile(FONT));
   const width = PAGE.width - 2 * PAGE.margin;
-  const { lines } = layoutText(text, font, SIZE, width, LINE_HEIGHT);
+  // Without this check, letters that the font does not have become empty boxes.
+  if (!font.canEncode(text.replace(/\s/g, ''))) {
+    throw badRequest('UNKNOWN_LETTERS', 'The PDF cannot show some of the letters or symbols');
+  }
+  // The layout only breaks lines at spaces, so a very long word would run off the page.
+  const breakable = text.replace(/\S{40}(?=\S)/gu, '$& ');
+  const { lines } = layoutText(breakable, font, SIZE, width, LINE_HEIGHT);
   const perPage = Math.floor((PAGE.height - 2 * PAGE.margin) / LINE_HEIGHT);
   for (let start = 0; start < lines.length; start += perPage) {
     const page = pdf.addPage({ width: PAGE.width, height: PAGE.height });

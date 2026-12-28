@@ -19,34 +19,37 @@ export function SignButton({
   const { t } = useTranslation();
   const { notify } = useToast();
   const sign = useSignDelegation(delegation.id);
-  const [isOpen, setIsOpen] = useState(false);
+  // As it was when the dialog opened: nobody may sign a text that changed while they read it.
+  const [shown, setShown] = useState<string | null>(null);
   const [isLegalRepresentative, setIsLegalRepresentative] = useState(false);
   const [name, setName] = useState('');
   const organisation = delegation.organisation.name;
+  const open = () => {
+    setShown(statement);
+    setIsLegalRepresentative(false);
+    setName('');
+  };
 
   return (
     <>
-      <Button
-        aria-label={`${t('delegations.signature.open')}: ${organisation}`}
-        onClick={() => setIsOpen(true)}
-      >
+      <Button aria-label={`${t('delegations.signature.open')}: ${organisation}`} onClick={open}>
         {t('delegations.signature.open')}
       </Button>
       <ConfirmDialog
-        open={isOpen}
+        open={shown !== null}
         title={t('delegations.signature.title', { name: organisation })}
         description={t('delegations.signature.description')}
         confirmLabel={t('delegations.signature.open')}
         disabled={!isLegalRepresentative || !name.trim()}
         onConfirm={async () => {
-          await sign.mutateAsync({ statement, isLegalRepresentative: true, name });
+          await sign.mutateAsync({ statement: shown ?? '', isLegalRepresentative: true, name });
           notify(t('delegations.signature.done'), 'success');
         }}
-        onClose={() => setIsOpen(false)}
+        onClose={() => setShown(null)}
       >
         <div className="mt-4 space-y-4">
           <p className="rounded-lg border border-border p-4 text-sm break-words whitespace-pre-line">
-            {statement}
+            {shown}
           </p>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
             <input

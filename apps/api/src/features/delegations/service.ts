@@ -372,8 +372,11 @@ const delegationNotFound = () => notFound('DELEGATION_NOT_FOUND', 'Registration 
 const isToSign = (row: DelegationRow, { rules }: Settings): boolean =>
   rules.delegationDocumentRequired && row.status === 'SUBMITTED' && !row.document;
 
+/** Null also when the account of the voter was deleted, because then there is nobody to name. */
 const statementToSign = (row: DelegationRow, context: Context): string | null =>
-  isToSign(row, context) ? statementOf(row, context.event, context.isPractice) : null;
+  isToSign(row, context) && (row.votingDelegate || row.proxyOrganisation || row.proxyPerson)
+    ? statementOf(row, context.event, context.isPractice)
+    : null;
 
 /** What was sent back does not count, so somebody else can use that proxy. */
 function assertProxyLimit(rows: readonly DelegationRow[], own: VoterChoice, max: number): void {

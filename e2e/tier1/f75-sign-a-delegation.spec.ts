@@ -62,6 +62,7 @@ test.describe('Tier 1 — F75: Signing a delegation in the app', () => {
       const row = page.locator('summary').filter({ hasText: /^Netherlands/ });
       await row.click();
       await expect(page.getByRole('button', { name: 'Confirm: Netherlands' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Send back: Netherlands' })).toBeVisible();
 
       // The legal representative reads it and signs.
       await phone.goto(url);
@@ -73,6 +74,22 @@ test.describe('Tier 1 — F75: Signing a delegation in the app', () => {
       await expect(sign).toBeDisabled();
       await dialog.getByLabel('I am the legal representative of Netherlands').check();
       await assertWcagAA(phone, 'Signing a delegation on a phone');
+
+      // Meanwhile the colleague adds a delegate, so the text on the phone is an old one.
+      await colleague.getByRole('link', { name: 'Edit: Netherlands' }).click();
+      await colleague.getByLabel('Add a delegate').fill('rep_nl');
+      await colleague.getByRole('button', { name: /Ruben/ }).first().click();
+      await colleague.getByRole('button', { name: 'Save, then sign' }).click();
+      await expect(colleague.getByText('Ruben Representative, ESN Maastricht')).toBeVisible();
+      await sign.click();
+      await expect(dialog).toContainText('Somebody else changed this registration');
+      await expect(dialog).not.toContainText('Ruben');
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await phone.getByRole('button', { name: 'Sign: Netherlands' }).click();
+      await expect(dialog).toContainText('Ruben Representative');
+      await expect(sign).toBeDisabled();
+      await dialog.getByLabel('I am the legal representative of Netherlands').check();
+      await dialog.getByLabel('Your full name').fill('Vera van Voorbeeld');
       await sign.click();
       await expect(phone.getByText('Waiting for a check')).toBeVisible();
       await expect(phone.getByText('Signed in the app by')).toBeVisible();

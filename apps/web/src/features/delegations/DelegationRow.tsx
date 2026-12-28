@@ -149,7 +149,7 @@ function Actions({
   const remove = useDeleteDelegation(delegation.id);
   const [isDeleting, setIsDeleting] = useState(false);
   const { id, name } = delegation.organisation;
-  const isToReview = canManage && stateOf(delegation) === 'SUBMITTED';
+  const isToReview = canManage && delegation.status === 'SUBMITTED';
   const editPath = formPath(eventId, id);
   return (
     <>
@@ -218,13 +218,15 @@ function Review({ delegation }: { delegation: DelegationDto }) {
 
   return (
     <>
-      <Button
-        disabled={review.isPending}
-        aria-label={`${t('delegations.review.confirm')}: ${name}`}
-        onClick={() => send('CONFIRM')}
-      >
-        {t('delegations.review.confirm')}
-      </Button>
+      {!delegation.isToSign && (
+        <Button
+          disabled={review.isPending}
+          aria-label={`${t('delegations.review.confirm')}: ${name}`}
+          onClick={() => send('CONFIRM')}
+        >
+          {t('delegations.review.confirm')}
+        </Button>
+      )}
       <Button
         variant="outline"
         aria-label={`${t('delegations.review.return')}: ${name}`}

@@ -120,6 +120,8 @@ function DelegationForm({
         <Alert variant="info">{t('delegations.form.checkedAgain')}</Alert>
       )}
 
+      {current?.signedAt && <Alert variant="warning">{t('delegations.form.endsSignature')}</Alert>}
+
       <Field id="delegation-way" label={t('delegations.form.way')}>
         <Select
           id="delegation-way"

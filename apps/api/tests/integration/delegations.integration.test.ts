@@ -155,6 +155,8 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
     expect((await trySign(nl, { name: 'Nora\nAccount: somebody else' })).status).toBe(400);
     expect(await codeOf(trySign(nl, { statement: 'Another text' }))).toBe('DELEGATION_CHANGED');
 
+    expect(await codeOf(trySign(nl, { name: '李明 🎉' }))).toBe('UNKNOWN_LETTERS');
+
     // Of two clicks at the same time, one counts.
     const results = await Promise.all([trySign(nl), trySign(nl)]);
     expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
@@ -190,6 +192,21 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
     expect(await codeOf(trySign(nl))).toBe('DELEGATION_CHANGED');
     await startIn(0);
     expect(await codeOf(trySign(nl, { statement: changed.statement }))).toBe('REGISTRATION_CLOSED');
+  });
+
+  it('cannot be signed for a voter whose account is gone, and the team can send it back', async () => {
+    const sent = await save(nl, 'NL', votingDelegate('delegate_nl'));
+    await bundle.deps.prisma.delegation.update({
+      where: { id: sent.id },
+      data: { votingDelegateId: null },
+    });
+    const [entry] = (await list(nl)).delegations;
+    expect(entry).toMatchObject({ isToSign: true, statement: null, problem: 'NO_VOTER' });
+    const review = { decision: 'RETURN', note: 'Choose a voter', updatedAt: entry?.updatedAt };
+    const returned = await expectOk(
+      admin<DelegationDto>('POST', `/delegations/${sent.id}/review`, review),
+    );
+    expect(returned).toMatchObject({ status: 'RETURNED', isToSign: false });
   });
 
   it('keeps one key for the seal, and makes a new one when the secret of the app changed', async () => {

@@ -622,6 +622,7 @@
     "TOO_MANY_DELEGATES": "There are more delegates than spots.",
     "TOO_MANY_PROXIES": "The holder would have too many proxies. Choose another holder.",
     "DELEGATE_ELSEWHERE": "One of these people is already a delegate of another National Organisation.",
+    "UNKNOWN_LETTERS": "The app cannot write some of the letters or symbols in the PDF. Type your name in other letters, or add a signed letter instead.",
     "NOT_SIGNED": "The legal representative has not signed this registration yet.",
     "ORGANISATION_IN_USE": "This National Organisation registered delegates or holds a proxy, so it cannot be deleted. Take away its right to vote instead.",
     "WEIGHTS_CHANGED": "Somebody changed the list of National Organisations in the meantime. Check the new weights and try again.",
@@ -2520,7 +2521,8 @@
       "toSign": "Saved. The legal representative now has to sign it.",
       "sent": "Sent. It counts once the GA team has confirmed it.",
       "saved": "The registration is saved and confirmed.",
-      "checkedAgain": "The GA team has confirmed this registration. If you change it, they have to check it again. A signature in the app has to be given again too.",
+      "checkedAgain": "The GA team has confirmed this registration. If you change it, they have to check it again.",
+      "endsSignature": "This registration was signed in the app. If you save it, the signature is removed.",
       "needsDelegate": "Add at least one delegate, who then casts your vote.",
       "needsPerson": "Search for the person who votes for you, and choose them from the list."
     },
