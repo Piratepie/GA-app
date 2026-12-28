@@ -228,7 +228,7 @@ describe('Following and notifications', () => {
     expect((await events(it_)).sort()).toEqual(['speaking.floor x1', 'speaking.next x1']);
   });
 
-  it('tells whoever asked a question that the chair marked it as covered', async () => {
+  it('tells whoever asked a question that the chair marked it as covered or rejected it', async () => {
     const { id } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA' });
     const path = `/agenda/${id}`;
     const { items } = await expectOk(
@@ -237,8 +237,9 @@ describe('Following and notifications', () => {
     await expectOk(admin('PUT', path, { isPublished: true }));
     await expectOk(admin('PUT', `${path}/current`, { itemId: items[0]?.id }));
     await expectOk(nl('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'First' }));
+    await expectOk(nl('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'Second' }));
     const { waiting } = await expectOk(
-      nl<AgendaDto>('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'Second' }),
+      nl<AgendaDto>('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'Third' }),
     );
     const cover = (client: ApiClient, index: number) =>
       client('POST', `${path}/speakers/${waiting[index]?.id}/covered`, { coveredBy: 'Somebody' });
@@ -248,6 +249,13 @@ describe('Following and notifications', () => {
     expect((await inbox(nl)).notifications).toMatchObject([
       { event: 'speaking.covered', title: 'Second (Somebody)', path: `/now?event=${id}` },
     ]);
+    await expectOk(
+      admin('POST', `${path}/speakers/${waiting[2]?.id}/reject`, { reason: 'Not relevant' }),
+    );
+    // With the reason, because the page forgets it when the next item starts.
+    expect((await inbox(nl)).notifications).toContainEqual(
+      expect.objectContaining({ event: 'speaking.rejected', title: 'Third (Not relevant)' }),
+    );
   });
 
   it('leaves out what somebody switched off', async () => {

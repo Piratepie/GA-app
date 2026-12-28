@@ -129,7 +129,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     await expectOk(admin('PUT', `/agenda/${eventId}`, { isPublished: true }));
     await expectOk(admin('PUT', `/agenda/${eventId}/current`, { itemId }));
     const subject = { kind: 'QUESTION', title: 'Travel costs', context: 'Is it still enough?' };
-    for (const name of ['First speaker', 'Covered speaker', 'Never called']) {
+    for (const name of ['First speaker', 'Covered speaker', 'Rejected speaker', 'Never called']) {
       await expectOk(admin('POST', `/agenda/${eventId}/speakers`, { name, ...subject }));
     }
     const { waiting } = await expectOk(admin<AgendaDto>('GET', `/agenda?eventId=${eventId}`));
@@ -138,6 +138,12 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     await expectOk(
       admin('POST', `/agenda/${eventId}/speakers/${waiting[1]?.id}/covered`, {
         coveredBy: 'First speaker',
+      }),
+    );
+
+    await expectOk(
+      admin('POST', `/agenda/${eventId}/speakers/${waiting[2]?.id}/reject`, {
+        reason: 'In bad faith',
       }),
     );
 
@@ -154,6 +160,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     );
     expect(text).toContain('[Written beforehand] Is it still enough?');
     expect(text).not.toContain('Never called');
+    expect(text).not.toContain('Rejected speaker');
     // Of 10 votes 7 were for and 2 against; the absent one does not count for the majority.
     expect(text).toContain('Approve\n7\n70.00%\n77.78%\n');
     expect(text).toContain('Absent\n1\n10.00%\n');
