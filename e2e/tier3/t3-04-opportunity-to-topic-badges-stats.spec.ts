@@ -27,7 +27,7 @@ test.describe('Tier 3 — T3-04: Opportunity -> Apply -> Reject/Approve -> Promo
       content: '<p>Apply</p>',
       contactEmail: 'elections@esn.test',
       publishedSince: new Date().toISOString(),
-      expectedAttachments: [{ name: 'CV', required: true, sortOrder: 0 }],
+      expectedAttachments: [{ name: 'CV', required: true, isPublic: true, sortOrder: 0 }],
     });
 
     let promotedTopicId: string | undefined;
@@ -46,7 +46,9 @@ test.describe('Tier 3 — T3-04: Opportunity -> Apply -> Reject/Approve -> Promo
         `/api/v1/opportunities/${opp.id}/applications`,
         {
           motivation: `Initial motivation ${runId}`,
-          attachments: [{ expectedAttachmentName: 'CV', mediaFileId: priv.body.id }],
+          attachments: [
+            { expectedAttachmentName: 'CV', mediaFileId: priv.body.id, isPublic: true },
+          ],
         },
       );
       expect(app.status).toBe(201);
@@ -74,7 +76,7 @@ test.describe('Tier 3 — T3-04: Opportunity -> Apply -> Reject/Approve -> Promo
 
       await candClient.put(`/api/v1/opportunities/${opp.id}/applications/${app.body.id}`, {
         motivation: `Updated motivation ${runId}`,
-        attachments: [{ expectedAttachmentName: 'CV', mediaFileId: priv.body.id }],
+        attachments: [{ expectedAttachmentName: 'CV', mediaFileId: priv.body.id, isPublic: true }],
       });
 
       const tAppr = new Date();

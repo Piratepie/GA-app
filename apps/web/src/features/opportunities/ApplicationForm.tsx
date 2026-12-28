@@ -33,6 +33,16 @@ export function ApplicationForm({
     application?.attachments.map((file) => [file.expectedAttachmentName, file]),
   );
 
+  // Fixed when the form opens, so that a change to the call cannot make a document public unnoticed
+  const [publicNames] = useState(
+    () =>
+      new Set(
+        opportunity.expectedAttachments
+          .filter(({ name, isPublic }) => isPublic && previous.get(name)?.isPublic !== false)
+          .map((file) => file.name),
+      ),
+  );
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
@@ -49,6 +59,7 @@ export function ApplicationForm({
         attachments: [...attachments].map(([expectedAttachmentName, mediaFileId]) => ({
           expectedAttachmentName,
           mediaFileId,
+          isPublic: publicNames.has(expectedAttachmentName),
         })),
       });
       onDone();
@@ -72,11 +83,17 @@ export function ApplicationForm({
       </Field>
       {opportunity.expectedAttachments.map(({ name, required }, index) => {
         const existing = previous.get(name);
+        const label = required ? name : t('opportunities.optionalFile', { name });
         return (
           <Field
             key={name}
             id={`application-file-${index}`}
-            label={required ? name : t('opportunities.optionalFile', { name })}
+            label={t(
+              publicNames.has(name) ? 'opportunities.publicFile' : 'opportunities.privateFile',
+              {
+                name: label,
+              },
+            )}
             {...(existing
               ? { hint: t('opportunities.keepsFile', { name: existing.originalName }) }
               : {})}
