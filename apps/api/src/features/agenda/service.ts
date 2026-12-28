@@ -3,7 +3,6 @@ import type {
   AgendaItemContextDto,
   AgendaItemDto,
   CoverQuestionInput,
-  NotificationEvent,
   RejectQuestionInput,
   RequestFloorInput,
   SaveAgendaItemContextInput,
@@ -23,11 +22,17 @@ import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Agenda } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import { AgendaMotions } from './motions.js';
-import type { AgendaItemRow, AgendaRepository, SpeakerRow, Tx } from './repository.js';
+import type {
+  AgendaItemRow,
+  AgendaRepository,
+  QuestionOutcome,
+  SpeakerRow,
+  Tx,
+} from './repository.js';
 
-/** Low numbers first. */
 /** Per person and item, so that nobody can fill the list alone. */
-const MAX_WAITING_REQUESTS = 10;
+const MAX_REQUESTS = 10;
+/** Low numbers first. */
 const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 1, SPEAK: 2 };
 
 export class AgendaService {
@@ -200,13 +205,16 @@ export class AgendaService {
         return;
       }
       // One request per question. The same one again is a second tap, and so is a second response.
-      const own = await this.repo.listWaitingOf(tx, itemId, actor.id);
+      const own = await this.repo.listOwn(tx, itemId, actor.id);
       const isSame = own.some(
-        (other) => other.type === type && (type === 'RESPONSE' || other.title === title),
+        (other) =>
+          other.coveredBy === null &&
+          other.type === type &&
+          (type === 'RESPONSE' || other.title === title),
       );
       if (isSame) throw conflict('ALREADY_WAITING', "This is already on the speakers' list");
-      const waiting = own.filter((other) => other.type === 'SPEAK');
-      if (type === 'SPEAK' && waiting.length >= MAX_WAITING_REQUESTS) {
+      const requests = own.filter((other) => other.type === 'SPEAK');
+      if (type === 'SPEAK' && requests.length >= MAX_REQUESTS) {
         throw conflict('TOO_MANY_REQUESTS_WAITING', 'You have too many requests waiting');
       }
       await this.repo.addSpeaker(tx, { ...request, userId: actor.id });
@@ -233,7 +241,7 @@ export class AgendaService {
     { coveredBy }: CoverQuestionInput,
     actor: CurrentUser,
   ): Promise<AgendaDto> {
-    return this.settleQuestion(eventId, requestId, { coveredBy }, actor);
+    return this.settleQuestion(eventId, requestId, { coveredBy, rejectionReason: null }, actor);
   }
 
   rejectQuestion(
@@ -242,7 +250,8 @@ export class AgendaService {
     { reason }: RejectQuestionInput,
     actor: CurrentUser,
   ): Promise<AgendaDto> {
-    return this.settleQuestion(eventId, requestId, { rejectionReason: reason }, actor);
+    const outcome = { coveredBy: null, rejectionReason: reason };
+    return this.settleQuestion(eventId, requestId, outcome, actor);
   }
 
   async giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
@@ -273,55 +282,59 @@ export class AgendaService {
   private async settleQuestion(
     eventId: string,
     requestId: string,
-    outcome: { coveredBy: string } | { rejectionReason: string },
+    outcome: QuestionOutcome,
     actor: CurrentUser,
   ): Promise<AgendaDto> {
     const canManage = actor.permissions.has('agenda.manage');
-    let askerId: string | null = null;
+    const isRejected = outcome.rejectionReason !== null;
+    let askers: string[] = [];
+    let title = '';
     const agenda = await this.change(eventId, actor, async (tx, locked) => {
-      const request = await this.requireWaiting(tx, locked, requestId, canManage);
-      if (request.userId !== actor.id && !canManage) {
+      // Everybody sees a covered question, so the chair can still reject one in bad faith.
+      const question = await this.requireWaiting(tx, locked, requestId, canManage, isRejected);
+      if (question.userId !== actor.id && !canManage) {
         throw forbidden('FORBIDDEN', 'Only the chair and whoever asked it can do this');
       }
-      if (request.kind !== 'QUESTION') {
-        throw conflict('NOT_A_QUESTION', 'This is not a question');
-      }
+      if (question.kind !== 'QUESTION') throw conflict('NOT_A_QUESTION', 'This is not a question');
       await this.repo.settleQuestion(tx, requestId, outcome, new Date());
-      askerId = request.userId;
+      askers = question.userId ? [question.userId] : [];
+      title = question.title;
     });
-    const event = 'coveredBy' in outcome ? 'speaking.covered' : 'speaking.rejected';
-    await this.notifyAbout(event, eventId, agenda, askerId, actor);
+    await this.deps.notifier.notify(
+      {
+        event: isRejected ? 'speaking.rejected' : 'speaking.covered',
+        target: { type: 'speakerRequest', id: requestId },
+        // With the name or the reason, because the page shows it only until the next item starts.
+        title: `${title} (${outcome.rejectionReason ?? outcome.coveredBy})`,
+        path: `/now?event=${eventId}`,
+        actorId: actor.id,
+      },
+      askers,
+    );
     return agenda;
   }
 
   private async notifySpeakers(
     eventId: string,
-    agenda: AgendaDto,
-    actor: CurrentUser,
-  ): Promise<void> {
-    const speakingId = agenda.speaking?.user?.id ?? null;
-    const nextId = agenda.waiting[0]?.user?.id ?? null;
-    await this.notifyAbout('speaking.floor', eventId, agenda, speakingId, actor);
-    // Whoever speaks now and asked for more than one turn does not need two messages at once.
-    if (nextId !== speakingId) {
-      await this.notifyAbout('speaking.next', eventId, agenda, nextId, actor);
-    }
-  }
-
-  /** Tells one person something about the current item. Somebody the chair added has no account. */
-  private async notifyAbout(
-    event: NotificationEvent,
-    eventId: string,
-    { items, currentItemId }: AgendaDto,
-    userId: string | null,
+    { items, currentItemId, speaking, waiting }: AgendaDto,
     actor: CurrentUser,
   ): Promise<void> {
     const item = items.find((entry) => entry.id === currentItemId);
-    if (!item || !userId) return;
-    const target = { type: 'agendaItem' as const, id: item.id };
-    const path = `/now?event=${eventId}`;
-    const news = { event, target, title: item.title, path, actorId: actor.id };
-    await this.deps.notifier.notify(news, [userId]);
+    if (!item) return;
+    const news = {
+      target: { type: 'agendaItem' as const, id: item.id },
+      title: item.title,
+      path: `/now?event=${eventId}`,
+      actorId: actor.id,
+    };
+    const next = waiting[0]?.user;
+    if (speaking?.user) {
+      await this.deps.notifier.notify({ ...news, event: 'speaking.floor' }, [speaking.user.id]);
+    }
+    // Whoever speaks now and asked for more than one turn does not need two messages at once.
+    if (next && next.id !== speaking?.user?.id) {
+      await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
+    }
   }
 
   private async change(
@@ -342,9 +355,15 @@ export class AgendaService {
     return agenda.currentItemId;
   }
 
-  private async requireWaiting(tx: Tx, agenda: Agenda, requestId: string, canManage: boolean) {
+  private async requireWaiting(
+    tx: Tx,
+    agenda: Agenda,
+    requestId: string,
+    canManage: boolean,
+    orCovered = false,
+  ) {
     const itemId = this.requireCurrentItem(agenda, canManage);
-    const request = await this.repo.findWaiting(tx, itemId, requestId);
+    const request = await this.repo.findWaiting(tx, itemId, requestId, orCovered);
     if (!request) {
       throw notFound('SPEAKER_NOT_FOUND', 'This person is not waiting for the floor any more');
     }

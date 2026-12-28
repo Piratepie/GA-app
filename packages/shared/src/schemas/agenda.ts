@@ -163,5 +163,5 @@ export const CoverQuestionSchema = z.object({
 });
 export type CoverQuestionInput = z.infer<typeof CoverQuestionSchema>;
 
-export const RejectQuestionSchema = z.object({ reason: z.string().trim().min(1).max(600) });
+export const RejectQuestionSchema = z.object({ reason: z.string().trim().min(1).max(300) });
 export type RejectQuestionInput = z.infer<typeof RejectQuestionSchema>;

@@ -247,12 +247,15 @@ describe('Following and notifications', () => {
     expect(await events(nl)).toEqual([]);
     await expectOk(cover(admin, 1));
     expect((await inbox(nl)).notifications).toMatchObject([
-      { event: 'speaking.covered', title: 'Budget', path: `/now?event=${id}` },
+      { event: 'speaking.covered', title: 'Second (Somebody)', path: `/now?event=${id}` },
     ]);
     await expectOk(
       admin('POST', `${path}/speakers/${waiting[2]?.id}/reject`, { reason: 'Not relevant' }),
     );
-    expect((await events(nl)).sort()).toEqual(['speaking.covered x1', 'speaking.rejected x1']);
+    // With the reason, because the page forgets it when the next item starts.
+    expect((await inbox(nl)).notifications).toContainEqual(
+      expect.objectContaining({ event: 'speaking.rejected', title: 'Third (Not relevant)' }),
+    );
   });
 
   it('leaves out what somebody switched off', async () => {

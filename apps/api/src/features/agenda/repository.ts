@@ -32,6 +32,8 @@ const MOTION_INCLUDE = {
 export type AgendaItemRow = Prisma.AgendaItemGetPayload<{ include: typeof ITEM_INCLUDE }>;
 export type SpeakerRow = Prisma.SpeakerRequestGetPayload<{ include: typeof SPEAKER_INCLUDE }>;
 export type MotionRow = Prisma.MotionGetPayload<{ include: typeof MOTION_INCLUDE }>;
+/** How a question left the list without getting the floor: one of the two is filled in. */
+export type QuestionOutcome = Pick<SpeakerRow, 'coveredBy' | 'rejectionReason'>;
 export type Tx = Prisma.TransactionClient;
 
 const ACTIVE_MOTIONS: MotionStatus[] = ['WAITING', 'OPEN', 'VOTING'];
@@ -155,10 +157,15 @@ export class AgendaRepository {
     return tx.agendaItem.update({ where: { id: itemId }, data: { doneAt } });
   }
 
-  listWaitingOf(tx: Tx, itemId: string, userId: string) {
+  /** What one person has on the list: what waits, and the covered questions that everybody sees. */
+  listOwn(tx: Tx, itemId: string, userId: string) {
     return tx.speakerRequest.findMany({
-      where: { itemId, userId, calledAt: null, finishedAt: null },
-      select: { type: true, title: true },
+      where: {
+        itemId,
+        userId,
+        OR: [{ calledAt: null, finishedAt: null }, { coveredBy: { not: null } }],
+      },
+      select: { type: true, title: true, coveredBy: true },
     });
   }
 
@@ -167,9 +174,12 @@ export class AgendaRepository {
   }
 
   /** Somebody who is still waiting for the floor. */
-  findWaiting(tx: Tx, itemId: string, requestId: string) {
+  findWaiting(tx: Tx, itemId: string, requestId: string, orCovered: boolean) {
+    const finished = orCovered
+      ? { OR: [{ finishedAt: null }, { coveredBy: { not: null } }] }
+      : { finishedAt: null };
     return tx.speakerRequest.findFirst({
-      where: { id: requestId, itemId, calledAt: null, finishedAt: null },
+      where: { id: requestId, itemId, calledAt: null, ...finished },
     });
   }
 
@@ -178,12 +188,7 @@ export class AgendaRepository {
   }
 
   /** Takes a question off the list, with who covered it or why the chair rejected it. */
-  settleQuestion(
-    tx: Tx,
-    requestId: string,
-    outcome: { coveredBy: string } | { rejectionReason: string },
-    now: Date,
-  ): Promise<unknown> {
+  settleQuestion(tx: Tx, requestId: string, outcome: QuestionOutcome, now: Date): Promise<unknown> {
     const data = { ...outcome, finishedAt: now };
     return tx.speakerRequest.update({ where: { id: requestId }, data });
   }

@@ -144,6 +144,9 @@ export function WaitingList({ agenda, change, onSettle }: SettleProps) {
       <SettledQuestions
         summary={t('agenda.covered', { count: covered.length })}
         questions={covered}
+        {...(canManage && {
+          onReject: (question) => onSettle({ as: 'rejected', question }),
+        })}
       />
       {canManage && (
         <SettledQuestions
@@ -226,8 +229,9 @@ export function AskForFloor({ agenda, change, onAsk, onSettle }: AskProps) {
           </ul>
         </div>
       )}
-      {ownSettled.length > 0 && (
-        <div role="status">
+      {/* Always there, because a screen reader only announces what changes inside it. */}
+      <div role="status" className="empty:absolute">
+        {ownSettled.length > 0 && (
           <ul className="space-y-2">
             {ownSettled.map((question) => (
               <li key={question.id} className="rounded-lg bg-surface px-4 py-3">
@@ -236,8 +240,8 @@ export function AskForFloor({ agenda, change, onAsk, onSettle }: AskProps) {
               </li>
             ))}
           </ul>
-        </div>
-      )}
+        )}
+      </div>
       <Button
         className="w-full"
         size="lg"

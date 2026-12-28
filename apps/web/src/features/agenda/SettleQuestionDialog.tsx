@@ -66,7 +66,7 @@ export function SettleQuestionDialog({
             {as === 'covered' ? (
               <Input {...control} maxLength={140} />
             ) : (
-              <Textarea {...control} className="min-h-20" maxLength={600} />
+              <Textarea {...control} className="min-h-20" maxLength={300} />
             )}
           </Field>
           {error && <Alert variant="error">{errorMessage(error)}</Alert>}

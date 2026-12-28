@@ -578,7 +578,7 @@
     "ROLE_NOT_FOUND": "This role does not exist any more.",
     "SPEAKERS_LIST_CLOSED": "The speakers' list is closed for this item.",
     "ALREADY_WAITING": "This is already on the speakers' list.",
-    "TOO_MANY_REQUESTS_WAITING": "You already have 10 requests waiting. Take one back, or ask again after your turn.",
+    "TOO_MANY_REQUESTS_WAITING": "You already have 10 requests for this item. Take one back, or ask again after your turn.",
     "REASON_NEEDED": "Reject the question and say why, or mark it as already covered.",
     "NOT_A_QUESTION": "This works only for a question.",
     "ITEM_FINISHED": "The assembly has moved on to another item. Copy your text if you still want to use it.",
@@ -2031,10 +2031,8 @@
       "speaking": {
         "next": "You are next to speak",
         "floor": "You have the floor",
-        "covered_one": "Your question was already covered",
-        "covered_other": "{{count}} of your questions were already covered",
-        "rejected_one": "The chair rejected your question",
-        "rejected_other": "The chair rejected {{count}} of your questions"
+        "covered": "Your question was already covered",
+        "rejected": "The chair rejected your question"
       },
       "proposal": {
         "amended_one": "An amendment was published",

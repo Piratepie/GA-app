@@ -1,5 +1,6 @@
 import type { SpeakerDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
 import { SpeakerName } from './SpeakerName';
 import { SpeakerSubject } from './SpeakerSubject';
 
@@ -7,10 +8,14 @@ import { SpeakerSubject } from './SpeakerSubject';
 export function SettledQuestions({
   summary,
   questions,
+  onReject,
 }: {
   summary: string;
   questions: SpeakerDto[];
+  /** Only for the chair. */
+  onReject?: (question: SpeakerDto) => void;
 }) {
+  const { t } = useTranslation();
   if (questions.length === 0) return null;
   return (
     <details>
@@ -23,6 +28,16 @@ export function SettledQuestions({
             <SpeakerName speaker={question} />
             <SpeakerSubject speaker={question} />
             <SettledNote question={question} className="text-sm text-muted-foreground" />
+            {onReject && !question.isOwn && (
+              <Button
+                variant="link"
+                className="px-0"
+                aria-label={`${t('agenda.settle.rejected.button')}: ${question.title}`}
+                onClick={() => onReject(question)}
+              >
+                {t('agenda.settle.rejected.button')}
+              </Button>
+            )}
           </li>
         ))}
       </ul>
