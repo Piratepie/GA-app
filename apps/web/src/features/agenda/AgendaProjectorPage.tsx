@@ -14,6 +14,7 @@ import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
 import { SpeakerSubject } from './SpeakerSubject';
 import { SpeakingClock } from './SpeakingClock';
+import { currentAndNext } from './times';
 
 const SHOWN_WAITING = 6;
 
@@ -44,12 +45,10 @@ export function AgendaProjectorPage() {
 
 function Screen({ agenda, receivedAt }: { agenda: AgendaDto; receivedAt: number }) {
   const { t } = useTranslation();
-  const index = agenda.items.findIndex((item) => item.id === agenda.currentItemId);
-  const current = agenda.items[index];
-  const next = agenda.items.slice(index + 1).find((item) => !item.isDone);
   const { speaking, waiting } = agenda;
   const { open } = agenda.motions;
   const { config } = usePublicConfig();
+  const { index, current, currentTime, next, nextTime } = currentAndNext(agenda, config.timezone);
   const votes = useCurrentVotes(
     agenda.event?.id ?? '',
     current?.votingSession?.id ?? null,
@@ -67,9 +66,20 @@ function Screen({ agenda, receivedAt }: { agenda: AgendaDto; receivedAt: number 
         <h1 className="text-4xl font-bold break-words lg:text-6xl">
           {current ? `${index + 1}. ${current.title}` : t('agenda.break')}
         </h1>
+        {currentTime && (
+          <p className="text-2xl lg:text-3xl">{t('agenda.plannedTime', { time: currentTime })}</p>
+        )}
         {next && (
-          <p className="text-lg text-muted-foreground lg:text-2xl">
-            {t('agenda.upNext', { title: next.title })}
+          <p
+            className={cn(
+              'break-words',
+              // During a break, this is what everybody looks for.
+              current ? 'text-lg text-muted-foreground lg:text-2xl' : 'text-3xl lg:text-5xl',
+            )}
+          >
+            {nextTime
+              ? t('agenda.upNextAt', { title: next.title, time: nextTime })
+              : t('agenda.upNext', { title: next.title })}
           </p>
         )}
       </header>

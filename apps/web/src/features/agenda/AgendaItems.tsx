@@ -8,11 +8,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/cn';
-import { formatDate, formatTime } from '@/lib/dates';
+import { formatDate, formatPeriod } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { AgendaItemDialog } from './AgendaItemDialog';
 import { useChangeAgenda } from './api';
 import { EditContextButton, ItemDetails } from './ItemContext';
+import { plannedTimes } from './times';
 
 export function AgendaItems({
   agenda,
@@ -32,11 +33,14 @@ export function AgendaItems({
 
   // An item without a time belongs to the day of the one before it.
   let day = '';
-  const rows = agenda.items.map((item) => {
+  const times = plannedTimes(agenda.items);
+  const rows = agenda.items.map((item, index) => {
     const itemDay = item.startsAt ? formatDate(item.startsAt, config.timezone) : day;
     const isNewDay = itemDay !== day;
     day = itemDay;
-    return { item, newDay: isNewDay ? day : null };
+    const { startsAt, endsAt } = times[index] ?? {};
+    const time = startsAt ? formatPeriod(startsAt, endsAt ?? null, config.timezone) : null;
+    return { item, time, newDay: isNewDay ? day : null };
   });
 
   const move = (index: number, by: -1 | 1) => {
@@ -51,11 +55,12 @@ export function AgendaItems({
       <h2 className="sr-only">{t('agenda.programme')}</h2>
       {/* One list for all days, so that an item stays open when it moves to another day. */}
       <ol className="divide-y divide-border rounded-xl border border-border bg-background [&>:first-child_:is(details,summary)]:rounded-t-xl [&>:last-child_:is(details,summary)]:rounded-b-xl">
-        {rows.map(({ item, newDay }, index) => (
+        {rows.map(({ item, time, newDay }, index) => (
           <ItemRow
             key={item.id}
             item={item}
             number={index + 1}
+            time={time}
             newDay={newDay}
             isCurrent={item.id === agenda.currentItemId}
             isLinked={item.id === linkedId}
@@ -144,6 +149,7 @@ function IconButton({
 function ItemRow({
   item,
   number,
+  time,
   newDay,
   isCurrent,
   isLinked,
@@ -151,6 +157,8 @@ function ItemRow({
 }: {
   item: AgendaItemDto;
   number: number;
+  /** From when until when, if that is planned. */
+  time: string | null;
   /** The day, for the first item of it. */
   newDay: string | null;
   isCurrent: boolean;
@@ -164,8 +172,7 @@ function ItemRow({
   const isOpen = toggled ?? isLinked;
   const vote = !config.hideVoting && item.votingSession?.name;
   const facts = [
-    item.startsAt && formatTime(item.startsAt, config.timezone),
-    item.minutes && t('voting.control.minutes', { count: item.minutes }),
+    time ?? (item.minutes && t('voting.control.minutes', { count: item.minutes })),
     vote && t('agenda.itemVote'),
   ].filter(Boolean);
   return (

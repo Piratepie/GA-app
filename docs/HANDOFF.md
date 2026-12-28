@@ -155,6 +155,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - A proxy counts as present, because a check-in marks every seat somebody holds.
 - [x] **Live agenda**
   - Everybody sees the current item and the speakers' list, delegates ask for the floor on their phone, and `/agenda/projector` shows it all on the big screen, with an open vote and its published result. See [architecture.md](./architecture.md#agenda).
+  - Every item shows from when until when it is planned, in the time zone of the app. Somebody whose own clock is different also reads the zone. During a break, Now and the big screen say when the next item starts.
   - An item can have an explanation with links to documents, which everybody can open. The chair writes it, or whoever submitted the proposal that the item is about.
   - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and somebody who was named may respond first (art. 3.6). The chair can set a speaking time (art. 3.5).
   - The app orders the list, but the chair can give the floor to anybody on it.

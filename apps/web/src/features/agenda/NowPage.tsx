@@ -1,4 +1,4 @@
-import type { AgendaDto } from '@ga-app/shared';
+import type { AgendaDto, AgendaItemDto } from '@ga-app/shared';
 import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -10,9 +10,11 @@ import { Card } from '@/components/ui/card';
 import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CurrentVote, statusKey, useCurrentVotes } from '@/features/voting';
+import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { usePageTitle } from '@/lib/usePageTitle';
+import { AgendaItemDialog } from './AgendaItemDialog';
 import { useAgenda, useChangeAgenda } from './api';
 import { ChairControls, useLimitText } from './ChairControls';
 import { AskForFloor, Floor, WaitingList } from './Floor';
@@ -20,6 +22,7 @@ import { ItemDetails } from './ItemContext';
 import { LiveStream } from './LiveStream';
 import { OpenMotion, OtherWaysRow, WaitingMotion } from './Motions';
 import { RequestFloorDialog } from './RequestFloorDialog';
+import { currentAndNext } from './times';
 
 type Change = ReturnType<typeof useChangeAgenda>;
 
@@ -174,9 +177,8 @@ function Header({
   const { t } = useTranslation();
   usePageTitle(t('now.title'));
   const { config } = usePublicConfig();
-  const index = agenda.items.findIndex((item) => item.id === agenda.currentItemId);
-  const current = agenda.items[index];
-  const next = agenda.items.slice(index + 1).find((item) => !item.isDone);
+  const [editing, setEditing] = useState<AgendaItemDto | null>(null);
+  const { index, current, currentTime, next, nextTime } = currentAndNext(agenda, config.timezone);
   return (
     <header className="space-y-2">
       <div aria-live="polite">
@@ -189,9 +191,14 @@ function Header({
           {current?.title ?? t('now.noItem')}
         </h1>
       </div>
+      {currentTime && (
+        <p className="text-muted-foreground">{t('agenda.plannedTime', { time: currentTime })}</p>
+      )}
       {!current && next && (
-        <p className="break-words text-muted-foreground">
-          {t('agenda.upNext', { title: next.title })}
+        <p className={cn('break-words', nextTime ? 'font-semibold' : 'text-muted-foreground')}>
+          {nextTime
+            ? t('agenda.upNextAt', { title: next.title, time: nextTime })
+            : t('agenda.upNext', { title: next.title })}
         </p>
       )}
       {current && <AboutItem key={current.id} item={current} />}
@@ -202,6 +209,10 @@ function Header({
             index >= 0 && {
               label: t('agenda.finishItem'),
               onSelect: () => change.mutate({ action: 'current', itemId: null }),
+            },
+            next !== undefined && {
+              label: t('agenda.changeNextStart'),
+              onSelect: () => setEditing(next),
             },
             { label: t('common.showOnProjector'), to: `/agenda/projector?event=${eventId}` },
             !config.hideVoting && {
@@ -221,6 +232,9 @@ function Header({
             </Button>
           )}
         </ActionBar>
+      )}
+      {editing && (
+        <AgendaItemDialog eventId={eventId} item={editing} onClose={() => setEditing(null)} />
       )}
     </header>
   );
