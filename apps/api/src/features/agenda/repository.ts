@@ -1,4 +1,4 @@
-import type { AgendaChangeItem, SaveAgendaItemInput } from '@ga-app/shared';
+import type { AddAgendaItemInput, AgendaChangeItem, SaveAgendaItemInput } from '@ga-app/shared';
 import { findCurrentEvent } from '../../core/current-event.js';
 import { iso } from '../../core/dates.js';
 import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
@@ -113,11 +113,24 @@ export class AgendaRepository {
     return proposals > 0 && topics > 0 && sessions > 0;
   }
 
-  async addItem(tx: Tx, eventId: string, input: SaveAgendaItemInput): Promise<void> {
-    const last = await tx.agendaItem.aggregate({ where: { eventId }, _max: { sortOrder: true } });
-    await tx.agendaItem.create({
-      data: { ...toItemData(input), eventId, sortOrder: (last._max.sortOrder ?? 0) + 1 },
+  async addItem(tx: Tx, eventId: string, input: AddAgendaItemInput): Promise<void> {
+    const { afterItemId, ...item } = input;
+    const data = toItemData(item);
+    const others = await tx.agendaItem.findMany({
+      where: { eventId },
+      select: { id: true, startsAt: true, sortOrder: true },
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     });
+    const { startsAt } = data;
+    const place = startsAt
+      ? others.findIndex((other) => other.startsAt && other.startsAt > startsAt)
+      : others.findIndex((other) => other.id === afterItemId) + 1 || -1;
+    const { id } = await tx.agendaItem.create({
+      data: { ...data, eventId, sortOrder: (others.at(-1)?.sortOrder ?? 0) + 1 },
+    });
+    if (place === -1) return;
+    const itemIds = others.map((other) => other.id);
+    await this.orderItems(tx, itemIds.toSpliced(place, 0, id));
   }
 
   updateItem(tx: Tx, itemId: string, input: SaveAgendaItemInput): Promise<unknown> {
@@ -145,7 +158,11 @@ export class AgendaRepository {
     }
   }
 
-  setItemDone(tx: Tx, itemId: string, doneAt: Date | null): Promise<unknown> {
+  startItem(tx: Tx, itemId: string, startedAt: Date): Promise<unknown> {
+    return tx.agendaItem.update({ where: { id: itemId }, data: { startedAt, doneAt: null } });
+  }
+
+  finishItem(tx: Tx, itemId: string, doneAt: Date): Promise<unknown> {
     return tx.agendaItem.update({ where: { id: itemId }, data: { doneAt } });
   }
 

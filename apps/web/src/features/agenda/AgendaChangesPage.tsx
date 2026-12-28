@@ -1,4 +1,4 @@
-import type { AgendaChangeItem, AgendaChangesDto } from '@ga-app/shared';
+import type { AgendaChangesDto } from '@ga-app/shared';
 import { ListOrdered } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,14 +7,15 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDate, formatDateTime, formatPeriod } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useAgenda, useAgendaChanges } from './api';
 import { compareAgendas, type MarkedItem } from './compareAgendas';
-import { plannedTimes } from './times';
+import { itemTimes } from './times';
 
-/** The previous and the new agenda, for each time that the assembly changed it. */
+/** What is different, and both agendas, for each time that the assembly changed the agenda. */
 export function AgendaChangesPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
@@ -52,42 +53,77 @@ function Change({
   const { config } = usePublicConfig();
   const { before, after } = compareAgendas(change.before, change.after);
   const time = formatDateTime(change.adoptedAt, config.timezone);
+  const isMarked = ({ item }: Row) => item.marks.length > 0;
+  const different = [
+    ...withTimes(before, config.timezone, true).filter(isMarked),
+    ...withTimes(after, config.timezone, true).filter(isMarked),
+  ];
   return (
     <Card className="space-y-4 p-5">
       <div className="space-y-1">
         <h2 className="text-lg font-bold">{t('agenda.changes.adoptedAt', { time })}</h2>
         <p className="break-words whitespace-pre-wrap">{change.reason}</p>
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <Items title={t('agenda.changes.before')} items={before} />
-        <Items
-          title={t(isLast ? 'agenda.changes.afterNow' : 'agenda.changes.after')}
-          items={after}
-        />
-      </div>
+      <Items
+        title={t('agenda.changes.different')}
+        rows={different}
+        empty={t('agenda.changes.same')}
+      />
+      <DisclosureList>
+        <Disclosure title={t('agenda.changes.compare')}>
+          <div className="grid gap-6 md:grid-cols-2">
+            <Items
+              title={t('agenda.changes.before')}
+              rows={withTimes(before, config.timezone)}
+              empty={t('agenda.changes.noItems')}
+              isNumbered
+            />
+            <Items
+              title={t(isLast ? 'agenda.changes.afterNow' : 'agenda.changes.after')}
+              rows={withTimes(after, config.timezone)}
+              empty={t('agenda.changes.noItems')}
+              isNumbered
+            />
+          </div>
+        </Disclosure>
+      </DisclosureList>
     </Card>
   );
 }
 
-function Items({ title, items }: { title: string; items: MarkedItem[] }) {
+function Items({
+  title,
+  rows,
+  empty,
+  isNumbered = false,
+}: {
+  title: string;
+  rows: Row[];
+  /** What to say when there are no rows. */
+  empty: string;
+  isNumbered?: boolean;
+}) {
   const { t } = useTranslation();
-  const times = useTimeTexts(items);
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="min-w-0 space-y-2">
       <h3 id={titleId} className="font-semibold">
         {title}
       </h3>
-      {items.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t('agenda.changes.noItems')}</p>
-      )}
+      {rows.length === 0 && <p className="text-sm text-muted-foreground">{empty}</p>}
       <ol className="divide-y divide-border">
-        {items.map((item, index) => (
+        {rows.map(({ item, time }, index) => (
           <li key={item.id} className="flex gap-3 py-2">
-            <span className="w-6 shrink-0 text-right tabular-nums">{index + 1}.</span>
+            {isNumbered && (
+              <span className="w-6 shrink-0 text-right tabular-nums">{index + 1}.</span>
+            )}
             <div className="min-w-0 flex-1">
               <p className="break-words">{item.title}</p>
-              {times[index] && <p className="text-sm text-muted-foreground">{times[index]}</p>}
+              {(time || item.minutes) && (
+                <p className="text-sm text-muted-foreground">
+                  {time ?? t('voting.control.minutes', { count: item.minutes ?? 0 })}
+                </p>
+              )}
               {item.marks.length > 0 && (
                 <p className="mt-1 flex flex-wrap gap-1">
                   {item.marks.map((mark) => (
@@ -105,17 +141,18 @@ function Items({ title, items }: { title: string; items: MarkedItem[] }) {
   );
 }
 
-/** When each item is planned. The first one of a day also says which day. */
-function useTimeTexts(items: readonly AgendaChangeItem[]): (string | null)[] {
-  const { t } = useTranslation();
-  const { config } = usePublicConfig();
+type Row = ReturnType<typeof withTimes>[number];
+
+/** Adds when each item is planned, with the day for the first item of it or for all of them. */
+function withTimes(items: readonly MarkedItem[], timeZone: string, isDayAlwaysShown = false) {
+  const times = itemTimes(items);
   let previousDay = '';
-  return plannedTimes(items).map(({ startsAt, endsAt }, index) => {
-    const minutes = items[index]?.minutes;
-    if (!startsAt) return minutes ? t('voting.control.minutes', { count: minutes }) : null;
-    const day = formatDate(startsAt, config.timezone);
-    const isNewDay = day !== previousDay;
+  return items.map((item, index) => {
+    const { startsAt = null, endsAt = null } = times[index] ?? {};
+    if (!startsAt) return { item, time: null };
+    const day = formatDate(startsAt, timeZone);
+    const withDay = isDayAlwaysShown || day !== previousDay;
     previousDay = day;
-    return formatPeriod(startsAt, endsAt, config.timezone, isNewDay);
+    return { item, time: formatPeriod(startsAt, endsAt, timeZone, withDay) };
   });
 }

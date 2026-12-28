@@ -61,14 +61,32 @@ test.describe('Tier 1 — F78: Clock times on the agenda', () => {
         /09:30\s*–\s*10:30 (CEST|GMT\+2)/,
       );
 
-      // A break, and the chair decides when it ends.
-      await adminClient.put(`${agenda}/current`, { itemId: body.items[1]?.id });
-      await adminClient.put(`${agenda}/current`, { itemId: null });
+      // Lunch starts much later than planned, and lasts an hour from then.
+      for (const item of body.items.slice(0, 2)) {
+        await adminClient.put(`${agenda}/current`, { itemId: item.id });
+      }
       await Promise.all([
         page.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`),
         phone.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`),
         projector.goto(`${e2eEnv.baseUrl}/agenda/projector?event=${event.id}`),
       ]);
+      const clockOf = (iso: string) =>
+        new Intl.DateTimeFormat('en-GB', {
+          timeStyle: 'short',
+          timeZone: 'Europe/Brussels',
+        }).format(new Date(iso));
+      const { body: started } = await adminClient.get<{ items: { startedAt: string }[] }>(
+        `/api/v1/agenda?eventId=${event.id}`,
+      );
+      const lunchStart = Date.parse(started.items[1]?.startedAt ?? '');
+      const lunchEnd = clockOf(new Date(lunchStart + 60 * 60_000).toISOString());
+      for (const screen of [phone, projector]) {
+        await expect(screen.getByText(new RegExp(`\\d\\s*–.*${lunchEnd}`))).toBeVisible();
+      }
+
+      // A break that is not on the agenda: the chair decides when it ends.
+      await adminClient.put(`${agenda}/current`, { itemId: null });
+      await expect(phone.getByText('Next: Budget', { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'More actions' }).click();
       await page.getByRole('button', { name: 'Change when the next item starts' }).click();
       const inTenMinutes = futureIso(10);
@@ -83,16 +101,59 @@ test.describe('Tier 1 — F78: Clock times on the agenda', () => {
       );
       await assertWcagAA(page, 'Changing when the next item starts');
       await page.getByRole('button', { name: 'Save changes' }).click();
-      const clock = new Intl.DateTimeFormat('en-GB', {
-        timeStyle: 'short',
-        timeZone: 'Europe/Brussels',
-      }).format(new Date(inTenMinutes));
       for (const screen of [phone, projector]) {
-        await expect(screen.getByText(/^Next: /)).toContainText(clock);
+        await expect(screen.getByText(/^Next: /)).toContainText(clockOf(inTenMinutes));
       }
       await assertWcagAA(projector, 'The end of a break on the projector');
     } finally {
       await Promise.all([phoneContext.close(), abroadContext.close()]);
+      for (const { id } of body.items) await adminClient.delete(`/api/v1/agenda/items/${id}`);
+      await adminClient.delete(`/api/v1/events/${event.id}`);
+    }
+  });
+
+  test('T1-F78-02: An assembly of several days opens on today, with the other days one tap away @ui @wcag', async ({
+    adminClient,
+    page,
+  }) => {
+    const event = await createEvent(adminClient);
+    const agenda = `/api/v1/agenda/${event.id}`;
+    let items: { id: string }[] = [];
+    for (const [title, daysFromNow] of [
+      ['Yesterday', -1],
+      ['Today', 0],
+      ['Tomorrow', 1],
+    ] as const) {
+      const startsAt = futureIso(daysFromNow * 24 * 60);
+      items = (
+        await adminClient.post<{ items: typeof items }>(`${agenda}/items`, { title, startsAt })
+      ).body.items;
+    }
+    await adminClient.put(agenda, { isPublished: true });
+    await page.setViewportSize(PHONE);
+    await loginAs(page, PERSONAS.admin.id);
+    try {
+      const url = `${e2eEnv.baseUrl}/agenda?event=${event.id}`;
+      await page.goto(url);
+      const rows = page.getByRole('main').getByRole('listitem');
+      await expect(rows).toContainText(['Today']);
+      await assertWcagAA(page, 'The days of an assembly on a phone');
+
+      // What the chair adds comes on the day that is open.
+      await page.getByRole('tab').first().click();
+      await expect(rows).toContainText(['Yesterday']);
+      await page.getByRole('button', { name: 'New item' }).click();
+      await page.getByLabel('Title').fill('One more thing');
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(rows).toContainText(['Yesterday', 'One more thing']);
+
+      // A link opens the day of its item.
+      await page.goto(`${url}&item=${items[2]?.id}`);
+      await expect(rows).toContainText(['Tomorrow']);
+    } finally {
+      const { body } = await adminClient.get<{ items: typeof items }>(
+        `/api/v1/agenda?eventId=${event.id}`,
+      );
       for (const { id } of body.items) await adminClient.delete(`/api/v1/agenda/items/${id}`);
       await adminClient.delete(`/api/v1/events/${event.id}`);
     }

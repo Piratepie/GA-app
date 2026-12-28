@@ -49,6 +49,8 @@ test.describe('Tier 1 — F79: Changes to the agenda', () => {
 
       // Nobody reloads the phone.
       await link.click();
+      await expect(phone.getByText('No item is different yet.')).toBeVisible();
+      await phone.getByText('Compare the previous and the new agenda').click();
       const previous = phone.getByRole('region', { name: 'Previous agenda' });
       const next = phone.getByRole('region', { name: 'New agenda, as it is now' });
       await expect(previous.getByRole('listitem')).toHaveCount(4);
@@ -65,6 +67,14 @@ test.describe('Tier 1 — F79: Changes to the agenda', () => {
       await expect(next.getByRole('listitem')).toHaveCount(4);
       await expect(next.getByText('Moved')).toHaveCount(1);
       await expect(next.getByRole('listitem').last()).toContainText(/Party.*New/);
+      // The short list on top has only what differs.
+      const different = phone.getByRole('region', { name: 'What is different' });
+      await expect(different.getByRole('listitem')).toContainText([
+        /Closing.*Removed/,
+        /Moved/,
+        /Party.*New/,
+      ]);
+      await expect(different.getByRole('listitem')).toHaveCount(3);
       await expect(phone.getByText('Talk about travel before the budget')).toBeVisible();
       await assertWcagAA(phone, 'The changes to the agenda on a phone');
     } finally {

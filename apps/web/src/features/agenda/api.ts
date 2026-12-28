@@ -1,4 +1,5 @@
 import type {
+  AddAgendaItemInput,
   AgendaChangesDto,
   AgendaDto,
   AgendaItemContextDto,
@@ -9,7 +10,6 @@ import type {
   ReplaceBallotsInput,
   RequestFloorPayload,
   SaveAgendaItemContextInput,
-  SaveAgendaItemInput,
   UpdateAgendaInput,
   UpdateMotionInput,
   VotingSessionDto,
@@ -116,7 +116,7 @@ export function useChangeAgenda(eventId: string) {
 
 export function useSaveAgendaItem(eventId: string, itemId: string | null) {
   const queryClient = useQueryClient();
-  return useMutation<AgendaDto, Error, SaveAgendaItemInput>({
+  return useMutation<AgendaDto, Error, AddAgendaItemInput>({
     mutationFn: (input) =>
       itemId
         ? apiPut(`/agenda/items/${itemId}`, input)

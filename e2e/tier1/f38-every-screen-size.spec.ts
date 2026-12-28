@@ -410,7 +410,7 @@ async function checkAll(
         }
       };
       await check(path);
-      if (/^\/(now|agenda)\?/.test(path)) {
+      if (/^\/(now|agenda|agenda\/changes)\?/.test(path)) {
         // Each click leaves one closed row less
         const closed = page.locator('main details:not([open]) > summary');
         while ((await closed.count()) > 0) await closed.first().click();

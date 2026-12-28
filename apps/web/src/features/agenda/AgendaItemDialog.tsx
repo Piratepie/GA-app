@@ -15,10 +15,13 @@ import { type LinkOption, useLinkOptions, useSaveAgendaItem } from './api';
 export function AgendaItemDialog({
   eventId,
   item,
+  afterItemId,
   onClose,
 }: {
   eventId: string;
   item: AgendaItemDto | null;
+  /** Where a new item goes, if it has no time. */
+  afterItemId?: string | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -47,6 +50,7 @@ export function AgendaItemDialog({
         proposalId: form.proposalId || null,
         topicId: form.topicId || null,
         votingSessionId: form.votingSessionId || null,
+        ...(!item && afterItemId ? { afterItemId } : {}),
       },
       { onSuccess: onClose },
     );
