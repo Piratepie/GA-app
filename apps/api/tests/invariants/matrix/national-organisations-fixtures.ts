@@ -5,6 +5,8 @@ import type { TestAppBundle } from '../../setup/test-app.js';
 
 export interface OrganisationsFixtures {
   id: string;
+  regionId: string;
+  regionUpdatedAt: string;
   /** An assembly with published voting weights. */
   eventId: string;
 }
@@ -17,11 +19,19 @@ export async function createOrganisationsFixtures(
   const { id } = await expectOk(
     admin<{ id: string }>('POST', '/national-organisations', { ...values, name: 'Belgium' }),
   );
+  const region = await expectOk(
+    admin<{ id: string; updatedAt: string }>('POST', '/regions', {
+      name: 'North',
+      organisationIds: [id],
+      coordinatorIds: [],
+      updatedAt: null,
+    }),
+  );
   const event = await expectOk(
     admin<{ id: string }>('POST', '/events', { name: 'Weights GA', startsOn: dayFromNow(40) }),
   );
   await expectOk(
     admin('PUT', `/voting-weights/${event.id}`, { hasOnlineVoting: false, basis: [values] }),
   );
-  return { id, eventId: event.id };
+  return { id, regionId: region.id, regionUpdatedAt: region.updatedAt, eventId: event.id };
 }

@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** For lists in which the same thing twice means the same as once. */
+export const unique = <T>(values: T[]): T[] => [...new Set(values)];
+
 export const ApiErrorSchema = z.object({
   error: z.object({
     code: z.string(),

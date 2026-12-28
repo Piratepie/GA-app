@@ -45,6 +45,7 @@ const OWN_DATA = {
     },
   },
   permissionRoles: { select: { role: { select: { name: true } } } },
+  coordinatedRegions: { select: { region: { select: { name: true } } } },
   ownedMediaFiles: {
     select: { originalName: true, mimeType: true, sizeBytes: true, createdAt: true },
   },

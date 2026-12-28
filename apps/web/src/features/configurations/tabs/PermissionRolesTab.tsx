@@ -28,6 +28,7 @@ import {
   usePermissionRoles,
   useSavePermissionRole,
 } from '../api';
+import { CheckRow, toggle } from '../CheckRow';
 import { ChipListEditor } from '../ChipListEditor';
 
 /** "voting.run" belongs to the group "voting"; single subjects are listed together at the end. */
@@ -147,10 +148,6 @@ function Holders({ role }: { role: PermissionRoleDto }) {
   );
 }
 
-function toggle<T>(list: readonly T[], item: T): T[] {
-  return list.includes(item) ? list.filter((other) => other !== item) : [...list, item];
-}
-
 function RoleDialog({
   id,
   initial,
@@ -265,32 +262,5 @@ function RoleDialog({
         </form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function CheckRow({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm">
-      <input
-        type="checkbox"
-        className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
-        checked={checked}
-        onChange={onChange}
-      />
-      <span>
-        {label}
-        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
-      </span>
-    </label>
   );
 }

@@ -428,6 +428,21 @@
       "weight": "Weight",
       "publishLink": "See all voting weights and publish them for an assembly"
     },
+    "regions": {
+      "description": "A coordinator sees under Voting > Delegates and proxies which National Organisations of the region have registered, who their delegates are and what the GA team sent back. They cannot change anything, and do not see the signed letter.",
+      "add": "New region",
+      "editTitle": "Edit region",
+      "name": "Name of the region",
+      "organisations": "National Organisations",
+      "organisationsHint": "Each can be in one region.",
+      "inOther": "Now in {{name}}",
+      "coordinators": "Coordinators",
+      "empty": "There are no regions yet. You only need them if somebody supports several National Organisations.",
+      "saved": "Region saved.",
+      "deleted": "Region deleted.",
+      "deleteTitle": "Delete the region {{name}}?",
+      "deleteText": "Its coordinators no longer see these registrations. The National Organisations stay."
+    },
     "setup": {
       "title": "Finish setting up the app",
       "description": "Only administrators see this list. It disappears when everything is done.",
@@ -471,6 +486,10 @@
       "organisations": {
         "title": "National Organisations",
         "text": "Every country, its number of Sections and whether it may vote. The voting weights follow from this."
+      },
+      "regions": {
+        "title": "Regions",
+        "text": "Which National Organisations belong together, and who coordinates them."
       },
       "assembly": {
         "title": "Assembly Rules",
@@ -641,7 +660,9 @@
     "GOOGLE_CALENDAR_UNREADABLE": "The app cannot read this calendar. It may be too large.",
     "TOO_MANY_GOOGLE_CALENDARS": "You can link 10 calendars at most. Unlink one first.",
     "NOT_IN_REHEARSAL": "This does not work in a practice GA.",
-    "SUBSCRIPTION_NOT_FOUND": "This address does not work any more."
+    "SUBSCRIPTION_NOT_FOUND": "This address does not work any more.",
+    "REGION_NAME_TAKEN": "There is already a region with this name.",
+    "REGION_CHANGED": "Somebody else changed this region in the meantime. Open it again to see the change."
   },
   "voting": {
     "back": "Voting",
@@ -2458,6 +2479,10 @@
       "own": "Your National Organisation",
       "others": "You also have a part in"
     },
+    "region": {
+      "confirmed_one": "{{confirmed}} of {{count}} National Organisation is confirmed.",
+      "confirmed_other": "{{confirmed}} of {{count}} National Organisations are confirmed."
+    },
     "status": {
       "SUBMITTED": "Waiting for a check",
       "RETURNED": "To be changed",
@@ -2766,7 +2791,10 @@
         "changed": "Changed a National Organisation",
         "deleted": "Deleted a National Organisation",
         "imported": "Imported the list of National Organisations",
-        "listChanged": "Changed the list of National Organisations"
+        "listChanged": "Changed the list of National Organisations",
+        "regionAdded": "Added a region",
+        "regionChanged": "Changed a region",
+        "regionDeleted": "Deleted a region"
       },
       "delegations": {
         "registered": "Registered the delegates of a National Organisation",

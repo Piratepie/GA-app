@@ -24,6 +24,7 @@ import { ModulesFeaturesTab } from './tabs/ModulesFeaturesTab';
 import { OrganisationsTab } from './tabs/OrganisationsTab';
 import { PermissionRolesTab } from './tabs/PermissionRolesTab';
 import { PrivacyTab } from './tabs/PrivacyTab';
+import { RegionsTab } from './tabs/RegionsTab';
 import { RolesAccessTab } from './tabs/RolesAccessTab';
 
 /** Administrators see everything; others only the parts their roles are for. */
@@ -194,6 +195,8 @@ function TabBody({ tab }: { tab: SectionKey }) {
       return <EventsTab />;
     case 'organisations':
       return <OrganisationsTab />;
+    case 'regions':
+      return <RegionsTab />;
     case 'badges':
       return <BadgesTab />;
     case 'rehearsal':

@@ -55,7 +55,11 @@ export const DelegationListSchema = z.object({
   isDocumentRequired: z.boolean(),
   /** All organisations with the right to vote. */
   organisations: z.array(OrganisationRefSchema),
-  /** Everything for the GA CT; for others only what they have a part in. */
+  /** The regions the user coordinates, with their organisations that have the right to vote. */
+  regions: z.array(
+    z.object({ id: z.string(), name: z.string(), organisations: z.array(OrganisationRefSchema) }),
+  ),
+  /** Everything for the GA CT; for others only their region and what they have a part in. */
   delegations: z.array(DelegationSchema),
 });
 export type DelegationListDto = z.infer<typeof DelegationListSchema>;

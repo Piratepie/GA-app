@@ -51,6 +51,16 @@ export class DelegationsRepository {
     });
   }
 
+  listCoordinatedRegions(userId: string) {
+    return this.prisma.region.findMany({
+      where: { coordinators: { some: { userId } } },
+      include: {
+        organisations: { where: { hasVotingRight: true }, orderBy: { name: 'asc' } },
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
+
   /**
    * One change at a time per event, so that two organisations cannot give the last free proxy of
    * the same person at once.

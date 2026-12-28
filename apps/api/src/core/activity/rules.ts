@@ -256,6 +256,10 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
     idFrom: '',
   }),
 
+  'POST /regions': created('organisations.regionAdded', load.region),
+  'PUT /regions/:id': on('organisations.regionChanged', load.region),
+  'DELETE /regions/:id': on('organisations.regionDeleted', load.region),
+
   'PUT /voting-weights/:eventId': on('voting.weightsPublished', load.votingWeights, agenda),
   'DELETE /voting-weights/:eventId': on('voting.weightsWithdrawn', load.votingWeights, agenda),
   [`POST ${SESSION}/voters/from-weights`]: on('voting.votersImported', load.voters),

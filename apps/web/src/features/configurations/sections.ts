@@ -14,6 +14,7 @@ export const SECTION_GROUPS = [
     sections: [
       { key: 'events', permission: 'categories.manage' },
       { key: 'organisations', permission: 'organisations.manage' },
+      { key: 'regions' },
       { key: 'assembly' },
       { key: 'categories', permission: 'categories.manage' },
       { key: 'rehearsal', permission: 'rehearsal.manage' },

@@ -1,9 +1,5 @@
 import type { SaveNationalOrganisationInput, UpdateOrganisationValuesInput } from '@ga-app/shared';
-import {
-  type NationalOrganisation,
-  Prisma,
-  type PrismaClient,
-} from '../../generated/prisma/client.js';
+import type { NationalOrganisation, Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -44,8 +40,4 @@ export class NationalOrganisationsRepository {
   async delete(id: string): Promise<boolean> {
     return (await this.prisma.nationalOrganisation.deleteMany({ where: { id } })).count > 0;
   }
-}
-
-export function isErrorCode(err: unknown, code: 'P2002' | 'P2003' | 'P2025'): boolean {
-  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === code;
 }

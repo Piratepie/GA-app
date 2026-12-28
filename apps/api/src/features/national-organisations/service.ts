@@ -4,9 +4,10 @@ import {
   type SaveNationalOrganisationInput,
   type UpdateOrganisationValuesInput,
 } from '@ga-app/shared';
+import { isErrorCode } from '../../core/db/error-codes.js';
 import { badRequest, conflict, notFound } from '../../core/errors.js';
 import type { NationalOrganisation } from '../../generated/prisma/client.js';
-import { isErrorCode, type NationalOrganisationsRepository, type Tx } from './repository.js';
+import type { NationalOrganisationsRepository, Tx } from './repository.js';
 
 function toDto(row: NationalOrganisation): NationalOrganisationDto {
   return {

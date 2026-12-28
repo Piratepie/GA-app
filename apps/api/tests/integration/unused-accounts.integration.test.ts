@@ -199,6 +199,7 @@ describe('Accounts and own data (PostgreSQL 18)', () => {
       push_devices: 'pushDevices',
       question_upvotes: 'questionUpvotes',
       questions: 'questions',
+      region_coordinators: 'coordinatedRegions',
       sessions: 'sessions',
       speaker_requests: 'speakerRequests',
       ticket_holder_changes: 'newHolderChanges',
