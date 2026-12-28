@@ -58,10 +58,12 @@ You can also [run it on your own computer](./docs/try-locally.md) with Docker. T
 **You want to help build it**
 
 1. [Contributing](./CONTRIBUTING.md): set up your computer, make a change and send it in
-2. [Architecture](./docs/architecture.md): how the app works inside
-3. [Visual style](./docs/visual-style.md): before you build a screen
-4. [Writing guide](./docs/writing-guide.md): code and documentation that the next team can read
-5. [Decisions and status](./docs/HANDOFF.md): what was decided and why, and what is left to do
+2. [Tech stack](./docs/tech-stack.md): what the app is made of, and why
+3. [Architecture](./docs/architecture.md): how the app works inside
+4. [Data model](./docs/data-model.md): the tables, how they belong together, and how to change them
+5. [Visual style](./docs/visual-style.md): before you build a screen
+6. [Writing guide](./docs/writing-guide.md): code and documentation that the next team can read
+7. [Decisions and status](./docs/HANDOFF.md): what was decided and why, and what is left to do
 
 **You take over as a maintainer**
 

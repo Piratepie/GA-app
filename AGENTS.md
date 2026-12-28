@@ -3,6 +3,7 @@
 GA app: topics, live wall, calls and statutory voting for ESN General Assemblies. One installation per organisation. Student volunteers maintain it and hand it over about every six months, so choose the obvious solution over the clever one.
 
 - [docs/architecture.md](./docs/architecture.md): how it fits together. Read this before changing code.
+- [docs/data-model.md](./docs/data-model.md): the tables and their rules. Read this before you change the database.
 - [docs/HANDOFF.md](./docs/HANDOFF.md): decisions that are final, status, and choices worth knowing.
 - [docs/visual-style.md](./docs/visual-style.md): colours, fonts and logo, after ESN's Visual Identity Manual. Read this before building a screen.
 - [docs/writing-guide.md](./docs/writing-guide.md): code, comments and docs that a newcomer can follow. Read this before you write any of them.

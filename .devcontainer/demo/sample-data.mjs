@@ -85,7 +85,8 @@ const vera = await signIn('voter_nl');
 const nora = await signIn('delegate_nl');
 const marco = await signIn('delegate_it');
 const rolf = await signIn('restricted_user');
-const others = ['opp_mgr', 'scrutineer', 'rep_nl', 'voter_it', 'rep_it', 'proxy_es', 'rep_es'];
+const paula = await signIn('proxy_es');
+const others = ['opp_mgr', 'scrutineer', 'rep_nl', 'voter_it', 'rep_it', 'rep_es'];
 for (const username of [...others, 'voter_de', 'rep_de', 'voter_fr', 'voter_pl']) {
   await signIn(username);
 }
@@ -123,11 +124,13 @@ for (const { code, name, sectionCount } of countries) {
   organisationIds[code] = (await ada('POST', '/national-organisations', organisation)).id;
 }
 for (const { code, delegates = [], proxyTo } of countries) {
-  await ada('PUT', `/delegations/${assembly.id}/${organisationIds[code]}`, {
+  const { id } = await ada('PUT', `/delegations/${assembly.id}/${organisationIds[code]}`, {
     delegateIds: delegates,
     votingDelegateId: delegates[0] ?? null,
     proxyOrganisationId: organisationIds[proxyTo] ?? null,
   });
+  // A proxy only counts after its holder accepted it
+  if (proxyTo) await paula('POST', `/delegations/${id}/proxy-answer`, { answer: 'ACCEPTED' });
 }
 const seats = countries.map(({ code, name }) => ({ voterIdentifier: code, label: name }));
 
@@ -312,8 +315,8 @@ const organisingCall = await ada('POST', '/opportunities', {
     },
   ],
   expectedAttachments: [
-    { name: 'Application form', required: true, sortOrder: 0 },
-    { name: 'Support letter', required: false, sortOrder: 1 },
+    { name: 'Application form', required: true, isPublic: true, sortOrder: 0 },
+    { name: 'Support letter', required: false, isPublic: true, sortOrder: 1 },
     { name: 'Additional documents', required: false, sortOrder: 2 },
   ],
 });
@@ -330,6 +333,7 @@ await rolf('POST', `/opportunities/${organisingCall.id}/applications`, {
     {
       expectedAttachmentName: 'Application form',
       mediaFileId: await applicationForm(rolf, 'Berlin'),
+      isPublic: true,
     },
   ],
 });
@@ -340,6 +344,7 @@ await marco('POST', `/opportunities/${organisingCall.id}/applications`, {
     {
       expectedAttachmentName: 'Application form',
       mediaFileId: await applicationForm(marco, 'Rome'),
+      isPublic: true,
     },
     {
       expectedAttachmentName: 'Support letter',
@@ -347,6 +352,7 @@ await marco('POST', `/opportunities/${organisingCall.id}/applications`, {
         'Support letter (example)',
         'Our university supports this application.',
       ]),
+      isPublic: true,
     },
   ],
 });

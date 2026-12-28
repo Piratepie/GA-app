@@ -97,6 +97,7 @@ function toSpeaker(
     type: row.type,
     kind: row.kind,
     title: row.title,
+    coveredBy: row.coveredBy,
     context: row.context,
   };
 }

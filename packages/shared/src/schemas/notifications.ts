@@ -20,6 +20,7 @@ export const NOTIFICATION_EVENTS = {
   'voting.notOpened': { group: null, isUrgent: true },
   'speaking.next': { group: 'speaking', isUrgent: true },
   'speaking.floor': { group: 'speaking', isUrgent: true },
+  'speaking.covered': { group: 'speaking', isUrgent: false },
   'proposal.amended': { group: 'proposals', isUrgent: false },
   'proposal.amendmentDecided': { group: 'proposals', isUrgent: false },
   'proposal.adopted': { group: 'proposals', isUrgent: false },

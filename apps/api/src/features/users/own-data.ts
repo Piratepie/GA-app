@@ -130,6 +130,7 @@ const OWN_DATA = {
       requestedAt: true,
       calledAt: true,
       finishedAt: true,
+      coveredBy: true,
       item: { select: { title: true, event } },
     },
   },

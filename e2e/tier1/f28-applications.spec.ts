@@ -311,7 +311,7 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
       content: '<p>Board call</p>',
       contactEmail: 'elections@esn.test',
       publishedSince: new Date().toISOString(),
-      expectedAttachments: [{ name: 'CV', required: true, sortOrder: 0 }],
+      expectedAttachments: [{ name: 'CV', required: true, isPublic: true, sortOrder: 0 }],
     });
 
     let promotedTopicId: string | undefined;
@@ -330,7 +330,9 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
         `/api/v1/opportunities/${opp.id}/applications`,
         {
           motivation: `Candidacy statement ${runId}`,
-          attachments: [{ expectedAttachmentName: 'CV', mediaFileId: privUp.body.id }],
+          attachments: [
+            { expectedAttachmentName: 'CV', mediaFileId: privUp.body.id, isPublic: true },
+          ],
         },
       );
       expect(app.status).toBe(201);
@@ -395,8 +397,8 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
       contactEmail: 'oc@esn.test',
       publishedSince: new Date().toISOString(),
       expectedAttachments: [
-        { name: 'Application form', required: true, sortOrder: 0 },
-        { name: 'Support letter', required: false, sortOrder: 1 },
+        { name: 'Application form', required: true, isPublic: true, sortOrder: 0 },
+        { name: 'Support letter', required: false, isPublic: true, sortOrder: 1 },
       ],
     });
     const context = await browser.newContext();
@@ -409,7 +411,11 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
           kind: 'PRIVATE_ATTACHMENT',
           file: { name: 'file.pdf', mimeType: 'application/pdf', buffer: createPdfBuffer(name) },
         });
-        attachments.push({ expectedAttachmentName: name, mediaFileId: file.body.id });
+        attachments.push({
+          expectedAttachmentName: name,
+          mediaFileId: file.body.id,
+          isPublic: true,
+        });
       }
       const motivation = `We know how to host ${runId}`;
       const applied = await applicant.post(`/api/v1/opportunities/${opp.id}/applications`, {
@@ -432,7 +438,7 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
       await page.getByRole('button', { name: 'Make a Q&A topic' }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByRole('checkbox', { name: /Application form/ })).toBeChecked();
-      await expect(dialog.getByRole('checkbox', { name: /Support letter/ })).not.toBeChecked();
+      await dialog.getByRole('checkbox', { name: /Support letter/ }).uncheck();
       await expect(dialog.getByText('This also approves the application.')).toBeVisible();
       await dialog.getByLabel('Category').selectOption(cat.id);
       await dialog.getByLabel('Event').selectOption(evt.id);
