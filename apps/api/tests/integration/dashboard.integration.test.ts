@@ -307,6 +307,7 @@ describe('Dashboard, badges and statistics (PostgreSQL 18)', () => {
       applications: 0,
       delegations: 0,
       motions: 0,
+      agendaAmendments: 0,
       speakerRequests: 0,
       voterAddresses: 0,
       voterEmails: 0,

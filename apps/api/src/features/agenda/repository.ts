@@ -381,6 +381,13 @@ export class AgendaRepository {
     });
   }
 
+  listWaitingAmendments(tx: Tx, eventId: string, userId: string) {
+    return tx.agendaAmendment.findMany({
+      where: { eventId, userId, status: 'SUBMITTED' },
+      select: { itemId: true, text: true },
+    });
+  }
+
   findAmendment(tx: Tx, eventId: string, id: string) {
     return tx.agendaAmendment.findFirst({ where: { eventId, id } });
   }

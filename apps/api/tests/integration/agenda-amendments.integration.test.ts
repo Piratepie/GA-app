@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { createOrganisations } from '../setup/delegations.js';
 import { expectOk } from '../setup/expect-ok.js';
+import { dayFromNow } from '../setup/proposals.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 
 type Answer = AgendaAmendmentListDto & { error: { code: string } };
@@ -57,8 +58,11 @@ describe('Amendments to the provisional agenda', () => {
     expectOk(client<AgendaAmendmentListDto>('GET', `${path}/amendments`));
   const propose = (client: ApiClient, about: string | null = itemId) =>
     client<Answer>('POST', `${path}/amendments`, { itemId: about, text: 'More time' });
-  const answer = (id: string, body: object) =>
-    chair<Answer>('PUT', `${path}/amendments/${id}`, body);
+  const answer = async (id: string, body: object) => {
+    const seen = (await list(chair)).amendments.find((amendment) => amendment.id === id);
+    const previousAnsweredAt = seen?.answeredAt ?? null;
+    return chair<Answer>('PUT', `${path}/amendments/${id}`, { previousAnsweredAt, ...body });
+  };
   const news = async (client: ApiClient) =>
     (await expectOk(client<NotificationListDto>('GET', '/notifications'))).notifications.filter(
       ({ event }) => event.startsWith('agenda.amend'),
@@ -87,6 +91,29 @@ describe('Amendments to the provisional agenda', () => {
       { itemTitle: 'Budget', text: 'More time', status: 'SUBMITTED', isOwn: false },
       { itemTitle: null },
     ]);
+  });
+
+  it('closes when the assembly begins or its event is archived', async () => {
+    const { gaEvent } = bundle.prismaHandle.prisma;
+    const set = (data: { startsOn?: Date; archivedAt?: Date }) =>
+      gaEvent.update({ where: { id: eventId }, data });
+    await publish('PROVISIONAL');
+    await set({ startsOn: new Date(dayFromNow(1)) });
+    await expectOk(propose(board));
+    await set({ startsOn: new Date(dayFromNow(0)) });
+    expect((await list(board)).canPropose).toBe(false);
+    expect((await propose(board, null)).body.error.code).toBe('AMENDMENTS_CLOSED');
+    await set({ startsOn: new Date(dayFromNow(1)), archivedAt: new Date() });
+    expect((await list(board)).canPropose).toBe(false);
+  });
+
+  it('keeps one person from filling the list', async () => {
+    await publish('PROVISIONAL');
+    const send = (text: string) =>
+      board<Answer>('POST', `${path}/amendments`, { itemId: null, text });
+    for (let count = 1; count <= 10; count += 1) await expectOk(send(`Number ${count}`));
+    expect((await send('Number 10')).body.error.code).toBe('AMENDMENT_ALREADY_SENT');
+    expect((await send('Number 11')).body.error.code).toBe('TOO_MANY_AMENDMENTS');
   });
 
   it('is for national boards, confirmed delegates and the teams, and not for banned people', async () => {
@@ -128,6 +155,10 @@ describe('Amendments to the provisional agenda', () => {
       { status: 'DECLINED', answer: 'There is no time' },
     ]);
 
+    // Another team member who still sees the amendment without that answer
+    const late = await answer(id, { status: 'ACCEPTED', previousAnsweredAt: null });
+    expect(late.body.error.code).toBe('AMENDMENT_CHANGED');
+
     // The team can come back to it, also when the item is gone and the final agenda is out
     await expectOk(chair('POST', `${path}/items`, { title: 'Closing' }));
     await expectOk(chair('DELETE', `/agenda/items/${itemId}`));
@@ -136,6 +167,8 @@ describe('Amendments to the provisional agenda', () => {
     expect((await list(member)).amendments).toMatchObject([
       { itemTitle: 'Budget', status: 'ACCEPTED', answer: '' },
     ]);
+    // Without the earlier "declined"
+    expect(await news(board)).toMatchObject([{ event: 'agenda.amendmentAccepted' }]);
   });
 
   it('can be withdrawn by its author, until it has an answer', async () => {

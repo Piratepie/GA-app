@@ -44,7 +44,10 @@ export async function createAgendaFixtures(
   const motionId = motions.waiting[0]?.id ?? '';
   await expectOk(admin('PUT', `${path}/motions/${motionId}`, { status: 'OPEN' }));
   const { amendments } = await expectOk(
-    admin<AgendaAmendmentListDto>('POST', `${path}/amendments`, AMENDMENT),
+    admin<AgendaAmendmentListDto>('POST', `${path}/amendments`, {
+      ...AMENDMENT,
+      text: 'Another one',
+    }),
   );
   return {
     eventId,

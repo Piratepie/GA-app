@@ -25,7 +25,9 @@ export function Amendments({ agenda, eventId }: { agenda: AgendaDto; eventId: st
   const { data } = useAmendments(eventId);
   useLinkedElement('amendment', data !== undefined);
   const [proposing, setProposing] = useState(false);
-  if (!data || (!data.canPropose && data.amendments.length === 0)) return null;
+  if (!data) return null;
+  // Somebody who is writing keeps the text, also when the final agenda comes out meanwhile.
+  if (!data.canPropose && data.amendments.length === 0 && !proposing) return null;
   return (
     <section aria-labelledby={titleId} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -84,11 +86,7 @@ function Amendment({
       ]}
     >
       <p className="break-words whitespace-pre-wrap">{text}</p>
-      {answer && (
-        <p className="rounded-lg bg-surface p-3 break-words whitespace-pre-wrap">
-          {t('agenda.amendments.answer', { answer })}
-        </p>
-      )}
+      {answer && <CurrentAnswer answer={answer} />}
       {(canManage || (isOwn && isWaiting)) && (
         <div className="flex flex-wrap gap-2 pt-1">
           {canManage && (
@@ -122,6 +120,15 @@ function Amendment({
         onClose={() => setWithdrawing(false)}
       />
     </EntryRow>
+  );
+}
+
+function CurrentAnswer({ answer }: { answer: string }) {
+  const { t } = useTranslation();
+  return (
+    <p className="rounded-lg bg-surface p-3 break-words whitespace-pre-wrap">
+      {t('agenda.amendments.answer', { answer })}
+    </p>
   );
 }
 
@@ -205,10 +212,12 @@ function AnswerDialog({
   const { t } = useTranslation();
   const errorMessage = useErrorMessage();
   const change = useChangeAmendments(eventId);
-  const [answer, setAnswer] = useState(amendment.answer);
+  const [answer, setAnswer] = useState('');
+  // Kept from when the dialog opened: a refresh must not hide the answer of somebody else.
+  const [previousAnsweredAt] = useState(amendment.answeredAt);
   const send = (status: 'ACCEPTED' | 'DECLINED') =>
     change.mutate(
-      { action: 'answer', id: amendment.id, input: { status, answer } },
+      { action: 'answer', id: amendment.id, input: { status, answer, previousAnsweredAt } },
       { onSuccess: onClose },
     );
 
@@ -219,6 +228,7 @@ function AnswerDialog({
         <DialogDescription>{t('agenda.amendments.respondIntro')}</DialogDescription>
         <div className="mt-4 space-y-4">
           <p className="break-words whitespace-pre-wrap">{amendment.text}</p>
+          {amendment.answer && <CurrentAnswer answer={amendment.answer} />}
           <Field
             id="amendment-answer"
             label={t('agenda.amendments.answerLabel')}

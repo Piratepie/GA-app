@@ -634,6 +634,9 @@
     "AMENDMENT_NOT_FOUND": "This amendment does not exist any more.",
     "NO_RIGHT_TO_AMEND": "Only representatives of National Organisations, the International Board and the GA team can propose amendments to the agenda.",
     "AMENDMENTS_CLOSED": "You can only amend a provisional agenda. Look at the agenda as it is now.",
+    "AMENDMENT_ALREADY_SENT": "You already sent this amendment.",
+    "TOO_MANY_AMENDMENTS": "You already have 10 amendments without an answer. Withdraw one first.",
+    "AMENDMENT_CHANGED": "Somebody else answered this amendment in the meantime. Copy your text, close this window and look at that answer first.",
     "AMENDMENT_ANSWERED": "This amendment already has an answer, so you cannot withdraw it any more.",
     "AGENDA_ITEM_NOT_FOUND": "This item is not on the agenda any more.",
     "PROPOSAL_NOT_FOUND": "This proposal does not exist, or it is not published yet.",
@@ -1732,7 +1735,7 @@
       },
       "propose": {
         "label": "Make procedural proposals",
-        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal. Confirmed delegates can always do this at their own assembly."
+        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal. Also propose amendments to the provisional agenda. Confirmed delegates can always do this at their own assembly."
       }
     },
     "proposals": {
@@ -1782,7 +1785,7 @@
     "delegations": {
       "submit": {
         "label": "Register delegates",
-        "hint": "Name the delegates and the Voting Delegate of their own National Organisation, or give a proxy, before the deadline."
+        "hint": "Name the delegates and the Voting Delegate of their own National Organisation, or give a proxy, before the deadline. Also propose amendments to the provisional agenda."
       },
       "manage": {
         "label": "Check delegates and proxies",

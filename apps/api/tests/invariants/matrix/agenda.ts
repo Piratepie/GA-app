@@ -49,6 +49,7 @@ export const AGENDA_MATRIX: MatrixEntry[] = [
   entry('POST /agenda/:eventId/amendments', adminOnly(200), event, () => AMENDMENT),
   entry('PUT /agenda/:eventId/amendments/:id', adminOnly(200), amendment, () => ({
     status: 'ACCEPTED',
+    previousAnsweredAt: null,
   })),
   entry('DELETE /agenda/:eventId/amendments/:id', adminOnly(200), amendment),
   // Only whoever made a proposal can withdraw it, not even the chair

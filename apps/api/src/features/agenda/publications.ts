@@ -15,7 +15,7 @@ import { type CurrentUser, findPeopleWith } from '../../core/permissions/index.j
 import type { Agenda, GaEvent } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import type { ChangeAgenda } from './motions.js';
-import type { AgendaRepository } from './repository.js';
+import type { AgendaRepository, Tx } from './repository.js';
 
 /** From this many days before a deadline, the agenda warns about it. */
 const NEAR_DAYS = 7;
@@ -73,6 +73,15 @@ export class AgendaPublications {
     // An assembly that has begun with an agenda that people can see does not need another one.
     if (startsOn && startsOn <= today && agenda?.isPublished) return null;
     return nextPublication(lastStage, startsOn, rules, today);
+  }
+
+  /** From the provisional agenda until the final one, and at the latest until the assembly begins. */
+  async isAmendable(event: GaEvent, tx?: Tx): Promise<boolean> {
+    if (event.archivedAt) return false;
+    if ((await this.repo.findLastPublication(event.id, tx))?.stage !== 'PROVISIONAL') return false;
+    const { today } = await this.settings(new Date());
+    const startsOn = isoDay(event.startsOn);
+    return !startsOn || today < startsOn;
   }
 
   /** Runs once a day. The agenda itself shows the deadline all the time. */

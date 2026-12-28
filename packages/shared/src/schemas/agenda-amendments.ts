@@ -13,6 +13,7 @@ export const AgendaAmendmentSchema = z.object({
   status: AgendaAmendmentStatusSchema,
   /** Why the team accepted or declined it. */
   answer: z.string(),
+  answeredAt: z.string().nullable(),
   user: UserSummarySchema,
   isOwn: z.boolean(),
   createdAt: z.string(),
@@ -38,6 +39,8 @@ export const AnswerAgendaAmendmentSchema = z
   .object({
     status: AgendaAmendmentStatusSchema.exclude(['SUBMITTED']),
     answer: z.string().trim().max(1_000).default(''),
+    /** What the team member saw, so that two of them cannot overwrite each other unseen. */
+    previousAnsweredAt: z.string().nullable(),
   })
   .refine((input) => input.status === 'ACCEPTED' || input.answer !== '', {
     path: ['answer'],

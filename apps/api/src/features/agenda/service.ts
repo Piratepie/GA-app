@@ -55,7 +55,7 @@ export class AgendaService {
   ) {
     this.motions = new AgendaMotions(repo, (...args) => this.change(...args));
     this.publications = new AgendaPublications(repo, deps, (...args) => this.change(...args));
-    this.amendments = new AgendaAmendments(repo, deps, this.motions, (...args) =>
+    this.amendments = new AgendaAmendments(repo, deps, this.motions, this.publications, (...args) =>
       this.change(...args),
     );
   }
