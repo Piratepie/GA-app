@@ -63,6 +63,7 @@ export const ACTIVITY_ACTIONS = [
   'agenda.floorFinished',
   'agenda.floorRemoved',
   'agenda.questionCovered',
+  'agenda.questionRejected',
   'agenda.startingOrganisationPicked',
   'agenda.motionMade',
   'agenda.motionHandled',

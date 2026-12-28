@@ -6,6 +6,7 @@ import type {
   MotionDto,
   ProposalListDto,
   ProposeMotionPayload,
+  RejectQuestionInput,
   ReplaceBallotsInput,
   RequestFloorPayload,
   SaveAgendaItemContextInput,
@@ -64,6 +65,7 @@ type AgendaChange =
   | { action: 'requestFloor'; input: RequestFloorPayload }
   | { action: 'removeSpeaker'; id: string }
   | { action: 'coverQuestion'; id: string; input: CoverQuestionInput }
+  | { action: 'rejectQuestion'; id: string; input: RejectQuestionInput }
   | { action: 'giveFloor'; id: string }
   | { action: 'endSpeech' }
   | { action: 'propose'; input: ProposeMotionPayload }
@@ -88,6 +90,8 @@ function send(eventId: string, change: AgendaChange): Promise<AgendaDto> {
       return apiDelete(`${base}/speakers/${change.id}`);
     case 'coverQuestion':
       return apiPost(`${base}/speakers/${change.id}/covered`, change.input);
+    case 'rejectQuestion':
+      return apiPost(`${base}/speakers/${change.id}/reject`, change.input);
     case 'giveFloor':
       return apiPost(`${base}/speakers/${change.id}/call`);
     case 'endSpeech':

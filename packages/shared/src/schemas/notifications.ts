@@ -21,6 +21,7 @@ export const NOTIFICATION_EVENTS = {
   'speaking.next': { group: 'speaking', isUrgent: true },
   'speaking.floor': { group: 'speaking', isUrgent: true },
   'speaking.covered': { group: 'speaking', isUrgent: false },
+  'speaking.rejected': { group: 'speaking', isUrgent: false },
   'proposal.amended': { group: 'proposals', isUrgent: false },
   'proposal.amendmentDecided': { group: 'proposals', isUrgent: false },
   'proposal.adopted': { group: 'proposals', isUrgent: false },
