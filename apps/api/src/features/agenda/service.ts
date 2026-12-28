@@ -6,6 +6,7 @@ import type {
   AgendaItemContextDto,
   AgendaItemDto,
   CoverQuestionInput,
+  RejectQuestionInput,
   RequestFloorInput,
   SaveAgendaItemContextInput,
   SaveAgendaItemInput,
@@ -24,7 +25,13 @@ import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Agenda } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import { AgendaMotions } from './motions.js';
-import type { AgendaItemRow, AgendaRepository, SpeakerRow, Tx } from './repository.js';
+import type {
+  AgendaItemRow,
+  AgendaRepository,
+  QuestionOutcome,
+  SpeakerRow,
+  Tx,
+} from './repository.js';
 
 /** Per person and item, so that nobody can fill the list alone. */
 const MAX_REQUESTS = 10;
@@ -72,6 +79,10 @@ export class AgendaService {
         .map((row) => toSpeakerDto(row, actor)),
       covered: requests
         .filter((row) => row.coveredBy !== null)
+        .map((row) => toSpeakerDto(row, actor)),
+      // "In bad faith" next to a name is not for the whole assembly.
+      rejected: requests
+        .filter((row) => row.rejectionReason !== null && (canManage || row.userId === actor.id))
         .map((row) => toSpeakerDto(row, actor)),
       canPropose: event ? await this.motions.canPropose(event.id, actor) : false,
       motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
@@ -244,42 +255,30 @@ export class AgendaService {
       if (request.userId !== actor.id && !canManage) {
         throw forbidden('FORBIDDEN', 'You can only take back your own request');
       }
+      if (request.userId !== actor.id && request.kind === 'QUESTION') {
+        throw conflict('REASON_NEEDED', 'Reject the question and say why, or mark it as covered');
+      }
       await this.repo.removeSpeaker(tx, requestId);
     });
   }
 
-  /** Takes a question off the list because somebody covered it already, and keeps who that was. */
-  async coverQuestion(
+  coverQuestion(
     eventId: string,
     requestId: string,
     { coveredBy }: CoverQuestionInput,
     actor: CurrentUser,
   ): Promise<AgendaDto> {
-    const canManage = actor.permissions.has('agenda.manage');
-    let askers: string[] = [];
-    let title = '';
-    const agenda = await this.change(eventId, actor, async (tx, locked) => {
-      const question = await this.requireWaiting(tx, locked, requestId, canManage);
-      if (question.userId !== actor.id && !canManage) {
-        throw forbidden('FORBIDDEN', 'Only the chair and whoever asked it can do this');
-      }
-      if (question.kind !== 'QUESTION') throw conflict('NOT_A_QUESTION', 'This is not a question');
-      await this.repo.coverQuestion(tx, requestId, coveredBy, new Date());
-      askers = question.userId ? [question.userId] : [];
-      title = question.title;
-    });
-    await this.deps.notifier.notify(
-      {
-        event: 'speaking.covered',
-        target: { type: 'speakerRequest', id: requestId },
-        // With the name, because the page shows it only until the next item starts.
-        title: `${title} (${coveredBy})`,
-        path: `/now?event=${eventId}`,
-        actorId: actor.id,
-      },
-      askers,
-    );
-    return agenda;
+    return this.settleQuestion(eventId, requestId, { coveredBy, rejectionReason: null }, actor);
+  }
+
+  rejectQuestion(
+    eventId: string,
+    requestId: string,
+    { reason }: RejectQuestionInput,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    const outcome = { coveredBy: null, rejectionReason: reason };
+    return this.settleQuestion(eventId, requestId, outcome, actor);
   }
 
   async giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
@@ -305,6 +304,42 @@ export class AgendaService {
   }
 
   // --- Helpers ---------------------------------------------------------------------------------
+
+  /** Takes a question off the list without giving it the floor. */
+  private async settleQuestion(
+    eventId: string,
+    requestId: string,
+    outcome: QuestionOutcome,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    const canManage = actor.permissions.has('agenda.manage');
+    const isRejected = outcome.rejectionReason !== null;
+    let askers: string[] = [];
+    let title = '';
+    const agenda = await this.change(eventId, actor, async (tx, locked) => {
+      // Everybody sees a covered question, so the chair can still reject one in bad faith.
+      const question = await this.requireWaiting(tx, locked, requestId, canManage, isRejected);
+      if (question.userId !== actor.id && !canManage) {
+        throw forbidden('FORBIDDEN', 'Only the chair and whoever asked it can do this');
+      }
+      if (question.kind !== 'QUESTION') throw conflict('NOT_A_QUESTION', 'This is not a question');
+      await this.repo.settleQuestion(tx, requestId, outcome, new Date());
+      askers = question.userId ? [question.userId] : [];
+      title = question.title;
+    });
+    await this.deps.notifier.notify(
+      {
+        event: isRejected ? 'speaking.rejected' : 'speaking.covered',
+        target: { type: 'speakerRequest', id: requestId },
+        // With the name or the reason, because the page shows it only until the next item starts.
+        title: `${title} (${outcome.rejectionReason ?? outcome.coveredBy})`,
+        path: `/now?event=${eventId}`,
+        actorId: actor.id,
+      },
+      askers,
+    );
+    return agenda;
+  }
 
   private async notifySpeakers(
     eventId: string,
@@ -347,9 +382,15 @@ export class AgendaService {
     return agenda.currentItemId;
   }
 
-  private async requireWaiting(tx: Tx, agenda: Agenda, requestId: string, canManage: boolean) {
+  private async requireWaiting(
+    tx: Tx,
+    agenda: Agenda,
+    requestId: string,
+    canManage: boolean,
+    orCovered = false,
+  ) {
     const itemId = this.requireCurrentItem(agenda, canManage);
-    const request = await this.repo.findWaiting(tx, itemId, requestId);
+    const request = await this.repo.findWaiting(tx, itemId, requestId, orCovered);
     if (!request) {
       throw notFound('SPEAKER_NOT_FOUND', 'This person is not waiting for the floor any more');
     }
@@ -440,5 +481,6 @@ function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
     isOwn: row.userId === actor.id,
     calledAt: iso(row.calledAt),
     coveredBy: row.coveredBy,
+    rejectionReason: row.rejectionReason,
   };
 }

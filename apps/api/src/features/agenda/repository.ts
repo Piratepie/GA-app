@@ -33,6 +33,8 @@ const MOTION_INCLUDE = {
 export type AgendaItemRow = Prisma.AgendaItemGetPayload<{ include: typeof ITEM_INCLUDE }>;
 export type SpeakerRow = Prisma.SpeakerRequestGetPayload<{ include: typeof SPEAKER_INCLUDE }>;
 export type MotionRow = Prisma.MotionGetPayload<{ include: typeof MOTION_INCLUDE }>;
+/** How a question left the list without getting the floor: one of the two is filled in. */
+export type QuestionOutcome = Pick<SpeakerRow, 'coveredBy' | 'rejectionReason'>;
 export type Tx = Prisma.TransactionClient;
 
 const ACTIVE_MOTIONS: MotionStatus[] = ['WAITING', 'OPEN', 'VOTING'];
@@ -65,10 +67,17 @@ export class AgendaRepository {
     return this.prisma.agendaItem.findUnique({ where: { id }, include: ITEM_INCLUDE });
   }
 
-  /** Everybody who waits or speaks, and the covered questions, first come first served. */
+  /** Everybody who waits or speaks, and the questions that were settled without the floor, first come first served. */
   listSpeakers(itemId: string): Promise<SpeakerRow[]> {
     return this.prisma.speakerRequest.findMany({
-      where: { itemId, OR: [{ finishedAt: null }, { coveredBy: { not: null } }] },
+      where: {
+        itemId,
+        OR: [
+          { finishedAt: null },
+          { coveredBy: { not: null } },
+          { rejectionReason: { not: null } },
+        ],
+      },
       include: SPEAKER_INCLUDE,
       orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }],
     });
@@ -201,9 +210,12 @@ export class AgendaRepository {
   }
 
   /** Somebody who is still waiting for the floor. */
-  findWaiting(tx: Tx, itemId: string, requestId: string) {
+  findWaiting(tx: Tx, itemId: string, requestId: string, orCovered: boolean) {
+    const finished = orCovered
+      ? { OR: [{ finishedAt: null }, { coveredBy: { not: null } }] }
+      : { finishedAt: null };
     return tx.speakerRequest.findFirst({
-      where: { id: requestId, itemId, calledAt: null, finishedAt: null },
+      where: { id: requestId, itemId, calledAt: null, ...finished },
     });
   }
 
@@ -211,8 +223,9 @@ export class AgendaRepository {
     return tx.speakerRequest.delete({ where: { id: requestId } });
   }
 
-  coverQuestion(tx: Tx, requestId: string, coveredBy: string, now: Date): Promise<unknown> {
-    const data = { coveredBy, finishedAt: now };
+  /** Takes a question off the list, with who covered it or why the chair rejected it. */
+  settleQuestion(tx: Tx, requestId: string, outcome: QuestionOutcome, now: Date): Promise<unknown> {
+    const data = { ...outcome, finishedAt: now };
     return tx.speakerRequest.update({ where: { id: requestId }, data });
   }
 

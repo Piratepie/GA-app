@@ -6,6 +6,7 @@ import {
   CoverQuestionSchema,
   OrderAgendaSchema,
   ProposeMotionSchema,
+  RejectQuestionSchema,
   RequestFloorSchema,
   SaveAgendaItemContextSchema,
   SaveAgendaItemSchema,
@@ -269,6 +270,25 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       const { eventId, id } = c.req.valid('param');
       return c.json(
         await service.coverQuestion(eventId, id, c.req.valid('json'), currentUser(c)),
+        200,
+      );
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{eventId}/speakers/{id}/reject',
+      tags,
+      policy: chair,
+      module: 'agenda',
+      request: { params: SpeakerParam, body: body(RejectQuestionSchema) },
+      responses,
+    }),
+    async (c) => {
+      const { eventId, id } = c.req.valid('param');
+      return c.json(
+        await service.rejectQuestion(eventId, id, c.req.valid('json'), currentUser(c)),
         200,
       );
     },

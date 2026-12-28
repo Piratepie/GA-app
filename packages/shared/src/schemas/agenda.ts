@@ -35,6 +35,8 @@ export const SpeakerSchema = z.object({
   calledAt: z.string().nullable(),
   /** Who covered this question, so that it did not need the floor any more. */
   coveredBy: z.string().nullable(),
+  /** Why the chair did not give this question the floor. */
+  rejectionReason: z.string().nullable(),
 });
 export type SpeakerDto = z.infer<typeof SpeakerSchema>;
 
@@ -80,6 +82,8 @@ export const AgendaSchema = z.object({
   waiting: z.array(SpeakerSchema),
   /** Questions about the current item that somebody covered before they got the floor. */
   covered: z.array(SpeakerSchema),
+  /** Questions about the current item that the chair rejected. Members only get their own. */
+  rejected: z.array(SpeakerSchema),
   /** Whether the current user may make procedural proposals and object to them. */
   canPropose: z.boolean(),
   motions: z.object({
@@ -194,3 +198,6 @@ export const CoverQuestionSchema = z.object({
   coveredBy: z.string().trim().min(1).max(140),
 });
 export type CoverQuestionInput = z.infer<typeof CoverQuestionSchema>;
+
+export const RejectQuestionSchema = z.object({ reason: z.string().trim().min(1).max(300) });
+export type RejectQuestionInput = z.infer<typeof RejectQuestionSchema>;

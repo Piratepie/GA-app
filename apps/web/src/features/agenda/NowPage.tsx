@@ -1,4 +1,4 @@
-import type { AgendaDto, AgendaItemDto, SpeakerDto } from '@ga-app/shared';
+import type { AgendaDto, AgendaItemDto } from '@ga-app/shared';
 import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -17,12 +17,12 @@ import { usePageTitle } from '@/lib/usePageTitle';
 import { AgendaItemDialog } from './AgendaItemDialog';
 import { useAgenda, useChangeAgenda } from './api';
 import { ChairControls, useLimitText } from './ChairControls';
-import { CoverQuestionDialog } from './CoverQuestionDialog';
 import { AskForFloor, Floor, WaitingList } from './Floor';
 import { ItemDetails } from './ItemContext';
 import { LiveStream } from './LiveStream';
 import { OpenMotion, OtherWaysRow, WaitingMotion } from './Motions';
 import { RequestFloorDialog } from './RequestFloorDialog';
+import { SettleQuestionDialog, type Settling } from './SettleQuestionDialog';
 import { currentAndNext } from './times';
 
 type Change = ReturnType<typeof useChangeAgenda>;
@@ -64,7 +64,7 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   const limitText = useLimitText();
   const { config } = usePublicConfig();
   const [isAsking, setIsAsking] = useState(false);
-  const [covering, setCovering] = useState<SpeakerDto | null>(null);
+  const [settling, setSettling] = useState<Settling | null>(null);
   const { canManage, waiting, motions } = agenda;
   const current = agenda.items.find((item) => item.id === agenda.currentItemId);
   const votes = useCurrentVotes(eventId, current?.votingSession?.id ?? null, !config.hideVoting);
@@ -116,14 +116,14 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
             agenda={agenda}
             change={change}
             onAsk={() => setIsAsking(true)}
-            onCover={setCovering}
+            onSettle={setSettling}
           />
           {canManage && (
             <div>
               <h2 className="font-sans text-sm font-semibold text-muted-foreground">
                 {waitingText}
               </h2>
-              <WaitingList agenda={agenda} change={change} onCover={setCovering} />
+              <WaitingList agenda={agenda} change={change} onSettle={setSettling} />
             </div>
           )}
         </Card>
@@ -136,10 +136,10 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
                 agenda={agenda}
                 change={change}
                 onAsk={() => setIsAsking(true)}
-                onCover={setCovering}
+                onSettle={setSettling}
               />
             )}
-            <WaitingList agenda={agenda} change={change} onCover={setCovering} />
+            <WaitingList agenda={agenda} change={change} onSettle={setSettling} />
           </Disclosure>
         )}
         {current && canManage && (
@@ -155,7 +155,7 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
                 agenda={agenda}
                 change={change}
                 onAsk={() => setIsAsking(true)}
-                onCover={setCovering}
+                onSettle={setSettling}
               />
             </div>
           </Disclosure>
@@ -178,11 +178,11 @@ function Plenary({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
           onClose={() => setIsAsking(false)}
         />
       )}
-      {covering && (
-        <CoverQuestionDialog
-          question={covering}
+      {settling && (
+        <SettleQuestionDialog
+          settling={settling}
           change={change}
-          onClose={() => setCovering(null)}
+          onClose={() => setSettling(null)}
         />
       )}
     </>
