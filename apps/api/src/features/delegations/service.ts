@@ -1,4 +1,5 @@
 import {
+  type AnswerProxyInput,
   type DelegationDto,
   type DelegationListDto,
   dayIn,
@@ -13,18 +14,23 @@ import {
   type RoleMapping,
   RoleMappingSchema,
   type SaveDelegationInput,
+  type SignDelegationInput,
   type UserSummaryDto,
   type VoterChoice,
 } from '@ga-app/shared';
+import { createId } from '@paralleldrive/cuid2';
 import { iso, isoDay } from '../../core/dates.js';
 import { fullName, toUserSummary } from '../../core/db/users.js';
 import { mayRepresent } from '../../core/delegations.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import type { SendEmailJob } from '../../core/jobs/queue.js';
 import { queueEmails, webUrl } from '../../core/mail/notifications.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
 import type { GaEvent, NationalOrganisation } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import type { DelegationRow, DelegationsRepository } from './repository.js';
+import { loadSeal } from './seal.js';
+import { makeSignedLetter, statementOf } from './signed-letter.js';
 
 const MAX_PEOPLE = 20;
 
@@ -44,13 +50,18 @@ interface Context extends Settings {
   regions: { id: string; name: string; organisations: NationalOrganisation[] }[];
   submitBy: string | null;
   isOpen: boolean;
+  /** In the practice GA, what people sign says so. */
+  isPractice: boolean;
   actor: CurrentUser;
 }
 
 export class DelegationsService {
   constructor(
     private readonly repo: DelegationsRepository,
-    private readonly deps: Pick<AppDeps, 'jobs' | 'logger' | 'env'>,
+    private readonly deps: Pick<
+      AppDeps,
+      'jobs' | 'logger' | 'env' | 'prisma' | 'storage' | 'rehearsal' | 'notifier'
+    >,
   ) {}
 
   async list(eventId: string | undefined, actor: CurrentUser): Promise<DelegationListDto> {
@@ -118,11 +129,13 @@ export class DelegationsService {
     }
     await this.assertPeople([...delegateIds, voter.proxyUserId], settings);
 
-    const id = await this.repo.withLockedEvent(eventId, async (tx) => {
+    const { id, isAccepted, isNewVoter } = await this.repo.withLockedEvent(eventId, async (tx) => {
       const rows = await this.repo.list(eventId, tx);
       const current = rows.find((row) => row.organisationId === organisationId);
       if ((current ? iso(current.updatedAt) : null) !== updatedAt) throw changed();
-      await this.assertDocument(documentId, current, context);
+      // A signature in the app is only for the text that was signed.
+      const letterId = current?.signedAt && documentId === current.documentId ? null : documentId;
+      await this.assertDocument(letterId, current, context);
       const others = rows.filter((row) => row !== current);
       const taken = others.some((row) =>
         row.delegates.some((delegate) => delegateIds.includes(delegate.userId)),
@@ -131,12 +144,21 @@ export class DelegationsService {
         throw conflict('DELEGATE_ELSEWHERE', 'Somebody is a delegate of another organisation');
       }
       assertProxyLimit(rows, { organisationId, ...voter }, settings.rules.maxProxies);
-      return this.repo.save(
+      const isSameHolder =
+        current?.proxyOrganisationId === voter.proxyOrganisationId &&
+        current.proxyUserId === voter.proxyUserId;
+      const isAccepted = isSameHolder && current.proxyAnswer === 'ACCEPTED';
+      const id = await this.repo.save(
         tx,
         { eventId, organisationId },
         {
           ...voter,
-          documentId,
+          documentId: letterId,
+          signedById: null,
+          signedAt: null,
+          ...(isAccepted
+            ? {}
+            : { proxyAnswer: null, proxyAnsweredById: null, proxyAnsweredAt: null }),
           status: isTeam(actor) ? 'CONFIRMED' : 'SUBMITTED',
           reviewNote: null,
           submittedById: actor.id,
@@ -144,7 +166,109 @@ export class DelegationsService {
         },
         delegateIds,
       );
+      return {
+        id,
+        isAccepted,
+        isNewVoter: current?.votingDelegateId !== voter.votingDelegateId,
+      };
     });
+    if (!isAccepted) {
+      // An earlier holder has nothing to answer any more.
+      await this.deps.notifier.forget({ type: 'delegation', id });
+      if (!voter.votingDelegateId) await this.askHolder(id, context);
+    }
+    if (voter.votingDelegateId && isNewVoter) {
+      await this.askNewVoter(organisationId, voter.votingDelegateId, context);
+    }
+    return this.describe(id, context);
+  }
+
+  /** The legal representative signs in the app, instead of adding a signed letter. */
+  async sign(
+    id: string,
+    { statement, name }: SignDelegationInput,
+    actor: CurrentUser,
+  ): Promise<DelegationDto> {
+    const found = await this.require(id);
+    const context = await this.contextFor(
+      await this.requireEvent(found.eventId),
+      await this.settings(),
+      actor,
+    );
+    if (context.own?.id !== found.organisationId) {
+      throw forbidden('FORBIDDEN', 'You can only sign for your own National Organisation');
+    }
+    if (!context.isOpen) throw registrationClosed();
+    if (statementToSign(found, context) !== statement) throw changed();
+
+    const signedAt = new Date();
+    const letter = await makeSignedLetter({
+      statement,
+      signerName: name,
+      signer: toUserSummary(actor),
+      signedAt,
+      seal: await loadSeal(this.deps),
+    });
+    const fileId = createId();
+    const storageKey = `attachments/private/delegations/${fileId}.pdf`;
+    await this.deps.storage.put(storageKey, letter, { contentType: 'application/pdf' });
+    try {
+      await this.repo.withLockedEvent(found.eventId, async (tx) => {
+        const row = (await this.repo.list(found.eventId, tx)).find((entry) => entry.id === id);
+        if (!row || statementToSign(row, context) !== statement) throw changed();
+        await this.repo.sign(
+          tx,
+          id,
+          {
+            id: fileId,
+            kind: 'PRIVATE_ATTACHMENT',
+            originalName: `delegation-${row.organisation.code}.pdf`,
+            mimeType: 'application/pdf',
+            extension: 'pdf',
+            sizeBytes: letter.length,
+            storageKey,
+            ownerUserId: actor.id,
+          },
+          actor.id,
+          signedAt,
+        );
+      });
+    } catch (err) {
+      await this.deps.storage.delete(storageKey).catch(() => undefined);
+      throw err;
+    }
+    return this.describe(id, context);
+  }
+
+  /** Also after the last day to register, because the organisation may have been just in time. */
+  async answerProxy(
+    id: string,
+    { answer }: AnswerProxyInput,
+    actor: CurrentUser,
+  ): Promise<DelegationDto> {
+    const found = await this.require(id);
+    const context = await this.contextFor(
+      await this.requireEvent(found.eventId),
+      await this.settings(),
+      actor,
+    );
+    await this.repo.withLockedEvent(found.eventId, async (tx) => {
+      const rows = await this.repo.list(found.eventId, tx);
+      const row = rows.find((entry) => entry.id === id);
+      if (!row) throw delegationNotFound();
+      if (!holdsProxy(row, rows, context)) {
+        throw forbidden('FORBIDDEN', 'You can only answer for a proxy that you hold');
+      }
+      if (!canAnswerProxy(row, rows, context)) throw changed();
+      await this.repo.update(tx, id, {
+        proxyAnswer: answer,
+        proxyAnsweredById: actor.id,
+        proxyAnsweredAt: new Date(),
+        // The organisation has to choose somebody else, and this holder has room again.
+        ...(answer === 'DECLINED' && { status: 'RETURNED', reviewNote: null }),
+      });
+    });
+    await this.tellAnswer(found, answer === 'ACCEPTED', context);
     return this.describe(id, context);
   }
 
@@ -161,6 +285,9 @@ export class DelegationsService {
       const row = rows.find((entry) => entry.id === id);
       if (!row || iso(row.updatedAt) !== input.updatedAt) throw changed();
       if (input.decision === 'CONFIRM') {
+        if (isToSign(row, context)) {
+          throw conflict('NOT_SIGNED', 'The legal representative has not signed it yet');
+        }
         // It was free to be too many while this one was sent back.
         assertProxyLimit(rows, row, settings.rules.maxProxies);
       }
@@ -169,12 +296,19 @@ export class DelegationsService {
         reviewNote: input.note || null,
       });
     });
-    await this.notifySubmitter(found, input, context);
+    const news =
+      input.decision === 'RETURN'
+        ? 'Something has to change before it counts.'
+        : found.votingDelegateId || found.proxyAnswer
+          ? 'The GA team confirmed it.'
+          : 'The GA team confirmed it. It counts once the holder of the proxy accepts it.';
+    await this.notifySubmitter(found, [news, input.note].filter(Boolean).join(' '), context);
     return this.describe(id, context);
   }
 
   async delete(id: string): Promise<void> {
     if (!(await this.repo.delete(id))) throw delegationNotFound();
+    await this.deps.notifier.forget({ type: 'delegation', id });
   }
 
   // --- Helpers ---------------------------------------------------------------------------------
@@ -214,6 +348,7 @@ export class DelegationsService {
         ),
       })),
       submitBy,
+      isPractice: this.deps.rehearsal === null,
       isOpen: !event.archivedAt && submitBy !== null && settings.today <= submitBy,
       actor,
     };
@@ -244,7 +379,7 @@ export class DelegationsService {
       throw forbidden('FORBIDDEN', 'You can only register for your own National Organisation');
     }
     if (!isOpen) {
-      throw conflict('REGISTRATION_CLOSED', 'It is not possible to register (any more)');
+      throw registrationClosed();
     }
   }
 
@@ -267,53 +402,170 @@ export class DelegationsService {
   private async assertDocument(
     documentId: string | null,
     current: DelegationRow | undefined,
-    { rules, actor }: Context,
+    { actor }: Context,
   ): Promise<void> {
-    if (!documentId) {
-      if (rules.delegationDocumentRequired && !isTeam(actor)) {
-        throw badRequest('DOCUMENT_REQUIRED', 'Add the signed letter');
-      }
-      return;
-    }
-    if (documentId === current?.documentId) return;
+    if (!documentId || documentId === current?.documentId) return;
     if (!(await this.repo.ownsPrivateFile(documentId, actor.id))) {
       throw badRequest('INVALID_ATTACHMENT', 'Upload the signed letter again');
     }
   }
 
+  /** Whoever holds a proxy has to accept it, so they hear about it in the app and by e-mail. */
+  private async askHolder(id: string, context: Context): Promise<void> {
+    const rows = await this.repo.list(context.event.id);
+    const row = rows.find((entry) => entry.id === id);
+    if (!row) return;
+    const holder = row.proxyOrganisation;
+    const people = holder
+      ? [
+          ...(await this.repo.findRepresentatives(holder, context.roleMapping)),
+          votingDelegateOf(holder.id, rows),
+        ]
+      : [row.proxyUserId];
+    await this.ask(row, people, context);
+  }
+
+  /** The Voting Delegate of an organisation may be chosen after it was asked to hold a proxy. */
+  private async askNewVoter(
+    organisationId: string,
+    userId: string,
+    context: Context,
+  ): Promise<void> {
+    const waiting = (await this.repo.list(context.event.id)).filter(
+      (row) =>
+        row.proxyOrganisationId === organisationId && !row.proxyAnswer && row.status !== 'RETURNED',
+    );
+    for (const row of waiting) await this.ask(row, [userId], context);
+  }
+
+  private async ask(
+    row: DelegationRow,
+    people: readonly (string | null)[],
+    context: Context,
+  ): Promise<void> {
+    const ids = exceptActor(people, context.actor);
+    await this.deps.notifier.notify(
+      { event: 'delegation.proxyAsked', ...newsAbout(row, context) },
+      ids,
+    );
+    await this.sendEmails(ids, 'notify-proxy-asked', row.organisation.name, context.event);
+  }
+
+  /** The team may have entered it, so the national board hears it as well. */
+  private async tellAnswer(
+    row: DelegationRow,
+    isAccepted: boolean,
+    context: Context,
+  ): Promise<void> {
+    const board = await this.repo.findRepresentatives(row.organisation, context.roleMapping);
+    const ids = exceptActor([...board, row.submittedById], context.actor);
+    await this.deps.notifier.notify(
+      {
+        event: isAccepted ? 'delegation.proxyAccepted' : 'delegation.proxyDeclined',
+        ...newsAbout(row, context),
+      },
+      ids,
+    );
+    const next = context.isOpen
+      ? 'Choose somebody else.'
+      : 'Registration is closed, so ask the GA team to enter somebody else.';
+    await this.sendEmails(
+      ids,
+      'notify-delegation-reviewed',
+      isAccepted
+        ? 'The holder of your proxy accepted it.'
+        : `The holder of your proxy declined it. ${next}`,
+      context.event,
+    );
+  }
+
   private async notifySubmitter(
     row: DelegationRow,
-    { decision, note }: ReviewDelegationInput,
+    detail: string,
     { actor, event }: Context,
   ): Promise<void> {
     if (!row.submittedById || row.submittedById === actor.id) return;
-    const user = await this.repo.findAddress(row.submittedById);
-    if (!user?.email || !user.emailNotificationsEnabled) return;
-    const news =
-      decision === 'CONFIRM'
-        ? 'The GA team confirmed it.'
-        : 'Something has to change before it counts.';
-    await queueEmails(this.deps, [
-      {
+    await this.sendEmails([row.submittedById], 'notify-delegation-reviewed', detail, event);
+  }
+
+  private async sendEmails(
+    userIds: readonly string[],
+    templateKey: SendEmailJob['templateKey'],
+    detail: string,
+    event: GaEvent,
+  ): Promise<void> {
+    const users = await this.repo.findAddresses(userIds);
+    await queueEmails(
+      this.deps,
+      users.map((user) => ({
         to: user.email,
-        templateKey: 'notify-delegation-reviewed',
+        templateKey,
         ...(user.preferredLocale ? { locale: user.preferredLocale } : {}),
         variables: {
           user: user.firstName,
           title: event.name,
-          detail: [news, note].filter(Boolean).join(' '),
-          url: webUrl(this.deps, `/voting/delegates?event=${event.id}`),
+          detail,
+          url: webUrl(this.deps, pathOf(event)),
         },
-      },
-    ]);
+      })),
+    );
   }
 }
 
 const isTeam = (actor: CurrentUser): boolean => actor.permissions.has('delegations.manage');
 
+/** Everybody once, without who did it, because they know already. */
+const exceptActor = (people: readonly (string | null)[], actor: CurrentUser): string[] =>
+  [...new Set(people.filter((id) => id !== null))].filter((id) => id !== actor.id);
+const pathOf = (event: GaEvent) => `/voting/delegates?event=${event.id}`;
+const newsAbout = (row: DelegationRow, { event, actor }: Context) => ({
+  target: { type: 'delegation' as const, id: row.id },
+  title: `${row.organisation.name}, ${event.name}`,
+  path: pathOf(event),
+  actorId: actor.id,
+});
+
 const changed = () =>
   conflict('DELEGATION_CHANGED', 'Somebody else changed the registration in the meantime');
+const registrationClosed = () =>
+  conflict('REGISTRATION_CLOSED', 'It is not possible to register (any more)');
 const delegationNotFound = () => notFound('DELEGATION_NOT_FOUND', 'Registration not found');
+
+/** Without a letter it waits for a signature in the app, and the team cannot confirm it yet. */
+const isToSign = (row: DelegationRow, { rules }: Settings): boolean =>
+  rules.delegationDocumentRequired && row.status === 'SUBMITTED' && !row.document;
+
+/** Null also when the account of the voter was deleted, because then there is nobody to name. */
+const statementToSign = (row: DelegationRow, context: Context): string | null =>
+  isToSign(row, context) && (row.votingDelegate || row.proxyOrganisation || row.proxyPerson)
+    ? statementOf(row, context.event, context.isPractice)
+    : null;
+
+const votingDelegateOf = (
+  organisationId: string | null,
+  rows: readonly DelegationRow[],
+): string | null =>
+  rows.find((row) => row.organisationId === organisationId)?.votingDelegateId ?? null;
+
+/** The person, or for another organisation its national board and its Voting Delegate. */
+const holdsProxy = (
+  row: DelegationRow,
+  all: readonly DelegationRow[],
+  { actor, own }: Context,
+): boolean =>
+  row.proxyUserId === actor.id ||
+  own?.id === row.proxyOrganisationId ||
+  votingDelegateOf(row.proxyOrganisationId, all) === actor.id;
+
+const canAnswerProxy = (
+  row: DelegationRow,
+  all: readonly DelegationRow[],
+  context: Context,
+): boolean =>
+  holdsProxy(row, all, context) &&
+  !row.proxyAnswer &&
+  row.status !== 'RETURNED' &&
+  !context.event.archivedAt;
 
 /** What was sent back does not count, so somebody else can use that proxy. */
 function assertProxyLimit(rows: readonly DelegationRow[], own: VoterChoice, max: number): void {
@@ -337,10 +589,9 @@ const isInRegion = (row: DelegationRow, { regions }: Context): boolean =>
 function isVisible(row: DelegationRow, all: readonly DelegationRow[], context: Context): boolean {
   const { actor, own } = context;
   if (isTeam(actor) || isInRegion(row, context)) return true;
-  if (own && [row.organisationId, row.proxyOrganisationId].includes(own.id)) return true;
+  if (own?.id === row.organisationId || holdsProxy(row, all, context)) return true;
   if (row.delegates.some((delegate) => delegate.userId === actor.id)) return true;
-  const voter = findVoter(row, all);
-  return 'userId' in voter && voter.userId === actor.id;
+  return row.votingDelegateId === actor.id;
 }
 
 const toRef = ({ id, code, name }: NationalOrganisation): OrganisationRef => ({ id, code, name });
@@ -349,13 +600,15 @@ function toDto(row: DelegationRow, all: readonly DelegationRow[], context: Conte
   const { actor, own, isOpen } = context;
   const isOwn = own?.id === row.organisationId;
   const isInvolved = isTeam(actor) || isOwn;
+  // A coordinator of a region sees who votes, but not who sent, signed or accepted something.
+  const canSeeNames = isInvolved || !isInRegion(row, context);
   const voter = findVoter(row, all);
   const holder = all.find((entry) => entry.organisationId === row.proxyOrganisationId);
   const person = row.proxyOrganisationId
     ? holder?.votingDelegate
     : (row.votingDelegate ?? row.proxyPerson);
-  // Files are private: the uploader and the team can open them.
-  const canOpen = isTeam(actor) || row.submittedById === actor.id;
+  // Files are private: the team can open them, and who uploaded or signed them.
+  const canOpen = isTeam(actor) || row.document?.ownerUserId === actor.id;
   return {
     id: row.id,
     organisation: toRef(row.organisation),
@@ -374,12 +627,19 @@ function toDto(row: DelegationRow, all: readonly DelegationRow[], context: Conte
             url: canOpen ? `/api/v1/media/attachments/${row.document.id}` : null,
           }
         : null,
-    // A coordinator helps with what has to change, and needs no other names for that.
-    reviewNote: isInvolved || isInRegion(row, context) ? row.reviewNote : null,
-    submittedBy:
-      row.submittedBy && (isInvolved || !isInRegion(row, context))
-        ? toUserSummary(row.submittedBy)
+    isToSign: isToSign(row, context),
+    statement: isOwn && isOpen ? statementToSign(row, context) : null,
+    signedBy: canSeeNames && row.signedBy ? toUserSummary(row.signedBy) : null,
+    signedAt: canSeeNames ? iso(row.signedAt) : null,
+    proxyAcceptedBy:
+      canSeeNames && row.proxyAnswer === 'ACCEPTED' && row.proxyAnsweredBy
+        ? toUserSummary(row.proxyAnsweredBy)
         : null,
+    proxyAcceptedAt:
+      canSeeNames && row.proxyAnswer === 'ACCEPTED' ? iso(row.proxyAnsweredAt) : null,
+    canAnswerProxy: canAnswerProxy(row, all, context),
+    reviewNote: isInvolved || isInRegion(row, context) ? row.reviewNote : null,
+    submittedBy: canSeeNames && row.submittedBy ? toUserSummary(row.submittedBy) : null,
     submittedAt: iso(row.submittedAt),
     updatedAt: iso(row.updatedAt),
     canEdit: isTeam(actor) || (isOwn && isOpen),

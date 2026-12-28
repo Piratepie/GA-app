@@ -49,7 +49,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 - **ORM & Database**: **PostgreSQL 18** + **Prisma 7** (`prisma@7.10.1` + `@prisma/adapter-pg`, pure TS client, versioned SQL migrations). Raw SQL inside a PostgreSQL transaction is used for atomic vote submission (`UPDATE voting_tickets ... WHERE voted_at IS NULL` + `UPDATE voting_results SET total_weight = total_weight + $weight`).
 - **Localization**: **English (`en`)** initial locale + `i18next` JSON scaffolding (`apps/web/src/locales/en/translation.json`) ready for additional NO translations.
 - **Media thumbnails**: Synchronous inline `sharp` 600×600 max-fit thumbnail generation on image upload.
-- **Email templates (12 DB-stored per-locale MJML + Handlebars keys; the first eight are from this decision)**:
+- **Email templates (13 DB-stored per-locale MJML + Handlebars keys; the first eight are from this decision)**:
   1. `notify-new-question`
   2. `notify-new-answer`
   3. `notify-application-approved`
@@ -62,6 +62,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
   10. `notify-delegation-reviewed`
   11. `notify-data-deletion` _(warns administrators)_
   12. `notify-account-removal`
+  13. `notify-proxy-asked`
 - **Anonymous live messages**: Store internal `author_user_id` on anonymous `LIVE` messages so admins can execute atomic `delete-and-ban`; **strictly strip** `authorUserId` from all REST responses, SSE payloads, and DOM output for non-admin attendees (and never leak identity to attendees).
 
 ### Decision 6 — UI/UX & Accessibility
@@ -194,6 +195,8 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Delegates and proxies**
   - National boards register who represents their organisation at an event and who casts its vote, the GA CT confirms it, and the voter lists and roll calls can take it over. See [architecture.md](./architecture.md#delegates-and-proxies).
   - The number of delegates and proxies, the last day and the signed letter are settings under **Settings > Assembly Rules**. The defaults follow the Statutes of July 2026 (34.1 and 38.4).
+  - The legal representative can sign in the app instead of adding a letter. The GA CT still has to check that this person is the legal representative. Decisions that need a notarial deed stay outside the app: ask the notary which proxy they accept.
+  - Whoever gets a proxy has to accept it in the app before it counts. When that is not possible, somebody with the right to change seats can still give the seat of that vote by hand.
   - Raise the number of proxies by hand for a decision that needs a notarial deed. The app does not know which decisions those are.
   - Members of the International Board, Arbitration Board, Audit Commission and GA CT cannot be a delegate or hold a proxy.
   - Regional coordinators can see whether the National Organisations of their region registered, and only the GA CT confirms. A new installation starts with the five regions of ESN, and administrators can change them. The countries of each region are in migration 0076.

@@ -146,7 +146,15 @@ describe('Regions and their coordinators (PostgreSQL 18)', () => {
     await register('IT', votingDelegate('delegate_it'));
     await bundle.deps.prisma.delegation.update({
       where: { id: netherlands.id },
-      data: { status: 'RETURNED', reviewNote: 'Not signed' },
+      data: {
+        status: 'RETURNED',
+        reviewNote: 'Not signed',
+        signedById: 'delegate_nl',
+        signedAt: new Date(),
+        proxyAnswer: 'ACCEPTED',
+        proxyAnsweredById: 'delegate_it',
+        proxyAnsweredAt: new Date(),
+      },
     });
     expect(await seenBy(coordinator)).toMatchObject({ regions: [], delegations: [] });
 
@@ -169,9 +177,13 @@ describe('Regions and their coordinators (PostgreSQL 18)', () => {
       status: 'RETURNED',
       reviewNote: 'Not signed',
       voter: { id: 'delegate_nl' },
-      // The coordinator needs neither of these to help.
+      // The coordinator needs none of these to help.
       document: null,
       submittedBy: null,
+      signedBy: null,
+      signedAt: null,
+      proxyAcceptedBy: null,
+      proxyAcceptedAt: null,
       canEdit: false,
     });
     expect((await coordinator('GET', `/media/attachments/${documentId}`)).status).toBe(403);

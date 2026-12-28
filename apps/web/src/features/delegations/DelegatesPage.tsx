@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
-import { formPath, useDelegations } from './api';
+import { formPath, stateOf, useDelegations } from './api';
 import { DelegationRow } from './DelegationRow';
 
 /** Who represents each National Organisation at an assembly, and who casts its vote. */
@@ -92,8 +92,8 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
           {organisations.length === 0 && (
             <Alert variant="info">{t('delegations.noOrganisations')}</Alert>
           )}
-          {(['SUBMITTED', 'RETURNED', 'CONFIRMED'] as const).map((status) => {
-            const entries = delegations.filter((entry) => entry.status === status);
+          {(['SUBMITTED', 'toSign', 'RETURNED', 'CONFIRMED'] as const).map((status) => {
+            const entries = delegations.filter((entry) => stateOf(entry) === status);
             return (
               entries.length > 0 && (
                 <Section key={status} title={t(`delegations.groups.${status}`)} entries={entries}>

@@ -32,6 +32,10 @@ export const NOTIFICATION_EVENTS = {
   'topic.closed': { group: 'topics', isUrgent: false },
   'topic.question': { group: 'topics', isUrgent: false },
   'topic.answer': { group: 'topics', isUrgent: false },
+  // Without a group, because without an answer the vote of a whole organisation is lost.
+  'delegation.proxyAsked': { group: null, isUrgent: false },
+  'delegation.proxyAccepted': { group: null, isUrgent: false },
+  'delegation.proxyDeclined': { group: null, isUrgent: false },
   'data.deletion': { group: null, isUrgent: false },
 } as const satisfies Record<string, NotificationEventInfo>;
 

@@ -21,6 +21,9 @@ export const PUSH_TEXTS: Record<NotificationEvent, string> = {
   'topic.closed': 'The topic closed',
   'topic.question': 'A new question',
   'topic.answer': 'A new answer',
+  'delegation.proxyAsked': 'You are asked to hold a proxy',
+  'delegation.proxyAccepted': 'Your proxy was accepted',
+  'delegation.proxyDeclined': 'Your proxy was declined',
   'data.deletion': 'Old personal data will be deleted',
 };
 

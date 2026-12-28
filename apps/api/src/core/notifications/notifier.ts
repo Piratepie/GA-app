@@ -5,7 +5,8 @@ import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { PushSender } from '../push/sender.js';
 import { type RealtimeHub, realtimeChannels } from '../realtime/hub.js';
 
-type TargetType = FollowTargetType | 'votingSession' | 'agendaItem' | 'speakerRequest' | 'settings';
+type TargetType =
+  FollowTargetType | 'votingSession' | 'agendaItem' | 'speakerRequest' | 'delegation' | 'settings';
 
 interface Target<T extends TargetType = TargetType> {
   type: T;
