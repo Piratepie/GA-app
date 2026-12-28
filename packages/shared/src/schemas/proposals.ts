@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { MajoritySchema } from './majorities.js';
 import { UserSummarySchema } from './users.js';
-import { MajorityTypeSchema, QuorumRuleSchema } from './voting.js';
+import { QuorumRuleSchema } from './voting.js';
 
 export const ProposalKindSchema = z.enum(['STATUTES', 'INTERNAL_RULES', 'OTHER']);
 export type ProposalKind = z.infer<typeof ProposalKindSchema>;
@@ -60,7 +61,7 @@ export const ProposalSchema = ProposalSummarySchema.extend({
   canAmend: z.boolean(),
   /** `name` is null when the current user may not see the vote yet. */
   votingSession: z.object({ id: z.string(), name: z.string().nullable() }).nullable(),
-  majority: MajorityTypeSchema,
+  majority: MajoritySchema,
   quorumRule: QuorumRuleSchema,
   parent: ProposalSummarySchema.nullable(),
   /** The order in which they were published; the assembly votes on them before the proposal. */

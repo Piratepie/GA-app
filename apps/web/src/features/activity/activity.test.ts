@@ -14,7 +14,7 @@ describe('activity log texts', () => {
 
   it('makes names of fields readable', () => {
     expect(fieldName('activityLogMonths')).toBe('Activity log months');
-    expect(fieldName('votingRules.simpleStrict')).toBe('Voting rules: simple strict');
+    expect(fieldName('gaRules.maxProxies')).toBe('Ga rules: max proxies');
     expect(fieldName('Approve the budget?: Approve')).toBe('Approve the budget?: Approve');
   });
 

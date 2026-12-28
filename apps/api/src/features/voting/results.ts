@@ -1,8 +1,8 @@
 import {
   type BallotResultDto,
   evaluateBallot,
+  MajoritySchema,
   type VotingResultsDto,
-  type VotingRules,
 } from '@ga-app/shared';
 import type { VotingSession } from '../../generated/prisma/client.js';
 import { storedQuorum } from './quorum.js';
@@ -10,7 +10,6 @@ import type { BallotRow, OptionTotal, PublicChoice, TicketTotals } from './repos
 
 export interface ResultsInput {
   session: VotingSession;
-  rules: VotingRules;
   ballots: readonly BallotRow[];
   totals: readonly OptionTotal[];
   ticketTotals: TicketTotals;
@@ -45,22 +44,22 @@ function computeBallot(input: ResultsInput, ballot: BallotRow): BallotResultDto 
 
   const options = ballot.options.filter((option) => !option.isAbstain);
   const abstain = ballot.options.find((option) => option.isAbstain);
+  const majority = MajoritySchema.parse(ballot.majority);
   const evaluation = evaluateBallot(
     {
       id: ballot.id,
-      majorityType: ballot.majorityType,
+      majority,
       optionIds: options.map((option) => option.id),
     },
     Object.fromEntries(options.map((option) => [option.id, weightOf.get(option.id) ?? 0n])),
     abstain ? (weightOf.get(abstain.id) ?? 0n) : 0n,
     BigInt(input.ticketTotals.totalWeight),
-    input.rules,
   );
 
   return {
     ballotId: ballot.id,
     text: ballot.text,
-    majorityType: ballot.majorityType,
+    majority,
     isApproval: ballot.isApproval,
     castWeight: Number(evaluation.castWeight),
     validWeight: Number(evaluation.validWeight),
@@ -116,7 +115,6 @@ export function computeResults(input: ResultsInput): VotingResultsDto {
     totalSessionWeight: input.ticketTotals.totalWeight,
     castWeight,
     absentWeight: input.ticketTotals.totalWeight - castWeight,
-    rules: input.rules,
     quorum: storedQuorum(input.session.appliedQuorum),
     ballots,
     ...(input.attendance ? { attendance: input.attendance } : {}),

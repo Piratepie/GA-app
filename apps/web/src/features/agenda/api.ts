@@ -235,7 +235,7 @@ export function useCreateMotionVote(eventId: string, motion: MotionDto) {
       const link: UpdateMotionInput = { status: 'VOTING', votingSessionId: session.id };
       await apiPut(`/agenda/${eventId}/motions/${motion.id}`, link);
       const ballots: ReplaceBallotsInput = {
-        ballots: [{ text: question, majorityType: motion.majority, isApproval: true, options }],
+        ballots: [{ text: question, majorityType: motion.majority.id, isApproval: true, options }],
       };
       await apiPut(`/voting-sessions/${session.id}/ballots`, ballots);
       if (sourceId) {

@@ -1,5 +1,6 @@
 import type { AuthUserDto } from '../fixtures/index.js';
 import {
+  AT_LEAST_TWO_THIRDS,
   e2eEnv,
   expect,
   getAdminConfig,
@@ -13,7 +14,7 @@ import {
 
 test.describe
   .serial('Tier 1 — F07: Admin Configuration & Global Role Assignment', () => {
-    test('T1-F07-01: Admin GET /api/v1/configurations returns complete config including roles, bans, filters, roleMapping, and votingRules @m1', async ({
+    test('T1-F07-01: Admin GET /api/v1/configurations returns complete config including roles, bans, filters, roleMapping, and majorities @m1', async ({
       adminClient,
     }) => {
       const cfg = await getAdminConfig(adminClient);
@@ -27,41 +28,32 @@ test.describe
       expect(Array.isArray(cfg.allowedCountries)).toBe(true);
       expect(Array.isArray(cfg.allowedSections)).toBe(true);
       expect(Object.keys(cfg.roleMapping).length).toBe(10);
-      expect(typeof cfg.votingRules.excludeAbstentions).toBe('boolean');
-      expect(typeof cfg.votingRules.simpleStrict).toBe('boolean');
-      expect(typeof cfg.votingRules.twoThirdsInclusive).toBe('boolean');
+      expect(cfg.majorities.map(({ id }) => id)).toEqual(['RELATIVE', 'SIMPLE', 'TWO_THIRDS']);
     });
 
-    test('T1-F07-02: Admin updates branding, timezone, usersOriginDisplay, and default votingRules via PUT /api/v1/configurations @m1', async ({
+    test('T1-F07-02: Admin updates branding, timezone, usersOriginDisplay, and majorities via PUT /api/v1/configurations @m1', async ({
       adminClient,
     }) => {
       const runId = uniqueRunId('cfg');
-      await withConfigBackup(adminClient, async () => {
+      await withConfigBackup(adminClient, async (before) => {
+        const majorities = [...before.majorities, AT_LEAST_TWO_THIRDS];
         const update = await patchConfig(adminClient, {
           appTitle: `GA Test ${runId}`,
           timezone: 'Europe/Amsterdam',
           usersOriginDisplay: 'both',
-          votingRules: {
-            excludeAbstentions: false,
-            simpleStrict: false,
-            twoThirdsInclusive: false,
-          },
+          majorities,
         });
         expect(update.status).toBe(200);
         expect(update.body.appTitle).toBe(`GA Test ${runId}`);
         expect(update.body.timezone).toBe('Europe/Amsterdam');
         expect(update.body.usersOriginDisplay).toBe('both');
-        expect(update.body.votingRules).toEqual({
-          excludeAbstentions: false,
-          simpleStrict: false,
-          twoThirdsInclusive: false,
-        });
+        expect(update.body.majorities).toEqual(majorities);
 
         const persisted = await getAdminConfig(adminClient);
         expect(persisted.appTitle).toBe(`GA Test ${runId}`);
         expect(persisted.timezone).toBe('Europe/Amsterdam');
         expect(persisted.usersOriginDisplay).toBe('both');
-        expect(persisted.votingRules.excludeAbstentions).toBe(false);
+        expect(persisted.majorities).toEqual(majorities);
       });
     });
 

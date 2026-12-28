@@ -1,6 +1,5 @@
 import {
   type AdminConfiguration,
-  DEFAULT_VOTING_RULES,
   EMAIL_TEMPLATE_KEYS,
   EMAIL_TEMPLATE_METADATA,
   type EmailTemplateDto,
@@ -8,19 +7,19 @@ import {
   EmailTemplateKeySchema,
   type EmailTemplatePreview,
   type ListChange,
+  MAJORITY_RULES,
   PRISMA_TO_EMAIL_TEMPLATE_KEY,
   type PublicConfiguration,
   parseGaRules,
+  parseMajorities,
   type UpdateConfigurationInput,
   type UpdateEmailTemplateInput,
   type UserListItem,
   type UsersOriginDisplay,
-  type VotingRules,
-  VotingRulesSchema,
 } from '@ga-app/shared';
 import { parseRoleMapping } from '../../core/auth/service.js';
 import { iso } from '../../core/dates.js';
-import { badRequest } from '../../core/errors.js';
+import { badRequest, conflict } from '../../core/errors.js';
 import {
   DEFAULT_EMAIL_TEMPLATES,
   getSampleEmailVariables,
@@ -50,11 +49,6 @@ function changeList(current: readonly string[], change?: ListChange): string[] {
   return [...names.values()];
 }
 
-function parseVotingRules(raw: unknown): VotingRules {
-  const parsed = VotingRulesSchema.safeParse(raw);
-  return parsed.success ? parsed.data : DEFAULT_VOTING_RULES;
-}
-
 function buildPublicProjection(config: AppConfiguration, env: Env): PublicConfiguration {
   return {
     appTitle: config.appTitle,
@@ -78,6 +72,7 @@ function buildPublicProjection(config: AppConfiguration, env: Env): PublicConfig
     enabledLanguages: config.enabledLanguages,
     defaultLanguage: config.defaultLanguage,
     votingEntityLabel: config.votingEntityLabel,
+    majorities: parseMajorities(config.majorities),
     equalVoteShare: parseGaRules(config.gaRules).equalVoteShare,
     privacyPolicyUrl: config.privacyPolicyUrl,
     legalEntityName: config.legalEntityName,
@@ -142,7 +137,6 @@ export class ConfigurationsService {
       openLoginConfirmed: config.openLoginConfirmed,
       gaCtAreAdministrators: config.gaCtAreAdministrators,
       roleMapping: parseRoleMapping(config.roleMapping),
-      votingRules: parseVotingRules(config.votingRules),
       gaRules: parseGaRules(config.gaRules),
       personalDataRetentionMonths: config.personalDataRetentionMonths,
       voterAddressMonths: config.voterAddressMonths,
@@ -163,8 +157,8 @@ export class ConfigurationsService {
       allowedCountries,
       allowedSections,
       roleMapping,
-      votingRules,
       gaRules,
+      majorities: majorityChange,
       ...settings
     } = input;
 
@@ -201,13 +195,22 @@ export class ConfigurationsService {
             'Without a country or section everybody can sign in: confirm it with openLoginConfirmed',
           );
         }
+        const rules = { ...parseGaRules(current.gaRules), ...gaRules };
+        const stored = parseMajorities(current.majorities);
+        if (majorityChange && JSON.stringify(majorityChange.from) !== JSON.stringify(stored)) {
+          throw conflict('MAJORITIES_CHANGED', 'Somebody else changed the majorities');
+        }
+        const majorities = majorityChange?.to ?? stored;
+        if (MAJORITY_RULES.some((rule) => !majorities.some(({ id }) => id === rules[rule]))) {
+          throw badRequest('MAJORITY_IN_USE', 'One of the assembly rules needs this majority');
+        }
         return {
           ...settings,
           allowedCountries: countries,
           allowedSections: sections,
           roleMapping: { ...parseRoleMapping(current.roleMapping), ...roleMapping },
-          votingRules: { ...parseVotingRules(current.votingRules), ...votingRules },
-          gaRules: { ...parseGaRules(current.gaRules), ...gaRules },
+          gaRules: rules,
+          ...(majorityChange && { majorities }),
         };
       },
     );

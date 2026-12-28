@@ -1,10 +1,8 @@
 import {
   type CreateVotingSessionPayload,
-  DEFAULT_VOTING_RULES,
   type QuorumRule,
   QuorumRuleSchema,
   SESSION_PERMISSIONS,
-  type VotingRules,
   type VotingSessionDto,
   type VotingSessionType,
   VotingSessionTypeSchema,
@@ -26,8 +24,6 @@ import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { useVotingRoles } from '../api';
 import { type Helper, HelpersField } from './HelpersField';
-
-const RULE_KEYS = ['excludeAbstentions', 'simpleStrict', 'twoThirdsInclusive'] as const;
 
 /** Creates a session, or edits one (the type and weighting are then fixed). */
 export function SessionFormDialog({
@@ -54,7 +50,6 @@ export function SessionFormDialog({
   const roles = useVotingRoles();
   // The server only lets people with every permission in the vote change who works on it.
   const canChangeTeam = !session || session.myPermissions.length === SESSION_PERMISSIONS.length;
-  const [rules, setRules] = useState<VotingRules | null>(session?.majorityRulesOverride ?? null);
   const [quorumRule, setQuorumRule] = useState<QuorumRule>(session?.quorumRule ?? 'HALF_OF_VOTES');
   const [loadedPublication] = useState(session?.publishedSince ?? null);
   const [publishedSince, setPublishedSince] = useState(loadedPublication);
@@ -80,7 +75,6 @@ export function SessionFormDialog({
                 .map(({ userId, roleId }) => ({ userId, roleId })),
             }
           : {}),
-        majorityRulesOverride: rules,
         quorumRule,
         // Left out when unchanged: a colleague may have published it in the meantime
         ...(publishedSince === loadedPublication ? {} : { publishedSince }),
@@ -189,31 +183,6 @@ export function SessionFormDialog({
               ))}
             </Select>
           </Field>
-
-          <fieldset className="space-y-3 rounded-lg border border-border p-4">
-            <legend className="px-1 text-sm font-medium">{t('voting.form.rules')}</legend>
-            <div className="flex items-center gap-3">
-              <Switch
-                id="session-rules"
-                checked={rules !== null}
-                onCheckedChange={(custom) => setRules(custom ? DEFAULT_VOTING_RULES : null)}
-              />
-              <Label htmlFor="session-rules">{t('voting.form.customRules')}</Label>
-            </div>
-            {rules &&
-              RULE_KEYS.map((key) => (
-                <div key={key} className="flex items-center gap-3">
-                  <Switch
-                    id={`session-rule-${key}`}
-                    checked={rules[key]}
-                    onCheckedChange={(checked) => setRules({ ...rules, [key]: checked })}
-                  />
-                  <Label htmlFor={`session-rule-${key}`}>
-                    {t(`configurations.assembly.${key}`)}
-                  </Label>
-                </div>
-              ))}
-          </fieldset>
 
           <PublishField
             id="session-publish"

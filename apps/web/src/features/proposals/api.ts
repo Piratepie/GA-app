@@ -91,7 +91,7 @@ export const useCreateVote = (proposal: ProposalDto, options: string[]) =>
     await apiPut(`/proposals/${proposal.id}/decision`, { votingSessionId: session.id });
     const ballots: ReplaceBallotsInput = {
       ballots: [
-        { text: titleOf(proposal), majorityType: proposal.majority, isApproval: true, options },
+        { text: titleOf(proposal), majorityType: proposal.majority.id, isApproval: true, options },
       ],
     };
     await apiPut(`/voting-sessions/${session.id}/ballots`, ballots);

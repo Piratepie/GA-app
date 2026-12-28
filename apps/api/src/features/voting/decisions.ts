@@ -1,6 +1,5 @@
 import { type DecisionBallotDto, type DecisionKind, lacksQuorum } from '@ga-app/shared';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
-import { resolveRules } from './mappers.js';
 import type { BallotRow, PublicChoice } from './repository.js';
 import { computeResults } from './results.js';
 
@@ -32,8 +31,7 @@ const ON_RECORD = (now: Date) =>
  */
 export async function listVoteDecisions(prisma: PrismaClient): Promise<VoteDecision[]> {
   const where = ON_RECORD(new Date());
-  const [config, sessions, seats, choices] = await Promise.all([
-    prisma.appConfiguration.findUnique({ where: { id: 1 }, select: { votingRules: true } }),
+  const [sessions, seats, choices] = await Promise.all([
     prisma.votingSession.findMany({
       where,
       include: {
@@ -72,7 +70,6 @@ export async function listVoteDecisions(prisma: PrismaClient): Promise<VoteDecis
     );
     const { ballots, quorum } = computeResults({
       session,
-      rules: resolveRules(session, config?.votingRules),
       ballots: session.ballots,
       totals: session.results,
       publicChoices,

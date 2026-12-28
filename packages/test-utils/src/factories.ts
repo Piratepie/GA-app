@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import {
   BUILT_IN_BADGES,
   type CategoryColor,
-  DEFAULT_VOTING_RULES,
+  DEFAULT_MAJORITIES,
   ESN_DEFAULT_ROLE_MAP,
 } from '@ga-app/shared';
 import { createId } from '@paralleldrive/cuid2';
@@ -321,7 +321,7 @@ export async function seedBaseFixtures(pool: pg.Pool): Promise<void> {
         "id", "app_title", "app_subtitle", "support_email", "timezone",
         "users_origin_display", "hide_qa_topics", "hide_opportunities", "hide_voting", "hide_badges",
         "enabled_languages", "default_language", "voting_entity_label",
-        "allowed_countries", "allowed_sections", "role_mapping", "voting_rules",
+        "allowed_countries", "allowed_sections", "role_mapping", "majorities",
         "privacy_policy_url", "legal_entity_name", "updated_at"
       ) VALUES (
         1, 'GA app', 'General Assembly platform', 'support@esn.org', 'Europe/Brussels',
@@ -331,7 +331,7 @@ export async function seedBaseFixtures(pool: pg.Pool): Promise<void> {
         '', 'Erasmus Student Network', NOW()
       )
       ON CONFLICT ("id") DO NOTHING`,
-      [JSON.stringify(ESN_DEFAULT_ROLE_MAP), JSON.stringify(DEFAULT_VOTING_RULES)],
+      [JSON.stringify(ESN_DEFAULT_ROLE_MAP), JSON.stringify(DEFAULT_MAJORITIES)],
     );
 
     if (BUILT_IN_BADGES.length > 0) {

@@ -76,7 +76,7 @@ describe('Proposals (PostgreSQL 18)', () => {
     const published = await publishProposal(admin, mine);
     expect(published).toMatchObject({
       reference: 'P1',
-      majority: 'TWO_THIRDS',
+      majority: { id: 'TWO_THIRDS' },
       quorumRule: 'HALF_OF_SEATS',
     });
     expect((await list(other)).proposals.map((entry) => entry.reference)).toEqual(['P1']);
@@ -167,7 +167,7 @@ describe('Proposals (PostgreSQL 18)', () => {
       reference: 'P2-A1',
       currentText: PROPOSAL.proposedText,
       canAmend: false,
-      majority: 'SIMPLE',
+      majority: { id: 'SIMPLE' },
     });
     expect((await trySubmit(nl, { parentId: amendment.id })).body.error.code).toBe(
       'PROPOSAL_NOT_AMENDABLE',

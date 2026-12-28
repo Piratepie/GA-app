@@ -1,6 +1,6 @@
 import { z } from 'zod';
+import { MajoritySchema } from './majorities.js';
 import { UserSummarySchema } from './users.js';
-import { MajorityTypeSchema } from './voting.js';
 
 /** The procedural proposals of Statutes 38.11, in the same order. */
 export const MotionKindSchema = z.enum([
@@ -46,7 +46,7 @@ export const MotionSchema = z.object({
   objectors: z.array(z.string()),
   /** Cannot be adopted without a vote. */
   needsVote: z.boolean(),
-  majority: MajorityTypeSchema,
+  majority: MajoritySchema,
   votingSession: z.object({ id: z.string(), name: z.string().nullable() }).nullable(),
 });
 export type MotionDto = z.infer<typeof MotionSchema>;

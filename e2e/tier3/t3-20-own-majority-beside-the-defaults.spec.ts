@@ -1,4 +1,4 @@
-import type { VotingSessionDto } from '../fixtures/index.js';
+import type { MajorityDto, VotingSessionDto } from '../fixtures/index.js';
 import {
   createVotingSession,
   deleteVotingSession,
@@ -8,11 +8,20 @@ import {
   test,
   uniqueRunId,
   withConfigBackup,
+  withMajority,
 } from '../fixtures/index.js';
 
+const OWN_MAJORITY: MajorityDto = {
+  id: 'TWO_THIRDS_OF_VOTES_CAST',
+  name: 'More than two thirds of the votes cast',
+  needed: { numerator: 2, denominator: 3 },
+  isInclusive: false,
+  countedOver: 'VOTES_CAST',
+};
+
 test.describe
-  .serial('Tier 3 — T3-20: Voting Majority Rules Override (Global Default vs Per-Session Override)', () => {
-    test('T3-20: Global defaults vs per-session majorityRulesOverride produce exact statutory BigInt outcomes @m2 @invariant @bug-fix', async ({
+  .serial('Tier 3 — T3-20: An own majority beside the defaults', () => {
+    test('T3-20: The defaults and an own majority both give exact outcomes @m2 @invariant @bug-fix', async ({
       adminClient,
       clientAs,
     }) => {
@@ -22,24 +31,19 @@ test.describe
       const deClient = await clientAs('restrictedUser');
 
       await withConfigBackup(adminClient, async () => {
-        // Session A: global defaults (excludeAbstentions: true, simpleStrict: true, twoThirdsInclusive: false)
+        // Session A: the default majorities
         const sA = await createVotingSession(adminClient, {
           name: `T320A ${runId}`,
           type: 'FORM_SECRET',
           isWeighted: true,
           publishedSince: new Date().toISOString(),
         });
-        // Session B: per-session override (excludeAbstentions: false, simpleStrict: false, twoThirdsInclusive: false)
+        // Session B: more than two thirds, counted over all votes cast
         const sB = await createVotingSession(adminClient, {
           name: `T320B ${runId}`,
           type: 'FORM_SECRET',
           isWeighted: true,
           publishedSince: new Date().toISOString(),
-          majorityRulesOverride: {
-            excludeAbstentions: false,
-            simpleStrict: false,
-            twoThirdsInclusive: false,
-          },
         });
 
         try {
@@ -141,14 +145,16 @@ test.describe
           expect(rA.body.ballots[0]?.winnerOptionId).toBeNull();
           expect(rA.body.ballots[1]?.winnerOptionId).toBeNull();
 
-          // Session B: NL=2, IT=1 -> TWO_THIRDS exact 2/3 with twoThirdsInclusive=false -> null!
+          // Session B: NL=2, IT=1 -> exactly 2/3 of the votes cast is not more than 2/3 -> null!
           expect(
             (
-              await adminClient.put(`/api/v1/voting-sessions/${sB.id}/ballots`, {
-                ballots: [
-                  { text: 'B_STRICT23', majorityType: 'TWO_THIRDS', options: ['Opt1', 'Opt2'] },
-                ],
-              })
+              await withMajority(adminClient, OWN_MAJORITY, () =>
+                adminClient.put(`/api/v1/voting-sessions/${sB.id}/ballots`, {
+                  ballots: [
+                    { text: 'B_OWN', majorityType: OWN_MAJORITY.id, options: ['Opt1', 'Opt2'] },
+                  ],
+                }),
+              )
             ).status,
           ).toBe(200);
           expect(

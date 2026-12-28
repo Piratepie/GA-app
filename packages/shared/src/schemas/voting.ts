@@ -8,10 +8,8 @@ import {
   ROLL_CALL_NUMBER_LENGTH,
 } from '../constants/index.js';
 import { SESSION_PERMISSIONS } from '../permissions/catalog.js';
+import { MajoritySchema } from './majorities.js';
 import { PublicationMomentSchema } from './publication.js';
-
-export const MajorityTypeSchema = z.enum(['RELATIVE', 'SIMPLE', 'TWO_THIRDS']);
-export type MajorityType = z.infer<typeof MajorityTypeSchema>;
 
 export const VotingSessionTypeSchema = z.enum([
   'FORM_PUBLIC',
@@ -64,12 +62,6 @@ export type QuorumDto = z.infer<typeof QuorumSchema>;
 /** Null when nobody was checked in at a roll call of the same event. */
 export const QuorumResponseSchema = z.object({ quorum: QuorumSchema.nullable() });
 
-export const MajorityRulesSchema = z.object({
-  excludeAbstentions: z.boolean(),
-  simpleStrict: z.boolean(),
-  twoThirdsInclusive: z.boolean(),
-});
-
 export const VotingOptionSchema = z.object({
   id: z.string(),
   label: z.string(),
@@ -80,7 +72,7 @@ export type VotingOptionDto = z.infer<typeof VotingOptionSchema>;
 export const VotingBallotSchema = z.object({
   id: z.string(),
   text: z.string(),
-  majorityType: MajorityTypeSchema,
+  majority: MajoritySchema,
   sortOrder: z.number().int(),
   isApproval: z.boolean(),
   options: z.array(VotingOptionSchema),
@@ -133,7 +125,6 @@ export const VotingSessionSummarySchema = z.object({
   scrutineers: z.array(z.string()),
   /** People with one role in this session only. Empty for those who cannot manage it. */
   helpers: z.array(z.object({ userId: z.string(), roleId: z.string(), roleName: z.string() })),
-  majorityRulesOverride: MajorityRulesSchema.nullable(),
   quorumRule: QuorumRuleSchema,
 });
 export type VotingSessionSummaryDto = z.infer<typeof VotingSessionSummarySchema>;
@@ -172,7 +163,6 @@ const sessionFields = {
   publishedSince: PublicationMomentSchema.nullable(),
   scrutineers: z.array(userId).max(100),
   helpers: z.array(z.object({ userId, roleId: z.string().min(1) })).max(200),
-  majorityRulesOverride: MajorityRulesSchema.nullable(),
   quorumRule: QuorumRuleSchema,
 };
 
@@ -185,7 +175,6 @@ export const CreateVotingSessionSchema = z.object({
   publishedSince: sessionFields.publishedSince.default(null),
   scrutineers: sessionFields.scrutineers.default([]),
   helpers: sessionFields.helpers.default([]),
-  majorityRulesOverride: sessionFields.majorityRulesOverride.default(null),
   quorumRule: sessionFields.quorumRule.default('HALF_OF_VOTES'),
 });
 export type CreateVotingSessionInput = z.infer<typeof CreateVotingSessionSchema>;
@@ -198,7 +187,8 @@ export type UpdateVotingSessionInput = z.infer<typeof UpdateVotingSessionSchema>
 export const BallotInputSchema = z
   .object({
     text: z.string().trim().min(1, 'Ballot question is required').max(2_000),
-    majorityType: MajorityTypeSchema,
+    /** The id of one of the majorities under Settings > Assembly Rules. */
+    majorityType: z.string().min(1).max(60),
     /** Yes or no to one proposal: the first option adopts it and the second one rejects it. */
     isApproval: z.boolean().default(false),
     options: z
@@ -375,7 +365,7 @@ export const BallotResultOptionSchema = z.object({
 export const BallotResultSchema = z.object({
   ballotId: z.string(),
   text: z.string(),
-  majorityType: MajorityTypeSchema,
+  majority: MajoritySchema,
   isApproval: z.boolean(),
   castWeight: z.number(),
   validWeight: z.number(),
@@ -400,7 +390,6 @@ export const VotingResultsSchema = z.object({
   totalSessionWeight: z.number(),
   castWeight: z.number(),
   absentWeight: z.number(),
-  rules: MajorityRulesSchema,
   /** When voting started, or a show of hands was published. Null when it was not known. */
   quorum: QuorumSchema.nullable(),
   ballots: z.array(BallotResultSchema),

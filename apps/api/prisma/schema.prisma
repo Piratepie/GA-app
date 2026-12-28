@@ -152,14 +152,6 @@ enum MotionStatus {
   @@map("motion_status")
 }
 
-enum MajorityType {
-  RELATIVE
-  SIMPLE
-  TWO_THIRDS
-
-  @@map("majority_type")
-}
-
 enum CalendarEntryType {
   EVENT
   DEADLINE
@@ -296,7 +288,8 @@ model AppConfiguration {
   /// Members of the GA Chairing Team are administrators
   gaCtAreAdministrators       Boolean            @default(true) @map("ga_ct_are_administrators")
   roleMapping                 Json               @map("role_mapping")
-  votingRules                 Json               @map("voting_rules")
+  /// The majorities a vote can need: Majority[] of packages/shared
+  majorities                  Json
   /// Deadlines, majorities and other numbers; what is missing has its default of DEFAULT_GA_RULES
   gaRules                     Json               @default("{}") @map("ga_rules")
   privacyPolicyUrl            String             @default("") @map("privacy_policy_url")
@@ -817,9 +810,6 @@ model VotingSession {
   resultsPublished      Boolean           @default(false) @map("results_published")
   publishedAt           DateTime?         @map("published_at") @db.Timestamptz(3)
   archivedAt            DateTime?         @map("archived_at") @db.Timestamptz(3)
-  majorityRulesOverride Json?             @map("majority_rules_override")
-  /// Copy of the rules in force when voting started; null before that
-  appliedMajorityRules  Json?             @map("applied_majority_rules")
   quorumRule            QuorumRule        @default(HALF_OF_VOTES) @map("quorum_rule")
   /// Who was present when voting started or a show of hands was published; null when not known
   appliedQuorum         Json?             @map("applied_quorum")
@@ -907,7 +897,8 @@ model VotingBallot {
   id           String       @id @default(cuid()) @map("id")
   sessionId    String       @map("session_id")
   text         String       @map("text")
-  majorityType MajorityType @map("majority_type")
+  /// What an option needs to win. A copy, so that later changes of the settings do not change a result
+  majority Json @map("majority")
   sortOrder    Int          @default(0) @map("sort_order")
   /// Yes or no to one proposal: the first option adopts it and the second one rejects it
   isApproval   Boolean      @default(false) @map("is_approval")

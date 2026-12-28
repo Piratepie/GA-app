@@ -7,11 +7,14 @@ export function FractionInput({
   id,
   value,
   min = 0,
+  max = value.denominator,
   onChange,
 }: {
   id: string;
   value: Fraction;
   min?: number;
+  /** Of the first number. */
+  max?: number;
   onChange: (value: Fraction) => void;
 }) {
   const { t } = useTranslation();
@@ -22,7 +25,7 @@ export function FractionInput({
         type="number"
         className="w-20"
         min={min}
-        max={value.denominator}
+        max={max}
         required
         value={value.numerator}
         onChange={(event) => onChange({ ...value, numerator: event.target.valueAsNumber || 0 })}

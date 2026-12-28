@@ -7,7 +7,7 @@ describe('UpdateConfigurationSchema validation hardening', () => {
     const changes = [
       {},
       { appTitle: 'GA 2027' },
-      { gaRules: {}, votingRules: {}, roleMapping: {} },
+      { gaRules: {}, roleMapping: {} },
       { gaRules: { maxProxies: 3 } },
     ];
     for (const change of changes) expect(UpdateConfigurationSchema.parse(change)).toEqual(change);

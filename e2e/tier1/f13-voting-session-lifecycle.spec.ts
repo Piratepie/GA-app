@@ -114,7 +114,7 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
     }
   });
 
-  test('T1-F13-03: Assigned Scrutineer edits unstarted session metadata and majorityRulesOverride @m2', async ({
+  test('T1-F13-03: Assigned Scrutineer edits unstarted session metadata @m2', async ({
     adminClient,
     clientAs,
   }) => {
@@ -134,11 +134,6 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
         {
           name: `Updated ${runId}`,
           description: 'Updated description',
-          majorityRulesOverride: {
-            excludeAbstentions: false,
-            simpleStrict: true,
-            twoThirdsInclusive: true,
-          },
         },
       );
       expect(updateRes.status).toBe(200);

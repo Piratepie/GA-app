@@ -21,7 +21,7 @@ const JOB_DELAY_MS = 90_000;
 
 /**
  * Votes that open and close by themselves. The plan is kept apart from `startsAt` and `endsAt`,
- * because starting also fixes the ballots, the voters, the majority rules and the quorum.
+ * because starting also fixes the ballots, the voters, the majorities and the quorum.
  */
 export class PlannedVotes {
   constructor(

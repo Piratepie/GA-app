@@ -360,7 +360,7 @@
       "publishDays": "National Organisations, and all other proposals: publish",
       "amendmentSubmitDays": "Amendments to proposals: submit",
       "amendmentPublishDays": "Amendments to proposals: publish",
-      "majorities": "Majorities",
+      "majorities": "Which majority for what",
       "statutesMajority": "Changes to the Statutes",
       "internalRulesMajority": "Changes to the Internal Rules",
       "otherMajority": "Other proposals",
@@ -389,10 +389,7 @@
         "weightReferenceDays": "Statutes 38.3: 30 days",
         "weightReferenceOnlineDays": "Statutes 38.3: 15 days",
         "weightPublishDays": "Statutes 38.3: 7 days",
-        "equalVoteShare": "Statutes 38.2: 1/2. The rest is shared by number of Sections. With 1/1 everybody has the same weight; with 0/1 the number of Sections is the weight, so you can fill in any weight there. Published weights do not change.",
-        "excludeAbstentions": "The majority is counted over the votes for and against. Switched off, an abstention works like a vote against.",
-        "simpleStrict": "Switched off, exactly half is enough.",
-        "twoThirdsInclusive": "Switched off, a two-thirds majority needs more than two thirds."
+        "equalVoteShare": "Statutes 38.2: 1/2. The rest is shared by number of Sections. With 1/1 everybody has the same weight; with 0/1 the number of Sections is the weight, so you can fill in any weight there. Published weights do not change."
       },
       "proceduralMajority": "Procedural proposals",
       "exclusionMajority": "Excluding somebody from the assembly",
@@ -404,12 +401,28 @@
       "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
       "weightPublishDays": "Voting weights: publish",
       "equalVoteShare": "Part of all votes that is shared equally",
-      "counting": "Counting votes",
-      "countingHint": "This counts for every vote, unless you set something else in the vote itself.",
-      "speakingAndMinutes": "Speaking time and minutes",
-      "excludeAbstentions": "Leave out abstentions",
-      "simpleStrict": "A simple majority needs more than half",
-      "twoThirdsInclusive": "Exactly two thirds is enough"
+      "speakingAndMinutes": "Speaking time and minutes"
+    },
+    "majorities": {
+      "title": "Majorities",
+      "text": "What an option needs to win. A change also counts for votes that are prepared, but not for votes that have started or ended.",
+      "add": "Add a majority",
+      "new": "New majority",
+      "name": "Name",
+      "needed": "What is needed",
+      "comparisons": {
+        "mostVotes": "The most votes",
+        "moreThan": "More than a part",
+        "atLeast": "At least a part"
+      },
+      "part": "Which part",
+      "countedOver": "Counted over",
+      "over": {
+        "VOTES_FOR_OPTIONS": "The votes for an option, without abstentions",
+        "VOTES_CAST": "All votes cast, with abstentions",
+        "ALL_VOTES": "All votes, also of those who do not vote"
+      },
+      "inUse": "This majority is chosen below, so you cannot remove it."
     },
     "organisations": {
       "add": "New NO",
@@ -528,6 +541,9 @@
     "LOGIN_RESTRICTED": "Your ESN Accounts country or section is not permitted to sign in to this instance.",
     "OPEN_LOGIN_NOT_CONFIRMED": "Somebody else also changed who can sign in, and now no country and no section is left. Look at the list, and save again if everybody may sign in.",
     "MODULE_DISABLED": "This module is currently disabled.",
+    "MAJORITIES_CHANGED": "Somebody else changed the majorities in the meantime. Nothing is saved. Reload the page and make your change again.",
+    "MAJORITY_IN_USE": "Somebody removed a majority that is still chosen under Settings > Assembly Rules. Reload the page and try again.",
+    "UNKNOWN_MAJORITY": "This majority is no longer in the settings. Reload the page and choose another one.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "INVALID_EMAIL_TEMPLATE": "The email template contains invalid Handlebars or MJML syntax.",
     "VALIDATION_ERROR": "Please check the highlighted form fields and try again.",
@@ -692,9 +708,17 @@
       "ROLL_CALL": "Records who is present. It never decides who may vote."
     },
     "majority": {
-      "RELATIVE": "Relative majority",
-      "SIMPLE": "Simple majority",
-      "TWO_THIRDS": "Qualified majority (⅔)"
+      "mostVotes": "The option with the most votes wins.",
+      "moreThan": {
+        "VOTES_FOR_OPTIONS": "An option needs more than {{part}} of the votes for an option. Abstentions do not count.",
+        "VOTES_CAST": "An option needs more than {{part}} of all votes cast. Abstentions count too.",
+        "ALL_VOTES": "An option needs more than {{part}} of all votes, also of those who do not vote."
+      },
+      "atLeast": {
+        "VOTES_FOR_OPTIONS": "An option needs at least {{part}} of the votes for an option. Abstentions do not count.",
+        "VOTES_CAST": "An option needs at least {{part}} of all votes cast. Abstentions count too.",
+        "ALL_VOTES": "An option needs at least {{part}} of all votes, also of those who do not vote."
+      }
     },
     "ticketStatus": {
       "NOT_SIGNED_IN": "Not opened",
@@ -767,8 +791,6 @@
       "noEvent": "No event",
       "scrutineers": "Scrutineers",
       "scrutineersHint": "ESN usernames separated by commas. They can run this vote, next to the administrators.",
-      "rules": "Majority rules",
-      "customRules": "Use different rules for this vote",
       "helpers": "Helpers in this vote",
       "helpersHint": "They get one role, and only here. Administrators set up the roles in the settings.",
       "helperName": "ESN username of helper {{number}}",
@@ -803,10 +825,6 @@
       "empty": "Add the first question to vote on.",
       "question": "Ballot question",
       "majority": "Required majority",
-      "explain": "Explain the rules",
-      "helpRelative": "Relative: the option with the most votes wins.",
-      "helpSimple": "Simple: an option needs more than half of the valid votes.",
-      "helpTwoThirds": "Qualified: an option needs more than 2/3 of the valid votes.",
       "options": "Options",
       "optionLabel": "Option {{number}}",
       "addOption": "Add option",

@@ -12,11 +12,12 @@ import {
 } from '@ga-app/shared';
 import type { BadgeAwarder } from '../../core/badges/awarder.js';
 import { badRequest, conflict, forbidden, tooManyRequests } from '../../core/errors.js';
+import { describeMajority } from '../../core/majority.js';
 import { sessionPermissionsOf } from '../../core/permissions/index.js';
 import { FixedWindowLimiter } from '../../core/rate-limit.js';
 import { buildXlsx, type SheetSpec } from '../../core/spreadsheet.js';
 import { Prisma, type VotingSession } from '../../generated/prisma/client.js';
-import { holderName, resolveRules, sessionStatus, toTicketDto } from './mappers.js';
+import { holderName, sessionStatus, toTicketDto } from './mappers.js';
 import { findQuorum } from './quorum.js';
 import type {
   BallotRow,
@@ -39,12 +40,6 @@ const CHECK_IN_ERRORS = {
   INVALID_QR_TOKEN: 'This QR code has expired. Scan the current one.',
   CHECK_IN_NUMBER_TOO_EARLY: 'Type the number that comes after the QR code you scanned.',
   WRONG_CHECK_IN_NUMBER: 'This number is not on the screen now.',
-} as const;
-
-const MAJORITY_LABELS = {
-  RELATIVE: 'Relative majority',
-  SIMPLE: 'Simple majority',
-  TWO_THIRDS: 'Two-thirds majority',
 } as const;
 
 const WINNER_LABELS = {
@@ -126,12 +121,12 @@ export class VotingResultsService {
   }
 
   private async markPublished(tx: Tx, session: VotingSession): Promise<void> {
+    // From here on, a change of the settings leaves the majorities of this vote alone.
+    await this.repo.lockMajorities(tx);
     const now = new Date();
-    const defaults = await this.repo.getDefaults(tx);
     await this.repo.updateSession(
       session.id,
       {
-        appliedMajorityRules: { ...resolveRules(session, defaults?.votingRules) },
         resultsPublished: true,
         // A form vote already has the quorum of the moment it started.
         ...(session.startsAt
@@ -331,11 +326,19 @@ export class VotingResultsService {
     const sheets: SheetSpec[] = [
       {
         name: 'Results',
-        header: ['Ballot', 'Majority', 'Option', 'Weight', '% of valid', '% of total', 'Outcome'],
+        header: [
+          'Ballot',
+          'Majority',
+          'Option',
+          'Weight',
+          '% of votes that count',
+          '% of total',
+          'Outcome',
+        ],
         rows: results.ballots.flatMap((ballot) => [
           ...ballot.options.map((option) => [
             ballot.text,
-            MAJORITY_LABELS[ballot.majorityType],
+            `${ballot.majority.name}: ${describeMajority(ballot.majority)}`,
             option.label,
             option.weight,
             option.validPercent,
@@ -360,12 +363,6 @@ export class VotingResultsService {
           ['Total weight', results.totalSessionWeight],
           ['Cast weight', results.castWeight],
           ['Absent weight', results.absentWeight],
-          ['Abstentions count as votes cast', results.rules.excludeAbstentions ? 'no' : 'yes'],
-          ['Simple majority', results.rules.simpleStrict ? 'more than 50%' : '50% or more'],
-          [
-            'Two-thirds majority',
-            results.rules.twoThirdsInclusive ? '2/3 or more' : 'more than 2/3',
-          ],
         ],
       },
     ];

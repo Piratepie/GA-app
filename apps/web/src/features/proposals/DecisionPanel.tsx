@@ -92,7 +92,7 @@ export function DecisionPanel({ proposal }: { proposal: ProposalDto }) {
         open={creating}
         title={t('proposals.decision.createVote')}
         description={t('proposals.decision.createVoteText', {
-          majority: t(`voting.majority.${proposal.majority}`),
+          majority: proposal.majority.name,
         })}
         confirmLabel={t('common.create')}
         onConfirm={async () => {

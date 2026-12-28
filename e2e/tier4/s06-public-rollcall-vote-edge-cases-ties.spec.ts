@@ -1,5 +1,6 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
+  AT_LEAST_TWO_THIRDS,
   assertWcagAA,
   attachZeroThirdPartyGuard,
   createVotingSession,
@@ -11,6 +12,7 @@ import {
   PERSONAS,
   test,
   uniqueRunId,
+  withMajority,
 } from '../fixtures/index.js';
 
 test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fraction Edge Cases & Ties', () => {
@@ -31,19 +33,20 @@ test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fracti
       isWeighted: true,
       publishedSince: new Date().toISOString(),
       scrutineers: [PERSONAS.scrutineer.id],
-      majorityRulesOverride: {
-        excludeAbstentions: true,
-        simpleStrict: true,
-        twoThirdsInclusive: true,
-      },
     });
-    await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-      ballots: [
-        { text: `B1 RelTie ${runId}`, majorityType: 'RELATIVE', options: ['A', 'B'] },
-        { text: `B2 Simple50 ${runId}`, majorityType: 'SIMPLE', options: ['A', 'B'] },
-        { text: `B3 TwoThirds ${runId}`, majorityType: 'TWO_THIRDS', options: ['A', 'B'] },
-      ],
-    });
+    await withMajority(adminClient, AT_LEAST_TWO_THIRDS, () =>
+      scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+        ballots: [
+          { text: `B1 RelTie ${runId}`, majorityType: 'RELATIVE', options: ['A', 'B'] },
+          { text: `B2 Simple50 ${runId}`, majorityType: 'SIMPLE', options: ['A', 'B'] },
+          {
+            text: `B3 TwoThirds ${runId}`,
+            majorityType: AT_LEAST_TWO_THIRDS.id,
+            options: ['A', 'B'],
+          },
+        ],
+      }),
+    );
     await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
       voters: [
         {

@@ -1,6 +1,5 @@
 import type { VotingResultsDto } from '@ga-app/shared';
 import type { VotingSession } from '../../generated/prisma/client.js';
-import { resolveRules } from './mappers.js';
 import type { VotingRepository } from './repository.js';
 import { computeResults } from './results.js';
 
@@ -9,8 +8,7 @@ export async function loadResults(
   repo: VotingRepository,
   session: VotingSession,
 ): Promise<VotingResultsDto> {
-  const [defaults, ballots, totals, ticketTotals] = await Promise.all([
-    repo.getDefaults(),
+  const [ballots, totals, ticketTotals] = await Promise.all([
     repo.listBallots(session.id),
     repo.listTotals(session.id),
     repo.ticketTotals(session.id),
@@ -24,7 +22,6 @@ export async function loadResults(
       : undefined;
   return computeResults({
     session,
-    rules: resolveRules(session, defaults?.votingRules),
     ballots,
     totals,
     ticketTotals,

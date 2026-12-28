@@ -3,15 +3,10 @@ import { EMAIL_TEMPLATE_KEYS } from '../constants/index.js';
 import { UserRoleSchema } from './auth.js';
 import { FractionSchema } from './fraction.js';
 import { GaRulesSchema } from './ga-rules.js';
+import { MajoritiesSchema } from './majorities.js';
 
 export const UsersOriginDisplaySchema = z.enum(['country', 'section', 'both']);
 export type UsersOriginDisplay = z.infer<typeof UsersOriginDisplaySchema>;
-
-export const VotingRulesSchema = z.object({
-  excludeAbstentions: z.boolean(),
-  simpleStrict: z.boolean(),
-  twoThirdsInclusive: z.boolean(),
-});
 
 function isValidIanaTimezone(value: string): boolean {
   try {
@@ -78,6 +73,8 @@ export const PublicConfigurationSchema = z.object({
   votingEntityLabel: z.string().min(1),
   /** From the assembly rules, for everybody who sees voting weights. */
   equalVoteShare: FractionSchema,
+  /** For everybody who prepares a vote. */
+  majorities: MajoritiesSchema,
   privacyPolicyUrl: z.string(),
   legalEntityName: z.string(),
   authProviders: PublicAuthProvidersSummarySchema,
@@ -97,7 +94,6 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   openLoginConfirmed: z.boolean(),
   gaCtAreAdministrators: z.boolean(),
   roleMapping: RoleMappingSchema,
-  votingRules: VotingRulesSchema,
   gaRules: GaRulesSchema,
   personalDataRetentionMonths: z.number().int(),
   voterAddressMonths: z.number().int(),
@@ -175,7 +171,8 @@ export const UpdateConfigurationSchema = z
     /** Members of the GA Chairing Team are administrators. */
     gaCtAreAdministrators: z.boolean(),
     roleMapping: z.partialRecord(UserRoleSchema, RolePatternsSchema),
-    votingRules: VotingRulesSchema.partial(),
+    /** Refused when somebody else changed the list after `from` was read. */
+    majorities: z.object({ from: MajoritiesSchema, to: MajoritiesSchema }),
     gaRules: GaRulesSchema.partial(),
     /** Months until old personal data is deleted. */
     personalDataRetentionMonths: z.number().int().min(6).max(36),

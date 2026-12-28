@@ -2,13 +2,16 @@ import {
   type DecideProposalInput,
   dayIn,
   deadlineTypeOf,
+  findMajority,
   type GaRules,
+  type Majority,
   type NotificationEvent,
   type ProposalDeadline,
   type ProposalDto,
   type ProposalListDto,
   type ProposalSummaryDto,
   parseGaRules,
+  parseMajorities,
   proposalDeadlines,
   proposalMajority,
   proposalQuorum,
@@ -33,6 +36,7 @@ const BOARD_NAME = 'International Board';
 
 interface Settings {
   rules: GaRules;
+  majorities: Majority[];
   /** The day it is now in the time zone of the app. */
   today: string;
   isBoard: boolean;
@@ -195,6 +199,7 @@ export class ProposalsService {
     const mapping = RoleMappingSchema.safeParse(config.roleMapping).data;
     return {
       rules: parseGaRules(config.gaRules),
+      majorities: parseMajorities(config.majorities),
       today: dayIn(config.timezone, new Date()),
       isBoard: resolveAppRoles(actor.roles, mapping).includes('INTERNATIONAL_BOARD'),
     };
@@ -341,7 +346,10 @@ function toDto(row: ProposalRow, actor: CurrentUser, settings: Settings): Propos
       (canManage ||
         (actor.permissions.has('proposals.submit') && isOpen(row.event, settings, 'AMENDMENT'))),
     votingSession: toLink(row.votingSession, actor.permissions.has('voting.view'), new Date()),
-    majority: proposalMajority({ kind: row.kind, isAmendment }, settings.rules),
+    majority: findMajority(
+      settings.majorities,
+      proposalMajority({ kind: row.kind, isAmendment }, settings.rules),
+    ),
     quorumRule: proposalQuorum(row.kind),
     parent: row.parent && isVisible(row.parent, actor) ? toSummary(row.parent, actor) : null,
     amendments: row.amendments

@@ -33,7 +33,7 @@ export function MotionVoteDialog({
         motion.kind === 'EXCLUDE'
           ? 'agenda.motions.secretVoteText'
           : 'agenda.motions.publicVoteText',
-        { majority: t(`voting.majority.${motion.majority}`) },
+        { majority: motion.majority.name },
       )}
       confirmLabel={t('common.create')}
       onConfirm={async () => {

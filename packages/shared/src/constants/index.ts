@@ -497,19 +497,6 @@ export const BUILT_IN_BADGE_IDS = BUILT_IN_BADGES.map((b) => b.id);
 
 export const DEFAULT_TIMEZONE = 'Europe/Brussels';
 
-export interface VotingRules {
-  excludeAbstentions: boolean;
-  simpleStrict: boolean;
-  twoThirdsInclusive: boolean;
-}
-
-export const DEFAULT_VOTING_RULES: VotingRules = {
-  excludeAbstentions: true,
-  simpleStrict: true,
-  // ESN Statutes 33.2(c): "more than two-thirds (2/3) of the votes cast", so exactly 2/3 fails.
-  twoThirdsInclusive: false,
-};
-
 export const MIN_TICKET_WEIGHT = 1;
 export const MAX_TICKET_WEIGHT = 999_999;
 export const MAX_VOTERS_PER_SESSION = 10_000;

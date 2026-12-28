@@ -1,13 +1,16 @@
-import type {
-  GuestCodeDto,
-  HolderCandidateDto,
-  QuorumDto,
-  RollCallQrTokenDto,
-  VoteReceiptDto,
-  VoterRollDto,
-  VotingResultsDto,
-  VotingSessionDto,
-  VotingTicketDto,
+import {
+  type AdminConfiguration,
+  DEFAULT_MAJORITIES,
+  type GuestCodeDto,
+  type HolderCandidateDto,
+  type Majority,
+  type QuorumDto,
+  type RollCallQrTokenDto,
+  type VoteReceiptDto,
+  type VoterRollDto,
+  type VotingResultsDto,
+  type VotingSessionDto,
+  type VotingTicketDto,
 } from '@ga-app/shared';
 import {
   createGaEventRow,
@@ -87,27 +90,107 @@ describe('Voting (PostgreSQL 18)', () => {
     return body;
   };
 
-  it('keeps the majority rules of a vote when the defaults change afterwards', async () => {
-    const session = await createVote(admin, { seats: SEATS, isWeighted: true });
-    await vote(nl, session, 'NL', 0);
-    const before = await closeAndCount(session);
+  describe('the majorities of the settings', () => {
+    const atLeastHalf: Majority = {
+      id: 'SIMPLE',
+      name: 'At least half of the votes',
+      needed: { numerator: 1, denominator: 2 },
+      isInclusive: true,
+      countedOver: 'VOTES_CAST',
+    };
+    const others = DEFAULT_MAJORITIES.filter(({ id }) => id !== 'SIMPLE');
+    const unanimous: Majority = {
+      id: 'unanimous',
+      name: 'Unanimous',
+      needed: { numerator: 1, denominator: 1 },
+      isInclusive: true,
+      countedOver: 'ALL_VOTES',
+    };
+    const saveMajorities = async (to: Majority[]) => {
+      const { majorities: from } = await expectOk(
+        admin<AdminConfiguration>('GET', '/configurations'),
+      );
+      await expectOk(admin('PATCH', '/configurations', { majorities: { from, to } }));
+    };
+    const get = async (path: string) => expectOk(admin<VotingSessionDto>('GET', path));
+    const majorityOf = async ({ id }: VotingSessionDto) =>
+      (await get(`/voting-sessions/${id}`)).ballots[0]?.majority;
+    const useUnanimous = (id: string) =>
+      admin<ErrorBody>('PUT', `/voting-sessions/${id}/ballots`, {
+        ballots: [{ text: 'Merge?', majorityType: 'unanimous', options: ['Yes', 'No'] }],
+      });
 
-    await bundle.prismaHandle.prisma.appConfiguration.update({
-      where: { id: 1 },
-      data: {
-        votingRules: { excludeAbstentions: false, simpleStrict: false, twoThirdsInclusive: true },
-      },
+    it('changes them for a prepared vote, and not for one that started or ended', async () => {
+      const [prepared, open, ended] = await Promise.all([
+        createVote(admin, { seats: SEATS, isWeighted: true, start: false }),
+        createVote(admin, { seats: SEATS, isWeighted: true }),
+        createVote(admin, { seats: SEATS, isWeighted: true }),
+      ]);
+      await vote(nl, ended, 'NL', 0);
+      const before = await closeAndCount(ended);
+
+      await saveMajorities([...others, atLeastHalf]);
+      expect(await majorityOf(prepared)).toEqual(atLeastHalf);
+      const simple = DEFAULT_MAJORITIES.find(({ id }) => id === 'SIMPLE');
+      expect(await majorityOf(open)).toEqual(simple);
+      expect(
+        await expectOk(admin<VotingResultsDto>('GET', `/voting-sessions/${ended.id}/results`)),
+      ).toEqual(before);
     });
-    const { body: after } = await admin<VotingResultsDto>(
-      'GET',
-      `/voting-sessions/${session.id}/results`,
-    );
-    expect(after.rules).toEqual({
-      excludeAbstentions: true,
-      simpleStrict: true,
-      twoThirdsInclusive: false,
+
+    it('does not change a show of hands with published results', async () => {
+      const session = await createVote(admin, { type: 'IMMEDIATE', seats: SEATS, start: false });
+      await expectOk(
+        admin('POST', `/voting-sessions/${session.id}/immediate-results`, {
+          ballotCounts: session.ballots.map((ballot) => ({
+            ballotId: ballot.id,
+            optionWeights: { [ballot.options[0]?.id ?? '']: 1 },
+          })),
+        }),
+      );
+      await expectOk(admin('POST', `/voting-sessions/${session.id}/publish-results`));
+      await saveMajorities([...others, atLeastHalf]);
+      expect(await majorityOf(session)).toMatchObject({ name: 'Simple majority' });
     });
-    expect(after).toEqual(before);
+
+    it('counts an own majority over everybody who may vote', async () => {
+      await saveMajorities([...DEFAULT_MAJORITIES, unanimous]);
+      const session = await createVote(admin, { seats: SEATS, isWeighted: true, start: false });
+      await expectOk(useUnanimous(session.id));
+      await expectOk(
+        admin('POST', `/voting-sessions/${session.id}/start`, { endsAt: inMinutes(30) }),
+      );
+      const open = await get(`/voting-sessions/${session.id}`);
+      await vote(nl, open, 'NL', 0);
+      expect((await closeAndCount(open)).ballots[0]).toMatchObject({
+        majority: unanimous,
+        winnerOptionId: null,
+        validWeight: 3,
+        absentWeight: 2,
+        options: [{ validPercent: 60 }, { validPercent: 0 }],
+      });
+    });
+
+    it('lets a vote keep a majority that is removed, and refuses it for other votes', async () => {
+      await saveMajorities([...DEFAULT_MAJORITIES, unanimous]);
+      const [first, second] = await Promise.all([
+        createVote(admin, { start: false }),
+        createVote(admin, { start: false }),
+      ]);
+      await expectOk(useUnanimous(first.id));
+      await saveMajorities(DEFAULT_MAJORITIES);
+
+      await expectOk(useUnanimous(first.id));
+      expect(await majorityOf(first)).toEqual(unanimous);
+      expect(await useUnanimous(second.id)).toMatchObject({
+        status: 400,
+        body: { error: { code: 'UNKNOWN_MAJORITY' } },
+      });
+      const copy = await expectOk(
+        admin<VotingSessionDto>('POST', `/voting-sessions/${first.id}/duplicate`),
+      );
+      expect(await majorityOf(copy)).toEqual(unanimous);
+    });
   });
 
   describe('INVARIANT: one seat, one vote', () => {

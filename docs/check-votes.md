@@ -84,9 +84,9 @@ Do this for each of them:
 | Question               | Required majority | Options                     |
 | ---------------------- | ----------------- | --------------------------- |
 | M1 Budget              | Simple            |                             |
-| M2 New Section         | Qualified (⅔)     |                             |
-| M3 Change the Statutes | Qualified (⅔)     |                             |
-| M4 Overturn a decision | Qualified (⅔)     |                             |
+| M2 New Section         | Two-thirds        |                             |
+| M3 Change the Statutes | Two-thirds        |                             |
+| M4 Overturn a decision | Two-thirds        |                             |
 | M5 New logo            | Simple            |                             |
 | M6 President           | Simple            | Anna, Boris, Carla          |
 | M7 Next host           | Relative          | Atlantis, Camelot, Moonbase |
@@ -95,7 +95,7 @@ Do this for each of them:
 
 | Question           | Required majority |
 | ------------------ | ----------------- |
-| S1 Remove a member | Qualified (⅔)     |
+| S1 Remove a member | Two-thirds        |
 | S2 Year plan       | Simple            |
 
 ## Part 2: The quorum
@@ -219,6 +219,6 @@ Write down the date, the version, and which laptop, phone and browsers you used.
 
 ### If your organisation has other rules
 
-The app follows the Statutes of ESN International unless you change the voting weights or the majority rules under **Settings > Assembly Rules**. In a copy with other rules, work out the expected results again from your own statutes before you vote, and never from what the app shows. The votes here are chosen to be close, so most mistakes change a result: counting countries instead of weights, accepting exactly two thirds, or counting abstentions and absent countries.
+The app follows the Statutes of ESN International unless you change the voting weights or the majorities under **Settings > Assembly Rules**. In a copy with other rules, work out the expected results again from your own statutes before you vote, and never from what the app shows. The votes here are chosen to be close, so most mistakes change a result: counting countries instead of weights, accepting exactly two thirds, or counting abstentions and absent countries.
 
 This page does not check a show of hands, guests who vote with a link, or a very large assembly.

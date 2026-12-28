@@ -14,6 +14,7 @@ export * from './events.js';
 export * from './fraction.js';
 export * from './ga-rules.js';
 export * from './legal.js';
+export * from './majorities.js';
 export * from './media.js';
 export * from './motions.js';
 export * from './national-organisations.js';

@@ -1,13 +1,14 @@
-import type {
-  AgendaDto,
-  DelegationListDto,
-  LiveMessagesResponseSchema,
-  PracticePersonDto,
-  RehearsalStatusDto,
-  TopicsListDto,
-  VotingResultsDto,
-  VotingSessionDto,
-  VotingSessionSummaryDto,
+import {
+  type AgendaDto,
+  DEFAULT_MAJORITIES,
+  type DelegationListDto,
+  type LiveMessagesResponseSchema,
+  type PracticePersonDto,
+  type RehearsalStatusDto,
+  type TopicsListDto,
+  type VotingResultsDto,
+  type VotingSessionDto,
+  type VotingSessionSummaryDto,
 } from '@ga-app/shared';
 import { createSessionCookie, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import pg from 'pg';
@@ -128,7 +129,7 @@ describe('Rehearsal (PostgreSQL 18)', () => {
       data: {
         votingEntityLabel: 'Member section',
         allowedCountries: ['Belgium'],
-        votingRules: { excludeAbstentions: false, simpleStrict: true, twoThirdsInclusive: true },
+        majorities: DEFAULT_MAJORITIES.toReversed(),
       },
     });
     expect(await start()).toMatchObject({ isRunning: true });
@@ -138,7 +139,7 @@ describe('Rehearsal (PostgreSQL 18)', () => {
     expect(config).toMatchObject({
       votingEntityLabel: 'Member section',
       allowedCountries: [],
-      votingRules: { excludeAbstentions: false, twoThirdsInclusive: true },
+      majorities: DEFAULT_MAJORITIES.toReversed(),
       administrators: ['practice_chair'],
     });
     const agenda = await expectOk(chair<AgendaDto>('GET', '/agenda'));

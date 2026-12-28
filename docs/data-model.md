@@ -108,7 +108,7 @@ erDiagram
 - `VotingPublicChoice` is never written for a secret vote.
 - A seat can vote once, because `votedAt` is filled in only while it is empty. `idempotencyKey` recognises a second try of the same vote.
 - Weights are whole numbers, and totals are `BigInt`. Never store a percentage or a rounded weight.
-- `appliedMajorityRules` and `appliedQuorum` are copies from the moment that voting started or the results were published. So a new setting does not change an old result.
+- `VotingBallot.majority` and `appliedQuorum` are copies of the rules. A new setting changes `majority` only in votes that did not start and are not published, so it does not change an old result.
 - A seat has no link to an organisation or a delegation. When the voter list is filled from the published weights, `voterIdentifier` gets the code of the organisation, and the app compares that. A later change in a delegation does not move a seat by itself.
 
 ## The plenary
