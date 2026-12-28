@@ -17,6 +17,7 @@ export const AGENDA_MATRIX: MatrixEntry[] = [
     previous: '',
   })),
   entry('DELETE /agenda/items/:id', adminOnly(200), item),
+  entry('GET /agenda/:eventId/changes', signedIn(200), event),
   entry('PUT /agenda/:eventId', adminOnly(200), event, () => ({ isListOpen: false })),
   entry('POST /agenda/:eventId/items', adminOnly(200), event, () => ITEM),
   entry('PUT /agenda/:eventId/order', adminOnly(200), event, (f) => ({ itemIds: [f.itemId] })),

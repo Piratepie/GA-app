@@ -1870,6 +1870,23 @@
       "noVoters": "Nobody yet, I will add the voters",
       "waitingNow": "Procedural proposal for the chair"
     },
+    "changes": {
+      "title": "Changes to the agenda",
+      "open": "See what the assembly changed",
+      "empty": "The assembly has not changed this agenda.",
+      "adoptedAt": "Changed on {{time}}",
+      "before": "Previous agenda",
+      "after": "New agenda",
+      "afterNow": "New agenda, as it is now",
+      "noItems": "No items",
+      "marks": {
+        "removed": "Removed",
+        "added": "New",
+        "moved": "Moved",
+        "renamed": "New title",
+        "retimed": "New time"
+      }
+    },
     "explanation": "Explanation and links",
     "writeContext": "Write an explanation",
     "editContext": "Change the explanation",

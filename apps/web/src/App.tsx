@@ -69,6 +69,10 @@ const DelegationFormPage = lazyPage(
   () => import('@/features/delegations/DelegationFormPage'),
   'DelegationFormPage',
 );
+const AgendaChangesPage = lazyPage(
+  () => import('@/features/agenda/AgendaChangesPage'),
+  'AgendaChangesPage',
+);
 const AgendaPage = lazyPage(() => import('@/features/agenda/AgendaPage'), 'AgendaPage');
 const AgendaProjectorPage = lazyPage(
   () => import('@/features/agenda/AgendaProjectorPage'),
@@ -296,6 +300,14 @@ function AppRoutes() {
               element={
                 <RequireModuleEnabled moduleKey="agenda">
                   <AgendaPage />
+                </RequireModuleEnabled>
+              }
+            />
+            <Route
+              path="/agenda/changes"
+              element={
+                <RequireModuleEnabled moduleKey="agenda">
+                  <AgendaChangesPage />
                 </RequireModuleEnabled>
               }
             />

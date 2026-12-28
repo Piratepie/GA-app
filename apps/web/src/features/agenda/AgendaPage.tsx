@@ -93,6 +93,14 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
       ) : (
         <AgendaItems agenda={agenda} eventId={eventId} linkedId={linkedId} />
       )}
+      {agenda.wasChanged && (
+        <Link
+          to={`/agenda/changes?event=${eventId}`}
+          className={buttonVariants({ variant: 'outline' })}
+        >
+          {t('agenda.changes.open')}
+        </Link>
+      )}
     </>
   );
 }

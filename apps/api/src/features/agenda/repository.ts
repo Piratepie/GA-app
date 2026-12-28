@@ -1,5 +1,6 @@
-import type { SaveAgendaItemInput } from '@ga-app/shared';
+import type { AgendaChangeItem, SaveAgendaItemInput } from '@ga-app/shared';
 import { findCurrentEvent } from '../../core/current-event.js';
+import { iso } from '../../core/dates.js';
 import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
 import { isConfirmedDelegate } from '../../core/delegations.js';
 import type {
@@ -221,6 +222,43 @@ export class AgendaRepository {
 
   updateMotion(tx: Tx, id: string, data: Prisma.MotionUncheckedUpdateInput): Promise<unknown> {
     return tx.motion.update({ where: { id }, data });
+  }
+
+  /** Keeps the agenda as it is now, before anybody changes it because of this motion. */
+  async keepAgendaBefore(tx: Tx, { id, eventId, text }: MotionRow): Promise<void> {
+    const itemsBefore = await this.listChangeItems(eventId, tx);
+    await tx.agendaChange.create({ data: { eventId, motionId: id, reason: text, itemsBefore } });
+  }
+
+  async adoptAgendaChange(tx: Tx, motionId: string, adoptedAt: Date): Promise<void> {
+    await tx.agendaChange.updateMany({ where: { motionId }, data: { adoptedAt } });
+  }
+
+  async dropAgendaChange(tx: Tx, motionId: string): Promise<void> {
+    await tx.agendaChange.deleteMany({ where: { motionId } });
+  }
+
+  async wasChanged(eventId: string): Promise<boolean> {
+    const where = { eventId, adoptedAt: { not: null } };
+    return (await this.prisma.agendaChange.findFirst({ where, select: { id: true } })) !== null;
+  }
+
+  /** What the assembly adopted, the last one first. */
+  listChanges(eventId: string) {
+    return this.prisma.agendaChange.findMany({
+      where: { eventId, adoptedAt: { not: null } },
+      orderBy: { adoptedAt: 'desc' },
+    });
+  }
+
+  /** The agenda in the form in which a change keeps it. */
+  async listChangeItems(eventId: string, tx: Tx = this.prisma): Promise<AgendaChangeItem[]> {
+    const items = await tx.agendaItem.findMany({
+      where: { eventId },
+      select: { id: true, title: true, startsAt: true, minutes: true },
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    });
+    return items.map((item) => ({ ...item, startsAt: iso(item.startsAt) }));
   }
 
   addObjection(tx: Tx, motionId: string, userId: string): Promise<unknown> {

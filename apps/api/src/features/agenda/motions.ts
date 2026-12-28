@@ -197,6 +197,7 @@ export class AgendaMotions {
       openedAt: new Date(),
       itemId: agenda.currentItemId,
     });
+    if (motion.kind === 'CHANGE_AGENDA') await this.repo.keepAgendaBefore(tx, motion);
   }
 
   private async close(
@@ -207,6 +208,11 @@ export class AgendaMotions {
   ): Promise<void> {
     const now = new Date();
     await this.repo.updateMotion(tx, motion.id, { status, closedAt: now });
+    if (motion.kind === 'CHANGE_AGENDA') {
+      await (status === 'ADOPTED'
+        ? this.repo.adoptAgendaChange(tx, motion.id, now)
+        : this.repo.dropAgendaChange(tx, motion.id));
+    }
     if (motion.openedAt && agenda.currentItemId) {
       await this.repo.resumeSpeaking(tx, agenda.currentItemId, motion.openedAt, now);
     }

@@ -1,4 +1,6 @@
 import type {
+  AgendaChangeItem,
+  AgendaChangesDto,
   AgendaDto,
   AgendaItemContextDto,
   AgendaItemDto,
@@ -56,6 +58,7 @@ export class AgendaService {
       speakingSeconds: agenda?.speakingSeconds ?? null,
       streamUrl: isVisible ? (agenda?.streamUrl ?? null) : null,
       currentItemId,
+      wasChanged: event && isVisible ? await this.repo.wasChanged(event.id) : false,
       items: items.map((item) => toItemDto(item, actor, now)),
       speaking:
         speakers.filter((row) => row.calledAt).map((row) => toSpeakerDto(row, actor))[0] ?? null,
@@ -77,6 +80,29 @@ export class AgendaService {
       await this.deps.statistics.recordRead('AGENDA', null, actor);
     }
     return agenda;
+  }
+
+  /** Each earlier agenda next to the one that followed it. */
+  async listChanges(eventId: string, actor: CurrentUser): Promise<AgendaChangesDto> {
+    if (!(await this.repo.findEvent(eventId))) throw this.eventNotFound();
+    const isVisible =
+      actor.permissions.has('agenda.manage') ||
+      (await this.repo.findAgenda(eventId))?.isPublished === true;
+    if (!isVisible) return { changes: [] };
+    const [rows, now] = await Promise.all([
+      this.repo.listChanges(eventId),
+      this.repo.listChangeItems(eventId),
+    ]);
+    const before = rows.map((row) => row.itemsBefore as unknown as AgendaChangeItem[]);
+    return {
+      changes: rows.map((row, index) => ({
+        id: row.id,
+        reason: row.reason,
+        adoptedAt: iso(row.adoptedAt) ?? '',
+        before: before[index] ?? [],
+        after: before[index - 1] ?? now,
+      })),
+    };
   }
 
   // --- Items -----------------------------------------------------------------------------------

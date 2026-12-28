@@ -66,6 +66,8 @@ export const AgendaSchema = z.object({
   /** Where the plenary can be watched. Hidden together with the items. */
   streamUrl: z.string().nullable(),
   currentItemId: z.string().nullable(),
+  /** The assembly changed this agenda, so there is an earlier one to read. */
+  wasChanged: z.boolean(),
   items: z.array(AgendaItemSchema),
   speaking: SpeakerSchema.nullable(),
   /** In the order in which they get the floor. */
@@ -84,6 +86,30 @@ export const AgendaSchema = z.object({
   now: z.string(),
 });
 export type AgendaDto = z.infer<typeof AgendaSchema>;
+
+const AgendaChangeItemSchema = AgendaItemSchema.pick({
+  id: true,
+  title: true,
+  startsAt: true,
+  minutes: true,
+});
+export type AgendaChangeItem = z.infer<typeof AgendaChangeItemSchema>;
+
+/** Every change of the agenda that the assembly adopted, the last one first. */
+export const AgendaChangesSchema = z.object({
+  changes: z.array(
+    z.object({
+      id: z.string(),
+      /** What was proposed. */
+      reason: z.string(),
+      adoptedAt: z.string(),
+      before: z.array(AgendaChangeItemSchema),
+      /** For the last change this is the agenda as it is now. */
+      after: z.array(AgendaChangeItemSchema),
+    }),
+  ),
+});
+export type AgendaChangesDto = z.infer<typeof AgendaChangesSchema>;
 
 export const SaveAgendaItemSchema = z.object({
   title: z.string().trim().min(1).max(200),

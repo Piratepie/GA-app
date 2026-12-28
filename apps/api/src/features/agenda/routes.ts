@@ -1,4 +1,5 @@
 import {
+  AgendaChangesSchema,
   AgendaItemContextSchema,
   AgendaSchema,
   OrderAgendaSchema,
@@ -113,6 +114,20 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       responses,
     }),
     async (c) => c.json(await service.deleteItem(c.req.valid('param').id, currentUser(c)), 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/{eventId}/changes',
+      tags,
+      policy: requireAuth,
+      module: 'agenda',
+      request: { params: EventParam },
+      responses: { 200: json('What the assembly changed', AgendaChangesSchema), ...errors },
+    }),
+    async (c) =>
+      c.json(await service.listChanges(c.req.valid('param').eventId, currentUser(c)), 200),
   );
 
   router.openapi(

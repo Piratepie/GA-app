@@ -1,4 +1,4 @@
-import type { AgendaDto, PermissionRoleDto } from '@ga-app/shared';
+import type { AgendaChangesDto, AgendaDto, PermissionRoleDto } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
@@ -268,5 +268,52 @@ describe('Procedural proposals (PostgreSQL 18)', () => {
     const badSecret = await set(secretReqId, 'VOTING', { votingSessionId: secretVote.id });
     expect([badSecret.status, badSecret.body.error.code]).toEqual([400, 'WRONG_SESSION_TYPE']);
     await expectOk(set(secretReqId, 'VOTING', { votingSessionId: publicVote.id }));
+  });
+
+  it('keeps the agenda as it was before each change that the assembly adopted', async () => {
+    const changes = async (client: ApiClient) =>
+      (await expectOk(client<AgendaChangesDto>('GET', `${path}/changes`))).changes;
+    const titles = (items: { title: string }[]) => items.map((item) => item.title);
+    const add = (title: string) => expectOk(chair('POST', `${path}/items`, { title }));
+    const body = (text: string) => ({ kind: 'CHANGE_AGENDA', text });
+
+    // The chair prepares the new agenda while people vote on it
+    const first = await openMotion(nl, body('Add a break'));
+    await add('Break');
+    expect((await get(guest)).wasChanged).toBe(false);
+    expect(await changes(guest)).toEqual([]);
+    await expectOk(set(first, 'ADOPTED'));
+    expect((await get(guest)).wasChanged).toBe(true);
+
+    // What the assembly does not adopt leaves no trace, and neither does another kind
+    const rejected = await openMotion(nl, body('Skip the budget'));
+    await expectOk(set(rejected, 'VOTING'));
+    await expectOk(set(rejected, 'REJECTED'));
+    const withdrawn = await openMotion(nl, body('Go home'));
+    await expectOk(nl('DELETE', `${path}/motions/${withdrawn}`));
+    await expectOk(set(await openMotion(nl, { kind: 'HOLD_VOTE' }), 'ADOPTED'));
+    expect(await bundle.deps.prisma.agendaChange.count()).toBe(1);
+
+    const second = await openMotion(it_, body('Add a party'));
+    await expectOk(set(second, 'ADOPTED'));
+    await add('Party');
+    const all = await changes(guest);
+    expect(all.map((change) => change.reason)).toEqual(['Add a party', 'Add a break']);
+    expect(all.map((change) => [titles(change.before), titles(change.after)])).toEqual([
+      [
+        ['Budget', 'Break'],
+        ['Budget', 'Break', 'Party'],
+      ],
+      [['Budget'], ['Budget', 'Break']],
+    ]);
+
+    // The history does not disappear with the person who asked for the change
+    await bundle.deps.prisma.motion.deleteMany({ where: { id: first } });
+    expect(await changes(guest)).toHaveLength(2);
+
+    await expectOk(chair('PUT', path, { isPublished: false }));
+    expect(await changes(guest)).toEqual([]);
+    expect((await get(guest)).wasChanged).toBe(false);
+    expect(await changes(chair)).toHaveLength(2);
   });
 });
