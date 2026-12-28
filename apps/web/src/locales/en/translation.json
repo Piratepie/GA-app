@@ -1744,7 +1744,6 @@
     "break": "Break",
     "upNext": "Next: {{title}}",
     "upNextAt": "Next: {{title}}, {{time}}",
-    "plannedTime": "Planned: {{time}}",
     "changeNextStart": "Change when the next item starts",
     "itemTitle": "Title",
     "itemDescription": "Description",

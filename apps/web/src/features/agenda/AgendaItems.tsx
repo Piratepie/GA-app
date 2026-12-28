@@ -7,23 +7,29 @@ import { ActionBar } from '@/components/ui/action-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
-import { formatDate, formatPeriod } from '@/lib/dates';
+import { formatPeriod, formatWeekday } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { AgendaItemDialog } from './AgendaItemDialog';
 import { useChangeAgenda } from './api';
 import { EditContextButton, ItemDetails } from './ItemContext';
-import { plannedTimes } from './times';
+import { agendaDays, agendaTimes } from './times';
 
 export function AgendaItems({
   agenda,
   eventId,
   linkedId,
+  chosenItemId,
+  onChooseItem,
 }: {
   agenda: AgendaDto;
   eventId: string;
   /** The item a link points at. */
   linkedId: string | null;
+  /** The day of this item is shown. */
+  chosenItemId: string | null;
+  onChooseItem: (id: string | null) => void;
 }) {
   const { t } = useTranslation();
   const change = useChangeAgenda(eventId);
@@ -31,85 +37,108 @@ export function AgendaItems({
   const [editing, setEditing] = useState<AgendaItemDto | null>(null);
   const [deleting, setDeleting] = useState<AgendaItemDto | null>(null);
 
-  // An item without a time belongs to the day of the one before it.
-  let day = '';
-  const times = plannedTimes(agenda.items);
-  const rows = agenda.items.map((item, index) => {
-    const itemDay = item.startsAt ? formatDate(item.startsAt, config.timezone) : day;
-    const isNewDay = itemDay !== day;
-    day = itemDay;
-    const { startsAt, endsAt } = times[index] ?? {};
-    const time = startsAt ? formatPeriod(startsAt, endsAt ?? null, config.timezone) : null;
-    return { item, time, newDay: isNewDay ? day : null };
-  });
+  const times = agendaTimes(agenda);
+  const { days, shown, rows } = agendaDays(agenda, config.timezone, chosenItemId);
 
-  const move = (index: number, by: -1 | 1) => {
+  /** Changes places with the item above or below it, and the screen follows to another day. */
+  const move = (row: number, by: -1 | 1) => {
+    const from = rows[row]?.index ?? 0;
+    const to = rows[row + by]?.index ?? from + by;
     const itemIds = agenda.items.map((item) => item.id);
-    const [moved] = itemIds.splice(index, 1);
-    if (moved) itemIds.splice(index + by, 0, moved);
+    const [moved] = itemIds.splice(from, 1);
+    if (!moved) return;
+    itemIds.splice(to, 0, moved);
+    onChooseItem(moved);
     change.mutate({ action: 'order', itemIds });
   };
+
+  const timeText = (index: number) => {
+    const { startsAt, endsAt = null } = times[index] ?? {};
+    return startsAt ? formatPeriod(startsAt, endsAt, config.timezone) : null;
+  };
+
+  const list = (
+    <ol className="divide-y divide-border rounded-xl border border-border bg-background [&>:first-child_:is(details,summary)]:rounded-t-xl [&>:last-child_:is(details,summary)]:rounded-b-xl">
+      {rows.map(({ item, index }, row) => (
+        <ItemRow
+          key={item.id}
+          item={item}
+          number={index + 1}
+          time={timeText(index)}
+          newDay={row === 0 ? shown : null}
+          isCurrent={item.id === agenda.currentItemId}
+          isLinked={item.id === linkedId}
+        >
+          {agenda.canManage && (
+            <div className="flex flex-wrap items-center gap-1">
+              {item.id !== agenda.currentItemId && (
+                <Button
+                  variant="outline"
+                  disabled={change.isPending}
+                  aria-label={t('agenda.discussItem', { title: item.title })}
+                  onClick={() => change.mutate({ action: 'current', itemId: item.id })}
+                >
+                  {t('agenda.discuss')}
+                </Button>
+              )}
+              <IconButton
+                label={t('agenda.moveUp', { title: item.title })}
+                icon={ArrowUp}
+                disabled={index === 0 || change.isPending}
+                onClick={() => move(row, -1)}
+              />
+              <IconButton
+                label={t('agenda.moveDown', { title: item.title })}
+                icon={ArrowDown}
+                disabled={index === agenda.items.length - 1 || change.isPending}
+                onClick={() => move(row, 1)}
+              />
+            </div>
+          )}
+          {item.canEditContext && <EditContextButton item={item} />}
+          <CopyLinkButton path={`/agenda?event=${eventId}&item=${item.id}`} to={item.title} />
+          {agenda.canManage && (
+            <ActionBar
+              isInRow
+              label={item.title}
+              more={[
+                { label: t('common.edit'), onSelect: () => setEditing(item) },
+                {
+                  label: t('common.delete'),
+                  onSelect: () => setDeleting(item),
+                  isDestructive: true,
+                },
+              ]}
+            />
+          )}
+        </ItemRow>
+      ))}
+    </ol>
+  );
 
   return (
     <>
       <h2 className="sr-only">{t('agenda.programme')}</h2>
-      {/* One list for all days, so that an item stays open when it moves to another day. */}
-      <ol className="divide-y divide-border rounded-xl border border-border bg-background [&>:first-child_:is(details,summary)]:rounded-t-xl [&>:last-child_:is(details,summary)]:rounded-b-xl">
-        {rows.map(({ item, time, newDay }, index) => (
-          <ItemRow
-            key={item.id}
-            item={item}
-            number={index + 1}
-            time={time}
-            newDay={newDay}
-            isCurrent={item.id === agenda.currentItemId}
-            isLinked={item.id === linkedId}
-          >
-            {agenda.canManage && (
-              <div className="flex flex-wrap items-center gap-1">
-                {item.id !== agenda.currentItemId && (
-                  <Button
-                    variant="outline"
-                    disabled={change.isPending}
-                    aria-label={t('agenda.discussItem', { title: item.title })}
-                    onClick={() => change.mutate({ action: 'current', itemId: item.id })}
-                  >
-                    {t('agenda.discuss')}
-                  </Button>
-                )}
-                <IconButton
-                  label={t('agenda.moveUp', { title: item.title })}
-                  icon={ArrowUp}
-                  disabled={index === 0 || change.isPending}
-                  onClick={() => move(index, -1)}
-                />
-                <IconButton
-                  label={t('agenda.moveDown', { title: item.title })}
-                  icon={ArrowDown}
-                  disabled={index === rows.length - 1 || change.isPending}
-                  onClick={() => move(index, 1)}
-                />
-              </div>
-            )}
-            {item.canEditContext && <EditContextButton item={item} />}
-            <CopyLinkButton path={`/agenda?event=${eventId}&item=${item.id}`} to={item.title} />
-            {agenda.canManage && (
-              <ActionBar
-                isInRow
-                label={item.title}
-                more={[
-                  { label: t('common.edit'), onSelect: () => setEditing(item) },
-                  {
-                    label: t('common.delete'),
-                    onSelect: () => setDeleting(item),
-                    isDestructive: true,
-                  },
-                ]}
-              />
-            )}
-          </ItemRow>
-        ))}
-      </ol>
+      {days.length > 1 ? (
+        <Tabs
+          value={shown ?? ''}
+          onValueChange={(day) =>
+            onChooseItem(days.find((entry) => entry.day === day)?.firstItemId ?? null)
+          }
+        >
+          <TabsList>
+            {days.map(({ day, date }) => (
+              <TabsTrigger key={day} value={day ?? ''}>
+                {formatWeekday(date, config.timezone)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {/* One panel for all days, so that an item stays open when it moves to another day. */}
+          <TabsContent value={shown ?? ''}>{list}</TabsContent>
+        </Tabs>
+      ) : (
+        list
+      )}
       {editing && (
         <AgendaItemDialog eventId={eventId} item={editing} onClose={() => setEditing(null)} />
       )}
@@ -157,7 +186,7 @@ function ItemRow({
 }: {
   item: AgendaItemDto;
   number: number;
-  /** From when until when, if that is planned. */
+  /** From when until when, if that is known. */
   time: string | null;
   /** The day, for the first item of it. */
   newDay: string | null;

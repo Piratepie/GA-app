@@ -1,4 +1,5 @@
 import type {
+  AddAgendaItemInput,
   AgendaDto,
   AgendaItemContextDto,
   AgendaItemDto,
@@ -83,7 +84,7 @@ export class AgendaService {
 
   async addItem(
     eventId: string,
-    input: SaveAgendaItemInput,
+    input: AddAgendaItemInput,
     actor: CurrentUser,
   ): Promise<AgendaDto> {
     await this.assertLinksExist(input);
@@ -158,9 +159,9 @@ export class AgendaService {
       if (previous === itemId) return;
       if (previous) {
         await this.repo.finishSpeaking(tx, previous, now);
-        if (completePrevious) await this.repo.setItemDone(tx, previous, now);
+        if (completePrevious) await this.repo.finishItem(tx, previous, now);
       }
-      if (itemId) await this.repo.setItemDone(tx, itemId, null);
+      if (itemId) await this.repo.startItem(tx, itemId, now);
       await this.repo.updateAgenda(tx, eventId, { currentItemId: itemId, isListOpen: true });
     });
   }
@@ -349,6 +350,8 @@ function toItemDto(item: AgendaItemRow, actor: CurrentUser, now: Date): AgendaIt
     canEditContext: canEditContext(item, actor),
     startsAt: iso(item.startsAt),
     minutes: item.minutes,
+    startedAt: iso(item.startedAt),
+    doneAt: iso(item.doneAt),
     isDone: item.doneAt !== null,
     proposal: toProposalLink(item.proposal, actor),
     topic: toLink(item.topic, actor.permissions.has('topics.manage'), now),

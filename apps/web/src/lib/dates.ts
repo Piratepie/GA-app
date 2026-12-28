@@ -33,6 +33,11 @@ export function formatDate(iso: string, timeZone?: string | null): string {
   return format(iso, { dateStyle: 'long' }, timeZone);
 }
 
+/** A short name for a day of an assembly, such as Fri 1 May, in the given IANA time zone. */
+export function formatWeekday(iso: string, timeZone?: string | null): string {
+  return format(iso, { weekday: 'short', day: 'numeric', month: 'short' }, timeZone);
+}
+
 /** The time only, in the given IANA time zone. */
 export function formatTime(iso: string, timeZone?: string | null): string {
   return format(iso, { timeStyle: 'short' }, timeZone);

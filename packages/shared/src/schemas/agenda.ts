@@ -46,8 +46,12 @@ export const AgendaItemSchema = z.object({
   /** The context is fetched when somebody opens the item, because this list is sent very often. */
   hasContext: z.boolean(),
   canEditContext: z.boolean(),
+  /** What the chair filled in. Empty when it follows the item before it. */
   startsAt: z.string().nullable(),
   minutes: z.number().int().nullable(),
+  /** When it really started and ended. */
+  startedAt: z.string().nullable(),
+  doneAt: z.string().nullable(),
   isDone: z.boolean(),
   proposal: AgendaLinkSchema.nullable(),
   topic: AgendaLinkSchema.nullable(),
@@ -95,6 +99,12 @@ export const SaveAgendaItemSchema = z.object({
   votingSessionId: z.string().min(1).nullable().default(null),
 });
 export type SaveAgendaItemInput = z.infer<typeof SaveAgendaItemSchema>;
+
+export const AddAgendaItemSchema = SaveAgendaItemSchema.extend({
+  /** Only for an item without a time. One with a time goes before the first that starts later. */
+  afterItemId: z.string().min(1).optional(),
+});
+export type AddAgendaItemInput = z.infer<typeof AddAgendaItemSchema>;
 
 /** Rich text about an item: an explanation, and links to documents. */
 export const AgendaItemContextSchema = z.object({ content: z.string().max(50_000) });

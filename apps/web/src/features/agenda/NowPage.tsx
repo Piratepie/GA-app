@@ -191,9 +191,7 @@ function Header({
           {current?.title ?? t('now.noItem')}
         </h1>
       </div>
-      {currentTime && (
-        <p className="text-muted-foreground">{t('agenda.plannedTime', { time: currentTime })}</p>
-      )}
+      {currentTime && <p className="text-muted-foreground">{currentTime}</p>}
       {!current && next && (
         <p className={cn('break-words', nextTime ? 'font-semibold' : 'text-muted-foreground')}>
           {nextTime

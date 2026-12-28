@@ -66,9 +66,7 @@ function Screen({ agenda, receivedAt }: { agenda: AgendaDto; receivedAt: number 
         <h1 className="text-4xl font-bold break-words lg:text-6xl">
           {current ? `${index + 1}. ${current.title}` : t('agenda.break')}
         </h1>
-        {currentTime && (
-          <p className="text-2xl lg:text-3xl">{t('agenda.plannedTime', { time: currentTime })}</p>
-        )}
+        {currentTime && <p className="text-2xl lg:text-3xl">{currentTime}</p>}
         {next && (
           <p
             className={cn(
