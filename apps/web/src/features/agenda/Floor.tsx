@@ -5,7 +5,8 @@ import { ActionBar } from '@/components/ui/action-bar';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
 import type { useChangeAgenda } from './api';
-import { CoveredQuestions } from './CoveredQuestions';
+import { SettledNote, SettledQuestions } from './SettledQuestions';
+import type { Settling } from './SettleQuestionDialog';
 import { SpeakerContext } from './SpeakerContext';
 import { SpeakerName } from './SpeakerName';
 import { SpeakerRow } from './SpeakerRow';
@@ -18,15 +19,15 @@ interface Props {
 }
 
 /** These open a dialog, which the page keeps, so that it stays when the floor moves to a row. */
-interface CoverProps extends Props {
-  onCover: (question: SpeakerDto) => void;
+interface SettleProps extends Props {
+  onSettle: (settling: Settling) => void;
 }
-interface AskProps extends CoverProps {
+interface AskProps extends SettleProps {
   onAsk: () => void;
 }
 
 /** Who speaks and for how long, and the next step: for the chair, or for somebody who wants to speak. */
-export function Floor({ agenda, change, onAsk, onCover }: AskProps) {
+export function Floor({ agenda, change, onAsk, onSettle }: AskProps) {
   const { t } = useTranslation();
   const { speaking, canManage, motions } = agenda;
   return (
@@ -58,7 +59,7 @@ export function Floor({ agenda, change, onAsk, onCover }: AskProps) {
       {canManage ? (
         <ChairSteps agenda={agenda} change={change} />
       ) : (
-        <AskForFloor agenda={agenda} change={change} onAsk={onAsk} onCover={onCover} />
+        <AskForFloor agenda={agenda} change={change} onAsk={onAsk} onSettle={onSettle} />
       )}
     </div>
   );
@@ -94,9 +95,9 @@ function ChairSteps({ agenda, change }: Props) {
   );
 }
 
-export function WaitingList({ agenda, change, onCover }: CoverProps) {
+export function WaitingList({ agenda, change, onSettle }: SettleProps) {
   const { t } = useTranslation();
-  const { waiting, canManage, covered } = agenda;
+  const { waiting, canManage, covered, rejected } = agenda;
   return (
     <>
       <ol className="divide-y divide-border">
@@ -107,16 +108,24 @@ export function WaitingList({ agenda, change, onCover }: CoverProps) {
                 isInRow
                 label={nameWithTitle(speaker)}
                 more={[
-                  speaker.kind === 'QUESTION' && {
-                    label: t('agenda.cover'),
-                    onSelect: () => onCover(speaker),
+                  isQuestion(speaker) && {
+                    label: t('agenda.settle.covered.button'),
+                    onSelect: () => onSettle({ as: 'covered', question: speaker }),
                   },
-                  !speaker.isOwn && {
-                    label: t('agenda.removeSpeaker'),
-                    isDestructive: true,
-                    disabled: change.isPending,
-                    onSelect: () => change.mutate({ action: 'removeSpeaker', id: speaker.id }),
-                  },
+                  isQuestion(speaker) &&
+                    !speaker.isOwn && {
+                      label: t('agenda.settle.rejected.button'),
+                      isDestructive: true,
+                      onSelect: () => onSettle({ as: 'rejected', question: speaker }),
+                    },
+                  // For a question of somebody else, the chair has to say why.
+                  !isQuestion(speaker) &&
+                    !speaker.isOwn && {
+                      label: t('agenda.removeSpeaker'),
+                      isDestructive: true,
+                      disabled: change.isPending,
+                      onSelect: () => change.mutate({ action: 'removeSpeaker', id: speaker.id }),
+                    },
                 ]}
               >
                 {/* The first one has the large button above the list */}
@@ -132,10 +141,21 @@ export function WaitingList({ agenda, change, onCover }: CoverProps) {
           </SpeakerRow>
         ))}
       </ol>
-      <CoveredQuestions covered={covered} />
+      <SettledQuestions
+        summary={t('agenda.covered', { count: covered.length })}
+        questions={covered}
+      />
+      {canManage && (
+        <SettledQuestions
+          summary={t('agenda.rejected', { count: rejected.length })}
+          questions={rejected}
+        />
+      )}
     </>
   );
 }
+
+const isQuestion = ({ kind }: SpeakerDto) => kind === 'QUESTION';
 
 /** Tells apart several requests of the same person, for somebody who only hears the buttons. */
 function nameWithTitle({ name, title }: SpeakerDto): string {
@@ -160,11 +180,11 @@ function GiveFloorButton({
 }
 
 /** Somebody's places on the list, and the button to join it. */
-export function AskForFloor({ agenda, change, onAsk, onCover }: AskProps) {
+export function AskForFloor({ agenda, change, onAsk, onSettle }: AskProps) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const own = agenda.waiting.filter((speaker) => speaker.isOwn);
-  const ownCovered = agenda.covered.filter((question) => question.isOwn);
+  const ownSettled = [...agenda.covered, ...agenda.rejected].filter(({ isOwn }) => isOwn);
   const places = own.map((speaker) => String(agenda.waiting.indexOf(speaker) + 1));
   if (user?.isBanned) return null;
   return (
@@ -181,14 +201,14 @@ export function AskForFloor({ agenda, change, onAsk, onCover }: AskProps) {
                   <SpeakerSubject speaker={speaker} />
                 </div>
                 <div className="flex flex-wrap gap-x-4">
-                  {speaker.kind === 'QUESTION' && (
+                  {isQuestion(speaker) && (
                     <Button
                       variant="link"
                       className="px-0"
-                      aria-label={`${t('agenda.cover')}: ${speaker.title}`}
-                      onClick={() => onCover(speaker)}
+                      aria-label={`${t('agenda.settle.covered.button')}: ${speaker.title}`}
+                      onClick={() => onSettle({ as: 'covered', question: speaker })}
                     >
-                      {t('agenda.cover')}
+                      {t('agenda.settle.covered.button')}
                     </Button>
                   )}
                   <Button
@@ -206,15 +226,13 @@ export function AskForFloor({ agenda, change, onAsk, onCover }: AskProps) {
           </ul>
         </div>
       )}
-      {ownCovered.length > 0 && (
+      {ownSettled.length > 0 && (
         <div role="status">
           <ul className="space-y-2">
-            {ownCovered.map((question) => (
+            {ownSettled.map((question) => (
               <li key={question.id} className="rounded-lg bg-surface px-4 py-3">
                 <SpeakerSubject speaker={question} />
-                <p className="break-words">
-                  {t('agenda.coveredByName', { name: question.coveredBy })}
-                </p>
+                <SettledNote question={question} />
               </li>
             ))}
           </ul>

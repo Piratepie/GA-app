@@ -4,6 +4,7 @@ import type {
   AgendaItemDto,
   CoverQuestionInput,
   NotificationEvent,
+  RejectQuestionInput,
   RequestFloorInput,
   SaveAgendaItemContextInput,
   SaveAgendaItemInput,
@@ -69,6 +70,10 @@ export class AgendaService {
         .map((row) => toSpeakerDto(row, actor)),
       covered: requests
         .filter((row) => row.coveredBy !== null)
+        .map((row) => toSpeakerDto(row, actor)),
+      // "In bad faith" next to a name is not for the whole assembly.
+      rejected: requests
+        .filter((row) => row.rejectionReason !== null && (canManage || row.userId === actor.id))
         .map((row) => toSpeakerDto(row, actor)),
       canPropose: event ? await this.motions.canPropose(event.id, actor) : false,
       motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
@@ -215,30 +220,29 @@ export class AgendaService {
       if (request.userId !== actor.id && !canManage) {
         throw forbidden('FORBIDDEN', 'You can only take back your own request');
       }
+      if (request.userId !== actor.id && request.kind === 'QUESTION') {
+        throw conflict('REASON_NEEDED', 'Reject the question and say why, or mark it as covered');
+      }
       await this.repo.removeSpeaker(tx, requestId);
     });
   }
 
-  /** Takes a question off the list because somebody covered it already, and keeps who that was. */
-  async coverQuestion(
+  coverQuestion(
     eventId: string,
     requestId: string,
     { coveredBy }: CoverQuestionInput,
     actor: CurrentUser,
   ): Promise<AgendaDto> {
-    const canManage = actor.permissions.has('agenda.manage');
-    let askerId: string | null = null;
-    const agenda = await this.change(eventId, actor, async (tx, locked) => {
-      const request = await this.requireWaiting(tx, locked, requestId, canManage);
-      if (request.userId !== actor.id && !canManage) {
-        throw forbidden('FORBIDDEN', 'Only the chair and whoever asked it can do this');
-      }
-      this.assertIsQuestion(request);
-      await this.repo.coverQuestion(tx, requestId, coveredBy, new Date());
-      askerId = request.userId;
-    });
-    await this.notifyAbout('speaking.covered', eventId, agenda, askerId, actor);
-    return agenda;
+    return this.settleQuestion(eventId, requestId, { coveredBy }, actor);
+  }
+
+  rejectQuestion(
+    eventId: string,
+    requestId: string,
+    { reason }: RejectQuestionInput,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    return this.settleQuestion(eventId, requestId, { rejectionReason: reason }, actor);
   }
 
   async giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
@@ -264,6 +268,31 @@ export class AgendaService {
   }
 
   // --- Helpers ---------------------------------------------------------------------------------
+
+  /** Takes a question off the list without giving it the floor. */
+  private async settleQuestion(
+    eventId: string,
+    requestId: string,
+    outcome: { coveredBy: string } | { rejectionReason: string },
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    const canManage = actor.permissions.has('agenda.manage');
+    let askerId: string | null = null;
+    const agenda = await this.change(eventId, actor, async (tx, locked) => {
+      const request = await this.requireWaiting(tx, locked, requestId, canManage);
+      if (request.userId !== actor.id && !canManage) {
+        throw forbidden('FORBIDDEN', 'Only the chair and whoever asked it can do this');
+      }
+      if (request.kind !== 'QUESTION') {
+        throw conflict('NOT_A_QUESTION', 'This is not a question');
+      }
+      await this.repo.settleQuestion(tx, requestId, outcome, new Date());
+      askerId = request.userId;
+    });
+    const event = 'coveredBy' in outcome ? 'speaking.covered' : 'speaking.rejected';
+    await this.notifyAbout(event, eventId, agenda, askerId, actor);
+    return agenda;
+  }
 
   private async notifySpeakers(
     eventId: string,
@@ -320,10 +349,6 @@ export class AgendaService {
       throw notFound('SPEAKER_NOT_FOUND', 'This person is not waiting for the floor any more');
     }
     return request;
-  }
-
-  private assertIsQuestion({ kind }: Pick<SpeakerRow, 'kind'>): void {
-    if (kind !== 'QUESTION') throw conflict('NOT_A_QUESTION', 'This is not a question');
   }
 
   /** Members only see the items of a published agenda. */
@@ -408,5 +433,6 @@ function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
     isOwn: row.userId === actor.id,
     calledAt: iso(row.calledAt),
     coveredBy: row.coveredBy,
+    rejectionReason: row.rejectionReason,
   };
 }

@@ -64,10 +64,17 @@ export class AgendaRepository {
     return this.prisma.agendaItem.findUnique({ where: { id }, include: ITEM_INCLUDE });
   }
 
-  /** Everybody who waits or speaks, and the covered questions, first come first served. */
+  /** Everybody who waits or speaks, and the questions that were settled without the floor, first come first served. */
   listSpeakers(itemId: string): Promise<SpeakerRow[]> {
     return this.prisma.speakerRequest.findMany({
-      where: { itemId, OR: [{ finishedAt: null }, { coveredBy: { not: null } }] },
+      where: {
+        itemId,
+        OR: [
+          { finishedAt: null },
+          { coveredBy: { not: null } },
+          { rejectionReason: { not: null } },
+        ],
+      },
       include: SPEAKER_INCLUDE,
       orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }],
     });
@@ -170,8 +177,14 @@ export class AgendaRepository {
     return tx.speakerRequest.delete({ where: { id: requestId } });
   }
 
-  coverQuestion(tx: Tx, requestId: string, coveredBy: string, now: Date): Promise<unknown> {
-    const data = { coveredBy, finishedAt: now };
+  /** Takes a question off the list, with who covered it or why the chair rejected it. */
+  settleQuestion(
+    tx: Tx,
+    requestId: string,
+    outcome: { coveredBy: string } | { rejectionReason: string },
+    now: Date,
+  ): Promise<unknown> {
+    const data = { ...outcome, finishedAt: now };
     return tx.speakerRequest.update({ where: { id: requestId }, data });
   }
 

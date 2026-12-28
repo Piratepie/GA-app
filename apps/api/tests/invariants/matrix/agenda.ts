@@ -34,6 +34,9 @@ export const AGENDA_MATRIX: MatrixEntry[] = [
   entry('POST /agenda/:eventId/speakers/:id/covered', adminOnly(200), waiting, () => ({
     coveredBy: 'The presenter',
   })),
+  entry('POST /agenda/:eventId/speakers/:id/reject', adminOnly(200), waiting, () => ({
+    reason: 'Not about this item',
+  })),
   entry('POST /agenda/:eventId/motions', adminOnly(200), event, () => ({ kind: 'SECRET_VOTE' })),
   entry('PUT /agenda/:eventId/motions/:id', adminOnly(200), motion, () => ({ status: 'VOTING' })),
   entry('PUT /agenda/:eventId/motions/:id/objection', adminOnly(200), motion),
