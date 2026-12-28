@@ -211,11 +211,17 @@ async function prepareGa(call: PracticeCall): Promise<void> {
   const items: Array<{
     title: string;
     minutes: number;
+    startsAt?: string;
     topicId?: string;
     votingSessionId?: string;
     proposalId?: string;
   }> = [
-    { title: 'Opening and roll call', minutes: 15, votingSessionId: rollCall },
+    {
+      title: 'Opening and roll call',
+      startsAt: new Date().toISOString(),
+      minutes: 15,
+      votingSessionId: rollCall,
+    },
     { title: 'Approval of the agenda', minutes: 5, votingSessionId: showOfHands },
     { title: 'Questions to the board', minutes: 20, topicId: wall.id },
     { title: 'Vote on the practice budget', minutes: 15, votingSessionId: budget },

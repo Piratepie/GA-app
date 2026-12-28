@@ -192,7 +192,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       );
       await assertWcagAA(phone, 'An opened agenda item on a phone');
 
-      // An opened item stays open when it moves to another day, and each day has a heading.
+      // Each day has a tab and a heading.
       for (const [title, day] of [
         ['Second day', '02'],
         ['First day again', '01'],
@@ -201,19 +201,34 @@ test.describe('Tier 1 — F36: Live agenda', () => {
           title,
           startsAt: `2027-05-${day}T09:00:00.000Z`,
         });
-      await expect(page.getByRole('heading', { name: /2027$/, level: 2 })).toHaveCount(2);
+      const dayHeading = page.getByRole('heading', { name: /2027$/, level: 2 });
+      await expect(page.getByRole('tab')).toHaveCount(2);
+      await expect(dayHeading).toContainText('1');
       const moved = page.getByRole('listitem').filter({ hasText: 'Budget 2027' });
 
       // The menu of the last row opens below the frame of the list, and nothing cuts it off.
+      await page.getByRole('tab').last().click();
+      await expect(dayHeading).toContainText('2');
+      await expect(moved).toHaveCount(0);
       await page.getByText('Second day').click();
       await page.getByRole('button', { name: 'More actions: Second day' }).click();
       const remove = page.getByRole('button', { name: 'Delete', exact: true });
       await expect(remove).toBeInViewport({ ratio: 1 });
       await assertWcagAA(page, 'The menu of an agenda item');
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Move down: Budget 2027' }).click();
-      await expect(page.getByRole('main').getByRole('listitem').nth(1)).toContainText('Budget');
+
+      // An opened item stays open when it moves to another day, and the screen goes with it.
+      const rows = page.getByRole('main').getByRole('listitem');
+      await page.getByRole('tab').first().click();
+      await moved.locator('summary').click();
+      const moveDown = page.getByRole('button', { name: 'Move down: Budget 2027' });
+      await moveDown.click();
+      await expect(rows).toContainText(['First day again', 'Budget 2027']);
+      await moveDown.click();
+      await expect(rows).toContainText(['Second day', 'Budget 2027']);
+      await expect(page.getByRole('tab').last()).toHaveAttribute('aria-selected', 'true');
       await expect(moved.locator('details')).toHaveAttribute('open');
+      await assertWcagAA(page, 'An agenda of several days');
     } finally {
       await phoneContext.close();
       const { body: left } = await adminClient.get<{ items: { id: string }[] }>(

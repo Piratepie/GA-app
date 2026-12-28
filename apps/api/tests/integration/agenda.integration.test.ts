@@ -67,6 +67,59 @@ describe('Agenda (PostgreSQL 18)', () => {
     expect(agenda.canManage).toBe(false);
   });
 
+  it('remembers when each item really started and ended', async () => {
+    const opening = await addItem('Opening');
+    const budget = await addItem('Budget');
+    await setCurrent(opening);
+    const [first, second] = (await setCurrent(budget)).items;
+    expect(first?.startedAt).not.toBeNull();
+    expect(first?.doneAt).toBe(second?.startedAt);
+    expect(second?.doneAt).toBeNull();
+
+    // Taken up again: it starts over
+    const again = (await setCurrent(opening)).items[0];
+    expect(again?.doneAt).toBeNull();
+    expect(Date.parse(again?.startedAt ?? '')).toBeGreaterThanOrEqual(
+      Date.parse(second?.startedAt ?? ''),
+    );
+  });
+
+  it('puts a new item where it belongs in an assembly of several days', async () => {
+    const at = (day: number, hour: string) => ({ startsAt: `2027-05-0${day}T${hour}:00:00.000Z` });
+    const friday = await addItem('Friday', at(1, '09'));
+    await addItem('Saturday', at(2, '09'));
+    await addItem('Friday lunch', at(1, '12'));
+    await addItem('Second on Friday', { afterItemId: friday });
+    await addItem('Last');
+    await addItem('After something that was deleted', { afterItemId: 'gone' });
+    expect((await get(chair)).items.map((item) => item.title)).toEqual([
+      'Friday',
+      'Second on Friday',
+      'Friday lunch',
+      'Saturday',
+      'Last',
+      'After something that was deleted',
+    ]);
+  });
+
+  it('moves an item with another time only when the times would be out of order', async () => {
+    const at = (day: number, hour: string) => ({ startsAt: `2027-05-0${day}T${hour}:00:00.000Z` });
+    await addItem('Friday', at(1, '09'));
+    const report = await addItem('Report', at(1, '11'));
+    await addItem('Questions');
+    await addItem('Saturday', at(2, '09'));
+    const save = async (time: object) => {
+      const item = { title: 'Report', ...time };
+      const agenda = await expectOk(chair<AgendaDto>('PUT', `/agenda/items/${report}`, item));
+      return agenda.items.map(({ title }) => title);
+    };
+    // A little later: what follows still follows
+    const order = ['Friday', 'Report', 'Questions', 'Saturday'];
+    expect(await save(at(1, '12'))).toEqual(order);
+    expect(await save(at(2, '10'))).toEqual(['Friday', 'Questions', 'Saturday', 'Report']);
+    expect(await save(at(1, '08'))).toEqual(['Report', 'Friday', 'Questions', 'Saturday']);
+  });
+
   it('shows the live stream with the published agenda, and only takes a safe address', async () => {
     const streamUrl = 'https://youtu.be/aB3_-xyz789';
     expect((await expectOk(chair<AgendaDto>('PUT', path, { streamUrl }))).streamUrl).toBe(

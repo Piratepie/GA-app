@@ -1,4 +1,5 @@
 import {
+  AddAgendaItemSchema,
   AgendaItemContextSchema,
   AgendaSchema,
   CoverQuestionSchema,
@@ -141,7 +142,7 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       tags,
       policy: chair,
       module: 'agenda',
-      request: { params: EventParam, body: body(SaveAgendaItemSchema) },
+      request: { params: EventParam, body: body(AddAgendaItemSchema) },
       responses,
     }),
     async (c) =>

@@ -3,22 +3,25 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { DateTimeField } from '@/components/ui/date-time-field';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { toLocalInputValue } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { type LinkOption, useLinkOptions, useSaveAgendaItem } from './api';
 
 export function AgendaItemDialog({
   eventId,
   item,
+  afterItemId,
   onClose,
 }: {
   eventId: string;
   item: AgendaItemDto | null;
+  /** Where a new item goes, if it has no time. */
+  afterItemId?: string | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -28,7 +31,7 @@ export function AgendaItemDialog({
   const [form, setForm] = useState({
     title: item?.title ?? '',
     description: item?.description ?? '',
-    startsAt: item?.startsAt ? toLocalInputValue(new Date(item.startsAt)) : '',
+    startsAt: item?.startsAt ?? null,
     minutes: item?.minutes ? String(item.minutes) : '',
     proposalId: item?.proposal?.id ?? '',
     topicId: item?.topic?.id ?? '',
@@ -42,11 +45,12 @@ export function AgendaItemDialog({
       {
         title: form.title,
         description: form.description,
-        startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null,
+        startsAt: form.startsAt,
         minutes: form.minutes ? Number(form.minutes) : null,
         proposalId: form.proposalId || null,
         topicId: form.topicId || null,
         votingSessionId: form.votingSessionId || null,
+        ...(!item && afterItemId ? { afterItemId } : {}),
       },
       { onSuccess: onClose },
     );
@@ -76,14 +80,13 @@ export function AgendaItemDialog({
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="item-start" label={t('agenda.itemStart')}>
-              <Input
-                id="item-start"
-                type="datetime-local"
-                value={form.startsAt}
-                onChange={(event) => change({ startsAt: event.target.value })}
-              />
-            </Field>
+            <DateTimeField
+              id="item-start"
+              label={t('agenda.itemStart')}
+              hint={t('agenda.itemStartHint')}
+              value={form.startsAt}
+              onChange={(startsAt) => change({ startsAt })}
+            />
             <Field id="item-minutes" label={t('agenda.itemMinutes')}>
               <Input
                 id="item-minutes"

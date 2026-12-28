@@ -21,6 +21,7 @@ import { AgendaItemDialog } from './AgendaItemDialog';
 import { AgendaItems } from './AgendaItems';
 import { useAgenda, useChangeAgenda } from './api';
 import { LiveStreamDialog } from './LiveStreamDialog';
+import { agendaDays } from './times';
 
 /** The programme of an event. What happens at this moment is on the Now page. */
 export function AgendaPage() {
@@ -55,7 +56,14 @@ export function AgendaPage() {
       {agenda.isLoading && <Skeleton className="h-64 w-full" />}
       {!agenda.data && agenda.error && <Alert variant="error">{errorMessage(agenda.error)}</Alert>}
       {agenda.data && !agenda.data.event && <Alert variant="info">{t('agenda.noEvent')}</Alert>}
-      {agenda.data?.event && <Agenda agenda={agenda.data} eventId={agenda.data.event.id} />}
+      {agenda.data?.event && (
+        // Another event or a link to another item starts over, with its own day.
+        <Agenda
+          key={`${agenda.data.event.id} ${params.get('item')}`}
+          agenda={agenda.data}
+          eventId={agenda.data.event.id}
+        />
+      )}
     </div>
   );
 }
@@ -66,6 +74,7 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   const current = agenda.items[index];
   const { config } = usePublicConfig();
   const linkedId = useLinkedElement('item', true);
+  const [chosenItemId, setChosenItemId] = useState(linkedId);
   const isGone = linkedId !== null && !agenda.items.some((item) => item.id === linkedId);
 
   if (!agenda.canManage && !agenda.isPublished) {
@@ -74,7 +83,9 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
   return (
     <>
       {isGone && <Alert variant="warning">{t('agenda.itemGone')}</Alert>}
-      {agenda.canManage && <ManageBar agenda={agenda} eventId={eventId} />}
+      {agenda.canManage && (
+        <ManageBar agenda={agenda} eventId={eventId} chosenItemId={chosenItemId} />
+      )}
       {!config.hideVoting && <PendingVotesBanner />}
       {(current || agenda.canManage) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface p-4">
@@ -91,13 +102,27 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
       {agenda.items.length === 0 ? (
         <EmptyState icon={ListOrdered}>{t('agenda.empty')}</EmptyState>
       ) : (
-        <AgendaItems agenda={agenda} eventId={eventId} linkedId={linkedId} />
+        <AgendaItems
+          agenda={agenda}
+          eventId={eventId}
+          linkedId={linkedId}
+          chosenItemId={chosenItemId}
+          onChooseItem={setChosenItemId}
+        />
       )}
     </>
   );
 }
 
-function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
+function ManageBar({
+  agenda,
+  eventId,
+  chosenItemId,
+}: {
+  agenda: AgendaDto;
+  eventId: string;
+  chosenItemId: string | null;
+}) {
   const { t } = useTranslation();
   const change = useChangeAgenda(eventId);
   const { config } = usePublicConfig();
@@ -143,7 +168,13 @@ function ManageBar({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) 
         </Button>
       </ActionBar>
       {adding && (
-        <AgendaItemDialog eventId={eventId} item={null} onClose={() => setAdding(false)} />
+        <AgendaItemDialog
+          eventId={eventId}
+          item={null}
+          // Without a time of its own, it becomes the last one of the day on the screen.
+          afterItemId={agendaDays(agenda, config.timezone, chosenItemId).rows.at(-1)?.item.id}
+          onClose={() => setAdding(false)}
+        />
       )}
       {editingStream && (
         <LiveStreamDialog
