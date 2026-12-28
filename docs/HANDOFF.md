@@ -169,6 +169,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Excluding somebody always takes a secret vote with two thirds (34.5, 38.6). Only National Organisations may propose it; the app does not check that, the chair does.
     - The majorities are settings under **Settings > Assembly Rules**.
     - Adopting "close the speakers' list" closes it. For the other kinds the chair does what was decided.
+    - After the assembly changed the agenda, the Agenda page has a link to the previous and the new one, with the reason and what differs. The chair takes the proposal up before changing any item, because the copy is made at that moment.
 - [x] **"Now" page**
   - `/now` is the page to keep open during a plenary: it shows one thing at a time (an open vote, a procedural proposal, or who speaks), with the rest in rows that open. The chair leads from it too, and also extends and stops an open vote there. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Settings hides it. See [architecture.md](./architecture.md#agenda).
   - It follows the event whose agenda changed last, or the one in `?event=`.

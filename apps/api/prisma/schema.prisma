@@ -371,6 +371,7 @@ model GaEvent {
   agenda          Agenda?
   agendaItems     AgendaItem[]
   motions         Motion[]
+  agendaChanges   AgendaChange[]
   startingPicks   StartingOrganisationPick[]
   votingWeights   PublishedVotingWeights?
 
@@ -1320,10 +1321,31 @@ model Motion {
   user          User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
   votingSession VotingSession?    @relation(fields: [votingSessionId], references: [id], onDelete: SetNull)
   objections    MotionObjection[]
+  agendaChange  AgendaChange?
 
   @@index([eventId, status])
   @@index([userId])
   @@map("motions")
+}
+
+/// The agenda as it was before the assembly changed it
+model AgendaChange {
+  id          String    @id @default(cuid()) @map("id")
+  eventId     String    @map("event_id")
+  /// Becomes null when the motion is deleted with its author or after a year. The change stays.
+  motionId    String?   @unique @map("motion_id")
+  /// A copy of the text of the motion, made when the assembly adopts it
+  reason      String?   @map("reason")
+  /// AgendaChangeItem[], copied when the chair took the motion up
+  itemsBefore Json      @map("items_before")
+  /// Null until the assembly adopts it
+  adoptedAt   DateTime? @map("adopted_at") @db.Timestamptz(3)
+
+  event  GaEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  motion Motion? @relation(fields: [motionId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, adoptedAt])
+  @@map("agenda_changes")
 }
 
 model MotionObjection {

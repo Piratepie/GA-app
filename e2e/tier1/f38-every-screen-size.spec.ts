@@ -249,12 +249,14 @@ async function createContent(admin: ApiClient) {
     votingSessionId: votes[0],
   });
   await admin.put(`${agenda}/current`, { itemId: item.body.items[0]?.id });
-  for (const status of ['OPEN', null]) {
+  for (const status of ['ADOPTED', 'OPEN', null]) {
     const { body } = await admin.post<{ motions: { waiting: { id: string }[] } }>(
       `${agenda}/motions`,
       { kind: 'CHANGE_AGENDA', name: LONG_NAME, text: `${LONG_NAME} ${LONG_WORD}` },
     );
-    if (status) await admin.put(`${agenda}/motions/${body.motions.waiting[0]?.id}`, { status });
+    const motion = `${agenda}/motions/${body.motions.waiting[0]?.id}`;
+    if (status) await admin.put(motion, { status: 'OPEN' });
+    if (status === 'ADOPTED') await admin.put(motion, { status });
   }
   await admin.put(`/api/v1/agenda/${event.id}`, { streamUrl: 'https://youtu.be/aB3_-xyz789' });
 
@@ -293,6 +295,7 @@ async function createContent(admin: ApiClient) {
       `/legal/${legal.body.id}`,
       `/legal/${legal.body.id}/edit`,
       `/agenda?event=${event.id}`,
+      `/agenda/changes?event=${event.id}`,
       `/agenda/projector?event=${event.id}`,
       `/voting/starting-country?event=${event.id}`,
       `/proposals?event=${event.id}`,
@@ -407,7 +410,7 @@ async function checkAll(
         }
       };
       await check(path);
-      if (/^\/(now|agenda)\?/.test(path)) {
+      if (/^\/(now|agenda|agenda\/changes)\?/.test(path)) {
         // Each click leaves one closed row less
         const closed = page.locator('main details:not([open]) > summary');
         while ((await closed.count()) > 0) await closed.first().click();

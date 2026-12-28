@@ -1,5 +1,6 @@
 import type {
   AddAgendaItemInput,
+  AgendaChangesDto,
   AgendaDto,
   AgendaItemContextDto,
   CoverQuestionInput,
@@ -129,6 +130,14 @@ export function useSaveAgendaItem(eventId: string, itemId: string | null) {
         ? apiPut(`/agenda/items/${itemId}`, input)
         : apiPost(`/agenda/${eventId}/items`, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+/** The earlier agendas. A change of the agenda refreshes them too. */
+export function useAgendaChanges(eventId: string) {
+  return useQuery({
+    queryKey: [...KEY, 'changes', eventId],
+    queryFn: () => apiGet<AgendaChangesDto>(`/agenda/${eventId}/changes`),
   });
 }
 
