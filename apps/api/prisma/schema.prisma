@@ -248,6 +248,7 @@ model User {
   votingDelegations      Delegation[]               @relation("VotingDelegate")
   proxies                Delegation[]               @relation("ProxyPerson")
   submittedDelegations   Delegation[]               @relation("DelegationSubmitter")
+  signedDelegations      Delegation[]               @relation("DelegationSigner")
   publishedVotingWeights PublishedVotingWeights[]
   plannedVotes           VotingSession[]            @relation("PlannedVotes")
 
@@ -1527,11 +1528,14 @@ model Delegation {
   votingDelegateId    String?          @map("voting_delegate_id")
   proxyOrganisationId String?          @map("proxy_organisation_id")
   proxyUserId         String?          @map("proxy_user_id")
-  /// The signed letter, a private file
+  /// The signed letter, a private file: uploaded, or made by the app when somebody signs there
   documentId          String?          @map("document_id")
   reviewNote          String?          @map("review_note")
   submittedById       String?          @map("submitted_by_id")
   submittedAt         DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  /// Only when it was signed in the app
+  signedById          String?          @map("signed_by_id")
+  signedAt            DateTime?        @map("signed_at") @db.Timestamptz(3)
   updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   event             GaEvent               @relation(fields: [eventId], references: [id], onDelete: Restrict)
@@ -1542,6 +1546,7 @@ model Delegation {
   proxyPerson       User?                 @relation("ProxyPerson", fields: [proxyUserId], references: [id], onDelete: SetNull)
   document          MediaFile?            @relation(fields: [documentId], references: [id], onDelete: SetNull)
   submittedBy       User?                 @relation("DelegationSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  signedBy          User?                 @relation("DelegationSigner", fields: [signedById], references: [id], onDelete: SetNull)
 
   @@unique([eventId, organisationId])
   @@map("delegations")
@@ -1557,6 +1562,18 @@ model DelegationMember {
   @@id([delegationId, userId])
   @@index([userId])
   @@map("delegation_members")
+}
+
+/// What the app seals its own PDF files with, so that people can see if somebody changed one
+model DocumentSeal {
+  id          Int      @id @default(1) @map("id")
+  /// PEM, encrypted with SESSION_SECRET
+  privateKey  String   @map("private_key")
+  /// PEM
+  certificate String   @map("certificate")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("document_seal")
 }
 
 enum ActivityActorKind {

@@ -13,9 +13,11 @@ import {
   type RoleMapping,
   RoleMappingSchema,
   type SaveDelegationInput,
+  type SignDelegationInput,
   type UserSummaryDto,
   type VoterChoice,
 } from '@ga-app/shared';
+import { createId } from '@paralleldrive/cuid2';
 import { iso, isoDay } from '../../core/dates.js';
 import { fullName, toUserSummary } from '../../core/db/users.js';
 import { mayRepresent } from '../../core/delegations.js';
@@ -25,6 +27,8 @@ import type { CurrentUser } from '../../core/permissions/index.js';
 import type { GaEvent, NationalOrganisation } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import type { DelegationRow, DelegationsRepository } from './repository.js';
+import { loadSeal } from './seal.js';
+import { makeSignedLetter, statementOf } from './signed-letter.js';
 
 const MAX_PEOPLE = 20;
 
@@ -42,13 +46,18 @@ interface Context extends Settings {
   own: NationalOrganisation | null;
   submitBy: string | null;
   isOpen: boolean;
+  /** In the practice GA, what people sign says so. */
+  isPractice: boolean;
   actor: CurrentUser;
 }
 
 export class DelegationsService {
   constructor(
     private readonly repo: DelegationsRepository,
-    private readonly deps: Pick<AppDeps, 'jobs' | 'logger' | 'env'>,
+    private readonly deps: Pick<
+      AppDeps,
+      'jobs' | 'logger' | 'env' | 'prisma' | 'storage' | 'rehearsal'
+    >,
   ) {}
 
   async list(eventId: string | undefined, actor: CurrentUser): Promise<DelegationListDto> {
@@ -114,7 +123,9 @@ export class DelegationsService {
       const rows = await this.repo.list(eventId, tx);
       const current = rows.find((row) => row.organisationId === organisationId);
       if ((current ? iso(current.updatedAt) : null) !== updatedAt) throw changed();
-      await this.assertDocument(documentId, current, context);
+      // A signature in the app is only for the text that was signed.
+      const letterId = current?.signedAt && documentId === current.documentId ? null : documentId;
+      await this.assertDocument(letterId, current, context);
       const others = rows.filter((row) => row !== current);
       const taken = others.some((row) =>
         row.delegates.some((delegate) => delegateIds.includes(delegate.userId)),
@@ -128,7 +139,9 @@ export class DelegationsService {
         { eventId, organisationId },
         {
           ...voter,
-          documentId,
+          documentId: letterId,
+          signedById: null,
+          signedAt: null,
           status: isTeam(actor) ? 'CONFIRMED' : 'SUBMITTED',
           reviewNote: null,
           submittedById: actor.id,
@@ -137,6 +150,63 @@ export class DelegationsService {
         delegateIds,
       );
     });
+    return this.describe(id, context);
+  }
+
+  /** The legal representative signs in the app, instead of adding a signed letter. */
+  async sign(
+    id: string,
+    { statement, name }: SignDelegationInput,
+    actor: CurrentUser,
+  ): Promise<DelegationDto> {
+    const found = await this.require(id);
+    const context = await this.contextFor(
+      await this.requireEvent(found.eventId),
+      await this.settings(),
+      actor,
+    );
+    if (context.own?.id !== found.organisationId) {
+      throw forbidden('FORBIDDEN', 'You can only sign for your own National Organisation');
+    }
+    if (!context.isOpen) throw registrationClosed();
+    if (statementToSign(found, context) !== statement) throw changed();
+
+    const signedAt = new Date();
+    const letter = await makeSignedLetter({
+      statement,
+      signerName: name,
+      signer: toUserSummary(actor),
+      signedAt,
+      seal: await loadSeal(this.deps),
+    });
+    const fileId = createId();
+    const storageKey = `attachments/private/delegations/${fileId}.pdf`;
+    await this.deps.storage.put(storageKey, letter, { contentType: 'application/pdf' });
+    try {
+      await this.repo.withLockedEvent(found.eventId, async (tx) => {
+        const row = (await this.repo.list(found.eventId, tx)).find((entry) => entry.id === id);
+        if (!row || statementToSign(row, context) !== statement) throw changed();
+        await this.repo.sign(
+          tx,
+          id,
+          {
+            id: fileId,
+            kind: 'PRIVATE_ATTACHMENT',
+            originalName: `delegation-${row.organisation.code}.pdf`,
+            mimeType: 'application/pdf',
+            extension: 'pdf',
+            sizeBytes: letter.length,
+            storageKey,
+            ownerUserId: actor.id,
+          },
+          actor.id,
+          signedAt,
+        );
+      });
+    } catch (err) {
+      await this.deps.storage.delete(storageKey).catch(() => undefined);
+      throw err;
+    }
     return this.describe(id, context);
   }
 
@@ -153,6 +223,9 @@ export class DelegationsService {
       const row = rows.find((entry) => entry.id === id);
       if (!row || iso(row.updatedAt) !== input.updatedAt) throw changed();
       if (input.decision === 'CONFIRM') {
+        if (isToSign(row, context)) {
+          throw conflict('NOT_SIGNED', 'The legal representative has not signed it yet');
+        }
         // It was free to be too many while this one was sent back.
         assertProxyLimit(rows, row, settings.rules.maxProxies);
       }
@@ -197,6 +270,7 @@ export class DelegationsService {
           findOwnOrganisation(actor, organisations)) ||
         null,
       submitBy,
+      isPractice: this.deps.rehearsal === null,
       isOpen: !event.archivedAt && submitBy !== null && settings.today <= submitBy,
       actor,
     };
@@ -227,7 +301,7 @@ export class DelegationsService {
       throw forbidden('FORBIDDEN', 'You can only register for your own National Organisation');
     }
     if (!isOpen) {
-      throw conflict('REGISTRATION_CLOSED', 'It is not possible to register (any more)');
+      throw registrationClosed();
     }
   }
 
@@ -250,15 +324,9 @@ export class DelegationsService {
   private async assertDocument(
     documentId: string | null,
     current: DelegationRow | undefined,
-    { rules, actor }: Context,
+    { actor }: Context,
   ): Promise<void> {
-    if (!documentId) {
-      if (rules.delegationDocumentRequired && !isTeam(actor)) {
-        throw badRequest('DOCUMENT_REQUIRED', 'Add the signed letter');
-      }
-      return;
-    }
-    if (documentId === current?.documentId) return;
+    if (!documentId || documentId === current?.documentId) return;
     if (!(await this.repo.ownsPrivateFile(documentId, actor.id))) {
       throw badRequest('INVALID_ATTACHMENT', 'Upload the signed letter again');
     }
@@ -296,7 +364,16 @@ const isTeam = (actor: CurrentUser): boolean => actor.permissions.has('delegatio
 
 const changed = () =>
   conflict('DELEGATION_CHANGED', 'Somebody else changed the registration in the meantime');
+const registrationClosed = () =>
+  conflict('REGISTRATION_CLOSED', 'It is not possible to register (any more)');
 const delegationNotFound = () => notFound('DELEGATION_NOT_FOUND', 'Registration not found');
+
+/** Without a letter it waits for a signature in the app, and the team cannot confirm it yet. */
+const isToSign = (row: DelegationRow, { rules }: Settings): boolean =>
+  rules.delegationDocumentRequired && row.status === 'SUBMITTED' && !row.document;
+
+const statementToSign = (row: DelegationRow, context: Context): string | null =>
+  isToSign(row, context) ? statementOf(row, context.event, context.isPractice) : null;
 
 /** What was sent back does not count, so somebody else can use that proxy. */
 function assertProxyLimit(rows: readonly DelegationRow[], own: VoterChoice, max: number): void {
@@ -330,8 +407,8 @@ function toDto(row: DelegationRow, all: readonly DelegationRow[], context: Conte
   const person = row.proxyOrganisationId
     ? holder?.votingDelegate
     : (row.votingDelegate ?? row.proxyPerson);
-  // Files are private: the uploader and the team can open them.
-  const canOpen = isTeam(actor) || row.submittedById === actor.id;
+  // Files are private: the team can open them, and who uploaded or signed them.
+  const canOpen = isTeam(actor) || row.document?.ownerUserId === actor.id;
   return {
     id: row.id,
     organisation: toRef(row.organisation),
@@ -350,6 +427,10 @@ function toDto(row: DelegationRow, all: readonly DelegationRow[], context: Conte
             url: canOpen ? `/api/v1/media/attachments/${row.document.id}` : null,
           }
         : null,
+    isToSign: isToSign(row, context),
+    statement: isOwn && isOpen ? statementToSign(row, context) : null,
+    signedBy: row.signedBy && toUserSummary(row.signedBy),
+    signedAt: iso(row.signedAt),
     reviewNote: isTeam(actor) || isOwn ? row.reviewNote : null,
     submittedBy: row.submittedBy && toUserSummary(row.submittedBy),
     submittedAt: iso(row.submittedAt),

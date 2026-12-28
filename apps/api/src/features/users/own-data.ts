@@ -166,6 +166,9 @@ const OWN_DATA = {
   submittedDelegations: {
     select: { submittedAt: true, event, organisation: { select: { name: true } } },
   },
+  signedDelegations: {
+    select: { signedAt: true, event, organisation: { select: { name: true } } },
+  },
   follows: { select: { targetType: true, targetId: true, createdAt: true } },
   notifications: { select: { event: true, title: true, createdAt: true, readAt: true } },
   pushDevices: { select: { endpoint: true, createdAt: true } },

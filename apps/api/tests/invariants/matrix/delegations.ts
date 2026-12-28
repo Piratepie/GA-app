@@ -14,6 +14,13 @@ export const DELEGATIONS_MATRIX: MatrixEntry[] = [
     (f) => [f.eventId, f.organisationId],
     () => votingDelegate('delegate_nl'),
   ),
+  // Everybody who may submit passes the policy. Then the service refuses, because the registration
+  // is of another organisation.
+  entry('POST /delegations/:id/signature', adminOnly(403), registered, () => ({
+    statement: 'Text',
+    isLegalRepresentative: true,
+    name: 'Ada Admin',
+  })),
   entry('POST /delegations/:id/review', adminOnly(200), registered, (f) => ({
     decision: 'CONFIRM',
     updatedAt: f.registered.updatedAt,

@@ -147,6 +147,7 @@ export const ACTIVITY_ACTIONS = [
   'organisations.imported',
   'organisations.listChanged',
   'delegations.registered',
+  'delegations.signed',
   'delegations.reviewed',
   'delegations.deleted',
   'decisions.added',

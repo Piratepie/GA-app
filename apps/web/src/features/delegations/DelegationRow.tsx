@@ -12,10 +12,13 @@ import { Disclosure } from '@/components/ui/disclosure';
 import { Field } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
+import { formatDateTime } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { formPath, useDeleteDelegation, useReviewDelegation } from './api';
+import { formPath, stateOf, useDeleteDelegation, useReviewDelegation } from './api';
+import { SignButton } from './SignButton';
 
 const STATUS_VARIANT = {
+  toSign: 'secondary',
   SUBMITTED: 'secondary',
   RETURNED: 'destructive',
   CONFIRMED: 'success',
@@ -38,6 +41,7 @@ export function DelegationRow({
 }) {
   const { t } = useTranslation();
   const { organisation, status, voter, problem, document, delegates, reviewNote } = delegation;
+  const state = stateOf(delegation);
   const proxyHolder = delegation.proxyOrganisation?.name ?? delegation.proxyPerson?.name;
 
   return (
@@ -54,7 +58,7 @@ export function DelegationRow({
           {problem && <Badge variant="destructive">{t('delegations.problem')}</Badge>}
           {/* The team sees the state in the title of the group. */}
           {!canManage && (
-            <Badge variant={STATUS_VARIANT[status]}>{t(`delegations.status.${status}`)}</Badge>
+            <Badge variant={STATUS_VARIANT[state]}>{t(`delegations.status.${state}`)}</Badge>
           )}
         </span>
       }
@@ -100,7 +104,21 @@ export function DelegationRow({
               </dd>
             </div>
           )}
+          {delegation.signedAt && (
+            <div>
+              <dt className="text-muted-foreground">{t('delegations.signedBy')}</dt>
+              {delegation.signedBy && (
+                <dd className="break-words">{personLabel(delegation.signedBy)}</dd>
+              )}
+              <dd>{formatDateTime(delegation.signedAt)}</dd>
+            </div>
+          )}
         </dl>
+        {delegation.isToSign && (
+          <Alert variant="info">
+            {t('delegations.signature.toDo', { name: organisation.name })}
+          </Alert>
+        )}
         {problem && <Alert variant="warning">{t(`delegations.problems.${problem}`)}</Alert>}
         {reviewNote && (
           <Alert
@@ -131,7 +149,7 @@ function Actions({
   const remove = useDeleteDelegation(delegation.id);
   const [isDeleting, setIsDeleting] = useState(false);
   const { id, name } = delegation.organisation;
-  const isToReview = canManage && delegation.status === 'SUBMITTED';
+  const isToReview = canManage && stateOf(delegation) === 'SUBMITTED';
   const editPath = formPath(eventId, id);
   return (
     <>
@@ -149,13 +167,18 @@ function Actions({
         {isToReview ? (
           <Review delegation={delegation} />
         ) : (
-          <Link
-            to={editPath}
-            aria-label={`${t('common.edit')}: ${name}`}
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            {t('common.edit')}
-          </Link>
+          <>
+            {delegation.statement && (
+              <SignButton delegation={delegation} statement={delegation.statement} />
+            )}
+            <Link
+              to={editPath}
+              aria-label={`${t('common.edit')}: ${name}`}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              {t('common.edit')}
+            </Link>
+          </>
         )}
       </ActionBar>
       <ConfirmDialog

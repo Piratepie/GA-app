@@ -397,7 +397,7 @@
       "delegationSubmitDays": "National Organisations: register delegates and proxies",
       "maxDelegates": "Delegates per National Organisation",
       "maxProxies": "Proxies that one holder can have",
-      "delegationDocumentRequired": "National Organisations have to add a signed letter",
+      "delegationDocumentRequired": "National Organisations have to sign in the app or add a signed letter",
       "weightReferenceDays": "Voting weights: reference date",
       "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
       "weightPublishDays": "Voting weights: publish",
@@ -622,7 +622,7 @@
     "TOO_MANY_DELEGATES": "There are more delegates than spots.",
     "TOO_MANY_PROXIES": "The holder would have too many proxies. Choose another holder.",
     "DELEGATE_ELSEWHERE": "One of these people is already a delegate of another National Organisation.",
-    "DOCUMENT_REQUIRED": "Add the signed letter.",
+    "NOT_SIGNED": "The legal representative has not signed this registration yet.",
     "ORGANISATION_IN_USE": "This National Organisation registered delegates or holds a proxy, so it cannot be deleted. Take away its right to vote instead.",
     "WEIGHTS_CHANGED": "Somebody changed the list of National Organisations in the meantime. Check the new weights and try again.",
     "WEIGHTS_NOT_PUBLISHED": "The voting weights for this event are not published yet.",
@@ -2451,6 +2451,7 @@
     "register": "Register",
     "enter": "Enter",
     "groups": {
+      "toSign": "Waiting for a signature",
       "SUBMITTED": "To check",
       "RETURNED": "Sent back",
       "CONFIRMED": "Confirmed",
@@ -2459,6 +2460,7 @@
       "others": "You also have a part in"
     },
     "status": {
+      "toSign": "To be signed",
       "SUBMITTED": "Waiting for a check",
       "RETURNED": "To be changed",
       "CONFIRMED": "Confirmed"
@@ -2471,6 +2473,16 @@
     "nobody": "Nobody yet",
     "delegates": "Delegates",
     "letter": "Signed letter",
+    "signedBy": "Signed in the app by",
+    "signature": {
+      "toDo": "The legal representative of {{name}} still has to sign this. The GA team can only confirm it after that.",
+      "open": "Sign",
+      "title": "Sign for {{name}}",
+      "description": "Read this text. The app puts it in a PDF with your name, your account and the time.",
+      "legalRepresentative": "I am the legal representative of {{name}}",
+      "name": "Your full name",
+      "done": "Signed. It counts once the GA team has confirmed it."
+    },
     "toChange": "What has to change",
     "remark": "Remark from the GA team",
     "problems": {
@@ -2501,11 +2513,14 @@
       "votingDelegateHint": "The delegate who votes for your National Organisation.",
       "letterOptional": "Signed letter (optional)",
       "letterHint": "A PDF or photo, signed by the legal representative of your National Organisation. Only you and the GA team can open it.",
+      "letterOrSign": "Leave this empty to sign in the app, which is the next step. Or add a PDF or photo that the legal representative signed. Only you and the GA team can open it.",
       "keepsLetter": "Leave this empty to keep {{name}}.",
       "send": "Send to the GA team",
+      "next": "Save, then sign",
+      "toSign": "Saved. The legal representative now has to sign it.",
       "sent": "Sent. It counts once the GA team has confirmed it.",
       "saved": "The registration is saved and confirmed.",
-      "checkedAgain": "The GA team has confirmed this registration. If you change it, they have to check it again.",
+      "checkedAgain": "The GA team has confirmed this registration. If you change it, they have to check it again. A signature in the app has to be given again too.",
       "needsDelegate": "Add at least one delegate, who then casts your vote.",
       "needsPerson": "Search for the person who votes for you, and choose them from the list."
     },
@@ -2770,6 +2785,7 @@
       },
       "delegations": {
         "registered": "Registered the delegates of a National Organisation",
+        "signed": "Signed a registration of delegates",
         "reviewed": "Checked a registration of delegates",
         "deleted": "Deleted a registration of delegates"
       },

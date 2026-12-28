@@ -3,6 +3,7 @@ import type {
   DelegationListDto,
   ReviewDelegationInput,
   SaveDelegationPayload,
+  SignDelegationInput,
 } from '@ga-app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api';
@@ -39,6 +40,11 @@ export const useSaveDelegation = (eventId: string, organisationId: string) =>
     apiPut<DelegationDto>(`/delegations/${eventId}/${organisationId}`, input),
   );
 
+export const useSignDelegation = (id: string) =>
+  useDelegationMutation((input: SignDelegationInput) =>
+    apiPost<DelegationDto>(`/delegations/${id}/signature`, input),
+  );
+
 export const useReviewDelegation = (id: string) =>
   useDelegationMutation((input: ReviewDelegationInput) =>
     apiPost<DelegationDto>(`/delegations/${id}/review`, input),
@@ -46,6 +52,9 @@ export const useReviewDelegation = (id: string) =>
 
 export const useDeleteDelegation = (id: string) =>
   useDelegationMutation(() => apiDelete<void>(`/delegations/${id}`));
+
+/** The status, but a registration that is not signed yet is not ready for a check. */
+export const stateOf = ({ status, isToSign }: DelegationDto) => (isToSign ? 'toSign' : status);
 
 export const formPath = (eventId: string, organisationId: string) =>
   `/voting/delegates/edit?${new URLSearchParams({ event: eventId, organisation: organisationId })}`;

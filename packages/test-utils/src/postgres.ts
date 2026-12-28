@@ -20,6 +20,7 @@ const APPLICATION_TABLES = [
   'calendar_subscriptions',
   'push_devices',
   'push_keys',
+  'document_seal',
   'notifications',
   'follows',
   'statistic_entries',

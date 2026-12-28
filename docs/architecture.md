@@ -252,10 +252,13 @@ A list first shows only what matters now. Everything else stays within reach, bu
 
 - The vote belongs to a National Organisation. For each event it registers its delegates and who casts its vote: its own Voting Delegate, another organisation, or one person (`features/delegations`, Statutes 34.1 and 38.4).
 - Status: `SUBMITTED`, then `CONFIRMED` or `RETURNED`. Only what is confirmed counts. A change by the organisation has to be checked again; what the team enters is confirmed at once.
+- When a signed letter is needed, the organisation adds one or signs in the app. Until then the registration waits (`isToSign`), and the team cannot confirm it.
+- Signing in the app: somebody of the national board says that they are the legal representative and types their name. `features/delegations/signed-letter.ts` makes a PDF of the text they saw, and it becomes the letter. A change of the registration removes the signature.
+- `features/delegations/seal.ts` seals that PDF with a key that the app makes itself, so a PDF reader shows later changes. The certificate is not from a known company, so the reader also says that it does not know who made the seal. In European law (eIDAS) this is a simple electronic signature. The app cannot check who the legal representative is, so the team does that before it confirms.
 - `packages/shared/src/delegations/voters.ts` works out who casts each vote, and counts proxies per person, also when they come by way of an organisation. Every change locks the row of the event, so two organisations cannot take the last free proxy together.
 - A proxy cannot be passed on. Then nobody can cast that vote, and the app says so.
 - Voter lists do not change by themselves. On the Voters tab of a vote or roll call, somebody with `voting.seats` gives the seats to who is confirmed. Seats are matched by the code of the organisation, and each change is in the history of the seat.
-- The numbers (3 delegates, 2 proxies, the last day, whether a signed letter is needed) are in `ga_rules`.
+- The numbers (3 delegates, 2 proxies, the last day, whether a signed letter or signature is needed) are in `ga_rules`.
 
 ## Activity log
 

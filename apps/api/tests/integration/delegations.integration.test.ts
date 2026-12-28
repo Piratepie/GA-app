@@ -8,7 +8,10 @@ import type {
   VotingSessionDto,
 } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
+import * as asn1js from 'asn1js';
+import { ContentInfo, SignedData } from 'pkijs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { loadSeal } from '../../src/features/delegations/seal.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import {
   confirm,
@@ -23,6 +26,18 @@ import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
 
 interface ErrorBody {
   error?: { code: string };
+}
+
+/** Checks the seal the way a PDF reader does, over all bytes outside the seal itself. */
+async function isSealIntact(pdf: Buffer): Promise<boolean> {
+  const range = /\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)/.exec(pdf.toString('latin1'));
+  const [start = 0, length = 0, next = 0, rest = 0] = (range ?? []).slice(1).map(Number);
+  expect(next + rest).toBe(pdf.length);
+  const hex = pdf.subarray(start + length + 1, next - 1).toString('latin1');
+  const { result } = asn1js.fromBER(new Uint8Array(Buffer.from(hex, 'hex')).buffer);
+  const seal = new SignedData({ schema: new ContentInfo({ schema: result }).content });
+  const data = Buffer.concat([pdf.subarray(start, start + length), pdf.subarray(next)]);
+  return seal.verify({ signer: 0, data: new Uint8Array(data).buffer }).catch(() => false);
 }
 
 describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
@@ -83,9 +98,6 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
   });
 
   it('is sent in with a signed letter, sent back, changed and confirmed', async () => {
-    expect(await codeOf(trySave(nl, 'NL', votingDelegate('delegate_nl')))).toBe(
-      'DOCUMENT_REQUIRED',
-    );
     const documentId = await uploadLetter(nl);
     // The private file of somebody else cannot be linked, and so not be read.
     expect(await codeOf(trySave(it_, 'IT', { ...votingDelegate('delegate_it'), documentId }))).toBe(
@@ -114,6 +126,83 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
     expect(await codeOf(trySave(nl, 'NL', input))).toBe('DELEGATION_CHANGED');
     const again = await save(nl, 'NL', { ...input, updatedAt: returned?.updatedAt ?? '' });
     expect(await confirm(admin, again)).toMatchObject({ status: 'CONFIRMED', reviewNote: null });
+  });
+
+  it('is signed in the app by the legal representative, and only then confirmed', async () => {
+    const sent = await save(nl, 'NL', votingDelegate('delegate_nl', 'restricted_user'));
+    expect(sent).toMatchObject({ status: 'SUBMITTED', isToSign: true, document: null });
+    expect(sent.statement).toContain('I sign this as the legal representative of Netherlands.');
+    expect(sent.statement).toContain('delegate_nl');
+    expect((await list(admin)).delegations[0]).toMatchObject({ isToSign: true, statement: null });
+    const review = { decision: 'CONFIRM', updatedAt: sent.updatedAt };
+    expect(await codeOf(admin('POST', `/delegations/${sent.id}/review`, review))).toBe(
+      'NOT_SIGNED',
+    );
+
+    const signature = {
+      statement: sent.statement,
+      isLegalRepresentative: true,
+      name: 'Łucja Ağaoğlu-Ґалина',
+    };
+    const trySign = (client: ApiClient, changes: object = {}) =>
+      client<DelegationDto & ErrorBody>('POST', `/delegations/${sent.id}/signature`, {
+        ...signature,
+        ...changes,
+      });
+    expect((await trySign(it_)).status).toBe(403);
+    expect((await trySign(admin)).status).toBe(403);
+    expect((await trySign(nl, { isLegalRepresentative: false })).status).toBe(400);
+    expect((await trySign(nl, { name: 'Nora\nAccount: somebody else' })).status).toBe(400);
+    expect(await codeOf(trySign(nl, { statement: 'Another text' }))).toBe('DELEGATION_CHANGED');
+
+    // Of two clicks at the same time, one counts.
+    const results = await Promise.all([trySign(nl), trySign(nl)]);
+    expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
+    const [signed] = (await list(nl)).delegations;
+    if (!signed?.document) throw new Error('There is no signed letter');
+    expect(signed).toMatchObject({ isToSign: false, statement: null, status: 'SUBMITTED' });
+    expect(signed.signedBy?.id).toBe('delegate_nl');
+    expect(signed.document.url).not.toBeNull();
+    const fileUrl = `/media/attachments/${signed.document.id}`;
+    expect((await admin('GET', fileUrl)).status).toBe(200);
+    expect((await it_('GET', fileUrl)).status).toBe(403);
+
+    // The seal shows a change of one byte.
+    const { storageKey } = await bundle.deps.prisma.mediaFile.findUniqueOrThrow({
+      where: { id: signed.document.id },
+    });
+    const pdf = await bundle.deps.storage.getBuffer(storageKey);
+    expect(await isSealIntact(pdf)).toBe(true);
+    const position = pdf.indexOf('/MediaBox') + 1;
+    pdf[position] = (pdf[position] ?? 0) ^ 1;
+    expect(await isSealIntact(pdf)).toBe(false);
+
+    expect(await confirm(admin, signed)).toMatchObject({ status: 'CONFIRMED' });
+
+    // After a change, the old signature is gone, also when the old letter is sent along.
+    const [confirmed] = (await list(nl)).delegations;
+    const changed = await save(nl, 'NL', {
+      ...votingDelegate('delegate_nl'),
+      documentId: signed.document.id,
+      updatedAt: confirmed?.updatedAt ?? '',
+    });
+    expect(changed).toMatchObject({ isToSign: true, document: null, signedBy: null });
+    expect(await codeOf(trySign(nl))).toBe('DELEGATION_CHANGED');
+    await startIn(0);
+    expect(await codeOf(trySign(nl, { statement: changed.statement }))).toBe('REGISTRATION_CLOSED');
+  });
+
+  it('keeps one key for the seal, and makes a new one when the secret of the app changed', async () => {
+    const { env, prisma } = bundle.deps;
+    const [first, second] = await Promise.all([
+      loadSeal({ env, prisma }),
+      loadSeal({ env, prisma }),
+    ]);
+    expect(second.certificate).toEqual(first.certificate);
+    const stored = await prisma.documentSeal.findUniqueOrThrow({ where: { id: 1 } });
+    expect(stored.privateKey).toContain('BEGIN ENCRYPTED PRIVATE KEY');
+    const other = await loadSeal({ env: { ...env, SESSION_SECRET: 'x'.repeat(32) }, prisma });
+    expect(other.certificate).not.toEqual(first.certificate);
   });
 
   it('is only for their own organisation, until the day before the assembly', async () => {

@@ -32,6 +32,13 @@ export const DelegationSchema = z.object({
   problem: DelegationProblemSchema.nullable(),
   /** The signed letter, for the team and the organisation. No address for who may not open it. */
   document: z.object({ id: z.string(), name: z.string(), url: z.string().nullable() }).nullable(),
+  /** Sent in without a letter, so the legal representative still has to sign it in the app. */
+  isToSign: z.boolean(),
+  /** The text to sign, for who may sign it now. */
+  statement: z.string().nullable(),
+  /** Who signed it in the app, and when. */
+  signedBy: UserSummarySchema.nullable(),
+  signedAt: z.string().nullable(),
   reviewNote: z.string().nullable(),
   submittedBy: UserSummarySchema.nullable(),
   submittedAt: z.string(),
@@ -85,6 +92,20 @@ export const SaveDelegationSchema = z
   );
 export type SaveDelegationInput = z.infer<typeof SaveDelegationSchema>;
 export type SaveDelegationPayload = z.input<typeof SaveDelegationSchema>;
+
+export const SignDelegationSchema = z.object({
+  /** The text as they saw it. The server refuses when it changed in the meantime. */
+  statement: z.string().min(1).max(50_000),
+  isLegalRepresentative: z.literal(true),
+  /** On one line, so that nobody can add lines to the signed letter. */
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .regex(/^[^\r\n]*$/),
+});
+export type SignDelegationInput = z.infer<typeof SignDelegationSchema>;
 
 export const ReviewDelegationSchema = z
   .object({

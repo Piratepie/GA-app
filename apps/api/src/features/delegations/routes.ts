@@ -3,6 +3,7 @@ import {
   DelegationSchema,
   ReviewDelegationSchema,
   SaveDelegationSchema,
+  SignDelegationSchema,
   UserSummariesResponseSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
@@ -70,6 +71,21 @@ export function createDelegationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         200,
       );
     },
+  );
+
+  // The service checks that it is their own organisation.
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/signature',
+      tags,
+      policy: submitter,
+      module: 'voting',
+      request: { params, body: body(SignDelegationSchema) },
+      responses,
+    }),
+    async (c) =>
+      c.json(await service.sign(c.req.valid('param').id, c.req.valid('json'), currentUser(c)), 200),
   );
 
   router.openapi(

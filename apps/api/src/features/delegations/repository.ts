@@ -18,7 +18,8 @@ const INCLUDE = {
   votingDelegate: PERSON,
   proxyPerson: PERSON,
   submittedBy: PERSON,
-  document: { select: { id: true, originalName: true } },
+  signedBy: PERSON,
+  document: { select: { id: true, originalName: true, ownerUserId: true } },
 } satisfies Prisma.DelegationInclude;
 
 export type DelegationRow = Prisma.DelegationGetPayload<{ include: typeof INCLUDE }>;
@@ -94,6 +95,18 @@ export class DelegationsRepository {
 
   async update(tx: Tx, id: string, data: Prisma.DelegationUncheckedUpdateInput): Promise<void> {
     await tx.delegation.update({ where: { id }, data });
+  }
+
+  /** Adds the letter that the app made to the registration. */
+  async sign(
+    tx: Tx,
+    id: string,
+    letter: Prisma.MediaFileUncheckedCreateInput & { id: string },
+    signedById: string,
+    signedAt: Date,
+  ): Promise<void> {
+    await tx.mediaFile.create({ data: letter });
+    await this.update(tx, id, { documentId: letter.id, signedById, signedAt });
   }
 
   async delete(id: string): Promise<boolean> {

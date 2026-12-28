@@ -191,6 +191,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Delegates and proxies**
   - National boards register who represents their organisation at an event and who casts its vote, the GA CT confirms it, and the voter lists and roll calls can take it over. See [architecture.md](./architecture.md#delegates-and-proxies).
   - The number of delegates and proxies, the last day and the signed letter are settings under **Settings > Assembly Rules**. The defaults follow the Statutes of July 2026 (34.1 and 38.4).
+  - The legal representative can sign in the app instead of adding a letter. The GA CT still has to check that this person is the legal representative. Decisions that need a notarial deed stay outside the app: ask the notary which proxy they accept.
   - Raise the number of proxies by hand for a decision that needs a notarial deed. The app does not know which decisions those are.
   - Members of the International Board, Arbitration Board, Audit Commission and GA CT cannot be a delegate or hold a proxy.
 - [x] **Phones, tablets and laptops**
