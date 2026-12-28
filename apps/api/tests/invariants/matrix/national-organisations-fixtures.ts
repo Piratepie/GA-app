@@ -22,7 +22,7 @@ export async function createOrganisationsFixtures(
   const region = await expectOk(
     admin<{ id: string; updatedAt: string }>('POST', '/regions', {
       name: 'North',
-      organisationIds: [id],
+      organisationCodes: ['BE'],
       coordinatorIds: [],
       updatedAt: null,
     }),

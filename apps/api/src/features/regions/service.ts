@@ -8,7 +8,7 @@ import type { RegionRow, RegionsRepository } from './repository.js';
 const toDto = (row: RegionRow): RegionDto => ({
   id: row.id,
   name: row.name,
-  organisationIds: row.organisations.map(({ id }) => id),
+  organisationCodes: row.organisations.map(({ code }) => code),
   coordinators: row.coordinators.map(({ user }) => ({
     id: user.id,
     name: fullName(user) || user.id,

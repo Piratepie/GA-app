@@ -436,6 +436,7 @@
       "organisations": "National Organisations",
       "organisationsHint": "Each can be in one region.",
       "inOther": "Now in {{name}}",
+      "notInList": "Not in the list of National Organisations yet",
       "coordinators": "Coordinators",
       "empty": "There are no regions yet. You only need them if somebody supports several National Organisations.",
       "saved": "Region saved.",

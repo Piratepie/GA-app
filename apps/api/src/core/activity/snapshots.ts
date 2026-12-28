@@ -516,7 +516,7 @@ export const region: Loader = async (prisma, id) => {
   const row = await prisma.region.findUnique({
     where: { id },
     include: {
-      organisations: { select: { name: true }, orderBy: { name: 'asc' } },
+      organisations: { orderBy: { code: 'asc' } },
       coordinators: true,
     },
   });
@@ -527,7 +527,7 @@ export const region: Loader = async (prisma, id) => {
     mayMention: coordinators,
     values: {
       name: row.name,
-      organisations: row.organisations.map(({ name }) => name),
+      organisations: row.organisations.map(({ code }) => code),
       coordinators,
     },
   };

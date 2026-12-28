@@ -23,12 +23,14 @@ export const NationalOrganisationListSchema = z.object({
 });
 export type NationalOrganisationListDto = z.infer<typeof NationalOrganisationListSchema>;
 
+export const OrganisationCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{2,4}$/, 'The code must be 2 to 4 letters');
+
 export const SaveNationalOrganisationSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2,4}$/, 'The code must be 2 to 4 letters'),
+  code: OrganisationCodeSchema,
   name: z.string().trim().min(1, 'The name is required').max(100),
   ...values,
 });

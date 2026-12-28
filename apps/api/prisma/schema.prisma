@@ -408,11 +408,9 @@ model NationalOrganisation {
   name           String   @unique @map("name")
   sectionCount   Int      @default(0) @map("section_count")
   hasVotingRight Boolean  @default(true) @map("has_voting_right")
-  regionId       String?  @map("region_id")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  region      Region?      @relation(fields: [regionId], references: [id], onDelete: SetNull)
   delegations Delegation[] @relation("OwnDelegation")
   heldProxies Delegation[] @relation("ProxyHolder")
 
@@ -426,10 +424,21 @@ model Region {
   /// Also when an organisation moves to another region, so that nobody saves over that
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organisations NationalOrganisation[]
+  organisations RegionOrganisation[]
   coordinators  RegionCoordinator[]
 
   @@map("regions")
+}
+
+/// The code of a National Organisation, such as BE. It can be in a region before it is in the list
+model RegionOrganisation {
+  code     String @id @map("code")
+  regionId String @map("region_id")
+
+  region Region @relation(fields: [regionId], references: [id], onDelete: Cascade)
+
+  @@index([regionId])
+  @@map("region_organisations")
 }
 
 model RegionCoordinator {

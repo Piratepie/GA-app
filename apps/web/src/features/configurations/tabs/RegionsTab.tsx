@@ -89,6 +89,28 @@ export function RegionsTab() {
   );
 }
 
+/** Every organisation in the list, and the countries in a region that are not in the list yet. */
+function choicesFrom(
+  regions: RegionDto[],
+  organisations: NationalOrganisationDto[],
+  language: string,
+) {
+  const listed = new Set(organisations.map(({ code }) => code));
+  const later = regions
+    .flatMap(({ organisationCodes }) => organisationCodes)
+    .filter((code) => !listed.has(code));
+  return [
+    ...organisations.map(({ code, name }) => ({ code, name, isInList: true })),
+    ...later.map((code) => ({ code, name: countryName(code, language), isInList: false })),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Longer codes are not of a country. */
+const countryName = (code: string, language: string) =>
+  code.length === 2
+    ? `${new Intl.DisplayNames(language, { type: 'region' }).of(code)} (${code})`
+    : code;
+
 function RegionCard({
   region,
   organisations,
@@ -100,10 +122,14 @@ function RegionCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const { t } = useTranslation();
-  const members = organisations.filter(({ id }) => region.organisationIds.includes(id));
+  const { t, i18n } = useTranslation();
+  const inRegion = choicesFrom([region], organisations, i18n.language).filter(({ code }) =>
+    region.organisationCodes.includes(code),
+  );
+  const later = inRegion.filter(({ isInList }) => !isInList);
   const facts = [
-    [t('configurations.regions.organisations'), members],
+    [t('configurations.regions.organisations'), inRegion.filter(({ isInList }) => isInList)],
+    ...(later.length > 0 ? [[t('configurations.regions.notInList'), later] as const] : []),
     [t('configurations.regions.coordinators'), region.coordinators],
   ] as const;
   return (
@@ -145,24 +171,22 @@ function RegionDialog({
   organisations: NationalOrganisationDto[];
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { notify } = useToast();
   const errorMessage = useErrorMessage();
   const saveRegion = useSaveRegion(region?.id ?? null);
   const users = useConfigUsers('');
   const [input, setInput] = useState<SaveRegionInput>({
     name: region?.name ?? '',
-    organisationIds: region?.organisationIds ?? [],
+    organisationCodes: region?.organisationCodes ?? [],
     coordinatorIds: region?.coordinators.map(({ id }) => id) ?? [],
     updatedAt: region?.updatedAt ?? null,
   });
   const change = (patch: Partial<SaveRegionInput>) => setInput((prev) => ({ ...prev, ...patch }));
 
   /** Ticking an organisation takes it out of the region it is in now, so say which one. */
-  const otherRegionOf = (organisationId: string) =>
-    regions.find(
-      (other) => other.id !== region?.id && other.organisationIds.includes(organisationId),
-    );
+  const otherRegionOf = (code: string) =>
+    regions.find((other) => other.id !== region?.id && other.organisationCodes.includes(code));
 
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -206,18 +230,26 @@ function RegionDialog({
               {t('configurations.regions.organisationsHint')}
             </p>
             <div className="sm:columns-2">
-              {organisations.map(({ id, name }) => {
-                const other = otherRegionOf(id);
-                return (
-                  <CheckRow
-                    key={id}
-                    label={name}
-                    hint={other && t('configurations.regions.inOther', { name: other.name })}
-                    checked={input.organisationIds.includes(id)}
-                    onChange={() => change({ organisationIds: toggle(input.organisationIds, id) })}
-                  />
-                );
-              })}
+              {choicesFrom(regions, organisations, i18n.language).map(
+                ({ code, name, isInList }) => {
+                  const other = otherRegionOf(code);
+                  const hints = [
+                    other && t('configurations.regions.inOther', { name: other.name }),
+                    !isInList && t('configurations.regions.notInList'),
+                  ];
+                  return (
+                    <CheckRow
+                      key={code}
+                      label={name}
+                      hint={hints.filter(Boolean).join('. ')}
+                      checked={input.organisationCodes.includes(code)}
+                      onChange={() =>
+                        change({ organisationCodes: toggle(input.organisationCodes, code) })
+                      }
+                    />
+                  );
+                },
+              )}
             </div>
           </fieldset>
           {saveRegion.error && <Alert variant="error">{errorMessage(saveRegion.error)}</Alert>}

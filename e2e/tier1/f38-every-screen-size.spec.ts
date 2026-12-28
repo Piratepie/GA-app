@@ -131,7 +131,7 @@ async function createContent(admin: ApiClient) {
   expect(organisation.status).toBe(201);
   const region = await admin.post<{ id: string }>('/api/v1/regions', {
     name: `${LONG_NAME} ${run}`,
-    organisationIds: [organisation.body.id],
+    organisationCodes: ['QX'],
     coordinatorIds: [],
     updatedAt: null,
   });

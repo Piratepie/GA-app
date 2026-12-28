@@ -3,7 +3,7 @@ import { ensureUserStubs } from '../../core/db/users.js';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 const INCLUDE = {
-  organisations: { select: { id: true }, orderBy: { name: 'asc' } },
+  organisations: { select: { code: true }, orderBy: { code: 'asc' } },
   coordinators: {
     orderBy: { userId: 'asc' },
     include: { user: { select: { id: true, firstName: true, lastName: true } } },
@@ -21,8 +21,10 @@ export class RegionsRepository {
 
   /** Undefined when somebody else changed or deleted the region in the meantime. */
   save(id: string | null, input: SaveRegionInput): Promise<RegionRow | undefined> {
-    const { name, organisationIds, coordinatorIds } = input;
+    const { name, organisationCodes, coordinatorIds } = input;
     return this.prisma.$transaction(async (tx) => {
+      // One change at a time, because an organisation can move from one region to another.
+      await tx.$executeRaw`LOCK TABLE regions IN SHARE ROW EXCLUSIVE MODE`;
       const [region] = id
         ? await tx.region.updateManyAndReturn({
             where: { id, updatedAt: input.updatedAt ?? undefined },
@@ -32,16 +34,17 @@ export class RegionsRepository {
       if (!region) return undefined;
       const regionId = region.id;
       await tx.region.updateMany({
-        where: { id: { not: regionId }, organisations: { some: { id: { in: organisationIds } } } },
+        where: {
+          id: { not: regionId },
+          organisations: { some: { code: { in: organisationCodes } } },
+        },
         data: { updatedAt: new Date() },
       });
-      await tx.nationalOrganisation.updateMany({
-        where: { regionId, id: { notIn: organisationIds } },
-        data: { regionId: null },
+      await tx.regionOrganisation.deleteMany({
+        where: { OR: [{ regionId }, { code: { in: organisationCodes } }] },
       });
-      await tx.nationalOrganisation.updateMany({
-        where: { id: { in: organisationIds } },
-        data: { regionId },
+      await tx.regionOrganisation.createMany({
+        data: organisationCodes.map((code) => ({ code, regionId })),
       });
       await ensureUserStubs(tx, coordinatorIds);
       await tx.regionCoordinator.deleteMany({ where: { regionId } });

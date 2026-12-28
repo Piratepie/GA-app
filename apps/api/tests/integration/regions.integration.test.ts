@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { DelegationListDto, RegionDto, RegionListDto, SaveRegionInput } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -40,14 +41,13 @@ describe('Regions and their coordinators (PostgreSQL 18)', () => {
     });
   });
 
-  const ids = (...codes: string[]) => codes.map((code) => no[code] ?? '');
   const region = (
     name: string,
     codes: string[],
     coordinatorIds: string[] = [],
   ): SaveRegionInput => ({
     name,
-    organisationIds: ids(...codes),
+    organisationCodes: codes,
     coordinatorIds,
     updatedAt: null,
   });
@@ -65,8 +65,8 @@ describe('Regions and their coordinators (PostgreSQL 18)', () => {
     const south = await add(region('South', ['BE', 'IT']));
     const { regions } = await expectOk(admin<RegionListDto>('GET', '/regions'));
     expect(regions).toMatchObject([
-      { name: 'North', organisationIds: ids('NL') },
-      { name: 'South', organisationIds: ids('BE', 'IT') },
+      { name: 'North', organisationCodes: ['NL'] },
+      { name: 'South', organisationCodes: ['BE', 'IT'] },
     ]);
 
     const taken = { ...region('North', []), updatedAt: south.updatedAt };
@@ -74,9 +74,34 @@ describe('Regions and their coordinators (PostgreSQL 18)', () => {
       error: { code: 'REGION_NAME_TAKEN' },
     });
     expect((await admin('PUT', '/regions/nothing', region('East', []))).status).toBe(404);
-    expect((await change(south, region('South', ['IT']))).organisationIds).toEqual(ids('IT'));
+    expect((await change(south, region('South', ['IT']))).organisationCodes).toEqual(['IT']);
     await expectOk(admin('DELETE', `/regions/${north.id}`));
     expect(await bundle.deps.prisma.nationalOrganisation.count()).toBe(4);
+  });
+
+  it('starts with the regions of ESN, which administrators can change', async () => {
+    const migration = readFileSync(
+      new URL('../../prisma/migrations/0076_regions/migration.sql', import.meta.url),
+      'utf8',
+    );
+    await bundle.prismaHandle.pool.query(migration.slice(migration.indexOf('INSERT INTO')));
+    const list = async () => (await expectOk(admin<RegionListDto>('GET', '/regions'))).regions;
+    const codesOf = async (id: string) =>
+      (await list()).find((entry) => entry.id === id)?.organisationCodes;
+    expect((await list()).map((entry) => entry.organisationCodes.length)).toEqual([8, 8, 15, 5, 9]);
+
+    // Germany is in the region before it is in the list.
+    const wep = (await list()).find(({ id }) => id === 'region-wep') as RegionDto;
+    await change(wep, region(wep.name, wep.organisationCodes, ['restricted_user']));
+    const seen = async () => (await seenBy(coordinator)).regions[0]?.organisations;
+    expect((await seen())?.map(({ code }) => code)).toEqual(['BE', 'NL']);
+    await createOrganisations(bundle, { DE: 'Germany' });
+    expect((await seen())?.map(({ code }) => code)).toEqual(['BE', 'DE', 'NL']);
+
+    await add(region('Benelux', ['NL', 'BE', 'LU']));
+    expect(await codesOf('region-wep')).toEqual(['CH', 'DE', 'GB', 'IE', 'LI', 'UK']);
+    await expectOk(admin('DELETE', '/regions/region-cep'));
+    expect(await list()).toHaveLength(5);
   });
 
   it('refuses to save over what another administrator changed', async () => {

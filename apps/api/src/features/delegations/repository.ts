@@ -54,9 +54,7 @@ export class DelegationsRepository {
   listCoordinatedRegions(userId: string) {
     return this.prisma.region.findMany({
       where: { coordinators: { some: { userId } } },
-      include: {
-        organisations: { where: { hasVotingRight: true }, orderBy: { name: 'asc' } },
-      },
+      include: { organisations: true },
       orderBy: { name: 'asc' },
     });
   }

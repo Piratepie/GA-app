@@ -8,7 +8,7 @@ const entry = entriesFor((ctx) => ctx.organisations());
 const event = (f: OrganisationsFixtures) => [f.eventId];
 const one = (f: OrganisationsFixtures) => [f.id];
 const region = (f: OrganisationsFixtures) => [f.regionId];
-const REGION = { organisationIds: [], coordinatorIds: ['delegate_nl'] };
+const REGION = { organisationCodes: [], coordinatorIds: ['delegate_nl'] };
 
 export const ORGANISATIONS_MATRIX: MatrixEntry[] = [
   entry(`GET ${BASE}`, signedIn(200)),

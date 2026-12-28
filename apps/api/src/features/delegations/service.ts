@@ -41,7 +41,7 @@ interface Context extends Settings {
   organisations: NationalOrganisation[];
   own: NationalOrganisation | null;
   /** The regions that the user coordinates. The team sees everything without them. */
-  regions: Awaited<ReturnType<DelegationsRepository['listCoordinatedRegions']>>;
+  regions: { id: string; name: string; organisations: NationalOrganisation[] }[];
   submitBy: string | null;
   isOpen: boolean;
   actor: CurrentUser;
@@ -194,6 +194,8 @@ export class DelegationsService {
     actor: CurrentUser,
   ): Promise<Context> {
     const organisations = await this.repo.listVotingOrganisations();
+    const regions =
+      isTeam(actor) || actor.isBanned ? [] : await this.repo.listCoordinatedRegions(actor.id);
     const startsOn = isoDay(event.startsOn);
     const submitBy = startsOn && daysBefore(startsOn, settings.rules.delegationSubmitDays);
     return {
@@ -204,8 +206,13 @@ export class DelegationsService {
         (actor.permissions.has('delegations.submit') &&
           findOwnOrganisation(actor, organisations)) ||
         null,
-      regions:
-        isTeam(actor) || actor.isBanned ? [] : await this.repo.listCoordinatedRegions(actor.id),
+      regions: regions.map(({ id, name, organisations: members }) => ({
+        id,
+        name,
+        organisations: organisations.filter(({ code }) =>
+          members.some((member) => member.code === code),
+        ),
+      })),
       submitBy,
       isOpen: !event.archivedAt && submitBy !== null && settings.today <= submitBy,
       actor,
