@@ -1,4 +1,5 @@
 import {
+  AnswerProxySchema,
   DelegationListSchema,
   DelegationSchema,
   ReviewDelegationSchema,
@@ -86,6 +87,24 @@ export function createDelegationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     }),
     async (c) =>
       c.json(await service.sign(c.req.valid('param').id, c.req.valid('json'), currentUser(c)), 200),
+  );
+
+  // Anybody can hold a proxy, so the service checks that it is theirs.
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/proxy-answer',
+      tags,
+      policy: requireAuth,
+      module: 'voting',
+      request: { params, body: body(AnswerProxySchema) },
+      responses,
+    }),
+    async (c) =>
+      c.json(
+        await service.answerProxy(c.req.valid('param').id, c.req.valid('json'), currentUser(c)),
+        200,
+      ),
   );
 
   router.openapi(

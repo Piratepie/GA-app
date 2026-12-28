@@ -11,9 +11,11 @@ import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-
 import * as asn1js from 'asn1js';
 import { ContentInfo, SignedData } from 'pkijs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { confirmedVoters } from '../../src/core/delegations.js';
 import { loadSeal } from '../../src/features/delegations/seal.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import {
+  acceptProxy,
   confirm,
   createOrganisations,
   uploadLetter,
@@ -279,10 +281,83 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
     expect(await seenBy(await apiAs(bundle, 'opp_mgr'))).toEqual([]);
   });
 
+  it('counts a proxy only after its holder accepted it, also when the team entered it', async () => {
+    const newsOf = async (userId: string) =>
+      (
+        await bundle.deps.prisma.notification.findMany({
+          where: { userId, targetType: 'delegation' },
+          orderBy: { createdAt: 'asc' },
+        })
+      ).map(({ event, title }) => ({ event, title }));
+    const asked = { event: 'delegation.proxyAsked', title: 'Italy, GA' };
+    const answer = (client: ApiClient, id: string, choice: string) =>
+      client<DelegationDto & ErrorBody>('POST', `/delegations/${id}/proxy-answer`, {
+        answer: choice,
+      });
+    await bundle.deps.prisma.user.updateMany({ data: { lastLoginAt: new Date() } });
+
+    // The Netherlands has not registered yet, so its board is asked, and nobody else from there.
+    const sent = await save(it_, 'IT', proxyTo('NL'));
+    expect(sent).toMatchObject({ problem: 'PROXY_NOT_ANSWERED', voter: null });
+    expect(await newsOf('delegate_nl')).toEqual([asked]);
+    expect(await newsOf('dashboard_mgr')).toEqual([]);
+    expect(bundle.jobQueue.emailJobs.at(-1)).toMatchObject({
+      to: 'delegate.nl@esn.nl',
+      templateKey: 'notify-proxy-asked',
+      variables: { detail: 'Italy', title: 'GA' },
+    });
+    const [seen] = (await list(nl)).delegations;
+    expect(seen).toMatchObject({ id: sent.id, canAnswerProxy: true, canEdit: false });
+    expect((await answer(it_, sent.id, 'ACCEPTED')).status).toBe(403);
+    expect((await answer(admin, sent.id, 'ACCEPTED')).status).toBe(403);
+
+    // No: it goes back to Italy, who can ask somebody else, also a person without any role.
+    expect((await answer(nl, sent.id, 'DECLINED')).body).toMatchObject({
+      status: 'RETURNED',
+      problem: 'PROXY_DECLINED',
+    });
+    expect(await codeOf(answer(nl, sent.id, 'ACCEPTED'))).toBe('DELEGATION_CHANGED');
+    expect(await newsOf('delegate_it')).toEqual([
+      { event: 'delegation.proxyDeclined', title: 'Italy, GA' },
+    ]);
+    const updatedAt = async () => (await list(it_)).delegations[0]?.updatedAt ?? '';
+    const toPerson = { delegateIds: [], proxyUserId: 'opp_mgr' };
+    await save(it_, 'IT', { ...toPerson, updatedAt: await updatedAt() });
+    expect(await newsOf('delegate_nl')).toEqual([]);
+    expect(await newsOf('opp_mgr')).toEqual([asked]);
+    expect((await list(nl)).delegations).toEqual([]);
+
+    // The team enters the letter. The answer is still needed.
+    await save(admin, 'IT', { ...toPerson, updatedAt: await updatedAt() });
+    expect((await list(admin)).delegations[0]).toMatchObject({
+      status: 'CONFIRMED',
+      problem: 'PROXY_NOT_ANSWERED',
+    });
+    const voterOfItaly = async () =>
+      (await confirmedVoters(bundle.deps.prisma, eventId)).get('IT')?.userId;
+    expect(await voterOfItaly()).toBeNull();
+    // Also on the day itself, when nobody can register any more.
+    await startIn(0);
+    const person = await apiAs(bundle, 'opp_mgr');
+    const accepted = await acceptProxy(person, sent);
+    expect(accepted).toMatchObject({ problem: null, canAnswerProxy: false });
+    expect(accepted.proxyAcceptedBy?.id).toBe('opp_mgr');
+    expect(await voterOfItaly()).toBe('opp_mgr');
+
+    // Another change keeps the answer, and another holder is asked again.
+    const input = { ...toPerson, delegateIds: ['delegate_it'] };
+    expect(await save(admin, 'IT', { ...input, updatedAt: await updatedAt() })).toMatchObject({
+      problem: null,
+    });
+    expect(
+      await save(admin, 'IT', { ...proxyTo('NL'), updatedAt: await updatedAt() }),
+    ).toMatchObject({ problem: 'PROXY_NOT_ANSWERED', proxyAcceptedAt: null });
+  });
+
   it('gives the seats of a vote and a roll call to who was confirmed', async () => {
     await save(admin, 'NL', votingDelegate('delegate_nl'));
-    await save(admin, 'IT', proxyTo('NL'));
-    await save(admin, 'ES', proxyTo('IT'));
+    await acceptProxy(nl, await save(admin, 'IT', proxyTo('NL')));
+    await acceptProxy(it_, await save(admin, 'ES', proxyTo('IT')));
     const seats = [
       { voterIdentifier: 'NL', label: 'Netherlands', holderUserId: 'delegate_it' },
       { voterIdentifier: 'IT', label: 'Italy' },
@@ -327,8 +402,12 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
   it('counts the own vote of a proxy holder and both proxies, each with its own choice', async () => {
     Object.assign(no, await createOrganisations(bundle, { PT: 'Portugal', EE: 'Estonia' }));
     await save(admin, 'ES', votingDelegate('proxy_es', 'rep_es'));
-    await save(admin, 'PT', proxyTo('ES'));
-    await save(admin, 'EE', proxyTo('ES'));
+    const [holder, colleague] = await Promise.all([
+      apiAs(bundle, 'proxy_es'),
+      apiAs(bundle, 'rep_es'),
+    ]);
+    await acceptProxy(holder, await save(admin, 'PT', proxyTo('ES')));
+    await acceptProxy(holder, await save(admin, 'EE', proxyTo('ES')));
     await save(admin, 'DE', votingDelegate('voter_de', 'rep_de'));
     const seats = [
       { voterIdentifier: 'ES', label: 'Spain', weight: 5 },
@@ -342,10 +421,6 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
     await expectOk(admin('POST', `${url}/registered-voters`));
     await expectOk(admin('POST', `${url}/start`, { endsAt: inMinutes(30) }));
 
-    const [holder, colleague] = await Promise.all([
-      apiAs(bundle, 'proxy_es'),
-      apiAs(bundle, 'rep_es'),
-    ]);
     const vote = await expectOk(holder<VotingSessionDto>('GET', url));
     expect(vote.tickets.map((seat) => seat.label).sort()).toEqual(['Estonia', 'Portugal', 'Spain']);
     const cast = (client: ApiClient, code: string, option: number) =>

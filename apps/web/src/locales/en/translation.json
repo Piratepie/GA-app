@@ -2027,6 +2027,11 @@
         "answer_one": "A new answer",
         "answer_other": "{{count}} new answers"
       },
+      "delegation": {
+        "proxyAsked": "You are asked to hold a proxy",
+        "proxyAccepted": "Your proxy was accepted",
+        "proxyDeclined": "Your proxy was declined"
+      },
       "data": {
         "deletion": "Old personal data will be deleted"
       }
@@ -2470,11 +2475,13 @@
     "proxyTo": "Proxy given to",
     "proxyBy": "Proxy: {{name}}",
     "problem": "Problem",
+    "toAccept": "To be accepted",
     "voter": "Casts the vote",
     "nobody": "Nobody yet",
     "delegates": "Delegates",
     "letter": "Signed letter",
     "signedBy": "Signed in the app by",
+    "proxyAcceptedBy": "Proxy accepted by",
     "signature": {
       "toDo": "The legal representative of {{name}} still has to sign this. The GA team can only confirm it after that.",
       "open": "Sign",
@@ -2484,12 +2491,30 @@
       "name": "Your full name",
       "done": "Signed. It counts once the GA team has confirmed it."
     },
+    "proxyAnswer": {
+      "asked": "{{name}} asks you to cast its vote",
+      "explanation": "This proxy only counts if you accept it. If you decline, {{name}} has to choose somebody else.",
+      "ACCEPTED": {
+        "button": "Accept",
+        "title": "Accept the proxy of {{name}}?",
+        "text": "You then cast the vote of {{name}} at this assembly, or the Voting Delegate of your National Organisation does if the proxy is for your organisation.",
+        "done": "You accepted the proxy."
+      },
+      "DECLINED": {
+        "button": "Decline",
+        "title": "Decline the proxy of {{name}}?",
+        "text": "The registration of {{name}} is sent back, and it has to choose somebody else. You cannot take this back.",
+        "done": "You declined the proxy."
+      }
+    },
     "toChange": "What has to change",
     "remark": "Remark from the GA team",
     "problems": {
       "NO_VOTER": "The account of the person who would vote does not exist any more. Choose somebody else.",
       "HOLDER_NOT_REGISTERED": "The holder of this proxy has not registered its own Voting Delegate yet.",
-      "HOLDER_GAVE_PROXY": "The holder of this proxy gave its own vote to somebody else. A proxy cannot be passed on, so choose another holder."
+      "HOLDER_GAVE_PROXY": "The holder of this proxy gave its own vote to somebody else. A proxy cannot be passed on, so choose another holder.",
+      "PROXY_NOT_ANSWERED": "The holder of this proxy got a message, but has not accepted it yet. It does not count until then.",
+      "PROXY_DECLINED": "The holder of this proxy declined it. Choose somebody else."
     },
     "ways": {
       "DELEGATE": "Our own Voting Delegate",
@@ -2501,11 +2526,11 @@
       "way": "Who casts your vote?",
       "choose": "Choose",
       "holder": "National Organisation that votes for you",
-      "holderHint_one": "Its Voting Delegate casts your vote. It can hold {{count}} proxy at most.",
-      "holderHint_other": "Its Voting Delegate casts your vote. It can hold {{count}} proxies at most.",
+      "holderHint_one": "Its Voting Delegate casts your vote. It can hold {{count}} proxy at most. It has to accept first, and gets a message.",
+      "holderHint_other": "Its Voting Delegate casts your vote. It can hold {{count}} proxies at most. It has to accept first, and gets a message.",
       "person": "Person who votes for you",
-      "personHint_one": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxy at most.",
-      "personHint_other": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxies at most.",
+      "personHint_one": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxy at most. They have to accept first, and get a message.",
+      "personHint_other": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxies at most. They have to accept first, and get a message.",
       "delegates": "Your delegates ({{count}} of {{max}})",
       "addDelegate": "Add a delegate",
       "addDelegateHint": "Search by name, section or ESN username. They have to sign in to this app once before you can find them.",
@@ -2514,7 +2539,7 @@
       "votingDelegateHint": "The delegate who votes for your National Organisation.",
       "letterOptional": "Signed letter (optional)",
       "letterHint": "A PDF or photo, signed by the legal representative of your National Organisation. Only you and the GA team can open it.",
-      "letterOrSign": "Leave this empty to sign in the app, which is the next step. Or add a PDF or photo that the legal representative signed. Only you and the GA team can open it.",
+      "letterOrSign": "Leave this empty to sign in the app, which is the next step. Or add a PDF or photo that the legal representative signed, on paper or for example with a national eID. Only you and the GA team can open it.",
       "keepsLetter": "Leave this empty to keep {{name}}.",
       "send": "Send to the GA team",
       "next": "Save, then sign",
@@ -2788,6 +2813,7 @@
       "delegations": {
         "registered": "Registered the delegates of a National Organisation",
         "signed": "Signed a registration of delegates",
+        "proxyAnswered": "Accepted or declined a proxy",
         "reviewed": "Checked a registration of delegates",
         "deleted": "Deleted a registration of delegates"
       },

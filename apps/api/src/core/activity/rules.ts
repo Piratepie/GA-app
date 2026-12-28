@@ -265,6 +265,7 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
     idFrom: 'organisationId',
   }),
   'POST /delegations/:id/signature': on('delegations.signed', load.delegation),
+  'POST /delegations/:id/proxy-answer': on('delegations.proxyAnswered', load.delegation),
   'POST /delegations/:id/review': on('delegations.reviewed', load.delegation),
   'DELETE /delegations/:id': on('delegations.deleted', load.delegation),
   [`POST ${SESSION}/registered-voters`]: on('voting.registeredVotersSeated', load.voters),

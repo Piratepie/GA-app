@@ -30,6 +30,7 @@ enum EmailTemplateKey {
   NOTIFY_GUEST_VOTING_CODE    @map("notify-guest-voting-code")
   NOTIFY_PROPOSAL_REVIEWED    @map("notify-proposal-reviewed")
   NOTIFY_DELEGATION_REVIEWED  @map("notify-delegation-reviewed")
+  NOTIFY_PROXY_ASKED          @map("notify-proxy-asked")
   NOTIFY_DATA_DELETION        @map("notify-data-deletion")
   NOTIFY_ACCOUNT_REMOVAL      @map("notify-account-removal")
 
@@ -249,6 +250,7 @@ model User {
   proxies                Delegation[]               @relation("ProxyPerson")
   submittedDelegations   Delegation[]               @relation("DelegationSubmitter")
   signedDelegations      Delegation[]               @relation("DelegationSigner")
+  answeredProxies        Delegation[]               @relation("ProxyAnswerer")
   publishedVotingWeights PublishedVotingWeights[]
   plannedVotes           VotingSession[]            @relation("PlannedVotes")
 
@@ -1518,6 +1520,13 @@ enum DelegationStatus {
   @@map("delegation_status")
 }
 
+enum ProxyAnswer {
+  ACCEPTED
+  DECLINED
+
+  @@map("proxy_answer")
+}
+
 /// Who represents a National Organisation at one assembly. At most one of `votingDelegateId`,
 /// `proxyOrganisationId` and `proxyUserId` is filled in: that is who casts its vote.
 model Delegation {
@@ -1536,6 +1545,10 @@ model Delegation {
   /// Only when it was signed in the app
   signedById          String?          @map("signed_by_id")
   signedAt            DateTime?        @map("signed_at") @db.Timestamptz(3)
+  /// Whether who holds the proxy agrees. Empty until they answer; without a yes it does not count
+  proxyAnswer         ProxyAnswer?     @map("proxy_answer")
+  proxyAnsweredById   String?          @map("proxy_answered_by_id")
+  proxyAnsweredAt     DateTime?        @map("proxy_answered_at") @db.Timestamptz(3)
   updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   event             GaEvent               @relation(fields: [eventId], references: [id], onDelete: Restrict)
@@ -1547,6 +1560,7 @@ model Delegation {
   document          MediaFile?            @relation(fields: [documentId], references: [id], onDelete: SetNull)
   submittedBy       User?                 @relation("DelegationSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
   signedBy          User?                 @relation("DelegationSigner", fields: [signedById], references: [id], onDelete: SetNull)
+  proxyAnsweredBy   User?                 @relation("ProxyAnswerer", fields: [proxyAnsweredById], references: [id], onDelete: SetNull)
 
   @@unique([eventId, organisationId])
   @@map("delegations")

@@ -1,4 +1,5 @@
 import type {
+  AnswerProxyInput,
   DelegationDto,
   DelegationListDto,
   ReviewDelegationInput,
@@ -43,6 +44,11 @@ export const useSaveDelegation = (eventId: string, organisationId: string) =>
 export const useSignDelegation = (id: string) =>
   useDelegationMutation((input: SignDelegationInput) =>
     apiPost<DelegationDto>(`/delegations/${id}/signature`, input),
+  );
+
+export const useAnswerProxy = (id: string) =>
+  useDelegationMutation((input: AnswerProxyInput) =>
+    apiPost<DelegationDto>(`/delegations/${id}/proxy-answer`, input),
   );
 
 export const useReviewDelegation = (id: string) =>

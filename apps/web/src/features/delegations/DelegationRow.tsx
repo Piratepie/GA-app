@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/toast';
 import { formatDateTime } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { formPath, stateOf, useDeleteDelegation, useReviewDelegation } from './api';
+import { ProxyAnswer } from './ProxyAnswer';
 import { SignButton } from './SignButton';
 
 const STATUS_VARIANT = {
@@ -42,6 +43,7 @@ export function DelegationRow({
   const { t } = useTranslation();
   const { organisation, status, voter, problem, document, delegates, reviewNote } = delegation;
   const state = stateOf(delegation);
+  const isUnanswered = problem === 'PROXY_NOT_ANSWERED';
   const proxyHolder = delegation.proxyOrganisation?.name ?? delegation.proxyPerson?.name;
 
   return (
@@ -55,7 +57,11 @@ export function DelegationRow({
               ? t('delegations.proxyBy', { name: proxyHolder })
               : (voter?.name ?? t('delegations.nobody'))}
           </span>
-          {problem && <Badge variant="destructive">{t('delegations.problem')}</Badge>}
+          {problem && (
+            <Badge variant={isUnanswered ? 'secondary' : 'destructive'}>
+              {t(isUnanswered ? 'delegations.toAccept' : 'delegations.problem')}
+            </Badge>
+          )}
           {/* The team sees the state in the title of the group. */}
           {!canManage && (
             <Badge variant={STATUS_VARIANT[state]}>{t(`delegations.status.${state}`)}</Badge>
@@ -113,13 +119,27 @@ export function DelegationRow({
               <dd>{formatDateTime(delegation.signedAt)}</dd>
             </div>
           )}
+          {delegation.proxyAcceptedAt && (
+            <div>
+              <dt className="text-muted-foreground">{t('delegations.proxyAcceptedBy')}</dt>
+              {delegation.proxyAcceptedBy && (
+                <dd className="break-words">{personLabel(delegation.proxyAcceptedBy)}</dd>
+              )}
+              <dd>{formatDateTime(delegation.proxyAcceptedAt)}</dd>
+            </div>
+          )}
         </dl>
+        {delegation.canAnswerProxy && <ProxyAnswer delegation={delegation} />}
         {delegation.isToSign && (
           <Alert variant="info">
             {t('delegations.signature.toDo', { name: organisation.name })}
           </Alert>
         )}
-        {problem && <Alert variant="warning">{t(`delegations.problems.${problem}`)}</Alert>}
+        {problem && !delegation.canAnswerProxy && (
+          <Alert variant={isUnanswered ? 'info' : 'warning'}>
+            {t(`delegations.problems.${problem}`)}
+          </Alert>
+        )}
         {reviewNote && (
           <Alert
             variant={status === 'RETURNED' ? 'warning' : 'info'}

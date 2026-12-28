@@ -1,5 +1,6 @@
 import type {
   AgendaDto,
+  AnswerProxyInput,
   BallotInput,
   CreateTopicPayload,
   CreateVotingSessionPayload,
@@ -31,6 +32,10 @@ export async function createSampleGa(
   await ensureDefaults(deps.prisma);
   await addPeople(deps.prisma);
   await asPerson(deps, request, CHAIR_ID, prepareGa);
+  const proxies = PRACTICE_SEATS.filter((seat) => seat.label.endsWith('(proxy)'));
+  for (const holder of new Set(proxies.map((seat) => seat.holderUserId))) {
+    if (holder) await asPerson(deps, request, holder, acceptProxies);
+  }
   // Last, because a part of the app that is switched off could not be filled
   await copySettings(real, deps.prisma);
 }
@@ -109,6 +114,17 @@ async function registerDelegates(call: PracticeCall, eventId: string): Promise<v
       votingDelegateId: voter?.id ?? null,
       proxyUserId: proxy?.holderUserId ?? null,
     } satisfies SaveDelegationPayload);
+  }
+}
+
+async function acceptProxies(call: PracticeCall): Promise<void> {
+  const { delegations } = await call<DelegationListDto>('GET', '/delegations');
+  for (const { id, canAnswerProxy } of delegations) {
+    if (canAnswerProxy) {
+      await call('POST', `/delegations/${id}/proxy-answer`, {
+        answer: 'ACCEPTED',
+      } satisfies AnswerProxyInput);
+    }
   }
 }
 

@@ -21,6 +21,10 @@ export const DELEGATIONS_MATRIX: MatrixEntry[] = [
     isLegalRepresentative: true,
     name: 'Ada Admin',
   })),
+  // Anybody can hold a proxy, so the service refuses who does not hold this one.
+  entry('POST /delegations/:id/proxy-answer', signedIn(403), registered, () => ({
+    answer: 'ACCEPTED',
+  })),
   entry('POST /delegations/:id/review', adminOnly(200), registered, (f) => ({
     decision: 'CONFIRM',
     updatedAt: f.registered.updatedAt,

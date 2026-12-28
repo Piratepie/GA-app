@@ -537,6 +537,7 @@ export const delegation: Loader = async (prisma, id) => {
       votingDelegateId: true,
       proxyUserId: true,
       signedAt: true,
+      proxyAnswer: true,
       event: { select: { name: true } },
       organisation: { select: { name: true } },
       proxyOrganisation: { select: { name: true } },
@@ -557,6 +558,7 @@ export const delegation: Loader = async (prisma, id) => {
       proxyOrganisation: row.proxyOrganisation?.name,
       proxyPerson: proxyUserId,
       signedAt: row.signedAt,
+      proxyAnswer: row.proxyAnswer,
     },
   };
 };

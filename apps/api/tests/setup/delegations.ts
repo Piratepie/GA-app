@@ -31,6 +31,12 @@ export const votingDelegate = (id: string, ...colleagues: string[]): SaveDelegat
   votingDelegateId: id,
 });
 
+/** Whoever holds the proxy says yes, because it does not count before that. */
+export const acceptProxy = (holder: ApiClient, { id }: Pick<DelegationDto, 'id'>) =>
+  expectOk(
+    holder<DelegationDto>('POST', `/delegations/${id}/proxy-answer`, { answer: 'ACCEPTED' }),
+  );
+
 export function confirm(
   admin: ApiClient,
   { id, updatedAt }: Pick<DelegationDto, 'id' | 'updatedAt'>,

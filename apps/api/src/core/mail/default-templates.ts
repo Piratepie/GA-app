@@ -176,6 +176,17 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailTemplateKey, DefaultEmailTempl
       'Open the Registration',
     ),
   },
+  'notify-proxy-asked': {
+    key: 'notify-proxy-asked',
+    subject: 'You are asked to hold a proxy for {{title}}',
+    bodyMjml: wrapMjml(
+      'You Are Asked to Hold a Proxy',
+      `        <mj-text>Hello {{user}},</mj-text>
+        <mj-text>{{detail}} asks you to cast its vote at <strong>{{title}}</strong>.</mj-text>
+        <mj-text>The proxy only counts after you accept it in the app. You can also decline it, and then {{detail}} chooses somebody else.</mj-text>`,
+      'Accept or Decline',
+    ),
+  },
 };
 
 export function getSampleEmailVariables(

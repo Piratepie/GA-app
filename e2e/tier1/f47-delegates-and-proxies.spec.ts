@@ -113,7 +113,18 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       await page.getByLabel('National Organisation that votes for you').selectOption('Netherlands');
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByText('Proxy: Netherlands')).toBeVisible();
+      await expect(page.getByText('To be accepted')).toBeVisible();
       await assertWcagAA(page, 'Registrations for the team');
+
+      // The Netherlands gets a notification and accepts the proxy on the phone.
+      await phone.goto(`${e2eEnv.baseUrl}/notifications`);
+      await phone.getByRole('link', { name: /You are asked to hold a proxy/ }).click();
+      await phone.getByRole('button', { name: 'Accept: Italy' }).click();
+      await assertWcagAA(phone, 'Accepting a proxy on a phone');
+      await phone.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
+      await expect(phone.getByText('Proxy accepted by')).toBeVisible();
+      await page.reload();
+      await expect(page.getByText('To be accepted')).toHaveCount(0);
 
       // One person now holds both seats of the vote.
       await page.goto(`${e2eEnv.baseUrl}/voting/${vote.id}/manage`);

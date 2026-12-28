@@ -55,18 +55,24 @@ test.describe('Tier 1 — F68: Voting with proxies', () => {
     const phoneContext = await browser.newContext({ viewport: PHONE, hasTouch: true });
     try {
       // Only who has signed in before can be a delegate
-      await clientAs('proxyES');
+      const holder = await clientAs('proxyES');
       await clientAs('repES');
       const register = (code: string, voter: object) =>
-        adminClient.put(`/api/v1/delegations/${event.id}/${ids[code]}`, voter);
+        adminClient.put<{ id: string }>(`/api/v1/delegations/${event.id}/${ids[code]}`, voter);
       const proxy = { delegateIds: [], proxyOrganisationId: ids.ES };
       const prepared = [
         await register('ES', {
           delegateIds: [PERSONAS.proxyES.id, PERSONAS.repES.id],
           votingDelegateId: PERSONAS.proxyES.id,
         }),
-        await register('PT', proxy),
-        await register('EE', proxy),
+        ...(await Promise.all(
+          ['PT', 'EE'].map(async (code) => {
+            const { body } = await register(code, proxy);
+            return holder.post(`/api/v1/delegations/${body.id}/proxy-answer`, {
+              answer: 'ACCEPTED',
+            });
+          }),
+        )),
         await adminClient.put(`${path}/ballots`, {
           ballots: [{ text: 'The budget', majorityType: 'SIMPLE', options: ['Approve', 'Reject'] }],
         }),
