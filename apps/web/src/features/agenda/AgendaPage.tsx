@@ -19,6 +19,7 @@ import { useEventOptions } from '@/lib/useEventOptions';
 import { useLinkedElement } from '@/lib/useLinkedElement';
 import { AgendaItemDialog } from './AgendaItemDialog';
 import { AgendaItems } from './AgendaItems';
+import { Amendments } from './Amendments';
 import { useAgenda, useChangeAgenda } from './api';
 import { LiveStreamDialog } from './LiveStreamDialog';
 import { PublicationDeadline, PublicationStrip, PublishDialog } from './Publication';
@@ -112,6 +113,7 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
           onChooseItem={setChosenItemId}
         />
       )}
+      {agenda.publication && <Amendments agenda={agenda} eventId={eventId} />}
       {agenda.wasChanged && !agenda.publication && (
         <Link
           to={`/agenda/changes?event=${eventId}`}

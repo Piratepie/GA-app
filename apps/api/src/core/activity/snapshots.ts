@@ -683,3 +683,13 @@ export const motion: Loader = async (prisma, id) => {
     values: { status, ...(kind === 'EXCLUDE' ? {} : { kind }) },
   };
 };
+
+export const agendaAmendment: Loader = async (prisma, id) => {
+  const row = await prisma.agendaAmendment.findUnique({
+    where: { id },
+    select: { itemTitle: true, status: true, answer: true, event: { select: { name: true } } },
+  });
+  if (!row) return null;
+  const { itemTitle, event, ...values } = row;
+  return { label: itemTitle ?? event.name, values };
+};

@@ -10,6 +10,7 @@ type TargetType =
   | 'votingSession'
   | 'agenda'
   | 'agendaItem'
+  | 'agendaAmendment'
   | 'speakerRequest'
   | 'delegation'
   | 'settings';

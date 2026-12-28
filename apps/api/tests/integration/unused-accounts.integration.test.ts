@@ -179,6 +179,7 @@ describe('Accounts and own data (PostgreSQL 18)', () => {
        WHERE contype = 'f' AND confrelid = 'users'::regclass`,
     );
     const covered: Record<string, string> = {
+      agenda_amendments: 'agendaAmendments',
       answer_claps: 'answerClaps',
       answers: 'answers',
       applications: 'applications',

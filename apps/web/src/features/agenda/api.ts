@@ -1,12 +1,15 @@
 import type {
   AddAgendaItemInput,
+  AgendaAmendmentListDto,
   AgendaChangesDto,
   AgendaDto,
   AgendaItemContextDto,
+  AnswerAgendaAmendmentInput,
   CoverQuestionInput,
   CreateVotingSessionPayload,
   MotionDto,
   ProposalListDto,
+  ProposeAgendaAmendmentInput,
   ProposeMotionPayload,
   PublishAgendaInput,
   RejectQuestionInput,
@@ -142,6 +145,38 @@ export function useAgendaChanges(eventId: string) {
   return useQuery({
     queryKey: [...KEY, 'changes', eventId],
     queryFn: () => apiGet<AgendaChangesDto>(`/agenda/${eventId}/changes`),
+  });
+}
+
+/** What people want to change about the provisional agenda. A change of the agenda refreshes it. */
+export function useAmendments(eventId: string) {
+  return useQuery({
+    queryKey: [...KEY, 'amendments', eventId],
+    queryFn: () => apiGet<AgendaAmendmentListDto>(`/agenda/${eventId}/amendments`),
+  });
+}
+
+type AmendmentChange =
+  | { action: 'propose'; input: ProposeAgendaAmendmentInput }
+  | { action: 'answer'; id: string; input: AnswerAgendaAmendmentInput }
+  | { action: 'withdraw'; id: string };
+
+/** The dialog that uses it shows the error. */
+export function useChangeAmendments(eventId: string) {
+  const queryClient = useQueryClient();
+  const path = `/agenda/${eventId}/amendments`;
+  return useMutation<AgendaAmendmentListDto, Error, AmendmentChange>({
+    mutationFn: (change) => {
+      switch (change.action) {
+        case 'propose':
+          return apiPost(path, change.input);
+        case 'answer':
+          return apiPut(`${path}/${change.id}`, change.input);
+        case 'withdraw':
+          return apiDelete(`${path}/${change.id}`);
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }
 

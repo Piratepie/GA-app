@@ -7,7 +7,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDate } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useChangeAgenda } from './api';
+import { useAmendments, useChangeAgenda } from './api';
 
 /** Whether this is the provisional or the final agenda, and since when. */
 export function PublicationStrip({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
@@ -63,6 +63,9 @@ export function PublishDialog({
 }) {
   const { t } = useTranslation();
   const change = useChangeAgenda(eventId);
+  const { data } = useAmendments(eventId);
+  const unanswered =
+    data?.amendments.filter((amendment) => amendment.status === 'SUBMITTED').length ?? 0;
   const isOnlyAgenda = stage === 'FINAL' && !agenda.publication;
   return (
     <ConfirmDialog
@@ -74,6 +77,12 @@ export function PublishDialog({
       confirmLabel={t(`agenda.publications.publish.${stage}`)}
       onConfirm={() => change.mutateAsync({ action: 'publish', input: { stage } })}
       onClose={onClose}
-    />
+    >
+      {stage === 'FINAL' && unanswered > 0 && (
+        <Alert variant="warning" className="mt-4">
+          {t('agenda.amendments.unanswered', { count: unanswered })}
+        </Alert>
+      )}
+    </ConfirmDialog>
   );
 }

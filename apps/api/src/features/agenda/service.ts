@@ -25,6 +25,7 @@ import type { CurrentUser } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Agenda } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
+import { AgendaAmendments } from './amendments.js';
 import { AgendaMotions } from './motions.js';
 import { AgendaPublications } from './publications.js';
 import type {
@@ -43,6 +44,7 @@ const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 
 export class AgendaService {
   readonly motions: AgendaMotions;
   readonly publications: AgendaPublications;
+  readonly amendments: AgendaAmendments;
 
   constructor(
     private readonly repo: AgendaRepository,
@@ -53,6 +55,9 @@ export class AgendaService {
   ) {
     this.motions = new AgendaMotions(repo, (...args) => this.change(...args));
     this.publications = new AgendaPublications(repo, deps, (...args) => this.change(...args));
+    this.amendments = new AgendaAmendments(repo, deps, this.motions, this.publications, (...args) =>
+      this.change(...args),
+    );
   }
 
   async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
