@@ -580,6 +580,7 @@
     "SPEAKERS_LIST_CLOSED": "The speakers' list is closed for this item.",
     "ALREADY_WAITING": "This is already on the speakers' list.",
     "TOO_MANY_REQUESTS_WAITING": "You already have 10 requests for this item. Take one back, or ask again after your turn.",
+    "REASON_NEEDED": "Reject the question and say why, or mark it as already covered.",
     "NOT_A_QUESTION": "This works only for a question.",
     "ITEM_FINISHED": "The assembly has moved on to another item. Copy your text if you still want to use it.",
     "NO_CURRENT_ITEM": "No item of the agenda is being discussed now.",
@@ -1802,12 +1803,26 @@
     "withdraw": "Take back my request",
     "remove": "Remove",
     "removeSpeaker": "Remove from the list",
-    "cover": "Already covered",
-    "coverTitle": "Has this question been covered already?",
-    "coverIntro": "It leaves the speakers' list. Everybody can still see it, with the name you fill in, and it goes into the draft minutes.",
-    "coveredBy": "Who covered it?",
-    "coveredByHint": "The speaker or presenter who asked or answered it.",
+    "settle": {
+      "covered": {
+        "button": "Already covered",
+        "title": "Has this question been covered already?",
+        "intro": "It leaves the speakers' list. Everybody can still see it, with the name you fill in, and it goes into the draft minutes.",
+        "label": "Who covered it?",
+        "hint": "The speaker or presenter who asked or answered it."
+      },
+      "rejected": {
+        "button": "Reject",
+        "title": "Reject this question?",
+        "intro": "For a question that is in bad faith or not relevant. It leaves the speakers' list and does not go into the draft minutes.",
+        "label": "Why?",
+        "hint": "Only whoever asked it and people who can manage the agenda see the reason."
+      }
+    },
     "coveredByName": "Already covered by {{name}}",
+    "rejectedBecause": "The chair rejected this question. Reason: {{reason}}",
+    "rejected_one": "{{count}} question rejected",
+    "rejected_other": "{{count}} questions rejected",
     "covered_one": "{{count}} question already covered",
     "covered_other": "{{count}} questions already covered",
     "giveFloor": "Give the floor",
@@ -2024,7 +2039,8 @@
       "speaking": {
         "next": "You are next to speak",
         "floor": "You have the floor",
-        "covered": "Your question was already covered"
+        "covered": "Your question was already covered",
+        "rejected": "The chair rejected your question"
       },
       "proposal": {
         "amended_one": "An amendment was published",
@@ -2692,6 +2708,7 @@
         "floorFinished": "Ended a speaking turn",
         "floorRemoved": "Took somebody off the speakers' list",
         "questionCovered": "Marked a question as already covered",
+        "questionRejected": "Rejected a question on the speakers' list",
         "startingOrganisationPicked": "Picked at random who starts the roll call or the speeches",
         "motionMade": "Made a procedural proposal",
         "motionHandled": "Handled a procedural proposal",

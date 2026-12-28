@@ -131,6 +131,7 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'POST /agenda/:eventId/speakers/:id/call': on('agenda.floorGiven', load.speaker),
   'DELETE /agenda/:eventId/speakers/:id': on('agenda.floorRemoved', load.speaker),
   'POST /agenda/:eventId/speakers/:id/covered': on('agenda.questionCovered', load.speaker),
+  'POST /agenda/:eventId/speakers/:id/reject': on('agenda.questionRejected', load.speaker),
 
   'POST /proposals': created('proposals.submitted', load.proposal),
   'PUT /proposals/:id': on('proposals.changed', load.proposal),

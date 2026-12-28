@@ -1285,6 +1285,8 @@ model SpeakerRequest {
   finishedAt  DateTime?          @map("finished_at") @db.Timestamptz(3)
   /// Who covered this question already, so that it did not need the floor
   coveredBy   String?            @map("covered_by")
+  /// Why the chair rejected this question; only for the chair and whoever asked it
+  rejectionReason String?        @map("rejection_reason")
 
   item AgendaItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
   user User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
