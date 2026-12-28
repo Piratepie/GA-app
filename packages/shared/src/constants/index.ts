@@ -101,6 +101,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   'notify-guest-voting-code',
   'notify-proposal-reviewed',
   'notify-delegation-reviewed',
+  'notify-proxy-asked',
   'notify-data-deletion',
   'notify-account-removal',
 ] as const;
@@ -118,6 +119,7 @@ export const EMAIL_TEMPLATE_KEY_TO_PRISMA = {
   'notify-guest-voting-code': 'NOTIFY_GUEST_VOTING_CODE',
   'notify-proposal-reviewed': 'NOTIFY_PROPOSAL_REVIEWED',
   'notify-delegation-reviewed': 'NOTIFY_DELEGATION_REVIEWED',
+  'notify-proxy-asked': 'NOTIFY_PROXY_ASKED',
   'notify-data-deletion': 'NOTIFY_DATA_DELETION',
   'notify-account-removal': 'NOTIFY_ACCOUNT_REMOVAL',
 } as const satisfies Record<EmailTemplateKey, string>;
@@ -135,6 +137,7 @@ export const PRISMA_TO_EMAIL_TEMPLATE_KEY = {
   NOTIFY_GUEST_VOTING_CODE: 'notify-guest-voting-code',
   NOTIFY_PROPOSAL_REVIEWED: 'notify-proposal-reviewed',
   NOTIFY_DELEGATION_REVIEWED: 'notify-delegation-reviewed',
+  NOTIFY_PROXY_ASKED: 'notify-proxy-asked',
   NOTIFY_DATA_DELETION: 'notify-data-deletion',
   NOTIFY_ACCOUNT_REMOVAL: 'notify-account-removal',
 } as const satisfies Record<PrismaEmailTemplateKey, EmailTemplateKey>;
@@ -218,7 +221,14 @@ export const EMAIL_TEMPLATE_METADATA: Record<EmailTemplateKey, EmailTemplateMeta
   'notify-delegation-reviewed': {
     key: 'notify-delegation-reviewed',
     title: 'Registration of Delegates Checked',
-    description: 'Sent to the submitter when the GA team confirms a registration or sends it back.',
+    description:
+      'Sent to the submitter when the GA team confirms a registration or sends it back, and when the holder of a proxy answers.',
+    variables: ['user', 'title', 'detail', 'url'],
+  },
+  'notify-proxy-asked': {
+    key: 'notify-proxy-asked',
+    title: 'Proxy to Accept',
+    description: 'Sent to who gets a proxy, because it only counts after they accept it.',
     variables: ['user', 'title', 'detail', 'url'],
   },
 };

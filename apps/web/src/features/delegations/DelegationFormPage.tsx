@@ -69,7 +69,9 @@ function DelegationForm({
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const needsLetter = data.isDocumentRequired && !data.canManage;
+  // A change ends a signature in the app, so only an uploaded letter can stay.
+  const letter = current?.signedAt ? null : (current?.document ?? null);
+  const isNextToSign = data.isDocumentRequired && !data.canManage && !file && !letter;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -80,7 +82,7 @@ function DelegationForm({
     try {
       const documentId = file
         ? (await apiUploadAttachment(file, 'PRIVATE_ATTACHMENT')).id
-        : (current?.document?.id ?? null);
+        : (letter?.id ?? null);
       await save.mutateAsync({
         delegateIds: delegates.map((delegate) => delegate.id),
         votingDelegateId: way === 'DELEGATE' ? voterId : null,
@@ -90,7 +92,8 @@ function DelegationForm({
         updatedAt: current?.updatedAt ?? null,
       });
       markSaved();
-      notify(t(data.canManage ? 'delegations.form.saved' : 'delegations.form.sent'), 'success');
+      const sent = isNextToSign ? 'delegations.form.toSign' : 'delegations.form.sent';
+      notify(t(data.canManage ? 'delegations.form.saved' : sent), 'success');
       navigate(`/voting/delegates?event=${eventId}`, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -116,6 +119,8 @@ function DelegationForm({
       {current?.status === 'CONFIRMED' && !data.canManage && (
         <Alert variant="info">{t('delegations.form.checkedAgain')}</Alert>
       )}
+
+      {current?.signedAt && <Alert variant="warning">{t('delegations.form.endsSignature')}</Alert>}
 
       <Field id="delegation-way" label={t('delegations.form.way')}>
         <Select
@@ -202,18 +207,17 @@ function DelegationForm({
 
       <Field
         id="delegation-letter"
-        label={t(needsLetter ? 'delegations.letter' : 'delegations.form.letterOptional')}
+        label={t('delegations.form.letterOptional')}
         hint={
-          current?.document
-            ? t('delegations.form.keepsLetter', { name: current.document.name })
-            : t('delegations.form.letterHint')
+          letter
+            ? t('delegations.form.keepsLetter', { name: letter.name })
+            : t(isNextToSign ? 'delegations.form.letterOrSign' : 'delegations.form.letterHint')
         }
       >
         <Input
           id="delegation-letter"
           type="file"
           accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
-          required={needsLetter && !current?.document}
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />
       </Field>
@@ -223,7 +227,9 @@ function DelegationForm({
           {t('common.cancel')}
         </Button>
         <Button type="submit" disabled={saving}>
-          {t(data.canManage ? 'common.save' : 'delegations.form.send')}
+          {data.canManage
+            ? t('common.save')
+            : t(isNextToSign ? 'delegations.form.next' : 'delegations.form.send')}
         </Button>
       </div>
     </form>

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { PERMISSIONS, SESSION_PERMISSIONS } from '../permissions/catalog.js';
 import { UserRoleSchema } from './auth.js';
+import { unique } from './common.js';
+import { usernameList } from './users.js';
 
 export const PermissionSchema = z.enum(PERMISSIONS);
 export const SessionPermissionSchema = z.enum(SESSION_PERMISSIONS);
@@ -27,17 +29,11 @@ export const VotingRolesResponseSchema = z.object({
 });
 export type VotingRolesDto = z.infer<typeof VotingRolesResponseSchema>;
 
-const unique = <T>(values: T[]): T[] => [...new Set(values)];
-
 export const SavePermissionRoleSchema = z.object({
   name: z.string().trim().min(1, 'Role name is required').max(80),
   description: z.string().trim().max(500).default(''),
   permissions: z.array(PermissionSchema).transform(unique),
   esnRoles: z.array(UserRoleSchema).default([]).transform(unique),
-  members: z
-    .array(z.string().trim().toLowerCase().min(1).max(120))
-    .max(500)
-    .default([])
-    .transform(unique),
+  members: usernameList(500).default([]).transform(unique),
 });
 export type SavePermissionRoleInput = z.infer<typeof SavePermissionRoleSchema>;

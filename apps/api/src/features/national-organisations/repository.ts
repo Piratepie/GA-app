@@ -1,9 +1,5 @@
 import type { SaveNationalOrganisationInput, UpdateOrganisationValuesInput } from '@ga-app/shared';
-import {
-  type NationalOrganisation,
-  Prisma,
-  type PrismaClient,
-} from '../../generated/prisma/client.js';
+import type { NationalOrganisation, Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -35,6 +31,18 @@ export class NationalOrganisationsRepository {
     return tx.nationalOrganisation.update({ where, data: input });
   }
 
+  /** Regions hold codes. So a new code goes to the region of the old one, unless it has a region. */
+  async keepInRegion(id: string, code: string, tx: Tx): Promise<void> {
+    const old = await tx.nationalOrganisation.findUnique({ where: { id } });
+    if (!old || old.code === code) return;
+    if (await tx.regionOrganisation.findUnique({ where: { code } })) return;
+    await tx.region.updateMany({
+      where: { organisations: { some: { code: old.code } } },
+      data: { updatedAt: new Date() },
+    });
+    await tx.regionOrganisation.updateMany({ where: { code: old.code }, data: { code } });
+  }
+
   async updateValues(input: UpdateOrganisationValuesInput, tx: Tx): Promise<void> {
     for (const { id, sectionCount, hasVotingRight } of input.organisations) {
       await this.update({ id }, { sectionCount, hasVotingRight }, tx);
@@ -44,8 +52,4 @@ export class NationalOrganisationsRepository {
   async delete(id: string): Promise<boolean> {
     return (await this.prisma.nationalOrganisation.deleteMany({ where: { id } })).count > 0;
   }
-}
-
-export function isErrorCode(err: unknown, code: 'P2002' | 'P2003' | 'P2025'): boolean {
-  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === code;
 }

@@ -8,6 +8,8 @@ const choice = (organisationId: string, voter: Partial<VoterChoice>): VoterChoic
   proxyUserId: null,
   ...voter,
 });
+const findAccepted = (entry: VoterChoice, all: readonly VoterChoice[]) =>
+  findVoter({ ...entry, proxyAnswer: 'ACCEPTED' }, all);
 const own = (organisationId: string, votingDelegateId: string) =>
   choice(organisationId, { votingDelegateId });
 const toNo = (organisationId: string, proxyOrganisationId: string) =>
@@ -19,7 +21,7 @@ describe('who casts the vote of an organisation', () => {
   it('is the Voting Delegate, the person with the proxy, or the delegate of the holder', () => {
     const be = own('BE', 'ann');
     const all = [be, toNo('NL', 'BE'), toPerson('FR', 'guest')];
-    expect(all.map((entry) => findVoter(entry, all))).toEqual([
+    expect(all.map((entry) => findAccepted(entry, all))).toEqual([
       { userId: 'ann' },
       { userId: 'ann' },
       { userId: 'guest' },
@@ -28,11 +30,23 @@ describe('who casts the vote of an organisation', () => {
 
   it('is nobody when a proxy leads to somebody who cannot vote', () => {
     const all = [toNo('NL', 'BE'), toNo('BE', 'FR'), choice('IT', {})];
-    expect(all.map((entry) => findVoter(entry, all))).toEqual([
+    expect(all.map((entry) => findAccepted(entry, all))).toEqual([
       { problem: 'HOLDER_GAVE_PROXY' },
       { problem: 'HOLDER_NOT_REGISTERED' },
       { problem: 'NO_VOTER' },
     ]);
+  });
+});
+
+describe('a proxy that its holder has to accept', () => {
+  it('counts for nobody until they say yes, and an own Voting Delegate needs no answer', () => {
+    const all = [own('BE', 'ann'), toNo('NL', 'BE'), toPerson('FR', 'guest')];
+    const found = (proxyAnswer: 'DECLINED' | null) =>
+      all.map((entry) => findVoter({ ...entry, proxyAnswer }, all));
+    const waiting = { problem: 'PROXY_NOT_ANSWERED' };
+    expect(found(null)).toEqual([{ userId: 'ann' }, waiting, waiting]);
+    const declined = { problem: 'PROXY_DECLINED' };
+    expect(found('DECLINED')).toEqual([{ userId: 'ann' }, declined, declined]);
   });
 });
 

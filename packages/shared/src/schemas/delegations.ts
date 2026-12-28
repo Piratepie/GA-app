@@ -13,8 +13,14 @@ export const DelegationProblemSchema = z.enum([
   'HOLDER_NOT_REGISTERED',
   /** The organisation that holds the proxy is represented by somebody else itself. */
   'HOLDER_GAVE_PROXY',
+  /** Whoever holds the proxy has not answered yet, or said no. */
+  'PROXY_NOT_ANSWERED',
+  'PROXY_DECLINED',
 ]);
 export type DelegationProblem = z.infer<typeof DelegationProblemSchema>;
+
+export const ProxyAnswerSchema = z.enum(['ACCEPTED', 'DECLINED']);
+export type ProxyAnswer = z.infer<typeof ProxyAnswerSchema>;
 
 const OrganisationRefSchema = z.object({ id: z.string(), code: z.string(), name: z.string() });
 export type OrganisationRef = z.infer<typeof OrganisationRefSchema>;
@@ -32,6 +38,18 @@ export const DelegationSchema = z.object({
   problem: DelegationProblemSchema.nullable(),
   /** The signed letter, for the team and the organisation. No address for who may not open it. */
   document: z.object({ id: z.string(), name: z.string(), url: z.string().nullable() }).nullable(),
+  /** Sent in without a letter, so the legal representative still has to sign it in the app. */
+  isToSign: z.boolean(),
+  /** The text to sign, for who may sign it now. */
+  statement: z.string().nullable(),
+  /** Who signed it in the app, and when. */
+  signedBy: UserSummarySchema.nullable(),
+  signedAt: z.string().nullable(),
+  /** Who accepted the proxy, and when. */
+  proxyAcceptedBy: UserSummarySchema.nullable(),
+  proxyAcceptedAt: z.string().nullable(),
+  /** The user holds this proxy and still has to say yes or no. */
+  canAnswerProxy: z.boolean(),
   reviewNote: z.string().nullable(),
   submittedBy: UserSummarySchema.nullable(),
   submittedAt: z.string(),
@@ -55,7 +73,11 @@ export const DelegationListSchema = z.object({
   isDocumentRequired: z.boolean(),
   /** All organisations with the right to vote. */
   organisations: z.array(OrganisationRefSchema),
-  /** Everything for the GA CT; for others only what they have a part in. */
+  /** The regions the user coordinates, with their organisations that have the right to vote. */
+  regions: z.array(
+    z.object({ id: z.string(), name: z.string(), organisations: z.array(OrganisationRefSchema) }),
+  ),
+  /** Everything for the GA CT; for others only their region and what they have a part in. */
   delegations: z.array(DelegationSchema),
 });
 export type DelegationListDto = z.infer<typeof DelegationListSchema>;
@@ -85,6 +107,23 @@ export const SaveDelegationSchema = z
   );
 export type SaveDelegationInput = z.infer<typeof SaveDelegationSchema>;
 export type SaveDelegationPayload = z.input<typeof SaveDelegationSchema>;
+
+export const SignDelegationSchema = z.object({
+  /** The text as they saw it. The server refuses when it changed in the meantime. */
+  statement: z.string().min(1).max(50_000),
+  isLegalRepresentative: z.literal(true),
+  /** On one line, so that nobody can add lines to the signed letter. */
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .regex(/^[^\r\n]*$/),
+});
+export type SignDelegationInput = z.infer<typeof SignDelegationSchema>;
+
+export const AnswerProxySchema = z.object({ answer: ProxyAnswerSchema });
+export type AnswerProxyInput = z.infer<typeof AnswerProxySchema>;
 
 export const ReviewDelegationSchema = z
   .object({

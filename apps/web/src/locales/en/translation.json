@@ -396,7 +396,7 @@
       "delegationSubmitDays": "National Organisations: register delegates and proxies",
       "maxDelegates": "Delegates per National Organisation",
       "maxProxies": "Proxies that one holder can have",
-      "delegationDocumentRequired": "National Organisations have to add a signed letter",
+      "delegationDocumentRequired": "National Organisations have to sign in the app or add a signed letter",
       "weightReferenceDays": "Voting weights: reference date",
       "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
       "weightPublishDays": "Voting weights: publish",
@@ -444,6 +444,22 @@
       "weight": "Weight",
       "publishLink": "See all voting weights and publish them for an assembly"
     },
+    "regions": {
+      "description": "A coordinator sees under Voting > Delegates and proxies which National Organisations of the region have registered, who their delegates are and what the GA team sent back. They cannot change anything, and do not see the signed letter.",
+      "add": "New region",
+      "editTitle": "Edit region",
+      "name": "Name of the region",
+      "organisations": "National Organisations",
+      "organisationsHint": "Each can be in one region. The ones with a code, such as (BE), are not in the list of National Organisations yet.",
+      "inOther": "Now in {{name}}",
+      "notInList": "Not in the list of National Organisations yet",
+      "coordinators": "Coordinators",
+      "empty": "There are no regions yet. You only need them if somebody supports several National Organisations.",
+      "saved": "Region saved.",
+      "deleted": "Region deleted.",
+      "deleteTitle": "Delete the region {{name}}?",
+      "deleteText": "Its coordinators no longer see these registrations. The National Organisations stay."
+    },
     "setup": {
       "title": "Finish setting up the app",
       "description": "Only administrators see this list. It disappears when everything is done.",
@@ -487,6 +503,10 @@
       "organisations": {
         "title": "National Organisations",
         "text": "Every country, its number of Sections and whether it may vote. The voting weights follow from this."
+      },
+      "regions": {
+        "title": "Regions",
+        "text": "Which National Organisations belong together, and who coordinates them."
       },
       "assembly": {
         "title": "Assembly Rules",
@@ -644,7 +664,8 @@
     "TOO_MANY_DELEGATES": "There are more delegates than spots.",
     "TOO_MANY_PROXIES": "The holder would have too many proxies. Choose another holder.",
     "DELEGATE_ELSEWHERE": "One of these people is already a delegate of another National Organisation.",
-    "DOCUMENT_REQUIRED": "Add the signed letter.",
+    "UNKNOWN_LETTERS": "The app cannot write some of the letters or symbols in the PDF. Type your name in other letters, or add a signed letter instead.",
+    "NOT_SIGNED": "The legal representative has not signed this registration yet.",
     "ORGANISATION_IN_USE": "This National Organisation registered delegates or holds a proxy, so it cannot be deleted. Take away its right to vote instead.",
     "WEIGHTS_TOO_LARGE": "The exact weights become too large. Choose a part with a smaller second number under Settings > Assembly Rules.",
     "WEIGHTS_CHANGED": "Somebody changed the list of National Organisations or the rule for the weights in the meantime. Check the new weights and try again.",
@@ -664,7 +685,9 @@
     "GOOGLE_CALENDAR_UNREADABLE": "The app cannot read this calendar. It may be too large.",
     "TOO_MANY_GOOGLE_CALENDARS": "You can link 10 calendars at most. Unlink one first.",
     "NOT_IN_REHEARSAL": "This does not work in a practice GA.",
-    "SUBSCRIPTION_NOT_FOUND": "This address does not work any more."
+    "SUBSCRIPTION_NOT_FOUND": "This address does not work any more.",
+    "REGION_NAME_TAKEN": "There is already a region with this name.",
+    "REGION_CHANGED": "Somebody else changed this region in the meantime. Open it again to see the change."
   },
   "voting": {
     "back": "Voting",
@@ -2110,6 +2133,11 @@
         "answer_one": "A new answer",
         "answer_other": "{{count}} new answers"
       },
+      "delegation": {
+        "proxyAsked": "You are asked to hold a proxy",
+        "proxyAccepted": "Your proxy was accepted",
+        "proxyDeclined": "Your proxy was declined"
+      },
       "data": {
         "deletion": "Old personal data will be deleted"
       }
@@ -2535,6 +2563,7 @@
     "register": "Register",
     "enter": "Enter",
     "groups": {
+      "toSign": "Waiting for a signature",
       "SUBMITTED": "To check",
       "RETURNED": "Sent back",
       "CONFIRMED": "Confirmed",
@@ -2542,7 +2571,12 @@
       "own": "Your National Organisation",
       "others": "You also have a part in"
     },
+    "region": {
+      "confirmed_one": "{{confirmed}} of {{count}} National Organisation is confirmed.",
+      "confirmed_other": "{{confirmed}} of {{count}} National Organisations are confirmed."
+    },
     "status": {
+      "toSign": "To be signed",
       "SUBMITTED": "Waiting for a check",
       "RETURNED": "To be changed",
       "CONFIRMED": "Confirmed"
@@ -2551,16 +2585,46 @@
     "proxyTo": "Proxy given to",
     "proxyBy": "Proxy: {{name}}",
     "problem": "Problem",
+    "toAccept": "To be accepted",
     "voter": "Casts the vote",
     "nobody": "Nobody yet",
     "delegates": "Delegates",
     "letter": "Signed letter",
+    "signedBy": "Signed in the app by",
+    "proxyAcceptedBy": "Proxy accepted by",
+    "signature": {
+      "toDo": "The legal representative of {{name}} still has to sign this. The GA team can only confirm it after that.",
+      "open": "Sign",
+      "title": "Sign for {{name}}",
+      "description": "Read this text. The app puts it in a PDF with your name, your account and the time.",
+      "legalRepresentative": "I am the legal representative of {{name}}",
+      "name": "Your full name",
+      "done": "Signed. It counts once the GA team has confirmed it."
+    },
+    "proxyAnswer": {
+      "asked": "{{name}} asks you to cast its vote",
+      "explanation": "This proxy only counts if you accept it. If you decline, {{name}} has to choose somebody else.",
+      "ACCEPTED": {
+        "button": "Accept",
+        "title": "Accept the proxy of {{name}}?",
+        "text": "You then cast the vote of {{name}} at this assembly, or the Voting Delegate of your National Organisation does if the proxy is for your organisation.",
+        "done": "You accepted the proxy."
+      },
+      "DECLINED": {
+        "button": "Decline",
+        "title": "Decline the proxy of {{name}}?",
+        "text": "The registration of {{name}} is sent back, and it has to choose somebody else. You cannot take this back.",
+        "done": "You declined the proxy."
+      }
+    },
     "toChange": "What has to change",
     "remark": "Remark from the GA team",
     "problems": {
       "NO_VOTER": "The account of the person who would vote does not exist any more. Choose somebody else.",
       "HOLDER_NOT_REGISTERED": "The holder of this proxy has not registered its own Voting Delegate yet.",
-      "HOLDER_GAVE_PROXY": "The holder of this proxy gave its own vote to somebody else. A proxy cannot be passed on, so choose another holder."
+      "HOLDER_GAVE_PROXY": "The holder of this proxy gave its own vote to somebody else. A proxy cannot be passed on, so choose another holder.",
+      "PROXY_NOT_ANSWERED": "The holder of this proxy still has to accept it in this app. It does not count until then.",
+      "PROXY_DECLINED": "The holder of this proxy declined it. Choose somebody else. When registration is closed, the GA team can enter that for you."
     },
     "ways": {
       "DELEGATE": "Our own Voting Delegate",
@@ -2572,11 +2636,11 @@
       "way": "Who casts your vote?",
       "choose": "Choose",
       "holder": "National Organisation that votes for you",
-      "holderHint_one": "Its Voting Delegate casts your vote. It can hold {{count}} proxy at most.",
-      "holderHint_other": "Its Voting Delegate casts your vote. It can hold {{count}} proxies at most.",
+      "holderHint_one": "Its Voting Delegate casts your vote. It can hold {{count}} proxy at most. It has to accept first, and gets a message.",
+      "holderHint_other": "Its Voting Delegate casts your vote. It can hold {{count}} proxies at most. It has to accept first, and gets a message.",
       "person": "Person who votes for you",
-      "personHint_one": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxy at most.",
-      "personHint_other": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxies at most.",
+      "personHint_one": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxy at most. They have to accept first, and get a message.",
+      "personHint_other": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxies at most. They have to accept first, and get a message.",
       "delegates": "Your delegates ({{count}} of {{max}})",
       "addDelegate": "Add a delegate",
       "addDelegateHint": "Search by name, section or ESN username. They have to sign in to this app once before you can find them.",
@@ -2585,11 +2649,15 @@
       "votingDelegateHint": "The delegate who votes for your National Organisation.",
       "letterOptional": "Signed letter (optional)",
       "letterHint": "A PDF or photo, signed by the legal representative of your National Organisation. Only you and the GA team can open it.",
+      "letterOrSign": "Leave this empty to sign in the app, which is the next step. Or add a PDF or photo that the legal representative signed, on paper or for example with a national eID. Only you and the GA team can open it.",
       "keepsLetter": "Leave this empty to keep {{name}}.",
       "send": "Send to the GA team",
+      "next": "Save, then sign",
+      "toSign": "Saved. The legal representative now has to sign it.",
       "sent": "Sent. It counts once the GA team has confirmed it.",
       "saved": "The registration is saved and confirmed.",
       "checkedAgain": "The GA team has confirmed this registration. If you change it, they have to check it again.",
+      "endsSignature": "This registration was signed in the app. If you save it, the signature is removed.",
       "needsDelegate": "Add at least one delegate, who then casts your vote.",
       "needsPerson": "Search for the person who votes for you, and choose them from the list."
     },
@@ -2852,10 +2920,15 @@
         "changed": "Changed a National Organisation",
         "deleted": "Deleted a National Organisation",
         "imported": "Imported the list of National Organisations",
-        "listChanged": "Changed the list of National Organisations"
+        "listChanged": "Changed the list of National Organisations",
+        "regionAdded": "Added a region",
+        "regionChanged": "Changed a region",
+        "regionDeleted": "Deleted a region"
       },
       "delegations": {
         "registered": "Registered the delegates of a National Organisation",
+        "signed": "Signed a registration of delegates",
+        "proxyAnswered": "Accepted or declined a proxy",
         "reviewed": "Checked a registration of delegates",
         "deleted": "Deleted a registration of delegates"
       },

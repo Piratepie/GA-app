@@ -258,6 +258,10 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
     idFrom: '',
   }),
 
+  'POST /regions': created('organisations.regionAdded', load.region),
+  'PUT /regions/:id': on('organisations.regionChanged', load.region),
+  'DELETE /regions/:id': on('organisations.regionDeleted', load.region),
+
   'PUT /voting-weights/:eventId': on('voting.weightsPublished', load.votingWeights, agenda),
   'DELETE /voting-weights/:eventId': on('voting.weightsWithdrawn', load.votingWeights, agenda),
   [`POST ${SESSION}/voters/from-weights`]: on('voting.votersImported', load.voters),
@@ -266,6 +270,8 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'PUT /delegations/:eventId/:organisationId': on('delegations.registered', load.organisation, {
     idFrom: 'organisationId',
   }),
+  'POST /delegations/:id/signature': on('delegations.signed', load.delegation),
+  'POST /delegations/:id/proxy-answer': on('delegations.proxyAnswered', load.delegation),
   'POST /delegations/:id/review': on('delegations.reviewed', load.delegation),
   'DELETE /delegations/:id': on('delegations.deleted', load.delegation),
   [`POST ${SESSION}/registered-voters`]: on('voting.registeredVotersSeated', load.voters),

@@ -523,6 +523,27 @@ export const organisations: Loader = async (prisma) => {
   };
 };
 
+export const region: Loader = async (prisma, id) => {
+  const row = await prisma.region.findUnique({
+    where: { id },
+    include: {
+      organisations: { orderBy: { code: 'asc' } },
+      coordinators: true,
+    },
+  });
+  if (!row) return null;
+  const coordinators = ids(row.coordinators);
+  return {
+    label: row.name,
+    mayMention: coordinators,
+    values: {
+      name: row.name,
+      organisations: row.organisations.map(({ code }) => code),
+      coordinators,
+    },
+  };
+};
+
 export const votingWeights: Loader = async (prisma, eventId) => {
   const row = await prisma.gaEvent.findUnique({
     where: { id: eventId },
@@ -547,6 +568,8 @@ export const delegation: Loader = async (prisma, id) => {
       reviewNote: true,
       votingDelegateId: true,
       proxyUserId: true,
+      signedAt: true,
+      proxyAnswer: true,
       event: { select: { name: true } },
       organisation: { select: { name: true } },
       proxyOrganisation: { select: { name: true } },
@@ -566,6 +589,8 @@ export const delegation: Loader = async (prisma, id) => {
       votingDelegate: votingDelegateId,
       proxyOrganisation: row.proxyOrganisation?.name,
       proxyPerson: proxyUserId,
+      signedAt: row.signedAt,
+      proxyAnswer: row.proxyAnswer,
     },
   };
 };

@@ -45,6 +45,7 @@ const OWN_DATA = {
     },
   },
   permissionRoles: { select: { role: { select: { name: true } } } },
+  coordinatedRegions: { select: { region: { select: { name: true } } } },
   ownedMediaFiles: {
     select: { originalName: true, mimeType: true, sizeBytes: true, createdAt: true },
   },
@@ -167,6 +168,17 @@ const OWN_DATA = {
   proxies: { select: { event, organisation: { select: { name: true } } } },
   submittedDelegations: {
     select: { submittedAt: true, event, organisation: { select: { name: true } } },
+  },
+  signedDelegations: {
+    select: { signedAt: true, event, organisation: { select: { name: true } } },
+  },
+  answeredProxies: {
+    select: {
+      proxyAnswer: true,
+      proxyAnsweredAt: true,
+      event,
+      organisation: { select: { name: true } },
+    },
   },
   follows: { select: { targetType: true, targetId: true, createdAt: true } },
   notifications: { select: { event: true, title: true, createdAt: true, readAt: true } },

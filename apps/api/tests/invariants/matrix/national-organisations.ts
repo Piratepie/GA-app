@@ -8,6 +8,8 @@ const VALUES = { sectionCount: 4, hasVotingRight: true };
 const entry = entriesFor((ctx) => ctx.organisations());
 const event = (f: OrganisationsFixtures) => [f.eventId];
 const one = (f: OrganisationsFixtures) => [f.id];
+const region = (f: OrganisationsFixtures) => [f.regionId];
+const REGION = { organisationCodes: [], coordinatorIds: ['delegate_nl'] };
 
 export const ORGANISATIONS_MATRIX: MatrixEntry[] = [
   entry(`GET ${BASE}`, signedIn(200)),
@@ -26,6 +28,19 @@ export const ORGANISATIONS_MATRIX: MatrixEntry[] = [
   ),
   entry(`PUT ${BASE}/:id`, adminOnly(200), one, () => ({ code: 'BE', name: 'België', ...VALUES })),
   entry(`DELETE ${BASE}/:id`, adminOnly(204), one),
+  entry('GET /regions', adminOnly(200)),
+  entry(
+    'POST /regions',
+    adminOnly(201),
+    () => [],
+    () => ({ name: 'South', ...REGION, updatedAt: null }),
+  ),
+  entry('PUT /regions/:id', adminOnly(200), region, ({ regionUpdatedAt }) => ({
+    name: 'Far north',
+    ...REGION,
+    updatedAt: regionUpdatedAt,
+  })),
+  entry('DELETE /regions/:id', adminOnly(204), region),
   entry(`GET ${WEIGHTS}`, signedIn(200), event),
   entry(`GET ${WEIGHTS}/export`, signedIn(200), event),
   entry(`PUT ${WEIGHTS}`, adminOnly(200), event, () => ({

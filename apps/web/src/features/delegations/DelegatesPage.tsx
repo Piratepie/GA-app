@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DisclosureList } from '@/components/ui/disclosure';
@@ -13,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/dates';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
-import { formPath, useDelegations } from './api';
+import { formPath, stateOf, useDelegations } from './api';
 import { DelegationRow } from './DelegationRow';
 
 /** Who represents each National Organisation at an assembly, and who casts its vote. */
@@ -62,7 +63,12 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
   const { delegations, organisations, ownOrganisation, canManage } = data;
   const registered = new Set(delegations.map((entry) => entry.organisation.id));
   const own = delegations.filter((entry) => entry.organisation.id === ownOrganisation?.id);
-  const others = delegations.filter((entry) => !own.includes(entry));
+  const inRegions = new Set(
+    data.regions.flatMap(({ organisations }) => organisations.map(({ id }) => id)),
+  );
+  const others = delegations.filter(
+    (entry) => !own.includes(entry) && !inRegions.has(entry.organisation.id),
+  );
   const missing = organisations.filter((entry) => !registered.has(entry.id));
   const rows = (entries: typeof delegations) => (
     <DisclosureList>
@@ -86,8 +92,8 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
           {organisations.length === 0 && (
             <Alert variant="info">{t('delegations.noOrganisations')}</Alert>
           )}
-          {(['SUBMITTED', 'RETURNED', 'CONFIRMED'] as const).map((status) => {
-            const entries = delegations.filter((entry) => entry.status === status);
+          {(['SUBMITTED', 'toSign', 'RETURNED', 'CONFIRMED'] as const).map((status) => {
+            const entries = delegations.filter((entry) => stateOf(entry) === status);
             return (
               entries.length > 0 && (
                 <Section key={status} title={t(`delegations.groups.${status}`)} entries={entries}>
@@ -133,17 +139,65 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
           )}
           {own.length > 0 && <h2 className="sr-only">{t('delegations.groups.own')}</h2>}
           {rows(own)}
+          {data.regions.map((region) => (
+            <Region key={region.id} region={region} delegations={delegations} eventId={eventId} />
+          ))}
           {others.length > 0 && (
             <Section title={t('delegations.groups.others')} entries={others}>
               {rows(others)}
             </Section>
           )}
-          {!ownOrganisation && others.length === 0 && (
+          {!ownOrganisation && others.length === 0 && data.regions.length === 0 && (
             <Alert variant="info">{t('delegations.nothing')}</Alert>
           )}
         </>
       )}
     </>
+  );
+}
+
+/** For whoever supports these organisations: which ones still have to do something? */
+function Region({
+  region,
+  delegations,
+  eventId,
+}: {
+  region: DelegationListDto['regions'][number];
+  delegations: DelegationListDto['delegations'];
+  eventId: string;
+}) {
+  const { t } = useTranslation();
+  const entries = region.organisations.map((organisation) => ({
+    organisation,
+    delegation: delegations.find((entry) => entry.organisation.id === organisation.id),
+  }));
+  const confirmed = entries.filter(({ delegation }) => delegation?.status === 'CONFIRMED').length;
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2 className="text-lg font-semibold break-words">{region.name}</h2>
+        <p className="text-sm text-muted-foreground">
+          {t('delegations.region.confirmed', { confirmed, count: entries.length })}
+        </p>
+      </div>
+      <DisclosureList>
+        {entries.map(({ organisation, delegation }) =>
+          delegation ? (
+            <DelegationRow
+              key={organisation.id}
+              delegation={delegation}
+              eventId={eventId}
+              canManage={false}
+            />
+          ) : (
+            <p key={organisation.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+              <span className="min-w-0 flex-1 font-semibold break-words">{organisation.name}</span>
+              <Badge variant="outline">{t('delegations.groups.missing')}</Badge>
+            </p>
+          ),
+        )}
+      </DisclosureList>
+    </section>
   );
 }
 

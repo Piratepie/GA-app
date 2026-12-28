@@ -65,18 +65,23 @@ erDiagram
   NationalOrganisation |o--o{ Delegation : "votes for another"
   Delegation ||--o{ DelegationMember : "has delegates"
   User ||--o{ DelegationMember : "is"
+  Region ||--o{ RegionOrganisation : "has"
+  Region ||--o{ RegionCoordinator : "has"
+  User ||--o{ RegionCoordinator : "is"
   GaEvent ||--o| PublishedVotingWeights : "has"
   GaEvent ||--o{ StartingOrganisationPick : "has"
 ```
 
-| Model                            | What it holds                                                                    |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| `NationalOrganisation`           | The list of members of the association, with what their voting weight depends on |
-| `Delegation`, `DelegationMember` | Who represents one organisation at one event, and who casts its vote             |
-| `PublishedVotingWeights`         | The weights of all organisations as they were published for one event            |
-| `StartingOrganisationPick`       | Which organisation is called first. The newest one counts                        |
+| Model                                               | What it holds                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `NationalOrganisation`                              | The list of members of the association, with what their voting weight depends on    |
+| `Delegation`, `DelegationMember`                    | Who represents one organisation at one event, and who casts its vote                |
+| `Region`, `RegionOrganisation`, `RegionCoordinator` | Which organisations are supported together, and who may look at their registrations |
+| `PublishedVotingWeights`                            | The weights of all organisations as they were published for one event               |
+| `StartingOrganisationPick`                          | Which organisation is called first. The newest one counts                           |
 
-- An organisation has at most one `Delegation` for each event. It names at most one voter: its own delegate, another organisation, or one person.
+- An organisation has at most one `Delegation` for each event. It names at most one voter: its own delegate, another organisation, or one person. A proxy only counts when `proxyAnswer` is `ACCEPTED`.
+- `RegionOrganisation` holds only the code of an organisation, such as BE, so that a country can be in a region before it is in the list.
 - The weights and the picks are **copies** of the list. A later change of an organisation does not change them.
 
 ## Voting
@@ -221,6 +226,7 @@ erDiagram
 | `EmailTemplate`          | The text of each kind of e-mail, for each language                                                              |
 | `LegalDocument`          | Texts that people can read without signing in, such as the privacy policy                                       |
 | `MediaFile`              | What we know about an uploaded file. The file itself is on the disk                                             |
+| `DocumentSeal`           | The key and certificate that seal a signed delegation, in one row. The key is encrypted                         |
 | `Badge`, `UserBadge`     | The badges, and who has them                                                                                    |
 | `Follow`, `Notification` | What somebody follows, and the lines behind the bell                                                            |
 | `PushDevice`, `PushKeys` | Devices that get notifications, and the keys to send them                                                       |
