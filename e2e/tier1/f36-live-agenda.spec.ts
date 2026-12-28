@@ -137,7 +137,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await phone.getByRole('button', { name: 'I was named and want to respond' }).click();
       await expect(phone.getByText('You are number 1')).toBeVisible();
 
-      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('button', { name: 'Finish item and take a break' }).click();
       await expect(projector.getByRole('heading', { name: 'Break' })).toBeVisible();
       await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toHaveCount(0);
