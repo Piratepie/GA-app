@@ -364,6 +364,34 @@ describe('Agenda (PostgreSQL 18)', () => {
     await expectOk(ask(nl, question('Travel costs')));
   });
 
+  it('lets only the chair reject a question, with a reason that only the chair and the asker see', async () => {
+    await publish();
+    await setCurrent(await addItem('Budget'));
+    const id = (await expectOk(ask(nl))).waiting[0]?.id;
+    const reject = (client: ApiClient, reason: string) =>
+      client<AgendaDto & ErrorBody>('POST', `${path}/speakers/${id}/reject`, { reason });
+
+    expect((await reject(nl, 'I say so')).status).toBe(403);
+    expect((await reject(chair, ' ')).status).toBe(400);
+    // Without this, the chair could still take it off the list without a reason.
+    const removed = await chair<ErrorBody>('DELETE', `${path}/speakers/${id}`);
+    expect(removed.body.error.code).toBe('REASON_NEEDED');
+    // Calling it covered does not keep a question out of reach of the chair.
+    await expectOk(nl('POST', `${path}/speakers/${id}/covered`, { coveredBy: 'Nobody' }));
+    await expectOk(reject(chair, 'Not about the budget'));
+
+    for (const client of [chair, nl]) {
+      expect(await get(client)).toMatchObject({
+        waiting: [],
+        covered: [],
+        rejected: [{ title: 'A question', rejectionReason: 'Not about the budget' }],
+      });
+    }
+    const others = await get(it_);
+    expect(others.rejected).toEqual([]);
+    expect(JSON.stringify(others)).not.toContain('Not about the budget');
+  });
+
   it('ticks off items, takes them up again, and keeps the order of the chair', async () => {
     const [a, b, c] = [await addItem('A'), await addItem('B'), await addItem('C')];
     await setCurrent(a);
