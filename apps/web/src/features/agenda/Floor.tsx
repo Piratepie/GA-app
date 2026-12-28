@@ -206,8 +206,9 @@ export function AskForFloor({ agenda, change, onAsk, onCover }: AskProps) {
           </ul>
         </div>
       )}
-      {ownCovered.length > 0 && (
-        <div role="status">
+      {/* Always there, because a screen reader only announces what changes inside it. */}
+      <div role="status" className="empty:absolute">
+        {ownCovered.length > 0 && (
           <ul className="space-y-2">
             {ownCovered.map((question) => (
               <li key={question.id} className="rounded-lg bg-surface px-4 py-3">
@@ -218,8 +219,8 @@ export function AskForFloor({ agenda, change, onAsk, onCover }: AskProps) {
               </li>
             ))}
           </ul>
-        </div>
-      )}
+        )}
+      </div>
       <Button
         className="w-full"
         size="lg"

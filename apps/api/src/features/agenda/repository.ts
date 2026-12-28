@@ -148,10 +148,15 @@ export class AgendaRepository {
     return tx.agendaItem.update({ where: { id: itemId }, data: { doneAt } });
   }
 
-  listWaitingOf(tx: Tx, itemId: string, userId: string) {
+  /** What one person has on the list: what waits, and the covered questions that everybody sees. */
+  listOwn(tx: Tx, itemId: string, userId: string) {
     return tx.speakerRequest.findMany({
-      where: { itemId, userId, calledAt: null, finishedAt: null },
-      select: { type: true, title: true },
+      where: {
+        itemId,
+        userId,
+        OR: [{ calledAt: null, finishedAt: null }, { coveredBy: { not: null } }],
+      },
+      select: { type: true, title: true, coveredBy: true },
     });
   }
 

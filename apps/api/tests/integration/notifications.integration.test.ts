@@ -246,7 +246,7 @@ describe('Following and notifications', () => {
     expect(await events(nl)).toEqual([]);
     await expectOk(cover(admin, 1));
     expect((await inbox(nl)).notifications).toMatchObject([
-      { event: 'speaking.covered', title: 'Budget', path: `/now?event=${id}` },
+      { event: 'speaking.covered', title: 'Second (Somebody)', path: `/now?event=${id}` },
     ]);
   });
 
