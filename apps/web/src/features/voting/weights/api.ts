@@ -17,10 +17,12 @@ function useWeightsMutation<TInput, TResult>(mutationFn: (input: TInput) => Prom
   const queryClient = useQueryClient();
   return useMutation<TResult, Error, TInput>({
     mutationFn,
-    // Also after a refusal, because then the list was probably changed by somebody else.
+    // Also after a refusal, because then somebody else probably changed the list or the rule.
     onSettled: () =>
       Promise.all(
-        [KEY, ORGANISATIONS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+        [KEY, ORGANISATIONS_KEY, ['configurations', 'public']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
       ),
   });
 }

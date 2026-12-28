@@ -185,6 +185,7 @@ async function createContent(admin: ApiClient) {
   const published = await admin.get<{ organisations: object[] }>('/api/v1/national-organisations');
   const weights = await admin.put(`/api/v1/voting-weights/${event.id}`, {
     hasOnlineVoting: false,
+    equalShare: { numerator: 1, denominator: 2 },
     basis: published.body.organisations,
   });
   expect(weights.status).toBe(200);

@@ -219,6 +219,6 @@ Write down the date, the version, and which laptop, phone and browsers you used.
 
 ### If your organisation has other rules
 
-The app follows the Statutes of ESN International unless you change the majority rules under **Settings > Assembly Rules**. In a copy with other rules, work out the expected results again from your own statutes before you vote, and never from what the app shows. The votes here are chosen to be close, so most mistakes change a result: counting countries instead of weights, accepting exactly two thirds, or counting abstentions and absent countries.
+The app follows the Statutes of ESN International unless you change the voting weights or the majority rules under **Settings > Assembly Rules**. In a copy with other rules, work out the expected results again from your own statutes before you vote, and never from what the app shows. The votes here are chosen to be close, so most mistakes change a result: counting countries instead of weights, accepting exactly two thirds, or counting abstentions and absent countries.
 
 This page does not check a show of hands, guests who vote with a link, or a very large assembly.

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FractionSchema } from './fraction.js';
 import { MajorityTypeSchema } from './voting.js';
 
 const daysBefore = z.number().int().min(0).max(365);
@@ -21,6 +22,8 @@ export const GaRulesSchema = z.object({
   weightReferenceDays: daysBefore,
   weightReferenceOnlineDays: daysBefore,
   weightPublishDays: daysBefore,
+  /** Statutes 38.2: the part of all votes that every member gets as much of. */
+  equalVoteShare: FractionSchema,
   /** Statutes 70.5. */
   statutesMajority: MajorityTypeSchema,
   /** Statutes 71.2. */
@@ -59,6 +62,7 @@ export const DEFAULT_GA_RULES: GaRules = {
   weightReferenceDays: 30,
   weightReferenceOnlineDays: 15,
   weightPublishDays: 7,
+  equalVoteShare: { numerator: 1, denominator: 2 },
   statutesMajority: 'TWO_THIRDS',
   internalRulesMajority: 'SIMPLE',
   otherMajority: 'RELATIVE',

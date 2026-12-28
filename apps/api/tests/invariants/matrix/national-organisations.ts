@@ -1,3 +1,4 @@
+import { DEFAULT_GA_RULES } from '@ga-app/shared';
 import type { OrganisationsFixtures } from './national-organisations-fixtures.js';
 import { adminOnly, entriesFor, type MatrixEntry, signedIn } from './types.js';
 
@@ -29,6 +30,7 @@ export const ORGANISATIONS_MATRIX: MatrixEntry[] = [
   entry(`GET ${WEIGHTS}/export`, signedIn(200), event),
   entry(`PUT ${WEIGHTS}`, adminOnly(200), event, () => ({
     hasOnlineVoting: false,
+    equalShare: DEFAULT_GA_RULES.equalVoteShare,
     basis: [{ code: 'BE', sectionCount: 3, hasVotingRight: true }],
   })),
   entry(`DELETE ${WEIGHTS}`, adminOnly(204), event),

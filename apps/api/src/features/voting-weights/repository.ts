@@ -1,4 +1,4 @@
-import type { VotingWeightRow, WeightInput } from '@ga-app/shared';
+import type { Fraction, VotingWeightRow, WeightInput } from '@ga-app/shared';
 import { findPublishedWeights } from '../../core/db/voting-weights.js';
 import type { GaEvent, PrismaClient } from '../../generated/prisma/client.js';
 
@@ -22,7 +22,12 @@ export class VotingWeightsRepository {
 
   async publish(
     eventId: string,
-    data: { referenceDate: Date; rows: VotingWeightRow[]; publishedById: string },
+    data: {
+      referenceDate: Date;
+      equalShare: Fraction;
+      rows: VotingWeightRow[];
+      publishedById: string;
+    },
   ): Promise<void> {
     const values = { ...data, publishedAt: new Date() };
     await this.prisma.publishedVotingWeights.upsert({

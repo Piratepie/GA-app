@@ -1,4 +1,4 @@
-import type { PublicConfiguration } from '@ga-app/shared';
+import { DEFAULT_GA_RULES, type PublicConfiguration } from '@ga-app/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { createContext, type ReactNode, useContext, useLayoutEffect } from 'react';
@@ -26,6 +26,7 @@ const DEFAULT_PUBLIC_CONFIG: PublicConfiguration = {
   enabledLanguages: ['en'],
   defaultLanguage: 'en',
   votingEntityLabel: 'Country',
+  equalVoteShare: DEFAULT_GA_RULES.equalVoteShare,
   privacyPolicyUrl: '',
   legalEntityName: '',
   authProviders: {

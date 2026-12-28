@@ -3,6 +3,7 @@
     "save": "Save changes",
     "inTimeZone": "That is {{time}} in the time zone of the app ({{zone}}).",
     "saving": "Saving...",
+    "dividedBy": "Divided by",
     "cancel": "Cancel",
     "delete": "Delete",
     "edit": "Edit",
@@ -388,6 +389,7 @@
         "weightReferenceDays": "Statutes 38.3: 30 days",
         "weightReferenceOnlineDays": "Statutes 38.3: 15 days",
         "weightPublishDays": "Statutes 38.3: 7 days",
+        "equalVoteShare": "Statutes 38.2: 1/2. The rest is shared by number of Sections. With 1/1 everybody has the same weight; with 0/1 the number of Sections is the weight, so you can fill in any weight there. Published weights do not change.",
         "excludeAbstentions": "The majority is counted over the votes for and against. Switched off, an abstention works like a vote against.",
         "simpleStrict": "Switched off, exactly half is enough.",
         "twoThirdsInclusive": "Switched off, a two-thirds majority needs more than two thirds."
@@ -401,6 +403,7 @@
       "weightReferenceDays": "Voting weights: reference date",
       "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
       "weightPublishDays": "Voting weights: publish",
+      "equalVoteShare": "Part of all votes that is shared equally",
       "counting": "Counting votes",
       "countingHint": "This counts for every vote, unless you set something else in the vote itself.",
       "speakingAndMinutes": "Speaking time and minutes",
@@ -626,7 +629,8 @@
     "DELEGATE_ELSEWHERE": "One of these people is already a delegate of another National Organisation.",
     "DOCUMENT_REQUIRED": "Add the signed letter.",
     "ORGANISATION_IN_USE": "This National Organisation registered delegates or holds a proxy, so it cannot be deleted. Take away its right to vote instead.",
-    "WEIGHTS_CHANGED": "Somebody changed the list of National Organisations in the meantime. Check the new weights and try again.",
+    "WEIGHTS_TOO_LARGE": "The exact weights become too large. Choose a part with a smaller second number under Settings > Assembly Rules.",
+    "WEIGHTS_CHANGED": "Somebody changed the list of National Organisations or the rule for the weights in the meantime. Check the new weights and try again.",
     "WEIGHTS_NOT_PUBLISHED": "The voting weights for this event are not published yet.",
     "ASSEMBLY_DATE_MISSING": "Set the first day of this event first.",
     "NO_WEIGHTS": "No National Organisation has both Sections and the right to vote.",
@@ -1001,7 +1005,12 @@
     },
     "weights": {
       "title": "Voting weights",
-      "explanation": "Half of all votes is shared equally among the National Organisations with the right to vote. The other half is shared by their number of Sections (Statutes 38.2).",
+      "explanation": {
+        "both": "Of all votes, {{share}} is shared equally among the National Organisations with the right to vote. The rest is shared by their number of Sections.",
+        "equal": "Every National Organisation with the right to vote has the same number of votes.",
+        "bySections": "The votes are shared among the National Organisations with the right to vote by their number of Sections."
+      },
+      "ruleChanged": "The rule in the settings changed after these weights were published. It is now:",
       "organisation": "NO",
       "sections": "Sections",
       "votes": "Votes",

@@ -31,6 +31,7 @@ const CONFIG: Partial<AdminConfiguration> = {
   appTitle: 'GA app',
   appSubtitle: '',
   votingEntityLabel: 'Country',
+  equalVoteShare: DEFAULT_GA_RULES.equalVoteShare,
   hideVoting: false,
   statisticsSmallestGroup: 5,
   hideProposals: true,

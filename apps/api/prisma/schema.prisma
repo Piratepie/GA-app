@@ -420,6 +420,8 @@ model NationalOrganisation {
 model PublishedVotingWeights {
   eventId       String   @id @map("event_id")
   referenceDate DateTime @map("reference_date") @db.Date
+  /// The part of the votes that was shared equally; { numerator, denominator }
+  equalShare    Json     @map("equal_share")
   /// VotingWeightRow[]; a copy, so that later changes of the list do not change it
   rows          Json     @map("rows")
   publishedById String?  @map("published_by_id")
