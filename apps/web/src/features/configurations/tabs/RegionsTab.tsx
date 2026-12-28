@@ -230,26 +230,20 @@ function RegionDialog({
               {t('configurations.regions.organisationsHint')}
             </p>
             <div className="sm:columns-2">
-              {choicesFrom(regions, organisations, i18n.language).map(
-                ({ code, name, isInList }) => {
-                  const other = otherRegionOf(code);
-                  const hints = [
-                    other && t('configurations.regions.inOther', { name: other.name }),
-                    !isInList && t('configurations.regions.notInList'),
-                  ];
-                  return (
-                    <CheckRow
-                      key={code}
-                      label={name}
-                      hint={hints.filter(Boolean).join('. ')}
-                      checked={input.organisationCodes.includes(code)}
-                      onChange={() =>
-                        change({ organisationCodes: toggle(input.organisationCodes, code) })
-                      }
-                    />
-                  );
-                },
-              )}
+              {choicesFrom(regions, organisations, i18n.language).map(({ code, name }) => {
+                const other = otherRegionOf(code);
+                return (
+                  <CheckRow
+                    key={code}
+                    label={name}
+                    hint={other && t('configurations.regions.inOther', { name: other.name })}
+                    checked={input.organisationCodes.includes(code)}
+                    onChange={() =>
+                      change({ organisationCodes: toggle(input.organisationCodes, code) })
+                    }
+                  />
+                );
+              })}
             </div>
           </fieldset>
           {saveRegion.error && <Alert variant="error">{errorMessage(saveRegion.error)}</Alert>}

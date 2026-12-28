@@ -434,7 +434,7 @@
       "editTitle": "Edit region",
       "name": "Name of the region",
       "organisations": "National Organisations",
-      "organisationsHint": "Each can be in one region.",
+      "organisationsHint": "Each can be in one region. The ones with a code, such as (BE), are not in the list of National Organisations yet.",
       "inOther": "Now in {{name}}",
       "notInList": "Not in the list of National Organisations yet",
       "coordinators": "Coordinators",

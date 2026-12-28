@@ -104,6 +104,23 @@ describe('Regions and their coordinators (PostgreSQL 18)', () => {
     expect(await list()).toHaveLength(5);
   });
 
+  it('keeps an organisation in its region when its code changes', async () => {
+    await add(region('North', ['BE', 'LU'], ['restricted_user']));
+    const rename = (from: string, code: string) =>
+      expectOk(
+        admin('PUT', `/national-organisations/${no[from]}`, {
+          code,
+          name: `Now ${code}`,
+          sectionCount: 3,
+          hasVotingRight: true,
+        }),
+      );
+    await rename('BE', 'BEL');
+    await rename('NL', 'LU');
+    const [north] = (await seenBy(coordinator)).regions;
+    expect(north?.organisations.map(({ code }) => code)).toEqual(['BEL', 'LU']);
+  });
+
   it('refuses to save over what another administrator changed', async () => {
     const north = await add(region('North', ['NL', 'BE'], ['restricted_user']));
     const saveOld = (updatedAt: string | null) =>

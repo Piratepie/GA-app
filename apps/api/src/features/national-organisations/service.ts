@@ -38,7 +38,12 @@ export class NationalOrganisationsService {
   }
 
   async update(id: string, input: SaveNationalOrganisationInput): Promise<NationalOrganisationDto> {
-    return toDto(await this.change((tx) => this.repo.update({ id }, input, tx)));
+    return toDto(
+      await this.change(async (tx) => {
+        await this.repo.keepInRegion(id, input.code, tx);
+        return this.repo.update({ id }, input, tx);
+      }),
+    );
   }
 
   async updateValues(input: UpdateOrganisationValuesInput): Promise<NationalOrganisationDto[]> {
