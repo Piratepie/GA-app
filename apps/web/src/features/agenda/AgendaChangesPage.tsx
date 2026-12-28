@@ -31,8 +31,6 @@ export function AgendaChangesPage() {
 
   const { publications, changes, now } = data;
   const last = publications[0];
-  // A change of the assembly already shows what is different now.
-  const isChangedLater = changes.some(({ adoptedAt }) => last && adoptedAt > last.publishedAt);
   const versions = [
     ...changes.map((change, index) => ({
       id: change.id,
@@ -56,7 +54,7 @@ export function AgendaChangesPage() {
       {versions.length === 0 && (
         <EmptyState icon={ListOrdered}>{t('agenda.changes.empty')}</EmptyState>
       )}
-      {last && !isChangedLater && <ChangedSince publication={last} now={now} />}
+      {last && <ChangedSince publication={last} now={now} />}
       {versions.map(({ id, card }) => (
         <Fragment key={id}>{card}</Fragment>
       ))}
@@ -64,7 +62,7 @@ export function AgendaChangesPage() {
   );
 }
 
-/** What the team changed after it published the agenda. Nothing when that is still the same. */
+/** What changed after the team published the agenda, also without a vote. Nothing when it is the same. */
 function ChangedSince({
   publication,
   now,

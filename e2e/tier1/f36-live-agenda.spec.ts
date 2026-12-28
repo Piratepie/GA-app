@@ -40,7 +40,7 @@ test.describe('Tier 1 — F36: Live agenda', () => {
 
       await expect(page.getByText('Only you can see this agenda.')).toBeVisible();
       await page.getByRole('button', { name: 'More actions', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Publish the final agenda' }).click();
+      await page.getByRole('button', { name: 'Publish the final agenda' }).click();
       await page
         .getByRole('dialog')
         .getByRole('button', { name: 'Publish the final agenda' })
@@ -148,11 +148,8 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toHaveCount(0);
     } finally {
       await phoneContext.close();
-      const { body } = await adminClient.get<{ items: { id: string }[] }>(
-        `/api/v1/agenda?eventId=${event.id}`,
-      );
-      for (const { id } of body.items) await adminClient.delete(`/api/v1/agenda/items/${id}`);
-      await adminClient.delete(`/api/v1/events/${event.id}`);
+      // An event with a published agenda cannot be deleted.
+      await adminClient.post(`/api/v1/events/${event.id}/archive`, {});
     }
   });
 

@@ -10,10 +10,12 @@ describe('nextPublication', () => {
     expect(nextPublication(null, FIRST_DAY, DEFAULT_GA_RULES, today)).toEqual({
       stage: 'PROVISIONAL',
       deadline: { day: '2027-04-14', status: 'FAR' },
+      isProvisionalMissed: false,
     });
     expect(nextPublication('PROVISIONAL', FIRST_DAY, DEFAULT_GA_RULES, today)).toEqual({
       stage: 'FINAL',
       deadline: { day: '2027-05-07', status: 'FAR' },
+      isProvisionalMissed: false,
     });
     expect(nextPublication('FINAL', FIRST_DAY, DEFAULT_GA_RULES, today)).toBeNull();
   });
@@ -27,6 +29,16 @@ describe('nextPublication', () => {
     expect(status('2027-04-15')).toBe('PAST');
   });
 
+  it('goes on to the final agenda when that one is near and the provisional one never went out', () => {
+    const next = (today: string) => nextPublication(null, FIRST_DAY, DEFAULT_GA_RULES, today);
+    expect(next('2027-04-29')).toMatchObject({ stage: 'PROVISIONAL', isProvisionalMissed: false });
+    expect(next('2027-04-30')).toEqual({
+      stage: 'FINAL',
+      deadline: { day: '2027-05-07', status: 'NEAR' },
+      isProvisionalMissed: true,
+    });
+  });
+
   it('leaves out the provisional agenda for an organisation that has none', () => {
     const rules = { ...DEFAULT_GA_RULES, agendaProvisionalDays: null };
     expect(nextPublication(null, FIRST_DAY, rules, '2027-01-01')?.stage).toBe('FINAL');
@@ -36,6 +48,7 @@ describe('nextPublication', () => {
     expect(nextPublication(null, null, DEFAULT_GA_RULES, '2027-01-01')).toEqual({
       stage: 'PROVISIONAL',
       deadline: null,
+      isProvisionalMissed: false,
     });
   });
 });

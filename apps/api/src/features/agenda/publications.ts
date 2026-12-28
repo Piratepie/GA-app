@@ -113,11 +113,21 @@ export function nextPublication(
   today: string,
 ): NextPublicationDto | null {
   if (lastStage === 'FINAL') return null;
-  const provisionalDays = lastStage === null ? rules.agendaProvisionalDays : null;
-  const stage = provisionalDays === null ? 'FINAL' : 'PROVISIONAL';
-  if (!startsOn) return { stage, deadline: null };
-  const day = daysBefore(startsOn, provisionalDays ?? rules.agendaFinalDays);
-  return { stage, deadline: { day, status: deadlineStatus(day, today) } };
+  const deadlineOf = (days: number) => {
+    if (!startsOn) return null;
+    const day = daysBefore(startsOn, days);
+    return { day, status: deadlineStatus(day, today) };
+  };
+  const final = deadlineOf(rules.agendaFinalDays);
+  if (lastStage === null && rules.agendaProvisionalDays !== null) {
+    const provisional = deadlineOf(rules.agendaProvisionalDays);
+    const isMissed = provisional?.status === 'PAST' && final?.status !== 'FAR';
+    if (!isMissed) {
+      return { stage: 'PROVISIONAL', deadline: provisional, isProvisionalMissed: false };
+    }
+    return { stage: 'FINAL', deadline: final, isProvisionalMissed: true };
+  }
+  return { stage: 'FINAL', deadline: final, isProvisionalMissed: false };
 }
 
 function deadlineStatus(day: string, today: string): 'FAR' | 'NEAR' | 'PAST' {

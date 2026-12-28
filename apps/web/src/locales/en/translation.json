@@ -1813,7 +1813,7 @@
         "FINAL": "Everybody gets a notification, and the app keeps a copy of the agenda as it is now. Everybody can see what changed since the provisional agenda."
       },
       "dialogOnly": "Everybody gets a notification, and the app keeps a copy of the agenda as it is now.",
-      "show": "Show the agenda again",
+      "show": "Show the agenda without a notification",
       "stages": {
         "PROVISIONAL": "Provisional agenda",
         "FINAL": "Final agenda"

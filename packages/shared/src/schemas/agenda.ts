@@ -74,6 +74,8 @@ export const NextPublicationSchema = z.object({
   stage: AgendaStageSchema,
   /** The last day for it, as YYYY-MM-DD, with how close it is. Null when the event has no first day. */
   deadline: z.object({ day: z.string(), status: z.enum(['FAR', 'NEAR', 'PAST']) }).nullable(),
+  /** The provisional one can still go out late, although the final one is what counts now. */
+  isProvisionalMissed: z.boolean(),
 });
 export type NextPublicationDto = z.infer<typeof NextPublicationSchema>;
 

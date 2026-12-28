@@ -131,11 +131,13 @@ describe('Provisional and final agenda', () => {
     expect((await get(chair)).nextPublication).toEqual({
       stage: 'PROVISIONAL',
       deadline: { day: dayFromNow(-10), status: 'PAST' },
+      isProvisionalMissed: false,
     });
     await expectOk(publish('PROVISIONAL'));
     expect((await get(chair)).nextPublication).toEqual({
       stage: 'FINAL',
       deadline: { day: dayFromNow(13), status: 'FAR' },
+      isProvisionalMissed: false,
     });
 
     await expectOk(chair('PATCH', '/configurations', { gaRules: { agendaFinalDays: 15 } }));
@@ -162,6 +164,9 @@ describe('Provisional and final agenda', () => {
     expect(await events(member)).toEqual([]);
     expect(await remindWhenDueIn(4)).toEqual([]);
     expect(await remindWhenDueIn(1)).toEqual(['agenda.deadline']);
+
+    // Without a provisional agenda, the team still hears about the final one: 7 days before.
+    expect(await remindWhenDueIn(-16)).toEqual(['agenda.deadline']);
 
     await expectOk(publish('FINAL'));
     expect(await remindWhenDueIn(1)).toEqual([]);

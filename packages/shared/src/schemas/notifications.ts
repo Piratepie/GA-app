@@ -24,8 +24,8 @@ interface NotificationEventInfo {
 export const NOTIFICATION_EVENTS = {
   'agenda.provisional': { group: 'agenda', isUrgent: false },
   'agenda.final': { group: 'agenda', isUrgent: false },
-  // Without a group, because the Statutes give the team a last day.
-  'agenda.deadline': { group: null, isUrgent: false },
+  // Without a group and also a second time, because the Statutes give the team a last day.
+  'agenda.deadline': { group: null, isUrgent: true },
   'voting.opened': { group: 'voting', isUrgent: true },
   'voting.notOpened': { group: null, isUrgent: true },
   'speaking.next': { group: 'speaking', isUrgent: true },

@@ -165,6 +165,10 @@ function ManageBar({
             label: t(`agenda.minutesMenu.${format}`),
             downloadHref: apiUrl(`/minutes/${eventId}?format=${format}`),
           })),
+          agenda.nextPublication?.isProvisionalMissed === true && {
+            label: t('agenda.publications.publish.PROVISIONAL'),
+            onSelect: () => setPublishing('PROVISIONAL'),
+          },
           last === 'PROVISIONAL' && {
             label: t('agenda.publications.publishAgain.PROVISIONAL'),
             onSelect: () => setPublishing('PROVISIONAL'),
@@ -173,11 +177,10 @@ function ManageBar({
             label: t(`agenda.publications.${last === 'FINAL' ? 'publishAgain' : 'publish'}.FINAL`),
             onSelect: () => setPublishing('FINAL'),
           },
-          !agenda.isPublished &&
-            last !== undefined && {
-              label: t('agenda.publications.show'),
-              onSelect: () => setPublished(true),
-            },
+          !agenda.isPublished && {
+            label: t('agenda.publications.show'),
+            onSelect: () => setPublished(true),
+          },
           agenda.isPublished && {
             label: t('agenda.unpublish'),
             onSelect: () => setPublished(false),
