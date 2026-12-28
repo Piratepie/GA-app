@@ -38,13 +38,15 @@ When you change code, read the comments around it too. A comment that is wrong i
 
 Change it in the same pull request as the code. Write each fact in one place and link to it from others:
 
-| What you want to tell                             | Where it goes                                                              |
-| ------------------------------------------------- | -------------------------------------------------------------------------- |
-| Why this line is here                             | A comment in the code                                                      |
-| How a part works, and what to do to extend it     | [Architecture](./architecture.md)                                          |
-| Why we chose this, what we left out, what is open | [Decisions and status](./HANDOFF.md), in one or two lines                  |
-| How to install, test or use something             | The guide for that task, under [Find your way](../README.md#find-your-way) |
-| What changed, and why now                         | The commit and the pull request                                            |
+| What you want to tell                               | Where it goes                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------- |
+| Why this line is here                               | A comment in the code                                                      |
+| How a part works, and what to do to extend it       | [Architecture](./architecture.md)                                          |
+| What a table is for, and how tables belong together | [Data model](./data-model.md)                                              |
+| Which tool or package we use, and why               | [Tech stack](./tech-stack.md)                                              |
+| Why we chose this, what we left out, what is open   | [Decisions and status](./HANDOFF.md), in one or two lines                  |
+| How to install, test or use something               | The guide for that task, under [Find your way](../README.md#find-your-way) |
+| What changed, and why now                           | The commit and the pull request                                            |
 
 - Start with what the reader has to know or do. Use short sentences and common words, and explain a term the first time.
 - Leave out what the reader can see in the code or on the screen, and numbers that change, such as how many tests there are.
