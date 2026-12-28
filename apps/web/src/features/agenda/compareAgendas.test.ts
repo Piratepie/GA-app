@@ -26,6 +26,12 @@ describe('compareAgendas', () => {
     });
   });
 
+  it('marks another explanation', () => {
+    const published = { ...item('budget'), description: 'Short', context: '<p>Long</p>' };
+    const reworded = { ...published, context: '<p>Longer</p>' };
+    expect(marks(compareAgendas([published], [reworded]).after)).toEqual({ budget: ['reworded'] });
+  });
+
   it('marks only the item that moved, not the ones that made room', () => {
     const order = (ids: string) => [...ids].map((id) => item(id));
     expect(marks(compareAgendas(order('abcde'), order('eabcd')).after)).toEqual({ e: ['moved'] });

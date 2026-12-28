@@ -39,7 +39,12 @@ test.describe('Tier 1 — F36: Live agenda', () => {
       await expect(phone.getByText('has not been published yet')).toBeVisible();
 
       await expect(page.getByText('Only you can see this agenda.')).toBeVisible();
-      await page.getByRole('button', { name: 'Publish the agenda' }).click();
+      await page.getByRole('button', { name: 'More actions', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Publish the final agenda' }).click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Publish the final agenda' })
+        .click();
       await expect(phone.getByRole('heading', { name: 'Budget 2027' })).toBeVisible();
       await expect(page.getByText('Only you can see this agenda.')).toHaveCount(0);
 

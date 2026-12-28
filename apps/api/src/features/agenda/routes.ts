@@ -6,6 +6,7 @@ import {
   CoverQuestionSchema,
   OrderAgendaSchema,
   ProposeMotionSchema,
+  PublishAgendaSchema,
   RejectQuestionSchema,
   RequestFloorSchema,
   SaveAgendaItemContextSchema,
@@ -127,7 +128,10 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       policy: requireAuth,
       module: 'agenda',
       request: { params: EventParam },
-      responses: { 200: json('What the assembly changed', AgendaChangesSchema), ...errors },
+      responses: {
+        200: json('What the team sent out and the assembly changed', AgendaChangesSchema),
+        ...errors,
+      },
     }),
     async (c) =>
       c.json(await service.listChanges(c.req.valid('param').eventId, currentUser(c)), 200),
@@ -146,6 +150,27 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     async (c) =>
       c.json(
         await service.update(c.req.valid('param').eventId, c.req.valid('json'), currentUser(c)),
+        200,
+      ),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{eventId}/publications',
+      tags,
+      policy: chair,
+      module: 'agenda',
+      request: { params: EventParam, body: body(PublishAgendaSchema) },
+      responses,
+    }),
+    async (c) =>
+      c.json(
+        await service.publications.publish(
+          c.req.valid('param').eventId,
+          c.req.valid('json'),
+          currentUser(c),
+        ),
         200,
       ),
   );

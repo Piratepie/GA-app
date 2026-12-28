@@ -1,4 +1,10 @@
-import type { AddAgendaItemInput, AgendaChangeItem, SaveAgendaItemInput } from '@ga-app/shared';
+import type {
+  AddAgendaItemInput,
+  AgendaChangeItem,
+  AgendaStage,
+  PublishedAgendaItem,
+  SaveAgendaItemInput,
+} from '@ga-app/shared';
 import { findCurrentEvent } from '../../core/current-event.js';
 import { iso } from '../../core/dates.js';
 import { USER_SUMMARY_SELECT } from '../../core/db/users.js';
@@ -29,6 +35,13 @@ const MOTION_INCLUDE = {
     orderBy: { createdAt: 'asc' },
   },
 } satisfies Prisma.MotionInclude;
+
+const CHANGE_ITEM_SELECT = {
+  id: true,
+  title: true,
+  startsAt: true,
+  minutes: true,
+} satisfies Prisma.AgendaItemSelect;
 
 export type AgendaItemRow = Prisma.AgendaItemGetPayload<{ include: typeof ITEM_INCLUDE }>;
 export type SpeakerRow = Prisma.SpeakerRequestGetPayload<{ include: typeof SPEAKER_INCLUDE }>;
@@ -261,7 +274,7 @@ export class AgendaRepository {
   storedRules() {
     return this.prisma.appConfiguration.findUnique({
       where: { id: 1 },
-      select: { gaRules: true, majorities: true },
+      select: { gaRules: true, majorities: true, timezone: true },
     });
   }
 
@@ -316,10 +329,61 @@ export class AgendaRepository {
   async listChangeItems(eventId: string, tx: Tx = this.prisma): Promise<AgendaChangeItem[]> {
     const items = await tx.agendaItem.findMany({
       where: { eventId },
-      select: { id: true, title: true, startsAt: true, minutes: true },
+      select: CHANGE_ITEM_SELECT,
       orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     });
     return items.map((item) => ({ ...item, startsAt: iso(item.startsAt) }));
+  }
+
+  // --- Sending out the agenda ------------------------------------------------------------------
+
+  findLastPublication(eventId: string, tx: Tx = this.prisma) {
+    return tx.agendaPublication.findFirst({
+      where: { eventId },
+      select: { stage: true, publishedAt: true },
+      orderBy: { publishedAt: 'desc' },
+    });
+  }
+
+  listPublications(eventId: string) {
+    return this.prisma.agendaPublication.findMany({
+      where: { eventId },
+      orderBy: { publishedAt: 'desc' },
+    });
+  }
+
+  addPublication(
+    tx: Tx,
+    eventId: string,
+    stage: AgendaStage,
+    items: PublishedAgendaItem[],
+  ): Promise<unknown> {
+    return tx.agendaPublication.create({ data: { eventId, stage, items } });
+  }
+
+  /** The agenda in the form in which a publication keeps it. */
+  async listPublishedItems(eventId: string, tx: Tx = this.prisma): Promise<PublishedAgendaItem[]> {
+    const items = await tx.agendaItem.findMany({
+      where: { eventId },
+      select: { ...CHANGE_ITEM_SELECT, description: true, context: true },
+      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+    });
+    return items.map((item) => ({ ...item, startsAt: iso(item.startsAt) }));
+  }
+
+  /** Everybody with an account: the app does not know yet who will take part. */
+  async listMemberIds(): Promise<string[]> {
+    const users = await this.prisma.user.findMany({
+      where: { isBanned: false, lastLoginAt: { not: null } },
+      select: { id: true },
+    });
+    return users.map((user) => user.id);
+  }
+
+  listEventsAfter(day: string): Promise<GaEvent[]> {
+    return this.prisma.gaEvent.findMany({
+      where: { archivedAt: null, startsOn: { gt: new Date(day) } },
+    });
   }
 
   addObjection(tx: Tx, motionId: string, userId: string): Promise<unknown> {

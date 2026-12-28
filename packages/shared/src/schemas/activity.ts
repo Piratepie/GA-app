@@ -53,6 +53,7 @@ export const ACTIVITY_ACTIONS = [
   'dashboard.linkMoved',
   'dashboard.linkDeleted',
   'agenda.changed',
+  'agenda.published',
   'agenda.itemAdded',
   'agenda.itemChanged',
   'agenda.itemDeleted',

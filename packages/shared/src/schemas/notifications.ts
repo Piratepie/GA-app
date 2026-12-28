@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
 /** What people can switch off one by one. Something new is on for everybody until they do. */
-export const NotificationGroupSchema = z.enum(['voting', 'speaking', 'proposals', 'topics']);
+export const NotificationGroupSchema = z.enum([
+  'agenda',
+  'voting',
+  'speaking',
+  'proposals',
+  'topics',
+]);
 export type NotificationGroup = z.infer<typeof NotificationGroupSchema>;
 
 interface NotificationEventInfo {
@@ -16,6 +22,10 @@ interface NotificationEventInfo {
  * `notifications.events` in the translation file, and call `deps.notifier`.
  */
 export const NOTIFICATION_EVENTS = {
+  'agenda.provisional': { group: 'agenda', isUrgent: false },
+  'agenda.final': { group: 'agenda', isUrgent: false },
+  // Without a group, because the Statutes give the team a last day.
+  'agenda.deadline': { group: null, isUrgent: false },
   'voting.opened': { group: 'voting', isUrgent: true },
   'voting.notOpened': { group: null, isUrgent: true },
   'speaking.next': { group: 'speaking', isUrgent: true },

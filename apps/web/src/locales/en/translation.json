@@ -389,7 +389,9 @@
         "weightReferenceDays": "Statutes 38.3: 30 days",
         "weightReferenceOnlineDays": "Statutes 38.3: 15 days",
         "weightPublishDays": "Statutes 38.3: 7 days",
-        "equalVoteShare": "Statutes 38.2: 1/2. The rest is shared by number of Sections. With 1/1 everybody has the same weight; with 0/1 the number of Sections is the weight, so you can fill in any weight there. Published weights do not change."
+        "equalVoteShare": "Statutes 38.2: 1/2. The rest is shared by number of Sections. With 1/1 everybody has the same weight; with 0/1 the number of Sections is the weight, so you can fill in any weight there. Published weights do not change.",
+        "agendaProvisionalDays": "Statutes 37.5: 30 days. Leave it empty if you publish only one agenda.",
+        "agendaFinalDays": "Statutes 37.5 and Internal Rules 7.4: 7 days"
       },
       "proceduralMajority": "Procedural proposals",
       "exclusionMajority": "Excluding somebody from the assembly",
@@ -401,7 +403,9 @@
       "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
       "weightPublishDays": "Voting weights: publish",
       "equalVoteShare": "Part of all votes that is shared equally",
-      "speakingAndMinutes": "Speaking time and minutes"
+      "speakingAndMinutes": "Speaking time and minutes",
+      "agendaProvisionalDays": "Publish the provisional agenda",
+      "agendaFinalDays": "Publish the final agenda"
     },
     "majorities": {
       "title": "Majorities",
@@ -625,6 +629,8 @@
     "NO_CURRENT_ITEM": "No item of the agenda is being discussed now.",
     "SPEAKER_NOT_FOUND": "This person is not waiting for the floor any more.",
     "AGENDA_CHANGED": "Somebody else changed the agenda in the meantime. Look at the new version and try again.",
+    "AGENDA_EMPTY": "Add an item before you publish the agenda.",
+    "FINAL_AGENDA_PUBLISHED": "The final agenda has already been published.",
     "AGENDA_ITEM_NOT_FOUND": "This item is not on the agenda any more.",
     "PROPOSAL_NOT_FOUND": "This proposal does not exist, or it is not published yet.",
     "PROPOSAL_DEADLINE_PASSED": "The deadline for this has passed, or submitting is not open yet.",
@@ -1793,6 +1799,37 @@
     "event": "Event",
     "noEvent": "There are no events yet. An administrator can add one in the settings.",
     "notPublished": "The agenda of this event has not been published yet.",
+    "publications": {
+      "publish": {
+        "PROVISIONAL": "Publish the provisional agenda",
+        "FINAL": "Publish the final agenda"
+      },
+      "publishAgain": {
+        "PROVISIONAL": "Publish the provisional agenda again",
+        "FINAL": "Publish the final agenda again"
+      },
+      "dialog": {
+        "PROVISIONAL": "Everybody gets a notification, and the app keeps a copy of the agenda as it is now. You can still change it afterwards.",
+        "FINAL": "Everybody gets a notification, and the app keeps a copy of the agenda as it is now. Everybody can see what changed since the provisional agenda."
+      },
+      "dialogOnly": "Everybody gets a notification, and the app keeps a copy of the agenda as it is now.",
+      "show": "Show the agenda again",
+      "stages": {
+        "PROVISIONAL": "Provisional agenda",
+        "FINAL": "Final agenda"
+      },
+      "publishedOn": "Published on {{day}}",
+      "canStillChange": "It can still change until the final agenda is published.",
+      "versions": "See what was published and what changed",
+      "deadline": {
+        "PROVISIONAL": "The last day to publish the provisional agenda is {{day}}.",
+        "FINAL": "The last day to publish the final agenda is {{day}}."
+      },
+      "deadlinePast": {
+        "PROVISIONAL": "The last day to publish the provisional agenda was {{day}}. You can still publish it.",
+        "FINAL": "The last day to publish the final agenda was {{day}}. You can still publish it."
+      }
+    },
     "empty": "There are no items yet.",
     "now": "Now",
     "done": "Done",
@@ -1952,10 +1989,19 @@
       "waitingNow": "Procedural proposal for the chair"
     },
     "changes": {
-      "title": "Changes to the agenda",
+      "title": "Versions of the agenda",
       "open": "See what the assembly changed",
-      "empty": "The assembly has not changed this agenda.",
-      "adoptedAt": "Changed on {{time}}",
+      "empty": "There are no earlier versions of this agenda.",
+      "adoptedAt": "Changed by the assembly on {{time}}",
+      "since": {
+        "PROVISIONAL": "Changed since the provisional agenda",
+        "FINAL": "Changed since the final agenda"
+      },
+      "published": {
+        "PROVISIONAL": "Provisional agenda, published on {{time}}",
+        "FINAL": "Final agenda, published on {{time}}"
+      },
+      "asPublished": "Read it as it was published",
       "different": "What is different",
       "same": "No item is different yet.",
       "compare": "Compare the previous and the new agenda",
@@ -1968,7 +2014,8 @@
         "added": "New",
         "moved": "Moved",
         "renamed": "New title",
-        "retimed": "New time"
+        "retimed": "New time",
+        "reworded": "New explanation"
       }
     },
     "explanation": "Explanation and links",
@@ -1979,7 +2026,6 @@
     "openNow": "Go to Now",
     "nowStrip": "Now: {{title}}",
     "nothingNow": "Nothing is being discussed now",
-    "publish": "Publish the agenda",
     "unpublish": "Hide the agenda",
     "draftNotice": "Only you can see this agenda.",
     "otherEventFirst": "Members who open Now or Agenda see {{name}} first: the assembly that is going on, or else the next one. The first day of an event decides this. You can set it under Settings > Events.",
@@ -2105,6 +2151,11 @@
     "following": "Following",
     "followHint": "You get a notification in the app when it changes.",
     "events": {
+      "agenda": {
+        "provisional": "The provisional agenda is out",
+        "final": "The final agenda is out",
+        "deadline": "The agenda has to go out soon"
+      },
       "voting": {
         "opened": "Voting opened",
         "notOpened": "A planned vote could not open"
@@ -2146,6 +2197,7 @@
       "title": "What do you want to hear about?",
       "hint": "E-mails have their own switch in your profile.",
       "groups": {
+        "agenda": "A new agenda of an assembly",
         "voting": "Votes I have a seat in",
         "speaking": "My place on the speakers' list",
         "proposals": "Proposals I follow",
@@ -2816,6 +2868,7 @@
       },
       "agenda": {
         "changed": "Changed the agenda",
+        "published": "Published the agenda",
         "itemAdded": "Added an item to the agenda",
         "itemChanged": "Changed an agenda item",
         "itemDeleted": "Deleted an agenda item",

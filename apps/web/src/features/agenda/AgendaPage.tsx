@@ -1,4 +1,4 @@
-import type { AgendaDto } from '@ga-app/shared';
+import type { AgendaDto, AgendaStage } from '@ga-app/shared';
 import { ListOrdered, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,7 @@ import { AgendaItemDialog } from './AgendaItemDialog';
 import { AgendaItems } from './AgendaItems';
 import { useAgenda, useChangeAgenda } from './api';
 import { LiveStreamDialog } from './LiveStreamDialog';
+import { PublicationDeadline, PublicationStrip, PublishDialog } from './Publication';
 import { agendaDays } from './times';
 
 /** The programme of an event. What happens at this moment is on the Now page. */
@@ -87,6 +88,7 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
         <ManageBar agenda={agenda} eventId={eventId} chosenItemId={chosenItemId} />
       )}
       {!config.hideVoting && <PendingVotesBanner />}
+      <PublicationStrip agenda={agenda} eventId={eventId} />
       {(current || agenda.canManage) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface p-4">
           <p className="min-w-0 font-semibold break-words">
@@ -110,7 +112,7 @@ function Agenda({ agenda, eventId }: { agenda: AgendaDto; eventId: string }) {
           onChooseItem={setChosenItemId}
         />
       )}
-      {agenda.wasChanged && (
+      {agenda.wasChanged && !agenda.publication && (
         <Link
           to={`/agenda/changes?event=${eventId}`}
           className={buttonVariants({ variant: 'outline' })}
@@ -137,12 +139,16 @@ function ManageBar({
   const { event: currentEvent } = useCurrentEvent();
   const [adding, setAdding] = useState(false);
   const [editingStream, setEditingStream] = useState(false);
+  const [publishing, setPublishing] = useState<AgendaStage | null>(null);
   const setPublished = (isPublished: boolean) =>
     change.mutate({ action: 'settings', input: { isPublished } });
+  const next = agenda.nextPublication?.stage;
+  const last = agenda.publication?.stage;
 
   return (
     <div className="space-y-4">
       {!agenda.isPublished && <Alert variant="warning">{t('agenda.draftNotice')}</Alert>}
+      <PublicationDeadline agenda={agenda} />
       {agenda.isPublished && currentEvent && currentEvent.id !== eventId && (
         <Alert variant="info">{t('agenda.otherEventFirst', { name: currentEvent.name })}</Alert>
       )}
@@ -159,15 +165,28 @@ function ManageBar({
             label: t(`agenda.minutesMenu.${format}`),
             downloadHref: apiUrl(`/minutes/${eventId}?format=${format}`),
           })),
+          last === 'PROVISIONAL' && {
+            label: t('agenda.publications.publishAgain.PROVISIONAL'),
+            onSelect: () => setPublishing('PROVISIONAL'),
+          },
+          next !== 'FINAL' && {
+            label: t(`agenda.publications.${last === 'FINAL' ? 'publishAgain' : 'publish'}.FINAL`),
+            onSelect: () => setPublishing('FINAL'),
+          },
+          !agenda.isPublished &&
+            last !== undefined && {
+              label: t('agenda.publications.show'),
+              onSelect: () => setPublished(true),
+            },
           agenda.isPublished && {
             label: t('agenda.unpublish'),
             onSelect: () => setPublished(false),
           },
         ]}
       >
-        {!agenda.isPublished && (
-          <Button disabled={change.isPending} onClick={() => setPublished(true)}>
-            {t('agenda.publish')}
+        {next && (
+          <Button disabled={agenda.items.length === 0} onClick={() => setPublishing(next)}>
+            {t(`agenda.publications.publish.${next}`)}
           </Button>
         )}
         <Button variant="outline" onClick={() => setAdding(true)}>
@@ -182,6 +201,14 @@ function ManageBar({
           // Without a time of its own, it becomes the last one of the day on the screen.
           afterItemId={agendaDays(agenda, config.timezone, chosenItemId).rows.at(-1)?.item.id}
           onClose={() => setAdding(false)}
+        />
+      )}
+      {publishing && (
+        <PublishDialog
+          agenda={agenda}
+          eventId={eventId}
+          stage={publishing}
+          onClose={() => setPublishing(null)}
         />
       )}
       {editingStream && (

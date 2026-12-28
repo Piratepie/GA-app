@@ -127,6 +127,7 @@ erDiagram
   GaEvent ||--o{ Motion : "has"
   AgendaItem |o--o{ Motion : "was made during"
   Motion ||--o{ MotionObjection : "has"
+  GaEvent ||--o{ AgendaPublication : "has"
   GaEvent ||--o{ AgendaChange : "has"
   Motion |o--o| AgendaChange : "led to"
   GaEvent ||--o{ Proposal : "has"
@@ -143,11 +144,13 @@ erDiagram
 | `AgendaItem`                | One point on the programme. It can point to a proposal, a topic and a vote |
 | `SpeakerRequest`            | Somebody who waits for the floor, has it, or had it                        |
 | `Motion`, `MotionObjection` | A point of order, and who objects                                          |
+| `AgendaPublication`         | The provisional or the final agenda, as the team sent it out               |
 | `AgendaChange`              | The agenda as it was before the assembly changed it                        |
 | `Proposal`                  | A proposal, or with a `parentId` an amendment to it                        |
 | `PastDecision`              | A decision from before the app, entered or imported by the team            |
 
 - `Agenda` has the `id` of its event as its own, so there can be only one for each event.
+- `AgendaPublication` has a **copy** of the items too, and is never changed. A correction is a new publication. An event that has one cannot be deleted.
 - `AgendaChange` has a **copy** of the items, made when the chair takes up the motion. `adoptedAt` is empty until the assembly adopts it. The new agenda is not stored: it is the copy of the next change, or else the agenda as it is now.
 - The register of decisions and the draft minutes have no table. They are put together from these tables and the votes on each request.
 

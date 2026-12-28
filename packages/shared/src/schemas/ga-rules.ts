@@ -47,6 +47,10 @@ export const GaRulesSchema = z.object({
   maxProxies: z.number().int().min(0).max(100),
   /** Statutes 34.1: in writing, signed by the legal representative. */
   delegationDocumentRequired: z.boolean(),
+  /** Statutes 37.5. Null for an organisation that sends out only one agenda. */
+  agendaProvisionalDays: daysBefore.nullable(),
+  /** Statutes 37.5. */
+  agendaFinalDays: daysBefore,
   /** Speaking time that a new agenda starts with; null is no limit. */
   speakingSeconds: z.number().int().min(10).max(3_600).nullable(),
 });
@@ -85,6 +89,8 @@ export const DEFAULT_GA_RULES: GaRules = {
   maxDelegates: 3,
   maxProxies: 2,
   delegationDocumentRequired: true,
+  agendaProvisionalDays: 30,
+  agendaFinalDays: 7,
   speakingSeconds: null,
 };
 

@@ -38,20 +38,42 @@ export class EventsRepository {
     id: string,
   ): Promise<
     Record<
-      'topics' | 'votingSessions' | 'agendaItems' | 'proposals' | 'delegations' | 'votingWeights',
+      | 'topics'
+      | 'votingSessions'
+      | 'agendaItems'
+      | 'agendaPublications'
+      | 'proposals'
+      | 'delegations'
+      | 'votingWeights',
       number
     >
   > {
-    const [topics, votingSessions, agendaItems, proposals, delegations, votingWeights] =
-      await Promise.all([
-        this.prisma.topic.count({ where: { eventId: id } }),
-        this.prisma.votingSession.count({ where: { eventId: id } }),
-        this.prisma.agendaItem.count({ where: { eventId: id } }),
-        this.prisma.proposal.count({ where: { eventId: id } }),
-        this.prisma.delegation.count({ where: { eventId: id } }),
-        this.prisma.publishedVotingWeights.count({ where: { eventId: id } }),
-      ]);
-    return { topics, votingSessions, agendaItems, proposals, delegations, votingWeights };
+    const [
+      topics,
+      votingSessions,
+      agendaItems,
+      agendaPublications,
+      proposals,
+      delegations,
+      votingWeights,
+    ] = await Promise.all([
+      this.prisma.topic.count({ where: { eventId: id } }),
+      this.prisma.votingSession.count({ where: { eventId: id } }),
+      this.prisma.agendaItem.count({ where: { eventId: id } }),
+      this.prisma.agendaPublication.count({ where: { eventId: id } }),
+      this.prisma.proposal.count({ where: { eventId: id } }),
+      this.prisma.delegation.count({ where: { eventId: id } }),
+      this.prisma.publishedVotingWeights.count({ where: { eventId: id } }),
+    ]);
+    return {
+      topics,
+      votingSessions,
+      agendaItems,
+      agendaPublications,
+      proposals,
+      delegations,
+      votingWeights,
+    };
   }
 
   async delete(id: string): Promise<void> {

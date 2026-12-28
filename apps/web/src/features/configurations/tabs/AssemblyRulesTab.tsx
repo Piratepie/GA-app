@@ -19,6 +19,7 @@ import { SettingGroup, SettingRow } from '../SettingRows';
 import { MajoritiesFields } from './MajoritiesFields';
 
 const DAYS = [
+  'agendaFinalDays',
   'boardSubmitDays',
   'boardPublishDays',
   'submitDays',
@@ -69,6 +70,18 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
         title={t('configurations.assembly.deadlines')}
         text={t('configurations.assembly.deadlinesHint')}
       >
+        <RuleRow name="agendaProvisionalDays">
+          <Input
+            id="agendaProvisionalDays"
+            type="number"
+            min={0}
+            max={365}
+            value={rules.agendaProvisionalDays ?? ''}
+            onChange={({ target }) =>
+              change({ agendaProvisionalDays: target.value ? target.valueAsNumber : null })
+            }
+          />
+        </RuleRow>
         {DAYS.map((key) => (
           <RuleRow key={key} name={key}>
             <Input

@@ -159,6 +159,7 @@ export const agenda: Loader = async (prisma, eventId) => {
     select: {
       name: true,
       agendaItems: { orderBy: { sortOrder: 'asc' }, select: { title: true } },
+      agendaPublications: { orderBy: { publishedAt: 'asc' }, select: { stage: true } },
       agenda: {
         select: {
           isPublished: true,
@@ -178,6 +179,7 @@ export const agenda: Loader = async (prisma, eventId) => {
       ...state,
       currentItem: currentItem?.title,
       items: row.agendaItems.map((item) => item.title),
+      publications: row.agendaPublications.map((publication) => publication.stage),
     },
   };
 };
