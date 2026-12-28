@@ -6,6 +6,7 @@ const event = (f: AgendaFixtures) => [f.eventId];
 const item = (f: AgendaFixtures) => [f.itemId];
 const motion = (f: AgendaFixtures) => [f.eventId, f.motionId];
 const waiting = (f: AgendaFixtures) => [f.eventId, f.waitingId];
+const question = (f: AgendaFixtures) => [f.eventId, f.questionId];
 
 export const AGENDA_MATRIX: MatrixEntry[] = [
   entry('GET /agenda', signedIn(200)),
@@ -30,6 +31,10 @@ export const AGENDA_MATRIX: MatrixEntry[] = [
   entry('GET /minutes/:eventId', adminOnly(200), event),
   // Members can only take back their own request
   entry('DELETE /agenda/:eventId/speakers/:id', adminOnly(200), waiting),
+  // Also whoever asked the question, who is not one of the actors
+  entry('POST /agenda/:eventId/speakers/:id/covered', adminOnly(200), question, () => ({
+    coveredBy: 'The presenter',
+  })),
   entry('POST /agenda/:eventId/motions', adminOnly(200), event, () => ({ kind: 'SECRET_VOTE' })),
   entry('PUT /agenda/:eventId/motions/:id', adminOnly(200), motion, () => ({ status: 'VOTING' })),
   entry('PUT /agenda/:eventId/motions/:id/objection', adminOnly(200), motion),

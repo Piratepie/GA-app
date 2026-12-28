@@ -38,6 +38,7 @@ interface ExpectedFile {
   key: string;
   name: string;
   required: boolean;
+  isPublic: boolean;
 }
 
 function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
@@ -84,9 +85,10 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
       ...rest,
       // Left out when unchanged, so that saving an old form does not undo an opening by hand
       ...(willOpenAt === loadedOpening ? {} : { willOpenAt }),
-      expectedAttachments: expected.map(({ name, required }, sortOrder) => ({
+      expectedAttachments: expected.map(({ name, required, isPublic }, sortOrder) => ({
         name,
         required,
+        isPublic,
         sortOrder,
       })),
       ...(canChooseManagers ? { additionalManagersIds: parseUserIds(managers) } : {}),
@@ -211,6 +213,7 @@ function ExpectedFilesEditor({
     <fieldset className="space-y-3 rounded-lg border border-border p-4">
       <legend className="px-1 text-sm font-medium">{t('opportunities.expectedFiles')}</legend>
       <p className="text-sm text-muted-foreground">{t('opportunities.expectedFilesHint')}</p>
+      <p className="text-sm text-muted-foreground">{t('opportunities.publicHint')}</p>
       {value.map((file, index) => (
         <div key={file.key} className="flex flex-wrap items-center gap-3">
           <Input
@@ -230,6 +233,15 @@ function ExpectedFilesEditor({
             />
             {t('opportunities.required')}
           </label>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-primary"
+              checked={file.isPublic}
+              onChange={(event) => change(file.key, { isPublic: event.target.checked })}
+            />
+            {t('opportunities.public')}
+          </label>
           <Button
             variant="outline"
             size="icon"
@@ -242,7 +254,9 @@ function ExpectedFilesEditor({
       ))}
       <Button
         variant="outline"
-        onClick={() => onChange([...value, { key: createRandomId(), name: '', required: true }])}
+        onClick={() =>
+          onChange([...value, { key: createRandomId(), name: '', required: true, isPublic: false }])
+        }
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
         {t('opportunities.addExpectedFile')}

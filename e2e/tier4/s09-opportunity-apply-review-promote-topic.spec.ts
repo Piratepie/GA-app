@@ -32,7 +32,7 @@ test.describe('Tier 4 — S09: Open Call Candidature Lifecycle: Apply, Review & 
       content: '<p>Apply for Treasurer</p>',
       contactEmail: 'elections@esn.test',
       publishedSince: new Date().toISOString(),
-      expectedAttachments: [{ name: 'CV', required: true, sortOrder: 0 }],
+      expectedAttachments: [{ name: 'CV', required: true, isPublic: true, sortOrder: 0 }],
     });
 
     const candCtx = await browser.newContext({
@@ -66,7 +66,9 @@ test.describe('Tier 4 — S09: Open Call Candidature Lifecycle: Apply, Review & 
         `/api/v1/opportunities/${opp.id}/applications`,
         {
           motivation: `Treasurer motivation ${runId}`,
-          attachments: [{ expectedAttachmentName: 'CV', mediaFileId: priv.body.id }],
+          attachments: [
+            { expectedAttachmentName: 'CV', mediaFileId: priv.body.id, isPublic: true },
+          ],
         },
       );
       expect(app.status).toBe(201);
@@ -96,7 +98,7 @@ test.describe('Tier 4 — S09: Open Call Candidature Lifecycle: Apply, Review & 
 
       await candClient.put(`/api/v1/opportunities/${opp.id}/applications/${app.body.id}`, {
         motivation: `Updated with financial summary ${runId}`,
-        attachments: [{ expectedAttachmentName: 'CV', mediaFileId: priv.body.id }],
+        attachments: [{ expectedAttachmentName: 'CV', mediaFileId: priv.body.id, isPublic: true }],
       });
 
       const tAppr = new Date();

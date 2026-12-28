@@ -8,6 +8,8 @@ export interface AgendaFixtures {
   itemId: string;
   /** Somebody the chair added, so not one of the actors. */
   waitingId: string;
+  /** The same, with a question. */
+  questionId: string;
   /** A procedural proposal of somebody else, which is being heard. */
   motionId: string;
 }
@@ -25,13 +27,24 @@ export async function createAgendaFixtures(
   const itemId = items[0]?.id ?? '';
   await expectOk(admin('PUT', path, { isPublished: true }));
   await expectOk(admin('PUT', `${path}/current`, { itemId }));
+  await expectOk(admin('POST', `${path}/speakers`, { name: 'Guest' }));
   const { waiting } = await expectOk(
-    admin<AgendaDto>('POST', `${path}/speakers`, { name: 'Guest' }),
+    admin<AgendaDto>('POST', `${path}/speakers`, {
+      name: 'Guest',
+      kind: 'QUESTION',
+      title: 'A question',
+    }),
   );
   const { motions } = await expectOk(
     admin<AgendaDto>('POST', `${path}/motions`, { kind: 'HOLD_VOTE', name: 'Guest' }),
   );
   const motionId = motions.waiting[0]?.id ?? '';
   await expectOk(admin('PUT', `${path}/motions/${motionId}`, { status: 'OPEN' }));
-  return { eventId, itemId, waitingId: waiting[0]?.id ?? '', motionId };
+  return {
+    eventId,
+    itemId,
+    waitingId: waiting[0]?.id ?? '',
+    questionId: waiting[1]?.id ?? '',
+    motionId,
+  };
 }

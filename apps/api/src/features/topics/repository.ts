@@ -283,7 +283,7 @@ export class TopicsRepository {
     return this.prisma.application.findUnique({
       where: { id },
       include: {
-        opportunity: { select: { id: true, name: true } },
+        opportunity: { select: { id: true, name: true, expectedAttachments: true } },
         applicant: { select: USER_SUMMARY_SELECT },
         attachments: { include: { mediaFile: true }, orderBy: { expectedAttachmentName: 'asc' } },
       },

@@ -162,23 +162,35 @@ function WhatToHandIn({ opportunity }: { opportunity: OpportunityDto }) {
         {t('opportunities.whatToHandIn')}
       </h2>
       <ul className="max-w-xl divide-y divide-border rounded-lg border border-border">
-        <HandInItem name={t('opportunities.motivationItem')} required />
+        <HandInItem name={t('opportunities.motivationItem')} required isPublic />
         {opportunity.expectedAttachments.map((file) => (
-          <HandInItem key={file.name} name={file.name} required={file.required} />
+          <HandInItem key={file.name} {...file} />
         ))}
       </ul>
+      <p className="max-w-xl text-sm text-muted-foreground">{t('opportunities.whoSeesWhat')}</p>
     </section>
   );
 }
 
-function HandInItem({ name, required }: { name: string; required: boolean }) {
+function HandInItem({
+  name,
+  required,
+  isPublic,
+}: {
+  name: string;
+  required: boolean;
+  isPublic: boolean;
+}) {
   const { t } = useTranslation();
   return (
-    <li className="flex items-center justify-between gap-4 px-4 py-2 text-base">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-base">
       <span className="min-w-0 break-words">{name}</span>
-      <Badge variant={required ? 'default' : 'outline'} className="shrink-0">
-        {t(required ? 'opportunities.required' : 'opportunities.optional')}
-      </Badge>
+      <span className="flex flex-wrap gap-2">
+        <Badge variant={required ? 'default' : 'outline'}>
+          {t(required ? 'opportunities.required' : 'opportunities.optional')}
+        </Badge>
+        <Badge>{t(isPublic ? 'opportunities.public' : 'opportunities.private')}</Badge>
+      </span>
     </li>
   );
 }

@@ -171,12 +171,13 @@ describe('Personal data (PostgreSQL 18)', () => {
       admin<OpportunityDto>('POST', '/opportunities', {
         name: 'Board',
         publishedSince: inMinutes(-1),
+        expectedAttachments: [{ name: 'CV', isPublic: true }],
       }),
     );
     const application = await expectOk(
       nl<ApplicationDto>('POST', `/opportunities/${opportunity.id}/applications`, {
         motivation: 'Ready',
-        attachments: [{ expectedAttachmentName: 'CV', mediaFileId: cvId }],
+        attachments: [{ expectedAttachmentName: 'CV', mediaFileId: cvId, isPublic: true }],
       }),
     );
     const topic = await expectOk(

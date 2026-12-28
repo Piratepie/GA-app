@@ -312,8 +312,8 @@ const organisingCall = await ada('POST', '/opportunities', {
     },
   ],
   expectedAttachments: [
-    { name: 'Application form', required: true, sortOrder: 0 },
-    { name: 'Support letter', required: false, sortOrder: 1 },
+    { name: 'Application form', required: true, isPublic: true, sortOrder: 0 },
+    { name: 'Support letter', required: false, isPublic: true, sortOrder: 1 },
     { name: 'Additional documents', required: false, sortOrder: 2 },
   ],
 });
@@ -330,6 +330,7 @@ await rolf('POST', `/opportunities/${organisingCall.id}/applications`, {
     {
       expectedAttachmentName: 'Application form',
       mediaFileId: await applicationForm(rolf, 'Berlin'),
+      isPublic: true,
     },
   ],
 });
@@ -340,6 +341,7 @@ await marco('POST', `/opportunities/${organisingCall.id}/applications`, {
     {
       expectedAttachmentName: 'Application form',
       mediaFileId: await applicationForm(marco, 'Rome'),
+      isPublic: true,
     },
     {
       expectedAttachmentName: 'Support letter',
@@ -347,6 +349,7 @@ await marco('POST', `/opportunities/${organisingCall.id}/applications`, {
         'Support letter (example)',
         'Our university supports this application.',
       ]),
+      isPublic: true,
     },
   ],
 });

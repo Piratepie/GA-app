@@ -92,6 +92,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /agenda/:eventId/speakers/finish',
     'POST /agenda/:eventId/speakers/:id/call',
     'DELETE /agenda/:eventId/speakers/:id',
+    'POST /agenda/:eventId/speakers/:id/covered',
     'GET /minutes/:eventId',
     'PUT /agenda/:eventId/motions/:id',
     ...PROPOSE_MOTIONS,

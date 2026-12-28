@@ -5,6 +5,7 @@ import {
   isEntityDraft,
   type UpdateApplicationInput,
 } from '@ga-app/shared';
+import { mayBecomePublic, parseExpectedAttachments } from '../../core/application-documents.js';
 import { iso } from '../../core/dates.js';
 import { fullName, toUserSummary } from '../../core/db/users.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
@@ -18,14 +19,14 @@ import type {
   OpportunitiesRepository,
   OpportunityRow,
 } from './repository.js';
-import {
-  type Actor,
-  canManage,
-  type OpportunitiesService,
-  parseExpectedAttachments,
-} from './service.js';
+import { type Actor, canManage, type OpportunitiesService } from './service.js';
 
-function toApplicationDto(row: ApplicationRow, actor: Actor, isManager: boolean): ApplicationDto {
+function toApplicationDto(
+  row: ApplicationRow,
+  opportunity: OpportunityRow,
+  actor: Actor,
+): ApplicationDto {
+  const expected = parseExpectedAttachments(opportunity.expectedAttachments);
   return {
     id: row.id,
     opportunityId: row.opportunityId,
@@ -35,12 +36,13 @@ function toApplicationDto(row: ApplicationRow, actor: Actor, isManager: boolean)
     approvedAt: iso(row.approvedAt),
     rejectedAt: iso(row.rejectedAt),
     reviewMessage: row.reviewMessage,
-    promotedTopicId: isManager ? row.promotedTopicId : null,
+    promotedTopicId: canManage(opportunity, actor) ? row.promotedTopicId : null,
     attachments: row.attachments.map((attachment) => ({
       expectedAttachmentName: attachment.expectedAttachmentName,
       mediaFileId: attachment.mediaFileId,
       originalName: attachment.mediaFile.originalName,
       url: `/api/v1/media/attachments/${attachment.mediaFileId}`,
+      isPublic: mayBecomePublic(attachment, expected),
     })),
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
@@ -63,7 +65,7 @@ export class ApplicationsService {
       opportunityId,
       ...(isManager ? {} : { userId: actor.id }),
     });
-    return rows.map((row) => toApplicationDto(row, actor, isManager));
+    return rows.map((row) => toApplicationDto(row, opportunity, actor));
   }
 
   async create(
@@ -81,7 +83,7 @@ export class ApplicationsService {
       files: input.attachments,
     });
     if (!row) throw conflict('ALREADY_APPLIED', 'You already applied for this opportunity');
-    return toApplicationDto(row, actor, canManage(opportunity, actor));
+    return toApplicationDto(row, opportunity, actor);
   }
 
   /** Only a rejected application can change, which hands it in again. */
@@ -102,7 +104,7 @@ export class ApplicationsService {
       );
     }
     const updated = await this.requireOwn(opportunityId, id, actor);
-    return toApplicationDto(updated.application, actor, canManage(opportunity, actor));
+    return toApplicationDto(updated.application, updated.opportunity, actor);
   }
 
   async withdraw(opportunityId: string, id: string, actor: Actor): Promise<void> {
@@ -139,7 +141,7 @@ export class ApplicationsService {
       decision,
       message: reviewMessage,
     });
-    return toApplicationDto(await this.requireApplication(opportunityId, id), actor, true);
+    return toApplicationDto(await this.requireApplication(opportunityId, id), opportunity, actor);
   }
 
   async exportSheets(opportunityId: string): Promise<SheetSpec[]> {
@@ -200,7 +202,7 @@ export class ApplicationsService {
     actor: Actor,
   ): Promise<void> {
     const provided = new Set(files.map((file) => file.expectedAttachmentName));
-    const missing = parseExpectedAttachments(opportunity).filter(
+    const missing = parseExpectedAttachments(opportunity.expectedAttachments).filter(
       ({ name, required }) => required && !provided.has(name),
     );
     if (missing.length > 0) {
