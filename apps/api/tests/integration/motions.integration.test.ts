@@ -280,6 +280,8 @@ describe('Procedural proposals (PostgreSQL 18)', () => {
     // The chair prepares the new agenda while people vote on it
     const first = await openMotion(nl, body('Add a break'));
     await add('Break');
+    // The text of a proposal is not copied before the decision, because the copy stays
+    expect((await bundle.deps.prisma.agendaChange.findFirstOrThrow()).reason).toBeNull();
     expect((await get(guest)).wasChanged).toBe(false);
     expect(await changes(guest)).toEqual([]);
     await expectOk(set(first, 'ADOPTED'));

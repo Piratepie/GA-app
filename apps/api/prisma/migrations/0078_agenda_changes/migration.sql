@@ -2,7 +2,7 @@ CREATE TABLE "agenda_changes" (
     "id" TEXT NOT NULL,
     "event_id" TEXT NOT NULL,
     "motion_id" TEXT,
-    "reason" TEXT NOT NULL,
+    "reason" TEXT,
     "items_before" JSONB NOT NULL,
     "adopted_at" TIMESTAMPTZ(3),
 

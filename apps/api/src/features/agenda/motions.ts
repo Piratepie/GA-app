@@ -210,7 +210,7 @@ export class AgendaMotions {
     await this.repo.updateMotion(tx, motion.id, { status, closedAt: now });
     if (motion.kind === 'CHANGE_AGENDA') {
       await (status === 'ADOPTED'
-        ? this.repo.adoptAgendaChange(tx, motion.id, now)
+        ? this.repo.adoptAgendaChange(tx, motion, now)
         : this.repo.dropAgendaChange(tx, motion.id));
     }
     if (motion.openedAt && agenda.currentItemId) {

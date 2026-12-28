@@ -260,13 +260,17 @@ export class AgendaRepository {
   }
 
   /** Keeps the agenda as it is now, before anybody changes it because of this motion. */
-  async keepAgendaBefore(tx: Tx, { id, eventId, text }: MotionRow): Promise<void> {
+  async keepAgendaBefore(tx: Tx, { id, eventId }: MotionRow): Promise<void> {
     const itemsBefore = await this.listChangeItems(eventId, tx);
-    await tx.agendaChange.create({ data: { eventId, motionId: id, reason: text, itemsBefore } });
+    await tx.agendaChange.create({ data: { eventId, motionId: id, itemsBefore } });
   }
 
-  async adoptAgendaChange(tx: Tx, motionId: string, adoptedAt: Date): Promise<void> {
-    await tx.agendaChange.updateMany({ where: { motionId }, data: { adoptedAt } });
+  /** Only now copies the text, so that a proposal without a decision is deleted with its motion. */
+  async adoptAgendaChange(tx: Tx, { id, text }: MotionRow, adoptedAt: Date): Promise<void> {
+    await tx.agendaChange.updateMany({
+      where: { motionId: id },
+      data: { reason: text, adoptedAt },
+    });
   }
 
   async dropAgendaChange(tx: Tx, motionId: string): Promise<void> {

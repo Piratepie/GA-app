@@ -98,7 +98,7 @@ export class AgendaService {
     return {
       changes: rows.map((row, index) => ({
         id: row.id,
-        reason: row.reason,
+        reason: row.reason ?? '',
         adoptedAt: iso(row.adoptedAt) ?? '',
         before: before[index] ?? [],
         after: before[index - 1] ?? now,
