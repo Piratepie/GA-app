@@ -780,6 +780,8 @@ model ApplicationAttachment {
   applicationId          String @map("application_id")
   expectedAttachmentName String @map("expected_attachment_name")
   mediaFileId            String @map("media_file_id")
+  /// The applicant was told that it can become public
+  isPublic               Boolean @default(false) @map("is_public")
 
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   mediaFile   MediaFile   @relation(fields: [mediaFileId], references: [id], onDelete: Cascade)
@@ -1283,6 +1285,8 @@ model SpeakerRequest {
   requestedAt DateTime           @default(now()) @map("requested_at") @db.Timestamptz(3)
   calledAt    DateTime?          @map("called_at") @db.Timestamptz(3)
   finishedAt  DateTime?          @map("finished_at") @db.Timestamptz(3)
+  /// Who covered this question already, so that it did not need the floor
+  coveredBy   String?            @map("covered_by")
 
   item AgendaItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
   user User?      @relation(fields: [userId], references: [id], onDelete: Cascade)

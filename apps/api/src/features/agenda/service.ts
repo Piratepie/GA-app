@@ -3,6 +3,7 @@ import type {
   AgendaDto,
   AgendaItemContextDto,
   AgendaItemDto,
+  CoverQuestionInput,
   RequestFloorInput,
   SaveAgendaItemContextInput,
   SaveAgendaItemInput,
@@ -23,9 +24,9 @@ import type { AppDeps } from '../../types.js';
 import { AgendaMotions } from './motions.js';
 import type { AgendaItemRow, AgendaRepository, SpeakerRow, Tx } from './repository.js';
 
-/** Low numbers first. */
 /** Per person and item, so that nobody can fill the list alone. */
-const MAX_WAITING_REQUESTS = 10;
+const MAX_REQUESTS = 10;
+/** Low numbers first. */
 const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 1, SPEAK: 2 };
 
 export class AgendaService {
@@ -47,7 +48,8 @@ export class AgendaService {
     const isVisible = canManage || agenda?.isPublished === true;
     const items = event && isVisible ? await this.repo.listItems(event.id) : [];
     const currentItemId = isVisible ? (agenda?.currentItemId ?? null) : null;
-    const speakers = currentItemId ? await this.repo.listSpeakers(currentItemId) : [];
+    const requests = currentItemId ? await this.repo.listSpeakers(currentItemId) : [];
+    const speakers = requests.filter((row) => row.finishedAt === null);
     const now = new Date();
     return {
       event: event ? { id: event.id, name: event.name } : null,
@@ -64,6 +66,9 @@ export class AgendaService {
         .filter((row) => !row.calledAt)
         // The sort is stable, so within a type it stays first come, first served.
         .sort((a, b) => PRIORITY[a.type] - PRIORITY[b.type])
+        .map((row) => toSpeakerDto(row, actor)),
+      covered: requests
+        .filter((row) => row.coveredBy !== null)
         .map((row) => toSpeakerDto(row, actor)),
       canPropose: event ? await this.motions.canPropose(event.id, actor) : false,
       motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
@@ -190,13 +195,16 @@ export class AgendaService {
         return;
       }
       // One request per question. The same one again is a second tap, and so is a second response.
-      const own = await this.repo.listWaitingOf(tx, itemId, actor.id);
+      const own = await this.repo.listOwn(tx, itemId, actor.id);
       const isSame = own.some(
-        (other) => other.type === type && (type === 'RESPONSE' || other.title === title),
+        (other) =>
+          other.coveredBy === null &&
+          other.type === type &&
+          (type === 'RESPONSE' || other.title === title),
       );
       if (isSame) throw conflict('ALREADY_WAITING', "This is already on the speakers' list");
-      const waiting = own.filter((other) => other.type === 'SPEAK');
-      if (type === 'SPEAK' && waiting.length >= MAX_WAITING_REQUESTS) {
+      const requests = own.filter((other) => other.type === 'SPEAK');
+      if (type === 'SPEAK' && requests.length >= MAX_REQUESTS) {
         throw conflict('TOO_MANY_REQUESTS_WAITING', 'You have too many requests waiting');
       }
       await this.repo.addSpeaker(tx, { ...request, userId: actor.id });
@@ -212,6 +220,40 @@ export class AgendaService {
       }
       await this.repo.removeSpeaker(tx, requestId);
     });
+  }
+
+  /** Takes a question off the list because somebody covered it already, and keeps who that was. */
+  async coverQuestion(
+    eventId: string,
+    requestId: string,
+    { coveredBy }: CoverQuestionInput,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    const canManage = actor.permissions.has('agenda.manage');
+    let askers: string[] = [];
+    let title = '';
+    const agenda = await this.change(eventId, actor, async (tx, locked) => {
+      const question = await this.requireWaiting(tx, locked, requestId, canManage);
+      if (question.userId !== actor.id && !canManage) {
+        throw forbidden('FORBIDDEN', 'Only the chair and whoever asked it can do this');
+      }
+      if (question.kind !== 'QUESTION') throw conflict('NOT_A_QUESTION', 'This is not a question');
+      await this.repo.coverQuestion(tx, requestId, coveredBy, new Date());
+      askers = question.userId ? [question.userId] : [];
+      title = question.title;
+    });
+    await this.deps.notifier.notify(
+      {
+        event: 'speaking.covered',
+        target: { type: 'speakerRequest', id: requestId },
+        // With the name, because the page shows it only until the next item starts.
+        title: `${title} (${coveredBy})`,
+        path: `/now?event=${eventId}`,
+        actorId: actor.id,
+      },
+      askers,
+    );
+    return agenda;
   }
 
   async giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
@@ -371,5 +413,6 @@ function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
     context: row.context,
     isOwn: row.userId === actor.id,
     calledAt: iso(row.calledAt),
+    coveredBy: row.coveredBy,
   };
 }

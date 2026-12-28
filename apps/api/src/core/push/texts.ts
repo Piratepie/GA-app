@@ -9,6 +9,7 @@ export const PUSH_TEXTS: Record<NotificationEvent, string> = {
   'voting.notOpened': 'A planned vote could not open',
   'speaking.next': 'You are next to speak',
   'speaking.floor': 'You have the floor',
+  'speaking.covered': 'Your question was already covered',
   'proposal.amended': 'An amendment was published',
   'proposal.amendmentDecided': 'An amendment was decided',
   'proposal.adopted': 'The proposal was adopted',

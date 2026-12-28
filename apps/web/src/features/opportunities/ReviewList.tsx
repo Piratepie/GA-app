@@ -131,19 +131,13 @@ function ReviewRow({
         </div>
       </div>
       <div id={`application-${id}-details`} hidden={!isOpen}>
-        {isOpen && <ReviewDetails opportunity={opportunity} application={application} />}
+        {isOpen && <ReviewDetails application={application} />}
       </div>
     </li>
   );
 }
 
-function ReviewDetails({
-  opportunity,
-  application,
-}: {
-  opportunity: OpportunityDto;
-  application: ApplicationDto;
-}) {
+function ReviewDetails({ application }: { application: ApplicationDto }) {
   const { t } = useTranslation();
   const { can } = useAuth();
   const { config } = usePublicConfig();
@@ -195,11 +189,7 @@ function ReviewDetails({
         />
       )}
       {makingTopic && (
-        <MakeTopicDialog
-          opportunity={opportunity}
-          application={application}
-          onClose={() => setMakingTopic(false)}
-        />
+        <MakeTopicDialog application={application} onClose={() => setMakingTopic(false)} />
       )}
     </div>
   );

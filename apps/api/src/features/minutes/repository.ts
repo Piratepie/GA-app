@@ -21,7 +21,8 @@ const EVENT_INCLUDE = {
     include: {
       topic: { select: { id: true, name: true, publishedSince: true } },
       speakers: {
-        where: { calledAt: { not: null } },
+        where: { OR: [{ calledAt: { not: null } }, { coveredBy: { not: null } }] },
+        // Covered questions never got the floor, so they come last.
         orderBy: [{ calledAt: 'asc' }, { id: 'asc' }],
         include: { user: { select: USER_SUMMARY_SELECT } },
       },

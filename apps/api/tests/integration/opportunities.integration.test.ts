@@ -227,11 +227,11 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
   });
 
   it('goes from rejection to approval to a draft topic with public copies', async () => {
-    const { id } = await create();
+    const { id } = await create({ expectedAttachments: [{ name: 'CV', isPublic: true }] });
     const cv = await upload(nl);
     const { body: application } = await apply(nl, id, {
       motivation: 'I <b>count</b>\n\nEvery day',
-      attachments: [{ expectedAttachmentName: 'CV', mediaFileId: cv }],
+      attachments: [{ expectedAttachmentName: 'CV', mediaFileId: cv, isPublic: true }],
     });
     const path = `/opportunities/${id}/applications/${application.id}`;
     expect((await nl('PUT', path, { motivation: 'Too early' })).status).toBe(403);
@@ -272,9 +272,11 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
   it('approves an application together with its topic, and leaves it alone when that fails', async () => {
     const { prisma } = bundle.prismaHandle;
     const { emailJobs } = bundle.deps.jobs as InMemoryJobQueue;
-    const { id } = await create();
+    const { id } = await create({ expectedAttachments: [{ name: 'CV', isPublic: true }] });
     const { body: application } = await apply(nl, id, {
-      attachments: [{ expectedAttachmentName: 'CV', mediaFileId: await upload(nl) }],
+      attachments: [
+        { expectedAttachmentName: 'CV', mediaFileId: await upload(nl), isPublic: true },
+      ],
     });
     const context = await createTopicContext(admin);
     const makeTopic = (input: object = {}) =>
@@ -313,10 +315,12 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
   it('does not approve a version that the administrator has not seen', async () => {
     const { prisma } = bundle.prismaHandle;
     const { storage } = bundle.deps;
-    const { id } = await create();
+    const { id } = await create({ expectedAttachments: [{ name: 'CV', isPublic: true }] });
     const { body: application } = await apply(nl, id, {
       motivation: 'First version',
-      attachments: [{ expectedAttachmentName: 'CV', mediaFileId: await upload(nl) }],
+      attachments: [
+        { expectedAttachmentName: 'CV', mediaFileId: await upload(nl), isPublic: true },
+      ],
     });
     const path = `/opportunities/${id}/applications/${application.id}`;
     const context = await createTopicContext(admin);
@@ -355,13 +359,80 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
     expect(body.error.code).toBe('APPLICATION_NOT_APPROVED');
   });
 
-  it('makes only the chosen documents of an application public', async () => {
+  it('never makes a private document public, whatever happens to the call afterwards', async () => {
+    const documents = (isPublic: boolean) => [
+      { name: 'Application form', required: true, isPublic: true },
+      { name: 'CV consent form', required: true, isPublic },
+    ];
+    const { id } = await create({ expectedAttachments: documents(false) });
+    const [form, consent] = [await upload(nl), await upload(nl)];
+    const { body: application } = await apply(nl, id, {
+      attachments: [
+        { expectedAttachmentName: 'Application form', mediaFileId: form, isPublic: true },
+        { expectedAttachmentName: 'CV consent form', mediaFileId: consent, isPublic: false },
+      ],
+    });
+    const context = await createTopicContext(admin);
+    const makeTopic = (publicFileIds: string[]) =>
+      admin<TopicDto & ErrorBody>('POST', '/topics/from-application', {
+        applicationId: application.id,
+        ...context,
+        publicFileIds,
+        approval: { reviewMessage: '' },
+      });
+    const change = (expectedAttachments: object[]) =>
+      expectOk(manager('PUT', `/opportunities/${id}`, { expectedAttachments }));
+    const publicFiles = async () => {
+      const { applications } = await expectOk(
+        manager<{ applications: ApplicationDto[] }>('GET', `/opportunities/${id}/applications`),
+      );
+      const files = applications[0]?.attachments ?? [];
+      return files.filter((file) => file.isPublic).map((file) => file.mediaFileId);
+    };
+
+    expect((await makeTopic([form, consent])).body.error.code).toBe('PRIVATE_DOCUMENT');
+    expect(await publicFiles()).toEqual([form]);
+
+    // The applicant was told that it stays private
+    await change(documents(true));
+    expect((await makeTopic([form, consent])).body.error.code).toBe('PRIVATE_DOCUMENT');
+    expect(await publicFiles()).toEqual([form]);
+
+    await change([{ name: 'Application form', required: true, isPublic: false }]);
+    expect((await makeTopic([form])).body.error.code).toBe('PRIVATE_DOCUMENT');
+    expect(await publicFiles()).toEqual([]);
+
+    await change(documents(false));
+    expect((await makeTopic([form])).status).toBe(201);
+    const open = async (client: ApiClient) =>
+      (await client('GET', `/media/attachments/${consent}`)).status;
+    expect(await Promise.all([nl, manager, it_].map(open))).toEqual([200, 200, 403]);
+  });
+
+  it('keeps documents private in calls from before this choice existed', async () => {
     const { id } = await create();
+    await bundle.prismaHandle.prisma.opportunity.update({
+      where: { id },
+      data: { expectedAttachments: [{ name: 'CV', required: true, sortOrder: 0 }] },
+    });
+    const { body } = await nl<OpportunityDto>('GET', `/opportunities/${id}`);
+    expect(body.expectedAttachments).toEqual([
+      { name: 'CV', required: true, isPublic: false, sortOrder: 0 },
+    ]);
+  });
+
+  it('makes only the chosen documents of an application public', async () => {
+    const { id } = await create({
+      expectedAttachments: [
+        { name: 'Application form', isPublic: true },
+        { name: 'Support letter', isPublic: true },
+      ],
+    });
     const [form, letter] = [await upload(nl), await upload(nl)];
     const { body: application } = await apply(nl, id, {
       attachments: [
-        { expectedAttachmentName: 'Application form', mediaFileId: form },
-        { expectedAttachmentName: 'Support letter', mediaFileId: letter },
+        { expectedAttachmentName: 'Application form', mediaFileId: form, isPublic: true },
+        { expectedAttachmentName: 'Support letter', mediaFileId: letter, isPublic: true },
       ],
     });
     await manager('POST', `/opportunities/${id}/applications/${application.id}/approve`, {});
