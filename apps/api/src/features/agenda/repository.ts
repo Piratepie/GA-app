@@ -371,6 +371,36 @@ export class AgendaRepository {
     return items.map((item) => ({ ...item, startsAt: iso(item.startsAt) }));
   }
 
+  // --- Amendments to the provisional agenda ----------------------------------------------------
+
+  listAmendments(eventId: string) {
+    return this.prisma.agendaAmendment.findMany({
+      where: { eventId },
+      include: { user: { select: USER_SUMMARY_SELECT } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  findAmendment(tx: Tx, eventId: string, id: string) {
+    return tx.agendaAmendment.findFirst({ where: { eventId, id } });
+  }
+
+  addAmendment(tx: Tx, data: Prisma.AgendaAmendmentUncheckedCreateInput): Promise<{ id: string }> {
+    return tx.agendaAmendment.create({ data, select: { id: true } });
+  }
+
+  updateAmendment(
+    tx: Tx,
+    id: string,
+    data: Prisma.AgendaAmendmentUncheckedUpdateInput,
+  ): Promise<unknown> {
+    return tx.agendaAmendment.update({ where: { id }, data });
+  }
+
+  deleteAmendment(tx: Tx, id: string): Promise<unknown> {
+    return tx.agendaAmendment.delete({ where: { id } });
+  }
+
   /** Everybody with an account: the app does not know yet who will take part. */
   async listMemberIds(): Promise<string[]> {
     const users = await this.prisma.user.findMany({

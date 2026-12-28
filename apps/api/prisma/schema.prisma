@@ -232,6 +232,7 @@ model User {
   speakerRequests        SpeakerRequest[]
   motions                Motion[]
   motionObjections       MotionObjection[]
+  agendaAmendments       AgendaAmendment[]
   proposals              Proposal[]
   follows                Follow[]
   notifications          Notification[]
@@ -370,6 +371,7 @@ model GaEvent {
   motions         Motion[]
   agendaChanges   AgendaChange[]
   agendaPublications AgendaPublication[]
+  agendaAmendments AgendaAmendment[]
   startingPicks   StartingOrganisationPick[]
   votingWeights   PublishedVotingWeights?
 
@@ -1283,6 +1285,7 @@ model AgendaItem {
   currentIn     Agenda?
   speakers      SpeakerRequest[]
   motions       Motion[]
+  amendments    AgendaAmendment[]
 
   @@index([eventId, sortOrder])
   @@map("agenda_items")
@@ -1400,6 +1403,40 @@ model AgendaPublication {
 
   @@index([eventId, publishedAt])
   @@map("agenda_publications")
+}
+
+enum AgendaAmendmentStatus {
+  SUBMITTED
+  ACCEPTED
+  DECLINED
+
+  @@map("agenda_amendment_status")
+}
+
+/// What somebody wants to change about the provisional agenda
+model AgendaAmendment {
+  id         String                @id @default(cuid()) @map("id")
+  eventId    String                @map("event_id")
+  /// Null when it is about the whole agenda, or when the item is gone
+  itemId     String?               @map("item_id")
+  /// As it was when somebody wrote this. Null when it is about the whole agenda.
+  itemTitle  String?               @map("item_title")
+  userId     String                @map("user_id")
+  text       String                @map("text")
+  status     AgendaAmendmentStatus @default(SUBMITTED) @map("status")
+  /// Always there when it was declined
+  answer     String                @default("") @map("answer")
+  answeredAt DateTime?             @map("answered_at") @db.Timestamptz(3)
+  createdAt  DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  event GaEvent     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  item  AgendaItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, createdAt])
+  @@index([itemId])
+  @@index([userId])
+  @@map("agenda_amendments")
 }
 
 model MotionObjection {

@@ -128,6 +128,8 @@ erDiagram
   AgendaItem |o--o{ Motion : "was made during"
   Motion ||--o{ MotionObjection : "has"
   GaEvent ||--o{ AgendaPublication : "has"
+  GaEvent ||--o{ AgendaAmendment : "has"
+  AgendaItem |o--o{ AgendaAmendment : "is about"
   GaEvent ||--o{ AgendaChange : "has"
   Motion |o--o| AgendaChange : "led to"
   GaEvent ||--o{ Proposal : "has"
@@ -145,6 +147,7 @@ erDiagram
 | `SpeakerRequest`            | Somebody who waits for the floor, has it, or had it                        |
 | `Motion`, `MotionObjection` | A point of order, and who objects                                          |
 | `AgendaPublication`         | The provisional or the final agenda, as the team sent it out               |
+| `AgendaAmendment`           | What somebody wants to change about the provisional agenda, and the answer |
 | `AgendaChange`              | The agenda as it was before the assembly changed it                        |
 | `Proposal`                  | A proposal, or with a `parentId` an amendment to it                        |
 | `PastDecision`              | A decision from before the app, entered or imported by the team            |

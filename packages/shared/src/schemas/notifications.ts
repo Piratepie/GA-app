@@ -26,6 +26,9 @@ export const NOTIFICATION_EVENTS = {
   'agenda.final': { group: 'agenda', isUrgent: false },
   // Without a group and also a second time, because the Statutes give the team a last day.
   'agenda.deadline': { group: null, isUrgent: true },
+  'agenda.amended': { group: 'agenda', isUrgent: false },
+  'agenda.amendmentAccepted': { group: 'agenda', isUrgent: false },
+  'agenda.amendmentDeclined': { group: 'agenda', isUrgent: false },
   'voting.opened': { group: 'voting', isUrgent: true },
   'voting.notOpened': { group: null, isUrgent: true },
   'speaking.next': { group: 'speaking', isUrgent: true },

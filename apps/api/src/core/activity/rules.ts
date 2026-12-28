@@ -304,6 +304,9 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'POST /agenda/:eventId/motions': on('agenda.motionMade', load.agenda, agenda),
   'PUT /agenda/:eventId/motions/:id': on('agenda.motionHandled', load.motion),
   'DELETE /agenda/:eventId/motions/:id': on('agenda.motionWithdrawn', load.motion),
+  'POST /agenda/:eventId/amendments': on('agenda.amendmentMade', load.agenda, agenda),
+  'PUT /agenda/:eventId/amendments/:id': on('agenda.amendmentAnswered', load.agendaAmendment),
+  'DELETE /agenda/:eventId/amendments/:id': on('agenda.amendmentWithdrawn', load.agendaAmendment),
 
   'PUT /badges/:id/rule': on('badges.ruleChanged', load.badge),
 

@@ -1,10 +1,13 @@
 import {
   AddAgendaItemSchema,
+  AgendaAmendmentListSchema,
   AgendaChangesSchema,
   AgendaItemContextSchema,
   AgendaSchema,
+  AnswerAgendaAmendmentSchema,
   CoverQuestionSchema,
   OrderAgendaSchema,
+  ProposeAgendaAmendmentSchema,
   ProposeMotionSchema,
   PublishAgendaSchema,
   RejectQuestionSchema,
@@ -37,6 +40,11 @@ const SpeakerParam = EventParam.extend({ id: z.string().min(1) });
 const MotionParam = SpeakerParam;
 const contextResponses = {
   200: json('The context of the item', AgendaItemContextSchema),
+  ...errors,
+};
+const AmendmentParam = SpeakerParam;
+const amendmentResponses = {
+  200: json('The amendments to the provisional agenda', AgendaAmendmentListSchema),
   ...errors,
 };
 /** Every change answers with the whole agenda, so that the screen is right at once. */
@@ -390,6 +398,77 @@ export function createAgendaRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     async (c) => {
       const { eventId, id } = c.req.valid('param');
       return c.json(await service.motions.withdraw(eventId, id, currentUser(c)), 200);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/{eventId}/amendments',
+      tags,
+      policy: requireAuth,
+      module: 'agenda',
+      request: { params: EventParam },
+      responses: amendmentResponses,
+    }),
+    async (c) =>
+      c.json(await service.amendments.list(c.req.valid('param').eventId, currentUser(c)), 200),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{eventId}/amendments',
+      tags,
+      policy: proposer,
+      module: 'agenda',
+      request: { params: EventParam, body: body(ProposeAgendaAmendmentSchema) },
+      responses: amendmentResponses,
+    }),
+    async (c) =>
+      c.json(
+        await service.amendments.propose(
+          c.req.valid('param').eventId,
+          c.req.valid('json'),
+          currentUser(c),
+        ),
+        200,
+      ),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'put',
+      path: '/{eventId}/amendments/{id}',
+      tags,
+      policy: chair,
+      module: 'agenda',
+      request: { params: AmendmentParam, body: body(AnswerAgendaAmendmentSchema) },
+      responses: amendmentResponses,
+    }),
+    async (c) => {
+      const { eventId, id } = c.req.valid('param');
+      return c.json(
+        await service.amendments.answer(eventId, id, c.req.valid('json'), currentUser(c)),
+        200,
+      );
+    },
+  );
+
+  // Only for the person who made it; the chair answers one with the route above.
+  router.openapi(
+    defineRoute({
+      method: 'delete',
+      path: '/{eventId}/amendments/{id}',
+      tags,
+      policy: proposer,
+      module: 'agenda',
+      request: { params: AmendmentParam },
+      responses: amendmentResponses,
+    }),
+    async (c) => {
+      const { eventId, id } = c.req.valid('param');
+      return c.json(await service.amendments.withdraw(eventId, id, currentUser(c)), 200);
     },
   );
 

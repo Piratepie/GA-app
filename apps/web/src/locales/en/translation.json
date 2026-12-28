@@ -631,6 +631,10 @@
     "AGENDA_CHANGED": "Somebody else changed the agenda in the meantime. Look at the new version and try again.",
     "AGENDA_EMPTY": "Add an item before you publish the agenda.",
     "FINAL_AGENDA_PUBLISHED": "The final agenda has already been published.",
+    "AMENDMENT_NOT_FOUND": "This amendment does not exist any more.",
+    "NO_RIGHT_TO_AMEND": "Only representatives of National Organisations, the International Board and the GA team can propose amendments to the agenda.",
+    "AMENDMENTS_CLOSED": "You can only amend a provisional agenda. Look at the agenda as it is now.",
+    "AMENDMENT_ANSWERED": "This amendment already has an answer, so you cannot withdraw it any more.",
     "AGENDA_ITEM_NOT_FOUND": "This item is not on the agenda any more.",
     "PROPOSAL_NOT_FOUND": "This proposal does not exist, or it is not published yet.",
     "PROPOSAL_DEADLINE_PASSED": "The deadline for this has passed, or submitting is not open yet.",
@@ -1830,6 +1834,36 @@
         "FINAL": "The last day to publish the final agenda was {{day}}. You can still publish it."
       }
     },
+    "amendments": {
+      "title": "Proposed amendments",
+      "empty": "Nobody has proposed an amendment yet.",
+      "propose": "Propose an amendment",
+      "intro": "Say what you want to change about the provisional agenda. Everybody who can see the agenda can read it, with your name. The team accepts or declines it.",
+      "about": "What is it about?",
+      "wholeAgenda": "The whole agenda",
+      "text": "What do you want to change, and why?",
+      "send": "Send the amendment",
+      "by": "By {{name}}",
+      "respond": "Answer",
+      "respondTo": "Answer the amendment of {{name}}",
+      "respondIntro": "If you accept it, the agenda does not change by itself. Change the items after this.",
+      "changeAnswer": "Change the answer",
+      "changeAnswerTo": "Change the answer to the amendment of {{name}}",
+      "answerLabel": "Your answer",
+      "answerHint": "Everybody who can see the agenda can read it. To decline an amendment, you have to give a reason.",
+      "accept": "Accept",
+      "decline": "Decline",
+      "withdraw": "Withdraw my amendment",
+      "withdrawText": "It disappears from the agenda, also for the team.",
+      "answer": "Answer of the team: {{answer}}",
+      "status": {
+        "SUBMITTED": "Waiting for an answer",
+        "ACCEPTED": "Accepted",
+        "DECLINED": "Declined"
+      },
+      "unanswered_one": "One amendment has no answer yet.",
+      "unanswered_other": "{{count}} amendments have no answer yet."
+    },
     "empty": "There are no items yet.",
     "now": "Now",
     "done": "Done",
@@ -2154,7 +2188,10 @@
       "agenda": {
         "provisional": "The provisional agenda is out",
         "final": "The final agenda is out",
-        "deadline": "The agenda has to go out soon"
+        "deadline": "The agenda has to go out soon",
+        "amended": "Somebody proposes to change the agenda",
+        "amendmentAccepted": "Your amendment to the agenda was accepted",
+        "amendmentDeclined": "Your amendment to the agenda was declined"
       },
       "voting": {
         "opened": "Voting opened",
@@ -2883,7 +2920,10 @@
         "startingOrganisationPicked": "Picked at random who starts the roll call or the speeches",
         "motionMade": "Made a procedural proposal",
         "motionHandled": "Handled a procedural proposal",
-        "motionWithdrawn": "Withdrew a procedural proposal"
+        "motionWithdrawn": "Withdrew a procedural proposal",
+        "amendmentMade": "Proposed an amendment to the agenda",
+        "amendmentAnswered": "Answered an amendment to the agenda",
+        "amendmentWithdrawn": "Withdrew an amendment to the agenda"
       },
       "proposals": {
         "submitted": "Submitted a proposal",

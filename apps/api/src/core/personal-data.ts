@@ -58,6 +58,7 @@ function findOld(periods: Periods, now: Date) {
     } satisfies Prisma.DelegationWhereInput,
     speakerRequests: { requestedAt: { lt: cutoff } } satisfies Prisma.SpeakerRequestWhereInput,
     motions: { createdAt: { lt: cutoff } } satisfies Prisma.MotionWhereInput,
+    agendaAmendments: { createdAt: { lt: cutoff } } satisfies Prisma.AgendaAmendmentWhereInput,
   };
 }
 
@@ -68,6 +69,7 @@ const TEXTS = {
   delegations: ['registration of delegates', 'registrations of delegates'],
   speakerRequests: ["entry in a speakers' list", "entries in speakers' lists"],
   motions: ['point of order', 'points of order'],
+  agendaAmendments: ['amendment to an agenda', 'amendments to an agenda'],
 } as const;
 export type OldPersonalData = Record<keyof typeof TEXTS, number>;
 
@@ -78,6 +80,7 @@ const NOTHING: OldPersonalData = {
   delegations: 0,
   speakerRequests: 0,
   motions: 0,
+  agendaAmendments: 0,
 };
 
 /** "2 applications, 1 point of order", or empty when there is nothing. */
@@ -194,16 +197,32 @@ async function countOld(
   now: Date,
 ): Promise<OldPersonalData> {
   const old = findOld(periods, now);
-  const [applications, voterAddresses, voterEmails, delegations, speakerRequests, motions] =
-    await Promise.all([
-      prisma.application.count({ where: old.applications }),
-      prisma.votingTicket.count({ where: old.voterAddresses }),
-      prisma.votingTicket.count({ where: old.voterEmails }),
-      prisma.delegation.count({ where: old.delegations }),
-      prisma.speakerRequest.count({ where: old.speakerRequests }),
-      prisma.motion.count({ where: old.motions }),
-    ]);
-  return { applications, voterAddresses, voterEmails, delegations, speakerRequests, motions };
+  const [
+    applications,
+    voterAddresses,
+    voterEmails,
+    delegations,
+    speakerRequests,
+    motions,
+    agendaAmendments,
+  ] = await Promise.all([
+    prisma.application.count({ where: old.applications }),
+    prisma.votingTicket.count({ where: old.voterAddresses }),
+    prisma.votingTicket.count({ where: old.voterEmails }),
+    prisma.delegation.count({ where: old.delegations }),
+    prisma.speakerRequest.count({ where: old.speakerRequests }),
+    prisma.motion.count({ where: old.motions }),
+    prisma.agendaAmendment.count({ where: old.agendaAmendments }),
+  ]);
+  return {
+    applications,
+    voterAddresses,
+    voterEmails,
+    delegations,
+    speakerRequests,
+    motions,
+    agendaAmendments,
+  };
 }
 
 /** The files of applications and delegations follow with the unused files. */
@@ -213,18 +232,26 @@ async function deleteOld(
   now: Date,
 ): Promise<OldPersonalData> {
   const old = findOld(periods, now);
-  const [applications, voterAddresses, voterEmails, delegations, speakerRequests, motions] =
-    await prisma.$transaction([
-      prisma.application.deleteMany({ where: old.applications }),
-      prisma.votingTicket.updateMany({
-        where: old.voterAddresses,
-        data: { ipAddress: null, userAgent: null },
-      }),
-      prisma.votingTicket.updateMany({ where: old.voterEmails, data: { holderEmail: null } }),
-      prisma.delegation.deleteMany({ where: old.delegations }),
-      prisma.speakerRequest.deleteMany({ where: old.speakerRequests }),
-      prisma.motion.deleteMany({ where: old.motions }),
-    ]);
+  const [
+    applications,
+    voterAddresses,
+    voterEmails,
+    delegations,
+    speakerRequests,
+    motions,
+    agendaAmendments,
+  ] = await prisma.$transaction([
+    prisma.application.deleteMany({ where: old.applications }),
+    prisma.votingTicket.updateMany({
+      where: old.voterAddresses,
+      data: { ipAddress: null, userAgent: null },
+    }),
+    prisma.votingTicket.updateMany({ where: old.voterEmails, data: { holderEmail: null } }),
+    prisma.delegation.deleteMany({ where: old.delegations }),
+    prisma.speakerRequest.deleteMany({ where: old.speakerRequests }),
+    prisma.motion.deleteMany({ where: old.motions }),
+    prisma.agendaAmendment.deleteMany({ where: old.agendaAmendments }),
+  ]);
   return {
     applications: applications.count,
     voterAddresses: voterAddresses.count,
@@ -232,5 +259,6 @@ async function deleteOld(
     delegations: delegations.count,
     speakerRequests: speakerRequests.count,
     motions: motions.count,
+    agendaAmendments: agendaAmendments.count,
   };
 }

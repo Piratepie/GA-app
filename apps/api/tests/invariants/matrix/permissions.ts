@@ -61,10 +61,12 @@ const SESSION = '/voting-sessions/:id';
 const QUESTION = '/topics/:id/questions/:questionId';
 const MESSAGE = '/topics/:id/messages/:messageId';
 
+const PROPOSE_AMENDMENT = 'POST /agenda/:eventId/amendments';
 const PROPOSE_MOTIONS = [
   'POST /agenda/:eventId/motions',
   'PUT /agenda/:eventId/motions/:id/objection',
   'DELETE /agenda/:eventId/motions/:id/objection',
+  PROPOSE_AMENDMENT,
 ];
 
 /** Reading the voter list and the history of a seat comes with every permission in a vote. */
@@ -97,6 +99,7 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'POST /agenda/:eventId/speakers/:id/reject',
     'GET /minutes/:eventId',
     'PUT /agenda/:eventId/motions/:id',
+    'PUT /agenda/:eventId/amendments/:id',
     ...PROPOSE_MOTIONS,
     'POST /starting-organisation/:eventId',
   ],
@@ -203,8 +206,13 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     `POST ${SESSION}/roll-call/results`,
   ],
   'voting.delete': [...ANY_IN_SESSION, VOTER_EXPORT, `DELETE ${SESSION}`],
-  'delegations.submit': ['GET /delegations/people', 'PUT /delegations/:eventId/:organisationId'],
+  'delegations.submit': [
+    'GET /delegations/people',
+    'PUT /delegations/:eventId/:organisationId',
+    PROPOSE_AMENDMENT,
+  ],
   'delegations.manage': [
+    PROPOSE_AMENDMENT,
     'GET /delegations/people',
     'PUT /delegations/:eventId/:organisationId',
     'POST /delegations/:id/review',

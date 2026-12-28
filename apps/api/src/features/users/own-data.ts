@@ -137,6 +137,17 @@ const OWN_DATA = {
     },
   },
   motions: { select: { kind: true, status: true, text: true, createdAt: true, event } },
+  agendaAmendments: {
+    select: {
+      itemTitle: true,
+      text: true,
+      status: true,
+      answer: true,
+      answeredAt: true,
+      createdAt: true,
+      event,
+    },
+  },
   motionObjections: { select: { createdAt: true, motion: { select: { kind: true, event } } } },
   proposals: {
     select: {
