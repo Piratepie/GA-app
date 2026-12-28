@@ -121,7 +121,7 @@ export class DelegationsService {
     }
     await this.assertPeople([...delegateIds, voter.proxyUserId], settings);
 
-    const { id, isNewChoice } = await this.repo.withLockedEvent(eventId, async (tx) => {
+    const { id, isAccepted, isNewVoter } = await this.repo.withLockedEvent(eventId, async (tx) => {
       const rows = await this.repo.list(eventId, tx);
       const current = rows.find((row) => row.organisationId === organisationId);
       if ((current ? iso(current.updatedAt) : null) !== updatedAt) throw changed();
@@ -140,7 +140,6 @@ export class DelegationsService {
         current?.proxyOrganisationId === voter.proxyOrganisationId &&
         current.proxyUserId === voter.proxyUserId;
       const isAccepted = isSameHolder && current.proxyAnswer === 'ACCEPTED';
-      const isWaiting = isSameHolder && !current.proxyAnswer && current.status !== 'RETURNED';
       const id = await this.repo.save(
         tx,
         { eventId, organisationId },
@@ -159,12 +158,19 @@ export class DelegationsService {
         },
         delegateIds,
       );
-      return { id, isNewChoice: !isAccepted && !isWaiting };
+      return {
+        id,
+        isAccepted,
+        isNewVoter: current?.votingDelegateId !== voter.votingDelegateId,
+      };
     });
-    if (isNewChoice) {
+    if (!isAccepted) {
       // An earlier holder has nothing to answer any more.
       await this.deps.notifier.forget({ type: 'delegation', id });
       if (!voter.votingDelegateId) await this.askHolder(id, context);
+    }
+    if (voter.votingDelegateId && isNewVoter) {
+      await this.askNewVoter(organisationId, voter.votingDelegateId, context);
     }
     return this.describe(id, context);
   }
@@ -254,23 +260,7 @@ export class DelegationsService {
         ...(answer === 'DECLINED' && { status: 'RETURNED', reviewNote: null }),
       });
     });
-    const isAccepted = answer === 'ACCEPTED';
-    await this.notifySubmitter(
-      found,
-      isAccepted
-        ? 'The holder of your proxy accepted it.'
-        : 'The holder of your proxy declined it. Choose somebody else.',
-      context,
-    );
-    if (found.submittedById) {
-      await this.deps.notifier.notify(
-        {
-          event: isAccepted ? 'delegation.proxyAccepted' : 'delegation.proxyDeclined',
-          ...newsAbout(found, context),
-        },
-        [found.submittedById],
-      );
-    }
+    await this.tellAnswer(found, answer === 'ACCEPTED', context);
     return this.describe(id, context);
   }
 
@@ -405,25 +395,71 @@ export class DelegationsService {
 
   /** Whoever holds a proxy has to accept it, so they hear about it in the app and by e-mail. */
   private async askHolder(id: string, context: Context): Promise<void> {
-    const { event, actor, roleMapping } = context;
-    const rows = await this.repo.list(event.id);
+    const rows = await this.repo.list(context.event.id);
     const row = rows.find((entry) => entry.id === id);
     if (!row) return;
     const holder = row.proxyOrganisation;
     const people = holder
       ? [
-          ...(await this.repo.findRepresentatives(holder, roleMapping)),
+          ...(await this.repo.findRepresentatives(holder, context.roleMapping)),
           votingDelegateOf(holder.id, rows),
         ]
       : [row.proxyUserId];
-    const ids = [...new Set(people.filter((userId) => userId !== null))].filter(
-      (userId) => userId !== actor.id,
+    await this.ask(row, people, context);
+  }
+
+  /** The Voting Delegate of an organisation may be chosen after it was asked to hold a proxy. */
+  private async askNewVoter(
+    organisationId: string,
+    userId: string,
+    context: Context,
+  ): Promise<void> {
+    const waiting = (await this.repo.list(context.event.id)).filter(
+      (row) =>
+        row.proxyOrganisationId === organisationId && !row.proxyAnswer && row.status !== 'RETURNED',
     );
+    for (const row of waiting) await this.ask(row, [userId], context);
+  }
+
+  private async ask(
+    row: DelegationRow,
+    people: readonly (string | null)[],
+    context: Context,
+  ): Promise<void> {
+    const ids = exceptActor(people, context.actor);
     await this.deps.notifier.notify(
       { event: 'delegation.proxyAsked', ...newsAbout(row, context) },
       ids,
     );
-    await this.sendEmails(ids, 'notify-proxy-asked', row.organisation.name, event);
+    await this.sendEmails(ids, 'notify-proxy-asked', row.organisation.name, context.event);
+  }
+
+  /** The team may have entered it, so the national board hears it as well. */
+  private async tellAnswer(
+    row: DelegationRow,
+    isAccepted: boolean,
+    context: Context,
+  ): Promise<void> {
+    const board = await this.repo.findRepresentatives(row.organisation, context.roleMapping);
+    const ids = exceptActor([...board, row.submittedById], context.actor);
+    await this.deps.notifier.notify(
+      {
+        event: isAccepted ? 'delegation.proxyAccepted' : 'delegation.proxyDeclined',
+        ...newsAbout(row, context),
+      },
+      ids,
+    );
+    const next = context.isOpen
+      ? 'Choose somebody else.'
+      : 'Registration is closed, so ask the GA team to enter somebody else.';
+    await this.sendEmails(
+      ids,
+      'notify-delegation-reviewed',
+      isAccepted
+        ? 'The holder of your proxy accepted it.'
+        : `The holder of your proxy declined it. ${next}`,
+      context.event,
+    );
   }
 
   private async notifySubmitter(
@@ -461,6 +497,9 @@ export class DelegationsService {
 
 const isTeam = (actor: CurrentUser): boolean => actor.permissions.has('delegations.manage');
 
+/** Everybody once, without who did it, because they know already. */
+const exceptActor = (people: readonly (string | null)[], actor: CurrentUser): string[] =>
+  [...new Set(people.filter((id) => id !== null))].filter((id) => id !== actor.id);
 const pathOf = (event: GaEvent) => `/voting/delegates?event=${event.id}`;
 const newsAbout = (row: DelegationRow, { event, actor }: Context) => ({
   target: { type: 'delegation' as const, id: row.id },

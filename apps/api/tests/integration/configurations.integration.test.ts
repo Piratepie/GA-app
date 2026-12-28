@@ -183,7 +183,7 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
     });
     expect(listRes.status).toBe(200);
     const listBody = (await listRes.json()) as { templates: Array<{ key: string }> };
-    expect(listBody.templates).toHaveLength(12);
+    expect(listBody.templates).toHaveLength(13);
 
     // Invalid MJML rejected with 400
     const badRes = await bundle.app.request(

@@ -10,9 +10,9 @@ ALTER TABLE "delegations"
 ALTER TABLE "delegations" ADD CONSTRAINT "delegations_signed_by_id_fkey" FOREIGN KEY ("signed_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 ALTER TABLE "delegations" ADD CONSTRAINT "delegations_proxy_answered_by_id_fkey" FOREIGN KEY ("proxy_answered_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
--- Nobody was asked before, so a proxy that the team confirmed already keeps counting.
+-- Nobody was asked before, so proxies that were sent in already keep counting.
 UPDATE "delegations" SET "proxy_answer" = 'ACCEPTED'
-WHERE "status" = 'CONFIRMED' AND ("proxy_organisation_id" IS NOT NULL OR "proxy_user_id" IS NOT NULL);
+WHERE "status" <> 'RETURNED' AND ("proxy_organisation_id" IS NOT NULL OR "proxy_user_id" IS NOT NULL);
 
 CREATE TABLE "document_seal" (
   "id" INTEGER NOT NULL DEFAULT 1,

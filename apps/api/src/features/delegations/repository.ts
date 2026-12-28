@@ -2,6 +2,7 @@ import { findOwnOrganisation, type RoleMapping, resolveAppRoles } from '@ga-app/
 import { findCurrentEvent } from '../../core/current-event.js';
 import { ensureAppConfiguration } from '../../core/db/app-configuration.js';
 import { FORMER_MEMBER_ID, USER_SUMMARY_SELECT } from '../../core/db/users.js';
+import { findAdministrators } from '../../core/permissions/administrators.js';
 import type {
   AppConfiguration,
   GaEvent,
@@ -157,8 +158,9 @@ export class DelegationsRepository {
     organisation: NationalOrganisation,
     roleMapping: RoleMapping | undefined,
   ): Promise<string[]> {
-    const [organisations, roles, people] = await Promise.all([
+    const [organisations, administrators, roles, people] = await Promise.all([
       this.listVotingOrganisations(),
+      findAdministrators(this.prisma),
       this.prisma.permissionRole.findMany({
         where: { permissions: { hasSome: ['delegations.submit', 'delegations.manage'] } },
         select: { esnRoles: true, members: { select: { userId: true } } },
@@ -175,7 +177,10 @@ export class DelegationsRepository {
         select: { id: true, roles: true, sectionCode: true, country: true },
       }),
     ]);
-    const members = new Set(roles.flatMap((role) => role.members.map(({ userId }) => userId)));
+    const members = new Set([
+      ...administrators,
+      ...roles.flatMap((role) => role.members.map(({ userId }) => userId)),
+    ]);
     const esnRoles = new Set(roles.flatMap((role) => role.esnRoles));
     return people
       .filter((person) => findOwnOrganisation(person, organisations)?.id === organisation.id)

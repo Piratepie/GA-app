@@ -184,21 +184,19 @@ function Actions({
           },
         ]}
       >
+        {delegation.statement && (
+          <SignButton delegation={delegation} statement={delegation.statement} />
+        )}
         {isToReview ? (
           <Review delegation={delegation} />
         ) : (
-          <>
-            {delegation.statement && (
-              <SignButton delegation={delegation} statement={delegation.statement} />
-            )}
-            <Link
-              to={editPath}
-              aria-label={`${t('common.edit')}: ${name}`}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              {t('common.edit')}
-            </Link>
-          </>
+          <Link
+            to={editPath}
+            aria-label={`${t('common.edit')}: ${name}`}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            {t('common.edit')}
+          </Link>
         )}
       </ActionBar>
       <ConfirmDialog

@@ -2531,8 +2531,8 @@
       "NO_VOTER": "The account of the person who would vote does not exist any more. Choose somebody else.",
       "HOLDER_NOT_REGISTERED": "The holder of this proxy has not registered its own Voting Delegate yet.",
       "HOLDER_GAVE_PROXY": "The holder of this proxy gave its own vote to somebody else. A proxy cannot be passed on, so choose another holder.",
-      "PROXY_NOT_ANSWERED": "The holder of this proxy got a message, but has not accepted it yet. It does not count until then.",
-      "PROXY_DECLINED": "The holder of this proxy declined it. Choose somebody else."
+      "PROXY_NOT_ANSWERED": "The holder of this proxy still has to accept it in this app. It does not count until then.",
+      "PROXY_DECLINED": "The holder of this proxy declined it. Choose somebody else. When registration is closed, the GA team can enter that for you."
     },
     "ways": {
       "DELEGATE": "Our own Voting Delegate",

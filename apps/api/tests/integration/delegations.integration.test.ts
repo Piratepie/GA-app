@@ -323,6 +323,7 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
     const updatedAt = async () => (await list(it_)).delegations[0]?.updatedAt ?? '';
     const toPerson = { delegateIds: [], proxyUserId: 'opp_mgr' };
     await save(it_, 'IT', { ...toPerson, updatedAt: await updatedAt() });
+    expect(await newsOf('delegate_it')).toEqual([]);
     expect(await newsOf('delegate_nl')).toEqual([]);
     expect(await newsOf('opp_mgr')).toEqual([asked]);
     expect((await list(nl)).delegations).toEqual([]);
@@ -352,6 +353,34 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
     expect(
       await save(admin, 'IT', { ...proxyTo('NL'), updatedAt: await updatedAt() }),
     ).toMatchObject({ problem: 'PROXY_NOT_ANSWERED', proxyAcceptedAt: null });
+  });
+
+  it('asks who becomes Voting Delegate later, and tells the board when it was too late', async () => {
+    const newsOf = (userId: string) =>
+      bundle.deps.prisma.notification.findMany({ where: { userId }, select: { event: true } });
+    await bundle.deps.prisma.user.updateMany({ data: { lastLoginAt: new Date() } });
+    // An administrator from Germany may answer for it without any role, so they are asked too.
+    await bundle.deps.prisma.user.update({
+      where: { id: 'opp_mgr' },
+      data: { isAdmin: true, country: 'Germany', sectionCode: 'DE-TEST-1' },
+    });
+    const { id } = await save(admin, 'IT', proxyTo('DE'));
+    expect(await newsOf('opp_mgr')).toEqual([{ event: 'delegation.proxyAsked' }]);
+    expect(await newsOf('restricted_user')).toEqual([]);
+    await save(admin, 'DE', votingDelegate('restricted_user'));
+    expect(await newsOf('restricted_user')).toEqual([{ event: 'delegation.proxyAsked' }]);
+
+    await startIn(0);
+    const holder = await apiAs(bundle, 'restricted_user');
+    await expectOk(holder('POST', `/delegations/${id}/proxy-answer`, { answer: 'DECLINED' }));
+    // The team entered it, but the board has to know.
+    expect(await newsOf('delegate_it')).toEqual([{ event: 'delegation.proxyDeclined' }]);
+    expect(bundle.jobQueue.emailJobs).toContainEqual(
+      expect.objectContaining({
+        to: 'delegate.it@esn.it',
+        variables: expect.objectContaining({ detail: expect.stringContaining('ask the GA team') }),
+      }),
+    );
   });
 
   it('gives the seats of a vote and a roll call to who was confirmed', async () => {
