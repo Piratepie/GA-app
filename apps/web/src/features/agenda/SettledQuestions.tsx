@@ -1,39 +1,41 @@
 import type { SpeakerDto } from '@ga-app/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { DetailDialog } from '@/components/ui/detail-dialog';
+import type { AgendaMutation } from './queries';
+import { SettleQuestionDialog } from './SettleQuestionDialog';
 import { SpeakerName } from './SpeakerName';
 import { SpeakerSubject } from './SpeakerSubject';
 
-/** Folded below the list, for whoever wonders where a question went. */
+/** For whoever wonders where a question went. */
 export function SettledQuestions({
-  summary,
+  title,
   questions,
-  onReject,
+  change,
 }: {
-  summary: string;
+  title: string;
   questions: SpeakerDto[];
-  /** Only for the chair. */
-  onReject?: (question: SpeakerDto) => void;
+  /** Only for the chair, who can still reject one. */
+  change?: AgendaMutation;
 }) {
   const { t } = useTranslation();
+  const [rejecting, setRejecting] = useState<SpeakerDto | null>(null);
   if (questions.length === 0) return null;
   return (
-    <details>
-      <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-medium">
-        {summary}
-      </summary>
-      <ul className="divide-y divide-border">
+    <DetailDialog title={title} variant="link" className="px-0">
+      <ul>
         {questions.map((question) => (
           <li key={question.id} className="py-3">
             <SpeakerName speaker={question} />
             <SpeakerSubject speaker={question} />
             <SettledNote question={question} className="text-sm text-muted-foreground" />
-            {onReject && !question.isOwn && (
+            {change && !question.isOwn && (
               <Button
                 variant="link"
                 className="px-0"
                 aria-label={`${t('agenda.settle.rejected.button')}: ${question.title}`}
-                onClick={() => onReject(question)}
+                onClick={() => setRejecting(question)}
               >
                 {t('agenda.settle.rejected.button')}
               </Button>
@@ -41,7 +43,14 @@ export function SettledQuestions({
           </li>
         ))}
       </ul>
-    </details>
+      {change && rejecting && (
+        <SettleQuestionDialog
+          settling={{ as: 'rejected', question: rejecting }}
+          change={change}
+          onClose={() => setRejecting(null)}
+        />
+      )}
+    </DetailDialog>
   );
 }
 

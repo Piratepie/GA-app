@@ -1,27 +1,25 @@
-import type { VotingSessionDto } from '@ga-app/shared';
+import { Dialog as BaseDialog } from '@base-ui/react/dialog';
+import { type VotingSessionDto, VotingSessionStatus } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DateTimeField } from '@/components/ui/date-time-field';
-import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
+import { DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
-import { formatDateTime } from '@/lib/dates';
-import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useCancelPlan, usePlanVoting } from '../api';
-import { sessionRights } from '../permissions';
+import { useNotifyError } from '@/lib/useNotifyError';
+import { PlannedTimes } from '../components/PlannedTimes';
+import { canInVote, VotingAction } from '../domain/access';
+import { useCancelPlan, usePlanVoting } from '../queries';
 
 const SUGGESTED_LENGTH_MS = 30 * 60_000;
 
 /** When the vote opens and closes by itself, and what still stands in the way of that. */
 export function PlannedOpening({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
-  const { notify } = useToast();
-  const { config } = usePublicConfig();
-  const errorMessage = useErrorMessage();
+  const notifyError = useNotifyError();
   const cancelPlan = useCancelPlan(session.id);
   const plan = session.plannedOpening;
   if (!plan) return null;
@@ -29,16 +27,13 @@ export function PlannedOpening({ session }: { session: VotingSessionDto }) {
 
   return (
     <Alert variant={isReady ? 'info' : 'warning'}>
-      <p className="font-medium">
-        {t('voting.plan.summary', {
-          start: formatDateTime(plan.startsAt, config.timezone),
-          end: formatDateTime(plan.endsAt, config.timezone),
-        })}
-      </p>
+      <div className="font-medium">
+        <PlannedTimes session={session} />
+      </div>
       {!isReady && <p>{t('voting.plan.notReady')}</p>}
-      {session.status !== 'READY' && <p>{t('voting.plan.publishes')}</p>}
+      {session.status !== VotingSessionStatus.READY && <p>{t('voting.plan.publishes')}</p>}
       {plan.sendOpenEmail && <p>{t('voting.plan.sendsEmail')}</p>}
-      {sessionRights(session).canRun && (
+      {canInVote(session, VotingAction.Run) && (
         <Button
           className="mt-2"
           size="sm"
@@ -46,7 +41,7 @@ export function PlannedOpening({ session }: { session: VotingSessionDto }) {
           disabled={cancelPlan.isPending}
           onClick={() =>
             cancelPlan.mutate(undefined, {
-              onError: (err) => notify(errorMessage(err), 'error'),
+              onError: notifyError,
             })
           }
         >
@@ -60,28 +55,34 @@ export function PlannedOpening({ session }: { session: VotingSessionDto }) {
 /** Out of the way, because most votes in a plenary are started by hand. */
 export function PlanOpeningRow({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
-  const plan = session.plannedOpening;
-  const { canRun, canSetUp } = sessionRights(session);
+  const [open, setOpen] = useState(false);
   // Opening a draft publishes it
-  if (!canRun || (session.status !== 'READY' && !canSetUp)) return null;
+  if (
+    !canInVote(session, VotingAction.Run) ||
+    (session.status !== VotingSessionStatus.READY && !canInVote(session, VotingAction.SetUp))
+  )
+    return null;
+  const title = t(session.plannedOpening ? 'voting.plan.change' : 'voting.plan.title');
+
   return (
-    <DisclosureList>
-      <Disclosure
-        // A saved or removed plan starts with a closed row and the new times
-        key={`${plan?.startsAt} ${plan?.endsAt}`}
-        title={t(plan ? 'voting.plan.change' : 'voting.plan.title')}
-      >
-        <PlanForm session={session} />
-      </Disclosure>
-    </DisclosureList>
+    <BaseDialog.Root open={open} onOpenChange={setOpen}>
+      <BaseDialog.Trigger render={<Button variant="outline" />}>{title}</BaseDialog.Trigger>
+      <DialogContent bodyClassName="space-y-4">
+        <div>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{t('voting.plan.hint')}</DialogDescription>
+        </div>
+        <PlanForm session={session} onSave={() => setOpen(false)} />
+      </DialogContent>
+    </BaseDialog.Root>
   );
 }
 
-function PlanForm({ session }: { session: VotingSessionDto }) {
+function PlanForm({ session, onSave }: { session: VotingSessionDto; onSave: () => void }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const errorMessage = useErrorMessage();
   const planVoting = usePlanVoting(session.id);
+  const notifyError = useNotifyError();
   const plan = session.plannedOpening;
   const [startsAt, setStartsAt] = useState(plan?.startsAt ?? null);
   const [chosenEnd, setChosenEnd] = useState(plan?.endsAt ?? null);
@@ -95,15 +96,17 @@ function PlanForm({ session }: { session: VotingSessionDto }) {
     planVoting.mutate(
       { startsAt, endsAt, sendOpenEmail },
       {
-        onSuccess: () => notify(t('voting.plan.saved')),
-        onError: (err) => notify(errorMessage(err), 'error'),
+        onSuccess: () => {
+          notify(t('voting.plan.saved'));
+          onSave();
+        },
+        onError: notifyError,
       },
     );
   };
 
   return (
     <form className="space-y-4" onSubmit={save}>
-      <p className="text-sm text-muted-foreground">{t('voting.plan.hint')}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <DateTimeField
           id="plan-start"

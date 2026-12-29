@@ -1,29 +1,52 @@
 import {
   type CreateVotingSessionPayload,
-  type QuorumRule,
+  QuorumRule,
   QuorumRuleSchema,
   SESSION_PERMISSIONS,
   type VotingSessionDto,
-  type VotingSessionType,
+  VotingSessionType,
   VotingSessionTypeSchema,
 } from '@ga-app/shared';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PublishField } from '@/components/publish/PublishField';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
+import {
+  LongTextField,
+  SelectField,
+  SwitchField,
+  TextField,
+  toOptions,
+} from '@/components/ui/fields';
+import { FormDialog } from '@/components/ui/form-dialog';
+import { FormTabs } from '@/components/ui/form-tabs';
 import { parseUserIds } from '@/lib/parseUserIds';
-import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useDraft } from '@/lib/useDraft';
 import { useEventOptions } from '@/lib/useEventOptions';
-import { useVotingRoles } from '../api';
+import { isPublished } from '../domain/session';
+import { useVotingRoles } from '../queries';
 import { type Helper, HelpersField } from './HelpersField';
+
+function formOf(session: VotingSessionDto | undefined) {
+  return {
+    name: session?.name ?? '',
+    description: session?.description ?? '',
+    type: session?.type ?? VotingSessionType.FORM_SECRET,
+    isWeighted: session?.isWeighted ?? false,
+    eventId: session?.eventId ?? '',
+    scrutineers: session?.scrutineers.join(', ') ?? '',
+    helpers: session?.helpers.map((helper, key): Helper => ({ ...helper, key })) ?? [],
+    quorumRule: session?.quorumRule ?? QuorumRule.HALF_OF_VOTES,
+    publishedSince: session?.publishedSince ?? null,
+  };
+}
+type SessionValues = ReturnType<typeof formOf>;
+
+interface FieldsProps {
+  form: SessionValues;
+  change: (patch: Partial<SessionValues>) => void;
+  /** Undefined for a new vote. */
+  session: VotingSessionDto | undefined;
+}
 
 /** Creates a session, or edits one (the type and weighting are then fixed). */
 export function SessionFormDialog({
@@ -36,172 +59,170 @@ export function SessionFormDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
-  const events = useEventOptions();
-  const [name, setName] = useState(session?.name ?? '');
-  const [description, setDescription] = useState(session?.description ?? '');
-  const [type, setType] = useState<VotingSessionType>(session?.type ?? 'FORM_SECRET');
-  const [isWeighted, setIsWeighted] = useState(session?.isWeighted ?? false);
-  const [eventId, setEventId] = useState(session?.eventId ?? '');
-  const [scrutineers, setScrutineers] = useState(session?.scrutineers.join(', ') ?? '');
-  const [helpers, setHelpers] = useState<Helper[]>(
-    () => session?.helpers.map((helper, key) => ({ ...helper, key })) ?? [],
-  );
-  const roles = useVotingRoles();
+  const [form, change] = useDraft(() => formOf(session));
   // The server only lets people with every permission in the vote change who works on it.
   const canChangeTeam = !session || session.myPermissions.length === SESSION_PERMISSIONS.length;
-  const [quorumRule, setQuorumRule] = useState<QuorumRule>(session?.quorumRule ?? 'HALF_OF_VOTES');
-  const [loadedPublication] = useState(session?.publishedSince ?? null);
-  const [publishedSince, setPublishedSince] = useState(loadedPublication);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadedPublication] = useState(form.publishedSince);
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      await onSave({
-        name,
-        description,
-        type,
-        isWeighted,
-        eventId: eventId || null,
-        ...(canChangeTeam
-          ? {
-              scrutineers: parseUserIds(scrutineers),
-              helpers: helpers
-                .filter((helper) => helper.userId.trim() !== '')
-                .map(({ userId, roleId }) => ({ userId, roleId })),
-            }
-          : {}),
-        quorumRule,
-        // Left out when unchanged: a colleague may have published it in the meantime
-        ...(publishedSince === loadedPublication ? {} : { publishedSince }),
-      });
-      onClose();
-    } catch (err) {
-      setError(errorMessage(err));
-      setSaving(false);
-    }
+  const save = () => {
+    const { eventId, scrutineers, helpers, publishedSince, ...fields } = form;
+    return onSave({
+      ...fields,
+      eventId: eventId || null,
+      ...(canChangeTeam
+        ? {
+            scrutineers: parseUserIds(scrutineers),
+            helpers: helpers
+              .filter((helper) => helper.userId.trim() !== '')
+              .map(({ userId, roleId }) => ({ userId, roleId })),
+          }
+        : {}),
+      // Left out when unchanged: a colleague may have published it in the meantime
+      ...(publishedSince === loadedPublication ? {} : { publishedSince }),
+    });
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogTitle>{t(session ? 'voting.form.editTitle' : 'voting.newSession')}</DialogTitle>
-        <form className="mt-4 space-y-4" onSubmit={(event) => void save(event)}>
-          <Field id="session-name" label={t('voting.form.name')}>
-            <Input
-              id="session-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              maxLength={200}
-            />
-          </Field>
-          <Field id="session-description" label={t('voting.form.description')}>
-            <Textarea
-              id="session-description"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </Field>
-          <Field
-            id="session-type"
-            label={t('voting.form.type')}
-            hint={t(`voting.typeHints.${type}`)}
-          >
-            <Select
-              id="session-type"
-              value={type}
-              disabled={session !== undefined}
-              onChange={(event) => setType(VotingSessionTypeSchema.parse(event.target.value))}
-            >
-              {VotingSessionTypeSchema.options.map((option) => (
-                <option key={option} value={option}>
-                  {t(`voting.types.${option}`)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <div className="flex items-center gap-3">
-            <Switch
-              id="session-weighted"
-              checked={isWeighted}
-              onCheckedChange={setIsWeighted}
-              disabled={session !== undefined}
-            />
-            <Label htmlFor="session-weighted">{t('voting.form.weighted')}</Label>
-          </div>
-          <Field id="session-event" label={t('voting.form.event')}>
-            <Select
-              id="session-event"
-              value={eventId}
-              onChange={(event) => setEventId(event.target.value)}
-            >
-              <option value="">{t('voting.form.noEvent')}</option>
-              {events.map((event) => (
-                <option key={event.id} value={event.id}>
-                  {event.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field
-            id="session-scrutineers"
-            label={t('voting.form.scrutineers')}
-            hint={t('voting.form.scrutineersHint')}
-          >
-            <Input
-              id="session-scrutineers"
-              value={scrutineers}
-              onChange={(event) => setScrutineers(event.target.value)}
-              disabled={!canChangeTeam}
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-          </Field>
-          {canChangeTeam && roles.length > 0 && (
-            <HelpersField roles={roles} helpers={helpers} onChange={setHelpers} />
-          )}
+    <FormDialog
+      title={t(session ? 'voting.form.editTitle' : 'voting.newSession')}
+      submitLabel={t(session ? 'common.save' : 'common.create')}
+      onSubmit={save}
+      onClose={onClose}
+    >
+      <FormTabs
+        sections={[
+          {
+            id: 'setup',
+            label: t('voting.form.setupTab'),
+            content: <SetupFields form={form} change={change} session={session} />,
+          },
+          {
+            id: 'advanced',
+            label: t('voting.form.advancedTab'),
+            content: <AdvancedFields form={form} change={change} session={session} />,
+          },
+          {
+            id: 'rules',
+            label: t('voting.form.rulesTab'),
+            content: (
+              <>
+                <SelectField
+                  id="session-quorum"
+                  label={t('voting.form.quorum')}
+                  hint={t('voting.form.quorumHint')}
+                  value={form.quorumRule}
+                  options={toOptions(QuorumRuleSchema.options, (rule) =>
+                    t(`voting.quorum.rules.${rule}`),
+                  )}
+                  onChange={(quorumRule) => change({ quorumRule })}
+                />
+              </>
+            ),
+          },
+          {
+            id: 'team',
+            label: t('voting.form.teamTab'),
+            content: <TeamFields form={form} change={change} canChange={canChangeTeam} />,
+          },
+        ]}
+      />
+    </FormDialog>
+  );
+}
 
-          <Field
-            id="session-quorum"
-            label={t('voting.form.quorum')}
-            hint={t('voting.form.quorumHint')}
-          >
-            <Select
-              id="session-quorum"
-              value={quorumRule}
-              onChange={(event) => setQuorumRule(QuorumRuleSchema.parse(event.target.value))}
-            >
-              {QuorumRuleSchema.options.map((rule) => (
-                <option key={rule} value={rule}>
-                  {t(`voting.quorum.rules.${rule}`)}
-                </option>
-              ))}
-            </Select>
-          </Field>
+function SetupFields({ form, change, session }: FieldsProps) {
+  const { t } = useTranslation();
+  const events = useEventOptions();
+  return (
+    <>
+      <TextField
+        id="session-name"
+        label={t('voting.form.name')}
+        value={form.name}
+        onChange={(name) => change({ name })}
+        required
+        maxLength={200}
+      />
+      <SelectField
+        id="session-type"
+        label={t('voting.form.type')}
+        hint={t(`voting.typeHints.${form.type}`)}
+        value={form.type}
+        disabled={session !== undefined}
+        options={toOptions(VotingSessionTypeSchema.options, (option) =>
+          t(`voting.types.${option}`),
+        )}
+        onChange={(type) => change({ type })}
+      />
+      <SelectField
+        id="session-event"
+        label={t('voting.form.event')}
+        value={form.eventId}
+        options={[{ id: '', name: t('voting.form.noEvent') }, ...events]}
+        onChange={(eventId) => change({ eventId })}
+      />
+    </>
+  );
+}
 
-          <PublishField
-            id="session-publish"
-            value={publishedSince}
-            isPublished={!['DRAFT', 'SCHEDULED'].includes(session?.status ?? 'DRAFT')}
-            onChange={setPublishedSince}
-          />
+function AdvancedFields({ form, change, session }: FieldsProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <LongTextField
+        id="session-description"
+        label={t('voting.form.description')}
+        value={form.description}
+        onChange={(description) => change({ description })}
+      />
+      <SwitchField
+        id="session-weighted"
+        label={t('voting.form.weighted')}
+        checked={form.isWeighted}
+        onCheckedChange={(isWeighted) => change({ isWeighted })}
+        disabled={session !== undefined}
+      />
+      <PublishField
+        id="session-publish"
+        value={form.publishedSince}
+        isPublished={session !== undefined && isPublished(session)}
+        onChange={(publishedSince) => change({ publishedSince })}
+      />
+    </>
+  );
+}
 
-          {error && <Alert variant="error">{error}</Alert>}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {session ? t('common.save') : t('common.create')}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+/** Who works on this vote. */
+function TeamFields({
+  form,
+  change,
+  canChange,
+}: {
+  form: SessionValues;
+  change: (patch: Partial<SessionValues>) => void;
+  canChange: boolean;
+}) {
+  const { t } = useTranslation();
+  const roles = useVotingRoles();
+  return (
+    <>
+      <TextField
+        id="session-scrutineers"
+        label={t('voting.form.scrutineers')}
+        hint={t('voting.form.scrutineersHint')}
+        value={form.scrutineers}
+        onChange={(scrutineers) => change({ scrutineers })}
+        disabled={!canChange}
+        autoCapitalize="none"
+        spellCheck={false}
+      />
+      {canChange && roles.length > 0 && (
+        <HelpersField
+          roles={roles}
+          helpers={form.helpers}
+          onChange={(helpers) => change({ helpers })}
+        />
+      )}
+    </>
   );
 }

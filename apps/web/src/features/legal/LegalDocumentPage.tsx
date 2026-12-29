@@ -1,15 +1,15 @@
+import { ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { EditButton } from '@/components/ui/edit-button';
 import { RichText } from '@/components/ui/rich-text';
 import { useAuth } from '@/lib/AuthContext';
 import { formatDate } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useLegalDocument } from './api';
+import { useLegalDocument } from './queries';
 
 export function LegalDocumentPage() {
   const { id = '' } = useParams();
@@ -20,33 +20,33 @@ export function LegalDocumentPage() {
 
   if (!data) return <PageNotLoaded error={error} />;
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <article className="space-y-4 *:not-first:max-w-4xl sm:space-y-5">
       <PageHeader
         title={data.title}
         back={{ to: '/legal', label: t('legal.back') }}
         intro={t('legal.updated', { date: formatDate(data.updatedAt, config.timezone) })}
-      >
-        {isAdmin && (
-          <Link to={`/legal/${data.id}/edit`} className={buttonVariants({ variant: 'outline' })}>
-            {t('common.edit')}
-          </Link>
-        )}
-      </PageHeader>
+        actions={isAdmin && <EditButton to={`/legal/${data.id}/edit`} />}
+      />
       {!data.isPublished && <Alert variant="warning">{t('legal.draftNotice')}</Alert>}
-      <Card className="space-y-5 p-5">
-        {data.url ? (
-          <a
-            href={data.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block break-words text-esn-cyan-text underline"
-          >
-            {data.url}
-          </a>
-        ) : (
-          <RichText html={data.content} />
-        )}
-      </Card>
-    </div>
+      {data.url ? (
+        <a
+          href={data.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-14 w-fit max-w-full items-center gap-3 rounded-control border border-border bg-background px-4 py-3 font-medium wrap-anywhere text-accent-foreground underline-offset-4 hover:bg-surface hover:underline"
+        >
+          <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+          {data.url}
+        </a>
+      ) : (
+        data.content && (
+          <div>
+            <div className="max-w-[72ch]">
+              <RichText html={data.content} />
+            </div>
+          </div>
+        )
+      )}
+    </article>
   );
 }

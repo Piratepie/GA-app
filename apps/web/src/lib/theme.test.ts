@@ -46,21 +46,24 @@ describe('theme', () => {
     expect(isDark()).toBe(expected);
   });
 
-  it('follows the device until somebody chooses', async () => {
+  it('follows the device until somebody chooses the other one', async () => {
     const switchDevice = setUpDevice(false);
-    const { setThemeChoice } = await loadTheme();
+    const { toggleTheme } = await loadTheme();
     switchDevice(true);
     expect(isDark()).toBe(true);
 
-    setThemeChoice('light');
+    toggleTheme();
     expect(isDark()).toBe(false);
     expect(localStorage.getItem('theme')).toBe('light');
     switchDevice(false);
     switchDevice(true);
     expect(isDark()).toBe(false);
 
-    setThemeChoice('auto');
+    toggleTheme();
     expect(isDark()).toBe(true);
+    expect(localStorage.getItem('theme')).toBe('auto');
+    switchDevice(false);
+    expect(isDark()).toBe(false);
   });
 
   it('works when the browser blocks storage', async () => {
@@ -75,8 +78,8 @@ describe('theme', () => {
     });
     new Function(script)();
     expect(isDark()).toBe(true);
-    const { setThemeChoice } = await loadTheme();
-    setThemeChoice('light');
+    const { toggleTheme } = await loadTheme();
+    toggleTheme();
     expect(isDark()).toBe(false);
   });
 });

@@ -1,17 +1,77 @@
-import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
+import { type ApplicationDto, ApplicationStatus, type OpportunityDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Steps } from '@/components/ui/steps';
 import { useAuth } from '@/lib/AuthContext';
+import { formatDate } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { ApplicationContent } from './ApplicationContent';
 import { ApplicationForm } from './ApplicationForm';
-import { useWithdrawApplication } from './api';
-import { ApplicationStatusBadge } from './components';
+import { useWithdrawApplication } from './queries';
 
 export function MyApplication({
+  opportunity,
+  application,
+}: {
+  opportunity: OpportunityDto;
+  application: ApplicationDto;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section
+      id={`application-${application.id}`}
+      tabIndex={-1}
+      aria-labelledby="own-application"
+      className="max-w-3xl scroll-mt-24 space-y-4"
+    >
+      <h2 id="own-application" className="text-lg font-semibold">
+        {t('opportunities.myApplication')}
+      </h2>
+      <ApplicationSteps application={application} />
+      <ApplicantDetails opportunity={opportunity} application={application} />
+    </section>
+  );
+}
+
+/** What happened to the application, so that somebody who waits knows what comes. */
+function ApplicationSteps({ application }: { application: ApplicationDto }) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
+  const { status, createdAt, approvedAt, rejectedAt } = application;
+  const isAnswered = status !== ApplicationStatus.PENDING;
+  const answeredAt = status === ApplicationStatus.APPROVED ? approvedAt : rejectedAt;
+  return (
+    <Steps
+      isRow
+      currentId={isAnswered ? 'answer' : 'review'}
+      steps={[
+        {
+          id: 'sent',
+          title: t('opportunities.sent'),
+          detail: formatDate(createdAt, config.timezone),
+          isDone: true,
+        },
+        {
+          id: 'review',
+          title: t('opportunities.applicationStatus.PENDING'),
+          isDone: isAnswered,
+        },
+        {
+          id: 'answer',
+          title: t(
+            isAnswered ? `opportunities.applicationStatus.${status}` : 'opportunities.answer',
+          ),
+          detail: isAnswered && answeredAt ? formatDate(answeredAt, config.timezone) : null,
+        },
+      ]}
+    />
+  );
+}
+
+export function ApplicantDetails({
   opportunity,
   application,
 }: {
@@ -23,21 +83,13 @@ export function MyApplication({
   const [editing, setEditing] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const withdraw = useWithdrawApplication(opportunity.id, application.id);
-  const canChange = !opportunity.isClosed && !user?.isBanned && application.status !== 'APPROVED';
+  const canChange =
+    !opportunity.isClosed && !user?.isBanned && application.status !== ApplicationStatus.APPROVED;
 
   return (
-    <Card
-      // Somebody who manages this opportunity finds it in the list of applications.
-      id={opportunity.canManage ? undefined : `application-${application.id}`}
-      tabIndex={-1}
-      className="scroll-mt-24 space-y-4 p-5"
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-bold">{t('opportunities.myApplication')}</h2>
-        <ApplicationStatusBadge status={application.status} />
-      </div>
-      {application.status !== 'PENDING' && application.reviewMessage && (
-        <Alert variant={application.status === 'APPROVED' ? 'success' : 'warning'}>
+    <>
+      {application.status !== ApplicationStatus.PENDING && application.reviewMessage && (
+        <Alert variant={application.status === ApplicationStatus.APPROVED ? 'success' : 'warning'}>
           <span className="whitespace-pre-wrap">{application.reviewMessage}</span>
         </Alert>
       )}
@@ -52,7 +104,7 @@ export function MyApplication({
           <ApplicationContent application={application} />
           {canChange && (
             <div className="flex flex-wrap gap-2">
-              {application.status === 'REJECTED' && (
+              {application.status === ApplicationStatus.REJECTED && (
                 <Button onClick={() => setEditing(true)}>{t('opportunities.improve')}</Button>
               )}
               <Button variant="outline" onClick={() => setWithdrawing(true)}>
@@ -71,6 +123,6 @@ export function MyApplication({
         onClose={() => setWithdrawing(false)}
         onConfirm={() => withdraw.mutateAsync(undefined)}
       />
-    </Card>
+    </>
   );
 }

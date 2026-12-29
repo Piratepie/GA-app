@@ -1,6 +1,6 @@
 import type { AdminConfiguration, LegalDocumentsDto } from '@ga-app/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,7 +32,7 @@ function show(
     saved.push(body);
     return json({ ...config, ...body });
   });
-  const { container } = render(
+  render(
     <QueryClientProvider client={new QueryClient()}>
       <ToastProvider>
         <MemoryRouter>
@@ -42,9 +42,14 @@ function show(
       </ToastProvider>
     </QueryClientProvider>,
   );
-  return { saved, container };
+  return { saved };
 }
-const openTasks = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+
+async function openTasks() {
+  const name = 'Finish setting up the app';
+  await userEvent.click(await screen.findByRole('button', { name }));
+  return within(screen.getByRole('dialog', { name }));
+}
 
 describe('SetupTasks', () => {
   afterEach(() => {
@@ -53,8 +58,9 @@ describe('SetupTasks', () => {
 
   it('asks for everything in a new app, and does not count a draft as a privacy policy', async () => {
     show(NEW_APP, [{ isPublished: false }]);
-    await screen.findByRole('region', { name: 'Finish setting up the app' });
-    expect(openTasks()).toEqual([
+    expect(screen.queryByRole('heading', { name: 'Fill in a contact address' })).toBeNull();
+    const tasks = await openTasks();
+    expect(tasks.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Fill in the name of your organisation',
       'Fill in a contact address',
       'Add your privacy policy',
@@ -66,8 +72,10 @@ describe('SetupTasks', () => {
     show({ ...NEW_APP, legalEntityName: 'ESN Example', allowedCountries: ['Netherlands'] }, [
       { isPublished: true },
     ]);
-    await screen.findByRole('region');
-    expect(openTasks()).toEqual(['Fill in a contact address']);
+    const tasks = await openTasks();
+    expect(tasks.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Fill in a contact address',
+    ]);
   });
 
   it('disappears once an administrator confirms that everybody may sign in', async () => {
@@ -77,8 +85,10 @@ describe('SetupTasks', () => {
       supportEmail: 'assembly@example.org',
       privacyPolicyUrl: 'https://example.org/privacy',
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'Everybody may sign in' }));
-    await waitFor(() => expect(screen.queryByRole('region')).not.toBeInTheDocument());
+    const tasks = await openTasks();
+    await userEvent.click(tasks.getByRole('button', { name: 'Everybody may sign in' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Finish setting up the app' })).toBeNull();
     expect(saved).toEqual([{ openLoginConfirmed: true }]);
   });
 });

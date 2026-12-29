@@ -46,6 +46,33 @@ Some things have another name in the code than on the screen:
 
 The web app uses the same schemas and types from `packages/shared`.
 
+## A feature in the web app
+
+Each file has one job, and what it may import only goes one way:
+
+```text
+*.tsx  ──>  queries.ts  ──>  gateway.ts  ──>  lib/api.ts
+  └─────────────┴──────────────┴──>  domain/
+```
+
+| File         | Its job                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------- |
+| `domain/`    | The rules, as plain functions: who gets which button, the order of a list. Tested without a screen |
+| `gateway.ts` | The only place that knows the addresses of the API and of the event stream                         |
+| `queries.ts` | What the feature can do, as hooks: loading, changing, the cache and live updates                   |
+| `*.tsx`      | What people see. It uses the hooks and the rules, and never HTTP                                   |
+
+Every feature works this way, and so do the parts of `components/` that load something. A small feature has no `domain/`.
+
+These are there for all features, so do not write them again:
+
+- `useChange` (`lib/useChange.ts`) sends a change and then fetches again what it touches.
+- `ErrorAlert` (`components/ui/error-alert.tsx`) shows why a form failed. `useNotifyError` does it for something that is done with one tap.
+- `withQuery` (`lib/http.ts`) adds filters to an address, without the empty ones.
+- The states of `packages/shared` are also values: write `VotingSessionStatus.OPEN` and not `'OPEN'`. A question about more than one state gets a name in `domain/`, such as `isOver`.
+
+There is no interface between `queries.ts` and `gateway.ts`, because there is only one server to talk to. `pnpm lint:deps` checks the arrows above.
+
 ## Signing in
 
 People sign in through ESN Accounts. There are two ways, and `core/auth/sign-in.ts` is the last step of both:
@@ -55,7 +82,7 @@ People sign in through ESN Accounts. There are two ways, and `core/auth/sign-in.
 
 `oauth-account.ts` decides which account belongs to somebody who comes in with OAuth. The permanent ID of ESN Accounts (`users.oauth_subject`) goes first. Only the first time does it look at the username, and an account with personal data must then also have the same confirmed e-mail address. **Do not make this looser:** whoever is matched to an account gets its permissions and voting seats.
 
-OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `BODY:ga-chair` for `International.agmchair`. The app stores them as they are. The names we know are next to the older ones in `ESN_DEFAULT_ROLE_MAP`. Any other name gives no permissions until an administrator adds it under **Settings > Sign-in & Administrators**.
+OAuth does not tell the section and country, so what CAS said earlier stays. Its roles have other names, such as `BODY:ga-chair` for `International.agmchair`. The app stores them as they are. The names we know are next to the older ones in `ESN_DEFAULT_ROLE_MAP`. Review updates against the role codes ESN Accounts actually returns. Existing installations may also have an override stored by the configuration API.
 
 ## Permissions
 
@@ -76,6 +103,8 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 - `PATCH /api/v1/configurations` changes only what was sent, also inside the rules and the role mapping. The people who may do something, the blocked members and the countries and sections that may sign in are changed by name: `{ add, remove }`. So two administrators who save at the same time do not undo each other's work. Whoever takes the last country and section away has to confirm that everybody may sign in (`openLoginConfirmed`).
 - A form keeps only what somebody changed and shows it over the saved settings. Do not copy the settings into the state of a form: the copy gets old, and saving it would undo what somebody else did.
+
+Under **Settings > App > Emails**, **View** shows the saved template with sample data. **Edit** changes the subject, the text and the button labels. Save it to see the result with **View**. Parts of a custom template that cannot be edited visually stay as they are. **Send test** sends the saved version to the address you confirm.
 
 ## Voting
 
@@ -103,8 +132,8 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 ## Starting country
 
 - For each event, one National Organisation with the right to vote is picked at random. Quorum checks, and shows of hands that are counted per seat, list the seats by name from there (`callingOrder` in `packages/shared`). Statutes 38.7(a) ask for this when votes are called out; for the quorum check it is a choice of the GA team. The order never changes a count.
-- The server picks (`features/starting-organisation`), and the wheel on `/voting/starting-country` only shows the result. Everybody signed in can watch; `agenda.manage` or `voting.run` is needed to pick.
-- A new pick is a new row with a reason. The newest counts, and all of them stay visible, each with the list it was picked from.
+- The server picks (`features/starting-organisation`), and the wheel on `/voting/starting-country`, and on its page for the projector (`/voting/starting-country/projector`), only shows the result. Everybody signed in can watch; `agenda.manage` or `voting.run` is needed to pick.
+- It is picked once for each event: the server refuses a second pick that does not name the pick it replaces and give a reason, and the app asks to confirm a warning first. A new pick is a new row with its reason. The newest counts, and all of them stay visible, each with the list it was picked from.
 
 ## Voting weights
 
@@ -117,7 +146,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - An event has one agenda with items. At most one item is the current one, and each item has its own speakers' list.
 - Every change locks the row of the agenda first (`withLockedAgenda`), so two taps or two chairs cannot get in each other's way. The answer is always the whole agenda.
 - The order of the speakers' list is worked out when it is read: responses first, then the others, each in the order of asking.
-- Whoever asks for the floor chooses a question, a comment or a discussion (`kind`, which does not change the order), and gives a title, and context if they want. Everybody can unfold the context in the list. It opens by itself for the current speaker, also on the projector, so that the presenter can read along. A response, or somebody the chair adds by name, needs neither.
+- Whoever asks for the floor chooses a question, a comment or a discussion (`kind`, which does not change the order), and gives a title, and context if they want. A named action in the list opens that context. The projector shows the current speaker’s context directly so that the presenter can read along. A response, or somebody the chair adds by name, needs neither.
 - Somebody can wait with several requests, one for each question. Each has its own place in the order of asking, so requests that follow each other also get the floor after each other. The same title twice is refused, because it is a second tap, and so is a second response. One person can have 10 requests for an item that wait or were covered (`MAX_REQUESTS`), and can still respond when named.
 - A question that somebody covered already leaves the list without getting the floor (`covered_by`). The chair and whoever asked it can say so, and have to fill in who covered it. Everybody can see that, and it goes into the draft minutes.
 - The chair can reject a question that is in bad faith or not relevant, and has to give a reason (`rejection_reason`). Only whoever asked it and people with `agenda.manage` get to see it, and it stays out of the draft minutes. The chair can reject a covered question too, but cannot just remove a question of somebody else.
@@ -133,12 +162,15 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 - A proposal to exclude somebody names a person. Until the chair takes it up only the chair and its author see it. The projector never shows the name.
 - The clock times are worked out in the web app (`itemTimes` in `features/agenda/times.ts`). An item starts when it really did (`started_at`), else at the time the chair filled in, else when the item before it ends. So a late agenda moves along by itself, until the next time that was filled in. Once a break has started, its end does not move, because people count on it.
 - An agenda of several days has a tab for each day, and opens on the day of the current item, else on today (`agendaDays`). An item without a time belongs to the day of the item before it. The order and the numbers go through all days. A new item with a time goes before the first one that starts later, and so does an item whose new time is out of order.
+- Each item shows when it is expected and how much that differs from the plan (`agendaTimes`, `agendaDelay`). The plan is what the chair filled in, as if every item takes its planned minutes. More than 12 hours is no delay: then the item was taken up on another day, and it says which. `?view=calendar` shows the same items at their time (`AgendaCalendar`), with the days beside each other where there is room. A linked topic, proposal or vote and the explanation of an item are one tap away from its row.
 - An item has a short plain `description`, which also goes into the minutes, and a `context`: rich text with an explanation and links. The chair writes it, and so can whoever submitted the proposal of the item. It has its own route, because the agenda itself is sent to everybody after every change.
 - The **live stream** is made elsewhere; the app only shows it. The chair pastes its address (`agendas.stream_url`). `packages/shared/src/stream/player.ts` turns a YouTube or Vimeo address into its player, and any other address becomes a button that opens it. To allow another player, add it there; the content policy follows.
 
-The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary, and the chair leads from it. The **Agenda** page is only the programme: read an item, or prepare it. Do not show the same thing on both.
+The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary. It is one view for everybody: rights add buttons, but not another page. The **Agenda** page is only the programme: read an item, or prepare it. Now only has what goes on and the item that comes next.
 
-On Now one thing has the frame: a vote (from when it opens until the chair goes on), else an open procedural proposal, else who speaks. Everything else is a closed `Disclosure` row under it. A new part for the plenary is a new row, unless everybody has to act on it at once. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
+On Now the top names the item, the one after it and the time the item takes. An item with a linked topic has the view of that topic (`TopicPanel`, the same `TopicView` as on the page of the topic): the topic and the buttons to ask or appreciate at one side, the questions at the other. The page puts an open vote (until the chair goes on), else an open procedural proposal, above the topic; the explanation and the linked proposal in its details; and who speaks and the speakers’ list below the buttons. An item without a topic has the same parts beside each other. A linked topic adds its own stream of updates to that of the agenda. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
+
+The item and whoever speaks have a clock (`ItemClock`, `SpeakingClock`). The one of the item counts from `started_at`. The chair can give it more or less time, which changes the planned minutes, so the items after it move along.
 
 ## Proposals
 
@@ -196,23 +228,31 @@ A rehearsal is a practice GA with made-up people, to train on. It is the same ap
 People can put the app on their home screen, dock or desktop (`apps/web/public/manifest.webmanifest`). It then opens in its own window. It does not work without internet, because an old copy of a vote or a speakers' list would mislead people.
 
 - `lib/install.ts` knows how this browser installs. Chrome, Edge and Samsung Internet have a window of their own, which they offer after some use. Safari and Firefox on Android need steps, which we show. Other browsers get no hint.
-- `InstallHint` is on the home page. It hides while somebody still has to vote, in a rehearsal and in the installed app. Who closes it sees it again after 30 days, or once in the week before an assembly. After three times it stays away. The rules are in `features/install/hint.ts`, and the browser remembers it.
-- The hint says something else each time somebody opens the home page: a reason, then a joke, then the next reason. It never changes while somebody reads it. The last line is always the practical one. To add a text, add its name to `texts.ts` and the words to `install.hint` in the translation file. A joke must be clear to somebody who learned English at school, and never about a country or a person.
-- `InstallRow` stays available in the profile and on the page of the bell.
+- To install the app, go to the profile or **Notification settings** on the page of the bell. Home does not prompt people to install it.
 - On an iPhone the installed app and Safari do not share what they remember, so Safari cannot see that the app is installed. That is why the steps end with "I have added it".
 
 ## Navigation
 
-The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. A phone and a laptop both have room for seven places, "More" included. The items with the lowest `priority` get them, and the others move under **More** by themselves. So a new page only needs an entry with a priority.
+The menu is the list in `apps/web/src/components/layout/navRegistry.ts`. On a wide screen the sidebar keeps destinations visible in groups. Notifications and the menu behind your name (`AccountMenu`: profile and signing out) sit at the bottom of the sidebar. On a smaller screen the bottom bar keeps the most important destinations within one tap, including **Now** when enabled. **More** groups the rest. A new menu item needs a group and a mobile priority.
 
 ## Lists and search
 
+**Settings** opens on editable essentials for administrators: app name, time zone and contact address. Beside it is a menu with every section, in four groups: App, Assembly, People and Data. On a smaller screen that menu is one field to choose from. Search covers every setting the signed-in person may open. Existing section addresses keep working.
+
+What is in a list, such as events, roles and National Organisations, is a table with the facts that administrators need, and opens in a dialog to change it. Rehearsals, topic categories and badges are in the same menu. Change the name, time zone or contact address only in Basics.
+
+ESN Accounts roles are recognised by the server, not maintained in the sign-in form. The form controls who may sign in and shows the exceptions that administrators can change. Old home page and calls manager assignments can be removed there; grant new permissions through Roles.
+
+Home stays an overview during the plenary: the current agenda item, the programme around it, a link to join the session, and any vote the person still has to cast. It previews up to three dates and two news items, fewer on a phone; the Calendar and News pages have the full lists. Administrators can open an unfinished setup checklist in a dialog.
+
 A list first shows only what matters now. Everything else stays within reach, but not in the way. Do the same for a new list:
 
-- `/topics` shows the current assembly (`core/current-event.ts`): the one that is going on, or else the next, or else the last. The agenda, proposals, delegates and voting weights use the same function when nobody chose an event, and `GET /events` gives its answer to the web app as `currentEventId`. Do not make a second rule. `/voting` does the same, and always shows a vote that is open or has no event (`features/voting/mattersNow.ts`), because nobody may miss one.
+- `/topics` shows the current assembly (`core/current-event.ts`): the one that is going on, or else the next, or else the last. The agenda, proposals, delegates and voting weights use the same function when nobody chose an event, and `GET /events` gives its answer to the web app as `currentEventId`. Do not make a second rule. `/voting` does the same, and always shows a vote that is open or has no event (`features/voting/domain/mattersNow.ts`), because nobody may miss one.
 - `/opportunities` and `/news` show what is current.
 - Search, filters and older things of these four are on a page of their own, such as `/topics/search`, with a link below the list.
-- On the calendar, the decisions and the overview of questions and answers, the filters are behind a button (`FilterPanel` with `alwaysFolds`).
+- `FilterPanel` keeps search (or the main view choice) visible and puts the other filters in a dialog. Changes apply as they are made; the button shows how many are active.
+
+Short edits to the calendar, delegates, older decisions and legal documents open over the page that launched them. An `EditorLink` records that page so that closing the dialog keeps its place and filters. A copied editor address still opens a full page. Use the same editor route and permission check for both; keep long writing tasks on a page of their own.
 
 ## News
 
@@ -229,7 +269,7 @@ A list first shows only what matters now. Everything else stays within reach, bu
 - Members do not get the name of a linked draft. Only people with `calendar.manage` see that it is linked.
 - `calendar.manage` is enough to change entries. `dashboard.manage` includes it.
 
-**Linked Google Calendars** (`google_calendars`, `/calendar/google`). Whoever has `calendar.manage` pastes the address in iCal format, and everybody sees the events. The app only reads them.
+**Linked Google Calendars** (`google_calendars`, **Connect a calendar** on the calendar page). Whoever has `calendar.manage` pastes the address in iCal format, and everybody sees the events. The app only reads them.
 
 - `google-address.ts` takes the calendar ID out of what somebody pasted and makes a path at Google from it. The server only calls Google and follows no redirects, so an address cannot lead to something else in its network.
 - **A secret address opens the whole calendar.** Never put `google_calendars.path` in an answer, a log, an error or the activity log. To change it, unlink the calendar and link it again.
@@ -239,11 +279,12 @@ A list first shows only what matters now. Everything else stays within reach, bu
 - Private and cancelled events, guests and pictures stay out.
 - A practice GA cannot link a calendar.
 
-**The calendar in other calendar apps** (`calendar_subscriptions`, `/calendar/subscribe`). Everybody can get one personal address that Google Calendar, Apple Calendar or Outlook reads again and again.
+**The calendar in other calendar apps** (`calendar_subscriptions`, **Connect a calendar** on the calendar page). Everybody can get one personal address that Google Calendar, Apple Calendar or Outlook reads again and again.
 
 - Those apps cannot sign in, so **the address is the key**. `core/loggable-path.ts` keeps it out of the log of the app. Caddy can still write it when it cannot reach the app. Whoever stops it and starts again gets a new one.
 - The file has what a member without extra rights sees, also for an administrator: no drafts and no names of linked drafts. Reading it does not count in the statistics.
 - An address stops for people who may not sign in any more (allowed countries and sections), and for people who have not signed in for a year. It works again after they do.
+- All calendar apps of somebody read the same address, so the app cannot tell which of them are connected.
 - Everybody gets the same file, which stays in memory for a minute.
 - `feed.ts` writes the file. The titles of automatic dates are in `texts.ts`, because the server cannot use the translation file of the web app; a test checks that they are the same.
 - Google decides when it looks again, and that can take a day. The app cannot speed it up.

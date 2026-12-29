@@ -1,22 +1,17 @@
 import type { LegalDocumentDto } from '@ga-app/shared';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
-import { PageHeader } from '@/components/layout/PageHeader';
+import { useParams } from 'react-router';
+import { FormPage } from '@/components/layout/FormPage';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { SelectField, SwitchField, TextField, toOptions } from '@/components/ui/fields';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
-import { Select } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/lib/AuthContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
-import { useLegalDocument, useSaveLegalDocument } from './api';
+import { useDraft } from '@/lib/useDraft';
+import { useLegalDocument, useSaveLegalDocument } from './queries';
+
+const PLACES = ['here', 'elsewhere'] as const;
 
 export function NewLegalDocumentPage() {
   return <LegalDocumentForm />;
@@ -32,103 +27,85 @@ export function EditLegalDocumentPage() {
 function LegalDocumentForm({ document }: { document?: LegalDocumentDto }) {
   const { t } = useTranslation();
   const { isAdmin } = useAuth();
-  const { markChanged } = useUnsavedGuard();
-  const navigate = useNavigate();
-  const errorMessage = useErrorMessage();
-  const save = useSaveLegalDocument(document?.id);
+  const saveDocument = useSaveLegalDocument(document?.id);
   const [isElsewhere, setIsElsewhere] = useState(Boolean(document?.url));
-  const [form, setForm] = useState(() => ({
+  const [form, change] = useDraft(() => ({
     title: document?.title ?? '',
     content: document?.content ?? '',
     url: document?.url ?? '',
     isPublished: document?.isPublished ?? false,
   }));
-  const change = (patch: Partial<typeof form>) => {
-    markChanged();
-    setForm((old) => ({ ...old, ...patch }));
-  };
 
   if (!isAdmin) return <Alert variant="error">{t('errors.FORBIDDEN')}</Alert>;
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    save.mutate(
-      {
-        ...form,
-        content: isElsewhere ? '' : form.content,
-        url: isElsewhere ? form.url : null,
-      },
-      { onSuccess: () => navigate('/legal') },
-    );
+  const save = async () => {
+    await saveDocument.mutateAsync({
+      ...form,
+      content: isElsewhere ? '' : form.content,
+      url: isElsewhere ? form.url : null,
+    });
+    return '/legal';
   };
 
   return (
-    <form className="mx-auto max-w-3xl space-y-6" onSubmit={submit}>
-      <PageHeader title={t(document ? 'legal.edit' : 'legal.new')} />
-      <Card className="space-y-5 p-5">
-        <Field id="legal-title" label={t('dashboard.name')}>
-          <Input
-            id="legal-title"
-            value={form.title}
-            onChange={(event) => change({ title: event.target.value })}
-            required
-            maxLength={200}
-          />
-        </Field>
-        <Field id="legal-place" label={t('legal.place')}>
-          <Select
-            id="legal-place"
-            value={isElsewhere ? 'elsewhere' : 'here'}
-            onChange={(event) => {
-              markChanged();
-              setIsElsewhere(event.target.value === 'elsewhere');
-            }}
-          >
-            <option value="here">{t('legal.here')}</option>
-            <option value="elsewhere">{t('legal.elsewhere')}</option>
-          </Select>
-        </Field>
-        {isElsewhere ? (
-          <Field id="legal-url" label={t('dashboard.links.url')} hint={t('legal.urlHint')}>
-            <Input
-              id="legal-url"
-              type="url"
-              pattern="https?://.+"
-              placeholder="https://"
-              value={form.url}
-              onChange={(event) => change({ url: event.target.value })}
-              required
-            />
-          </Field>
-        ) : (
-          <RichTextEditor
-            label={t('legal.content')}
-            value={form.content}
-            onChange={(content) => change({ content })}
-          />
-        )}
-        <div className="space-y-1.5">
-          <div className="flex min-h-11 items-center gap-2">
-            <Switch
-              id="legal-published"
-              checked={form.isPublished}
-              onCheckedChange={(isPublished) => change({ isPublished })}
-              aria-label={t('legal.published')}
-            />
-            <Label htmlFor="legal-published">{t('legal.published')}</Label>
-          </div>
-          <p className="text-xs text-muted-foreground">{t('legal.publishedHint')}</p>
-        </div>
-      </Card>
-      {save.error && <Alert variant="error">{errorMessage(save.error)}</Alert>}
-      <div className="flex justify-end gap-2">
-        <Link to="/legal" className={buttonVariants({ variant: 'outline' })}>
-          {t('common.cancel')}
-        </Link>
-        <Button type="submit" disabled={save.isPending}>
-          {t(document ? 'common.save' : 'common.create')}
-        </Button>
-      </div>
-    </form>
+    <FormPage
+      title={t(document ? 'legal.edit' : 'legal.new')}
+      back={{ to: '/legal', label: t('legal.back') }}
+      submitLabel={t(document ? 'common.save' : 'common.create')}
+      onSave={save}
+      sections={[
+        {
+          id: 'document',
+          label: t('legal.title'),
+          content: (
+            <>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] sm:gap-4">
+                <TextField
+                  id="legal-title"
+                  label={t('dashboard.name')}
+                  value={form.title}
+                  onChange={(value) => change({ title: value })}
+                  required
+                  maxLength={200}
+                />
+                <SelectField
+                  id="legal-place"
+                  label={t('legal.place')}
+                  value={isElsewhere ? 'elsewhere' : 'here'}
+                  options={toOptions(PLACES, (place) => t(`legal.${place}`))}
+                  onChange={(place) => setIsElsewhere(place === 'elsewhere')}
+                />
+              </div>
+              {isElsewhere ? (
+                <TextField
+                  id="legal-url"
+                  label={t('dashboard.links.url')}
+                  hint={t('legal.urlHint')}
+                  type="url"
+                  pattern="https?://.+"
+                  placeholder="https://"
+                  value={form.url}
+                  onChange={(value) => change({ url: value })}
+                  required
+                />
+              ) : (
+                <RichTextEditor
+                  label={t('legal.content')}
+                  value={form.content}
+                  onChange={(content) => change({ content })}
+                />
+              )}
+              <SwitchField
+                id="legal-published"
+                label={t('legal.published')}
+                hint={t('legal.publishedHint')}
+                checked={form.isPublished}
+                onCheckedChange={(isPublished) => change({ isPublished })}
+              />
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

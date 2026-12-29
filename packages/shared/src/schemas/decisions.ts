@@ -9,6 +9,7 @@ export type DecisionKind = z.infer<typeof DecisionKindSchema>;
 /** PROPOSAL and VOTE come from the app itself, PAST was entered or imported by the team. */
 export const DecisionSourceSchema = z.enum(['PROPOSAL', 'VOTE', 'PAST']);
 export type DecisionSource = z.infer<typeof DecisionSourceSchema>;
+export const DecisionSource = DecisionSourceSchema.enum;
 
 export const DecisionSummarySchema = z.object({
   id: z.string(),

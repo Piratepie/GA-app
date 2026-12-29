@@ -78,6 +78,7 @@ export {
   loginApiViaDev,
   loginAs,
   loginViaCasUI,
+  signOut,
 } from './cas.js';
 export { DbSecrecyInspector } from './db-secrecy.js';
 export type {

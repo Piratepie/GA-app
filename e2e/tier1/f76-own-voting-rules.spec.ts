@@ -28,11 +28,12 @@ test.describe('Tier 1 — F76: Voting rules of another organisation', () => {
       await withConfigBackup(adminClient, async () => {
         await loginAs(page, PERSONAS.admin.id);
         await page.goto(`${e2eEnv.baseUrl}/configurations?tab=assembly`);
+        await page.getByRole('tab', { name: 'Voting', exact: true }).click();
         const share = page.getByLabel('Part of all votes that is shared equally');
         await expect(share).toHaveValue('1');
         await share.fill('3');
         await page
-          .getByRole('group', { name: 'Voting weights' })
+          .getByRole('region', { name: 'Voting weights' })
           .getByLabel('Divided by')
           .fill('4');
         await page.getByRole('button', { name: 'Save changes' }).click();
@@ -70,6 +71,7 @@ test.describe('Tier 1 — F76: Voting rules of another organisation', () => {
       await withConfigBackup(adminClient, async () => {
         await loginAs(page, PERSONAS.admin.id);
         await page.goto(`${e2eEnv.baseUrl}/configurations?tab=assembly`);
+        await page.getByRole('tab', { name: 'Voting', exact: true }).click();
         await page.getByRole('button', { name: 'Add a majority' }).click();
         const own = page.locator('details[open]');
         await own.getByLabel('Which part').fill('3');
@@ -129,7 +131,7 @@ test.describe('Tier 1 — F76: Voting rules of another organisation', () => {
       await phone.reload();
       await expect(phone.getByText('Required majority not reached')).toBeVisible();
       await expect(phone.getByText(`Three quarters. ${needed}`)).toBeVisible();
-      await expect(phone.getByText('(74%)')).toBeVisible();
+      await expect(phone.getByRole('cell', { name: '74%' })).toBeVisible();
       await assertWcagAA(phone, 'Result with an own majority');
     } finally {
       await phoneContext.close();

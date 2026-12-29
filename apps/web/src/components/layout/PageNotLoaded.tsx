@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/apiError';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { PageProblem } from './PageProblem';
 

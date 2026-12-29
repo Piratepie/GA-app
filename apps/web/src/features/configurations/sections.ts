@@ -7,8 +7,16 @@ interface Section {
   permission?: Permission;
 }
 
-/** Grouped by what somebody comes to do. What comes back for every assembly is first. */
+/** Grouped by what somebody comes to do. App basics are the default for administrators. */
 export const SECTION_GROUPS = [
+  {
+    key: 'app',
+    sections: [
+      { key: 'modules' },
+      { key: 'general' },
+      { key: 'emails', permission: 'emails.manage' },
+    ],
+  },
   {
     key: 'assembly',
     sections: [
@@ -16,21 +24,13 @@ export const SECTION_GROUPS = [
       { key: 'organisations', permission: 'organisations.manage' },
       { key: 'regions' },
       { key: 'assembly' },
-      { key: 'categories', permission: 'categories.manage' },
       { key: 'rehearsal', permission: 'rehearsal.manage' },
+      { key: 'categories', permission: 'categories.manage' },
     ],
   },
   {
     key: 'people',
     sections: [{ key: 'access' }, { key: 'roles' }, { key: 'badges', permission: 'badges.manage' }],
-  },
-  {
-    key: 'app',
-    sections: [
-      { key: 'general' },
-      { key: 'modules' },
-      { key: 'emails', permission: 'emails.manage' },
-    ],
   },
   {
     key: 'data',

@@ -1,10 +1,11 @@
-import type { VotingSessionSummaryDto } from '@ga-app/shared';
+import { VotingSessionStatus, type VotingSessionSummaryDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '@/lib/dates';
 import { formatClock } from '@/lib/formatClock';
 import { useServerClock } from '@/lib/useServerClock';
-import { useSessionUpdates, useVotingSession } from '../api';
-import { countTurnout } from '../turnout';
+import { countTurnout } from '../domain/turnout';
+import { useSessionUpdates, useVotingSession } from '../queries';
+import { Turnout } from './Turnout';
 
 /** A clock with hours on it says less than the time itself. */
 const COUNTDOWN_FROM_SECONDS = 60 * 60;
@@ -25,16 +26,20 @@ export function ProjectorVote({
   useSessionUpdates(summary.id, summary.canManage);
   const session = data ?? summary;
   const headingId = `projector-vote-${summary.id}`;
-  const isOpen = session.status === 'OPEN';
+  const isOpen = session.status === VotingSessionStatus.OPEN;
 
   return (
     <section
       aria-labelledby={headingId}
-      className="space-y-6 rounded-xl border-4 border-primary p-6 lg:p-8"
+      className={
+        isOpen
+          ? 'space-y-6 rounded-xl border border-border bg-accent-surface p-6 lg:p-8'
+          : 'space-y-4 py-5'
+      }
     >
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
         <div className="min-w-0 space-y-3">
-          <p className="text-2xl font-semibold text-esn-cyan">
+          <p className="text-2xl font-semibold text-accent-foreground">
             {t(isOpen ? 'voting.projector.open' : `voting.status.${session.status}`)}
           </p>
           <h2 id={headingId} className="text-3xl font-bold break-words lg:text-5xl">
@@ -51,7 +56,7 @@ export function ProjectorVote({
         )}
       </div>
       {/* Only who manages the vote gets every seat, so for others there is nothing to count. */}
-      {isOpen && data?.canManage && <Turnout {...countTurnout(data)} />}
+      {isOpen && data?.canManage && <Turnout {...countTurnout(data)} isLarge />}
       {isOpen && <p className="text-2xl text-muted-foreground">{t('voting.projector.how')}</p>}
     </section>
   );
@@ -83,22 +88,5 @@ function TimeLeft({
         {formatClock(seconds)}
       </span>
     </p>
-  );
-}
-
-function Turnout({ voted, total }: { voted: number; total: number }) {
-  const { t } = useTranslation();
-  return (
-    <div className="space-y-3">
-      <progress
-        className="h-4 w-full"
-        value={voted}
-        max={total}
-        aria-label={t('voting.control.turnoutLabel')}
-      />
-      <p className="text-2xl font-semibold tabular-nums lg:text-3xl">
-        {t('voting.control.turnout', { voted, total })}
-      </p>
-    </div>
   );
 }

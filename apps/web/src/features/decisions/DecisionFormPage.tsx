@@ -2,23 +2,19 @@ import {
   type DecisionDto,
   type DecisionKind,
   DecisionKindSchema,
+  DecisionSource,
   ProposalOutcomeSchema,
 } from '@ga-app/shared';
-import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useNavigate, useParams } from 'react-router';
-import { PageHeader } from '@/components/layout/PageHeader';
+import { Navigate, useParams } from 'react-router';
+import { FormPage } from '@/components/layout/FormPage';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { SuggestInput } from '@/components/ui/suggest-input';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/components/ui/toast';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
-import { useDecision, useDecisions, useSaveDecision } from './api';
+import { useDecision, useDecisions, useSaveDecision } from './queries';
 
 export function NewDecisionPage() {
   return <DecisionForm />;
@@ -29,7 +25,7 @@ export function EditDecisionPage() {
   const { data, error } = useDecision(id);
   if (!data) return <PageNotLoaded error={error} />;
   // The others are changed where they come from: the vote or the proposal.
-  if (data.source !== 'PAST') return <Navigate to={`/decisions/${id}`} replace />;
+  if (data.source !== DecisionSource.PAST) return <Navigate to={`/decisions/${id}`} replace />;
   return <DecisionForm decision={data} />;
 }
 
@@ -37,49 +33,66 @@ const VOTES = ['inFavour', 'against', 'abstentions'] as const;
 
 function DecisionForm({ decision }: { decision?: DecisionDto }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
-  const { markChanged, markSaved } = useUnsavedGuard();
-  const save = useSaveDecision(decision?.id);
-  // For the names that were used before, so that one assembly keeps one name.
-  const { data: register } = useDecisions({});
+  const saveDecision = useSaveDecision(decision?.id);
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  const save = async (data: FormData) => {
     const text = (name: string) => String(data.get(name) ?? '').trim();
     const count = (name: string) => (text(name) === '' ? null : Number(text(name)));
-    try {
-      const saved = await save.mutateAsync({
-        decidedOn: text('decidedOn'),
-        assembly: text('assembly'),
-        title: text('title'),
-        kind: DecisionKindSchema.parse(text('kind')),
-        outcome: ProposalOutcomeSchema.safeParse(text('outcome')).data ?? null,
-        result: text('result'),
-        inFavour: count('inFavour'),
-        against: count('against'),
-        abstentions: count('abstentions'),
-        text: text('text'),
-        sourceUrl: text('sourceUrl') || null,
-      });
-      markSaved();
-      notify(t('decisions.form.saved'), 'success');
-      navigate(`/decisions/${saved.id}`, { replace: true });
-    } catch {
-      // Shown above the buttons.
-    }
+    const saved = await saveDecision.mutateAsync({
+      decidedOn: text('decidedOn'),
+      assembly: text('assembly'),
+      title: text('title'),
+      kind: DecisionKindSchema.parse(text('kind')),
+      outcome: ProposalOutcomeSchema.safeParse(text('outcome')).data ?? null,
+      result: text('result'),
+      inFavour: count('inFavour'),
+      against: count('against'),
+      abstentions: count('abstentions'),
+      text: text('text'),
+      sourceUrl: text('sourceUrl') || null,
+    });
+    return `/decisions/${saved.id}`;
   };
 
   return (
-    <form
-      className="mx-auto max-w-3xl space-y-5"
-      onChange={markChanged}
-      onSubmit={(event) => void submit(event)}
-    >
-      <PageHeader title={t(decision ? 'decisions.form.editTitle' : 'decisions.new')} />
-      {!decision && <Alert variant="info">{t('decisions.form.onlyPast')}</Alert>}
+    <FormPage
+      title={t(decision ? 'decisions.form.editTitle' : 'decisions.new')}
+      back={
+        decision
+          ? { to: `/decisions/${decision.id}`, label: decision.title }
+          : { to: '/decisions', label: t('decisions.back') }
+      }
+      intro={!decision && t('decisions.form.onlyPast')}
+      submitLabel={t('common.save')}
+      savedMessage={t('decisions.form.saved')}
+      onSave={save}
+      sections={[
+        {
+          id: 'decision',
+          label: t('decisions.form.decisionTab'),
+          content: <DecisionFields decision={decision} />,
+        },
+        {
+          id: 'details',
+          label: t('decisions.optionalSupportingDetails'),
+          content: <DetailFields decision={decision} />,
+        },
+      ]}
+    />
+  );
+}
+
+/** The form reads these fields by their name when it is saved. */
+interface FieldsProps {
+  decision: DecisionDto | undefined;
+}
+
+function DecisionFields({ decision }: FieldsProps) {
+  const { t } = useTranslation();
+  // For the names that were used before, so that one assembly keeps one name.
+  const { data: register } = useDecisions({});
+  return (
+    <>
       <Field id="decision-title" label={t('decisions.form.title')}>
         <Input
           id="decision-title"
@@ -89,31 +102,30 @@ function DecisionForm({ decision }: { decision?: DecisionDto }) {
           maxLength={300}
         />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="decision-assembly" label={t('decisions.assembly')}>
-          <Input
-            id="decision-assembly"
-            name="assembly"
-            list="decision-assemblies"
-            defaultValue={decision?.assembly ?? ''}
-            required
-            maxLength={200}
-          />
-          <datalist id="decision-assemblies">
-            {register?.assemblies.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        </Field>
-        <Field id="decision-date" label={t('decisions.form.date')}>
-          <Input
-            id="decision-date"
-            name="decidedOn"
-            type="date"
-            defaultValue={decision?.decidedOn ?? ''}
-            required
-          />
-        </Field>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="col-span-2 sm:col-span-1">
+          <Field id="decision-assembly" label={t('decisions.assembly')}>
+            <SuggestInput
+              id="decision-assembly"
+              name="assembly"
+              suggestions={(register?.assemblies ?? []).map((name) => ({ value: name }))}
+              defaultValue={decision?.assembly ?? ''}
+              required
+              maxLength={200}
+            />
+          </Field>
+        </div>
+        <div className="col-span-2 sm:col-span-1">
+          <Field id="decision-date" label={t('decisions.form.date')}>
+            <Input
+              id="decision-date"
+              name="decidedOn"
+              type="date"
+              defaultValue={decision?.decidedOn ?? ''}
+              required
+            />
+          </Field>
+        </div>
         <Field id="decision-kind" label={t('decisions.kind')}>
           <Select
             id="decision-kind"
@@ -150,7 +162,25 @@ function DecisionForm({ decision }: { decision?: DecisionDto }) {
           maxLength={500}
         />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-3">
+    </>
+  );
+}
+
+function DetailFields({ decision }: FieldsProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Field id="decision-text" label={t('decisions.text')}>
+        <Textarea
+          id="decision-text"
+          name="text"
+          className="min-h-28"
+          defaultValue={decision?.text}
+          maxLength={50_000}
+        />
+      </Field>
+      <fieldset className="grid gap-4 sm:grid-cols-3">
+        <legend className="mb-2 text-sm font-semibold">{t('decisions.vote')}</legend>
         {VOTES.map((key) => (
           <Field key={key} id={`decision-${key}`} label={t(`decisions.votes.${key}`)}>
             <Input
@@ -163,16 +193,7 @@ function DecisionForm({ decision }: { decision?: DecisionDto }) {
             />
           </Field>
         ))}
-      </div>
-      <Field id="decision-text" label={t('decisions.text')}>
-        <Textarea
-          id="decision-text"
-          name="text"
-          className="min-h-40"
-          defaultValue={decision?.text}
-          maxLength={50_000}
-        />
-      </Field>
+      </fieldset>
       <Field id="decision-source" label={t('decisions.form.source')}>
         <Input
           id="decision-source"
@@ -183,15 +204,6 @@ function DecisionForm({ decision }: { decision?: DecisionDto }) {
           maxLength={2_000}
         />
       </Field>
-      {save.error && <Alert variant="error">{errorMessage(save.error)}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={() => navigate(-1)}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" disabled={save.isPending}>
-          {t('common.save')}
-        </Button>
-      </div>
-    </form>
+    </>
   );
 }

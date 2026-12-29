@@ -37,6 +37,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
 
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=privacy`);
+      await page.getByRole('tab', { name: 'Member data' }).click();
       await page.getByLabel(/find a member/i).fill(runId);
       await page.getByRole('button', { name: new RegExp(runId) }).click();
       await assertWcagAA(page, 'Privacy settings');
@@ -66,16 +67,17 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
         await loginAs(page, PERSONAS.admin.id);
         await page.goto(`${e2eEnv.baseUrl}/configurations?tab=privacy`);
         const period = page.getByLabel('Personal data', { exact: true });
-        await expect(period).toHaveValue('12');
-        await expect(page.getByLabel('IP addresses and browsers of voters')).toHaveValue('3');
-        await period.selectOption('36');
+        await expect(period).toHaveText('12 months');
+        await expect(page.getByLabel('IP addresses and browsers of voters')).toHaveText('3 months');
+        await period.click();
+        await page.getByRole('option', { name: '36 months' }).click();
         await page.getByRole('button', { name: 'Save changes' }).click();
         const dialog = page.getByRole('dialog');
         await expect(dialog).toContainText('cannot be brought back');
         await dialog.getByRole('button', { name: 'Save changes' }).click();
         await expect(page.getByText('Settings saved.')).toBeVisible();
         await page.reload();
-        await expect(period).toHaveValue('36');
+        await expect(period).toHaveText('36 months');
       } finally {
         await context.close();
       }
@@ -105,17 +107,22 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/topics/search`);
       await page.getByLabel('Search').fill(runId);
-      await page.getByLabel('Type').selectOption('LIVE');
+      await page.getByRole('button', { name: 'Filters', exact: true }).click();
+      const filters = page.getByRole('dialog', { name: 'Filters' });
+      await filters.getByLabel('Type').selectOption('LIVE');
+      await filters.getByRole('button', { name: 'Close', exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`search=${runId}`));
       await page.getByRole('link', { name: `Topic ${runId}` }).click();
       await expect(page.getByRole('heading', { name: `Topic ${runId}` })).toBeVisible();
       await page.goBack();
       await expect(page.getByLabel('Search')).toHaveValue(runId);
+      await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
       await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
 
       await page.goto(`${e2eEnv.baseUrl}/voting/search`);
       await page.getByLabel('Search').fill(runId.toUpperCase());
-      await expect(page.getByRole('heading', { level: 2 })).toHaveText([`Vote ${runId}`]);
+      const voteResults = page.getByRole('main').getByRole('listitem');
+      await expect(voteResults.getByRole('heading')).toHaveText([`Vote ${runId}`]);
       await page.getByLabel('Search').fill('no such vote');
       await expect(page.getByText('No items found.')).toBeVisible();
     } finally {
@@ -173,8 +180,9 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       await loginViaCasUI(page, PERSONAS.admin.id);
       const labels = page
         .getByRole('navigation', { name: 'Mobile bottom navigation' })
-        .locator('span');
-      await expect(labels).toHaveCount(7);
+        .locator('span:visible');
+      // An icon and a name for three destinations and for More
+      await expect(labels).toHaveCount(8);
       const cutOff = await labels.evaluateAll((spans) =>
         spans.filter((span) => span.scrollWidth > span.clientWidth).map((span) => span.textContent),
       );
@@ -184,7 +192,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     }
   });
 
-  test('T1-F33-06: On a phone the filters fold away and show how many are on @m6 @ui', async ({
+  test('T1-F33-06: On a phone filters open separately and show how many are on @m6 @ui', async ({
     browser,
   }) => {
     const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
@@ -195,12 +203,12 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       await expect(page.getByLabel('Search')).toBeVisible();
       await expect(page.getByLabel('Type')).toBeHidden();
       await page.getByRole('button', { name: 'Filters' }).click();
-      await page.getByLabel('Type').selectOption('LIVE');
-      await expect(page.getByRole('button', { name: 'Filters (1)' })).toHaveAttribute(
-        'aria-expanded',
-        'true',
-      );
-      await assertWcagAA(page, 'Topics on a phone');
+      const filters = page.getByRole('dialog', { name: 'Filters' });
+      await filters.getByLabel('Type').selectOption('LIVE');
+      await assertWcagAA(page, 'Topic filters on a phone');
+      await page.keyboard.press('Escape');
+      await expect(filters).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeFocused();
     } finally {
       await context.close();
     }
@@ -231,7 +239,10 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       expect(saved.status).toBe(200);
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting`);
-      await page.getByRole('main').getByRole('link', { name: 'Manage' }).first().click();
+      await page
+        .getByRole('main')
+        .getByRole('link', { name: `Unsaved ${runId}` })
+        .click();
       await expect(page.getByRole('heading', { name: `Unsaved ${runId}` })).toBeVisible();
       const approve = page.getByLabel('Approve');
       await approve.fill('12');

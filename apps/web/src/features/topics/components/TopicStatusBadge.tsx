@@ -1,21 +1,23 @@
 import type { TopicSummaryDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
+import { topicStatus } from '../domain/topic';
 
-export function isTopicOpen(topic: TopicSummaryDto) {
-  return !topic.archivedAt && !topic.isDraft && !topic.isClosed;
-}
+const COLOURS = {
+  archived: 'bg-esn-orange text-black',
+  draft: 'bg-track text-foreground',
+  scheduled: 'bg-track text-foreground',
+  notOpenYet: 'bg-track text-foreground',
+  open: 'bg-esn-green text-black',
+  closed: 'bg-track text-foreground',
+} as const;
 
-/** Only for a topic that is not open: most are, so that needs no badge. */
 export function TopicStatusBadge({ topic }: { topic: TopicSummaryDto }) {
   const { t } = useTranslation();
-  if (topic.archivedAt) return <Badge>{t('common.archived')}</Badge>;
-  if (topic.isDraft) {
-    return (
-      <Badge>
-        {topic.publishedSince ? t('topics.status.scheduled') : t('topics.status.draft')}
-      </Badge>
-    );
-  }
-  return <Badge>{t(topic.willOpenAt ? 'topics.status.notOpenYet' : 'topics.status.closed')}</Badge>;
+  const status = topicStatus(topic);
+  return (
+    <Badge className={COLOURS[status]}>
+      {status === 'archived' ? t('common.archived') : t(`topics.status.${status}`)}
+    </Badge>
+  );
 }

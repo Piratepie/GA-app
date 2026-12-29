@@ -79,6 +79,8 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       await expect(phone.getByLabel('Voting Delegate', { exact: true })).toHaveValue(
         PERSONAS.delegateNL.id,
       );
+      const letterTab = phone.getByRole('tab', { name: 'Signed letter' });
+      if (await letterTab.isVisible()) await letterTab.click();
       await phone.getByLabel('Signed letter').setInputFiles(LETTER);
       await assertWcagAA(phone, 'Registering delegates on a phone');
       await phone.getByRole('button', { name: 'Send to the GA team' }).click();
@@ -87,17 +89,25 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
 
       // The team sends it back once, then confirms it.
       await page.goto(url);
-      const netherlands = page.locator('summary').filter({ hasText: /^Netherlands/ });
-      await expect(netherlands).toContainText('Nora Delegate');
+      const netherlands = page.getByRole('button', { name: 'Netherlands', exact: true });
+      await expect(page.getByRole('listitem').filter({ has: netherlands })).toContainText(
+        'Nora Delegate',
+      );
       await netherlands.click();
       await page.getByRole('button', { name: 'Send back: Netherlands' }).click();
       await page.getByLabel('What has to change').fill('The signature is missing.');
       await assertWcagAA(page, 'Sending a registration back');
       await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click();
-      await expect(page.getByRole('heading', { name: 'Sent back (1)' })).toBeVisible();
+      await expect(page.getByRole('listitem').filter({ hasText: /^\d+Sent back$/ })).toHaveText(
+        '1Sent back',
+      );
       await phone.reload();
       await expect(phone.getByText('The signature is missing.')).toBeVisible();
-      await phone.getByRole('link', { name: 'Edit: Netherlands' }).click();
+      await phone.getByRole('button', { name: 'Netherlands', exact: true }).click();
+      await phone
+        .getByRole('dialog', { name: 'Netherlands' })
+        .getByRole('link', { name: 'Edit: Netherlands' })
+        .click();
       await phone.getByLabel('Signed letter').setInputFiles(LETTER);
       await phone.getByRole('button', { name: 'Send to the GA team' }).click();
       await expect(phone.getByText('Waiting for a check')).toBeVisible();
@@ -120,8 +130,10 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       await phone.goto(`${e2eEnv.baseUrl}/notifications`);
       await phone.getByRole('link', { name: /You are asked to hold a proxy/ }).click();
       await phone.getByRole('button', { name: 'Accept: Italy' }).click();
+      await expect(phone.getByRole('dialog')).toBeVisible();
       await assertWcagAA(phone, 'Accepting a proxy on a phone');
       await phone.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
+      await phone.getByRole('button', { name: 'Italy', exact: true }).click();
       await expect(phone.getByText('Proxy accepted by')).toBeVisible();
       await page.reload();
       await expect(page.getByText('To be accepted')).toHaveCount(0);
@@ -129,9 +141,13 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       // One person now holds both seats of the vote.
       await page.goto(`${e2eEnv.baseUrl}/voting/${vote.id}/manage`);
       await page.getByRole('tab', { name: 'Voters' }).click();
-      await expect(page.getByText('proxy: Netherlands')).toBeVisible();
+      const registered = 'Registered delegates and proxies';
+      await page.getByRole('button', { name: registered }).click();
+      const seats = page.getByRole('dialog', { name: registered });
+      await expect(seats.getByText('proxy: Netherlands')).toBeVisible();
       await assertWcagAA(page, 'Voter list that differs from the registrations');
-      await page.getByRole('button', { name: 'Give them their seats' }).click();
+      await seats.getByRole('button', { name: 'Give them their seats' }).click();
+      await expect(seats).toBeHidden();
       await expect(page.getByText('The seats now follow the registrations.')).toBeVisible();
       await expect(page.getByText(`Nora Delegate (${PERSONAS.delegateNL.id})`)).toHaveCount(2);
       guard.assertNoThirdPartyRequests();

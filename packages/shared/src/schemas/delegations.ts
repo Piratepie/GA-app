@@ -4,6 +4,7 @@ import { UserSummarySchema } from './users.js';
 /** What the GA CT did with it. A change by the organisation has to be checked again. */
 export const DelegationStatusSchema = z.enum(['SUBMITTED', 'RETURNED', 'CONFIRMED']);
 export type DelegationStatus = z.infer<typeof DelegationStatusSchema>;
+export const DelegationStatus = DelegationStatusSchema.enum;
 
 /** Why nobody can cast the vote of an organisation, although it registered. */
 export const DelegationProblemSchema = z.enum([
@@ -18,9 +19,11 @@ export const DelegationProblemSchema = z.enum([
   'PROXY_DECLINED',
 ]);
 export type DelegationProblem = z.infer<typeof DelegationProblemSchema>;
+export const DelegationProblem = DelegationProblemSchema.enum;
 
 export const ProxyAnswerSchema = z.enum(['ACCEPTED', 'DECLINED']);
 export type ProxyAnswer = z.infer<typeof ProxyAnswerSchema>;
+export const ProxyAnswer = ProxyAnswerSchema.enum;
 
 const OrganisationRefSchema = z.object({ id: z.string(), code: z.string(), name: z.string() });
 export type OrganisationRef = z.infer<typeof OrganisationRefSchema>;
@@ -125,9 +128,13 @@ export type SignDelegationInput = z.infer<typeof SignDelegationSchema>;
 export const AnswerProxySchema = z.object({ answer: ProxyAnswerSchema });
 export type AnswerProxyInput = z.infer<typeof AnswerProxySchema>;
 
+export const DelegationReviewSchema = z.enum(['CONFIRM', 'RETURN']);
+export type DelegationReview = z.infer<typeof DelegationReviewSchema>;
+export const DelegationReview = DelegationReviewSchema.enum;
+
 export const ReviewDelegationSchema = z
   .object({
-    decision: z.enum(['CONFIRM', 'RETURN']),
+    decision: DelegationReviewSchema,
     note: z.string().trim().max(5_000).default(''),
     updatedAt: z.string(),
   })

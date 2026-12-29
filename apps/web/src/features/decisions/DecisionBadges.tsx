@@ -1,18 +1,6 @@
-import type { DecisionSummaryDto } from '@ga-app/shared';
+import { DecisionSource, type DecisionSummaryDto, ProposalOutcome } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
-
-export function DecisionBadges({ decision }: { decision: DecisionSummaryDto }) {
-  const { t } = useTranslation();
-  const { reference, kind } = decision;
-  return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      {reference && <Badge>{reference}</Badge>}
-      <Badge variant="outline">{t(`decisions.kinds.${kind}`)}</Badge>
-      <OutcomeBadges decision={decision} />
-    </span>
-  );
-}
 
 export function OutcomeBadges({ decision }: { decision: DecisionSummaryDto }) {
   const { t } = useTranslation();
@@ -20,7 +8,7 @@ export function OutcomeBadges({ decision }: { decision: DecisionSummaryDto }) {
   return (
     <>
       {outcome && (
-        <Badge variant={outcome === 'ADOPTED' ? 'success' : 'destructive'}>
+        <Badge variant={outcome === ProposalOutcome.ADOPTED ? 'success' : 'destructive'}>
           {t(`proposals.outcomes.${outcome}`)}
         </Badge>
       )}
@@ -36,6 +24,6 @@ export function useResultText(): (decision: DecisionSummaryDto) => string | null
     if (isWithoutQuorum) return t('decisions.noQuorum');
     if (isWithoutWinner) return t('decisions.noWinner');
     if (!result) return null;
-    return source === 'PAST' ? result : t('decisions.winner', { name: result });
+    return source === DecisionSource.PAST ? result : t('decisions.winner', { name: result });
   };
 }

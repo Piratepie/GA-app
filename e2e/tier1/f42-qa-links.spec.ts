@@ -41,6 +41,7 @@ test.describe('Tier 1 — F42: Links to questions, answers and live messages', (
       type: 'LIVE',
       name: 'Plenary',
       mustBeSigned: false,
+      appreciations: true,
     });
     const phoneContext = await browser.newContext({
       viewport: PHONE,
@@ -69,6 +70,11 @@ test.describe('Tier 1 — F42: Links to questions, answers and live messages', (
         });
       }
 
+      const appreciation = await delegate.post<{ id: string }>(
+        `/api/v1/topics/${live.id}/messages`,
+        { type: 'APPRECIATION', text: 'Thank you for the coffee', anonymous: true },
+      );
+
       const phone = await phoneContext.newPage();
       await loginAs(phone, PERSONAS.delegateNL.id);
       const copied = () => phone.evaluate(() => navigator.clipboard.readText());
@@ -84,11 +90,13 @@ test.describe('Tier 1 — F42: Links to questions, answers and live messages', (
       await phone.goBack();
       await expect(phone.getByLabel('Search questions')).toHaveValue('number 0');
 
-      await phone
+      const answer = phone
         .getByRole('article')
         .filter({ hasText: 'The second answer.' })
-        .getByRole('button', { name: 'Copy link' })
-        .click();
+        // An answer is an article within the article of its question
+        .last();
+      await answer.getByRole('button', { name: /^More actions/ }).click();
+      await answer.getByRole('button', { name: 'Copy link' }).click();
       await expect(phone.getByText('Link copied.')).toBeVisible();
       const answerUrl = await copied();
 
@@ -109,6 +117,10 @@ test.describe('Tier 1 — F42: Links to questions, answers and live messages', (
       await expect(guest.getByRole('heading', { name: 'Live question 0' })).toBeInViewport();
       await assertWcagAA(guest, 'One live message');
       expect(await guest.content()).not.toContain(PERSONAS.delegateNL.id);
+
+      // An appreciation is in the other tab, which the link opens
+      await guest.goto(`${e2eEnv.baseUrl}/topics/${live.id}/live?message=${appreciation.body.id}`);
+      await expect(guest.getByText('Thank you for the coffee')).toBeInViewport();
 
       // A link gives no access
       await adminClient.put(`/api/v1/topics/${topic.id}`, { publishedSince: null });

@@ -1,14 +1,10 @@
 import type { AdminConfiguration } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useUpdateConfig } from '../api';
-import { SettingRow } from '../SettingRows';
+import { useUpdateConfig } from '../queries';
+import { SettingRow, SettingsSave } from '../SettingRows';
 
 /** The settings say what is hidden; the switches show what is there, because that reads easier. */
 const PARTS = [
@@ -26,7 +22,6 @@ type Hidden = Pick<AdminConfiguration, (typeof PARTS)[number][1]>;
 export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const errorMessage = useErrorMessage();
   const updateConfig = useUpdateConfig();
   const [changes, setChanges] = useState<Partial<Hidden>>({});
   const hidden = { ...config, ...changes };
@@ -42,18 +37,13 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
   };
 
   return (
-    <form onSubmit={save} className="space-y-6">
-      <p className="max-w-2xl text-sm text-muted-foreground">
+    <form onSubmit={save} className="space-y-3">
+      <p className="max-w-prose text-sm text-muted-foreground">
         {t('configurations.modules.description')}
       </p>
-      <Card className="divide-y divide-border">
+      <div>
         {PARTS.map(([part, field]) => (
-          <SettingRow
-            key={part}
-            id={`part-${part}`}
-            label={t(`configurations.modules.${part}`)}
-            hint={t(`configurations.modules.${part}Text`)}
-          >
+          <SettingRow key={part} id={`part-${part}`} label={t(`configurations.modules.${part}`)}>
             <Switch
               id={`part-${part}`}
               checked={!hidden[field]}
@@ -61,11 +51,12 @@ export function ModulesFeaturesTab({ config }: { config: AdminConfiguration }) {
             />
           </SettingRow>
         ))}
-      </Card>
-      {updateConfig.error && <Alert variant="error">{errorMessage(updateConfig.error)}</Alert>}
-      <Button type="submit" disabled={updateConfig.isPending}>
-        {updateConfig.isPending ? t('common.saving') : t('common.save')}
-      </Button>
+      </div>
+      <SettingsSave
+        dirty={Object.keys(changes).length > 0}
+        saving={updateConfig.isPending}
+        error={updateConfig.error}
+      />
     </form>
   );
 }

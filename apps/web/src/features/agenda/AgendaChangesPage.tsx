@@ -1,19 +1,18 @@
 import type { AgendaChangesDto } from '@ga-app/shared';
-import { ListOrdered } from 'lucide-react';
 import { Fragment, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
+import { Section } from '@/components/layout/Section';
 import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { Disclosure, DisclosureList } from '@/components/ui/disclosure';
+import { DetailDialog } from '@/components/ui/detail-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { RichText } from '@/components/ui/rich-text';
 import { formatDate, formatDateTime, formatPeriod } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useAgenda, useAgendaChanges } from './api';
 import { compareAgendas, type MarkedItem } from './compareAgendas';
+import { useAgenda, useAgendaChanges } from './queries';
 import { itemTimes } from './times';
 
 type Change = AgendaChangesDto['changes'][number];
@@ -27,9 +26,8 @@ export function AgendaChangesPage() {
   // Also keeps the page current, because this one listens to the server.
   const agenda = useAgenda(eventId);
   const { data, error } = useAgendaChanges(eventId);
-  if (!data) return <PageNotLoaded error={error} />;
 
-  const { publications, changes, now } = data;
+  const { publications = [], changes = [] } = data ?? {};
   const last = publications[0];
   const versions = [
     ...changes.map((change, index) => ({
@@ -45,16 +43,15 @@ export function AgendaChangesPage() {
   ].sort((a, b) => b.time.localeCompare(a.time));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="max-w-3xl space-y-6">
       <PageHeader
         title={t('agenda.changes.title')}
         back={{ to: `/agenda?event=${eventId}`, label: t('agenda.title') }}
         intro={agenda.data?.event?.name}
       />
-      {versions.length === 0 && (
-        <EmptyState icon={ListOrdered}>{t('agenda.changes.empty')}</EmptyState>
-      )}
-      {last && <ChangedSince publication={last} now={now} />}
+      {!data && <NotLoaded error={error} />}
+      {data && versions.length === 0 && <EmptyState>{t('agenda.changes.empty')}</EmptyState>}
+      {data && last && <ChangedSince publication={last} now={data.now} />}
       {versions.map(({ id, card }) => (
         <Fragment key={id}>{card}</Fragment>
       ))}
@@ -74,10 +71,12 @@ function ChangedSince({
   const { before, after } = compareAgendas(publication.items, now);
   if (![...before, ...after].some((item) => item.marks.length > 0)) return null;
   return (
-    <Card className="space-y-4 p-5">
-      <h2 className="text-lg font-bold">{t(`agenda.changes.since.${publication.stage}`)}</h2>
-      <Comparison before={publication.items} after={now} isLast />
-    </Card>
+    <Section
+      title={t(`agenda.changes.since.${publication.stage}`)}
+      actions={<Compare before={publication.items} after={now} isLast />}
+    >
+      <Different before={publication.items} after={now} />
+    </Section>
   );
 }
 
@@ -96,20 +95,21 @@ function PublicationCard({
     config.timezone,
   );
   return (
-    <Card className="space-y-4 p-5">
-      <h2 className="text-lg font-bold">{t(`agenda.changes.published.${stage}`, { time })}</h2>
-      {previous && <Different before={previous.items} after={items} />}
-      <DisclosureList>
-        <Disclosure title={t('agenda.changes.asPublished')}>
+    <Section
+      title={t(`agenda.changes.published.${stage}`, { time })}
+      actions={
+        <DetailDialog title={t('agenda.changes.asPublished')}>
           <Items
             title={t(`agenda.publications.stages.${stage}`)}
             rows={rows}
             empty={t('agenda.changes.noItems')}
             isNumbered
           />
-        </Disclosure>
-      </DisclosureList>
-    </Card>
+        </DetailDialog>
+      }
+    >
+      {previous && <Different before={previous.items} after={items} />}
+    </Section>
   );
 }
 
@@ -118,13 +118,13 @@ function ChangeCard({ change, isLast }: { change: Change; isLast: boolean }) {
   const { config } = usePublicConfig();
   const time = formatDateTime(change.adoptedAt, config.timezone);
   return (
-    <Card className="space-y-4 p-5">
-      <div className="space-y-1">
-        <h2 className="text-lg font-bold">{t('agenda.changes.adoptedAt', { time })}</h2>
-        <p className="break-words whitespace-pre-wrap">{change.reason}</p>
-      </div>
-      <Comparison before={change.before} after={change.after} isLast={isLast} />
-    </Card>
+    <Section
+      title={t('agenda.changes.adoptedAt', { time })}
+      actions={<Compare before={change.before} after={change.after} isLast={isLast} />}
+    >
+      <p className="break-words whitespace-pre-wrap">{change.reason}</p>
+      <Different before={change.before} after={change.after} />
+    </Section>
   );
 }
 
@@ -148,32 +148,28 @@ function Different({ before, after }: Agendas) {
   );
 }
 
-function Comparison({ before, after, isLast }: Agendas & { isLast: boolean }) {
+/** Opens both agendas, beside each other. */
+function Compare({ before, after, isLast }: Agendas & { isLast: boolean }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const marked = compareAgendas(before, after);
   return (
-    <>
-      <Different before={before} after={after} />
-      <DisclosureList>
-        <Disclosure title={t('agenda.changes.compare')}>
-          <div className="grid gap-6 md:grid-cols-2">
-            <Items
-              title={t('agenda.changes.before')}
-              rows={withTimes(marked.before, config.timezone)}
-              empty={t('agenda.changes.noItems')}
-              isNumbered
-            />
-            <Items
-              title={t(isLast ? 'agenda.changes.afterNow' : 'agenda.changes.after')}
-              rows={withTimes(marked.after, config.timezone)}
-              empty={t('agenda.changes.noItems')}
-              isNumbered
-            />
-          </div>
-        </Disclosure>
-      </DisclosureList>
-    </>
+    <DetailDialog title={t('agenda.changes.compare')}>
+      <div className="grid gap-6 md:grid-cols-2">
+        <Items
+          title={t('agenda.changes.before')}
+          rows={withTimes(marked.before, config.timezone)}
+          empty={t('agenda.changes.noItems')}
+          isNumbered
+        />
+        <Items
+          title={t(isLast ? 'agenda.changes.afterNow' : 'agenda.changes.after')}
+          rows={withTimes(marked.after, config.timezone)}
+          empty={t('agenda.changes.noItems')}
+          isNumbered
+        />
+      </div>
+    </DetailDialog>
   );
 }
 
@@ -193,18 +189,25 @@ function Items({
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="min-w-0 space-y-2">
-      <h3 id={titleId} className="font-semibold">
+      <h3 id={titleId} className="font-sans text-sm font-semibold text-muted-foreground">
         {title}
       </h3>
       {rows.length === 0 && <p className="text-sm text-muted-foreground">{empty}</p>}
-      <ol className="divide-y divide-border">
+      <ol>
         {rows.map(({ item, time }, index) => (
           <li key={item.id} className="flex gap-3 py-2">
             {isNumbered && (
               <span className="w-6 shrink-0 text-right tabular-nums">{index + 1}.</span>
             )}
             <div className="min-w-0 flex-1">
-              <p className="break-words">{item.title}</p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="min-w-0 font-semibold wrap-anywhere">{item.title}</p>
+                {item.marks.map((mark) => (
+                  <Badge key={mark} variant={mark === 'removed' ? 'secondary' : 'success'}>
+                    {t(`agenda.changes.marks.${mark}`)}
+                  </Badge>
+                ))}
+              </div>
               {(time || item.minutes) && (
                 <p className="text-sm text-muted-foreground">
                   {time ?? t('voting.control.minutes', { count: item.minutes ?? 0 })}
@@ -214,15 +217,6 @@ function Items({
                 <p className="mt-1 break-words whitespace-pre-wrap">{item.description}</p>
               )}
               {isNumbered && item.context && <RichText html={item.context} className="mt-1" />}
-              {item.marks.length > 0 && (
-                <p className="mt-1 flex flex-wrap gap-1">
-                  {item.marks.map((mark) => (
-                    <Badge key={mark} variant={mark === 'removed' ? 'secondary' : 'success'}>
-                      {t(`agenda.changes.marks.${mark}`)}
-                    </Badge>
-                  ))}
-                </p>
-              )}
             </div>
           </li>
         ))}

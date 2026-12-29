@@ -9,7 +9,7 @@ const FORMATS: Record<StatisticGranularity, Intl.DateTimeFormatOptions> = {
   MONTHLY: { month: 'short', year: 'numeric', timeZone: 'UTC' },
 };
 
-export interface ChartPoint {
+interface ChartPoint {
   start: string;
   label: string;
   people: number;
@@ -25,7 +25,7 @@ export function labelled(granularity: StatisticGranularity) {
   });
 }
 
-/** Always show the same numbers in a table too, for people who cannot see the chart. */
+/** Use PeopleTable alongside the chart so its values are also available without the graphic. */
 export function PeopleChart({
   points,
   granularity,
@@ -35,12 +35,12 @@ export function PeopleChart({
 }) {
   const { t } = useTranslation();
   return (
-    <figure className="space-y-2">
-      <figcaption className="text-sm font-medium">
+    <figure className="space-y-3">
+      <figcaption className="text-sm font-semibold text-foreground">
         {t(`statistics.chartTitle.${granularity}`)}
       </figcaption>
       {/* The chart follows a smaller screen a moment later. Until then it must not make the page wider. */}
-      <div className="h-56 w-full overflow-hidden text-xs" aria-hidden="true">
+      <div className="h-56 w-full overflow-hidden text-xs tabular-nums sm:h-64" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={[...points]}
@@ -79,7 +79,7 @@ export function PeopleChart({
             <Bar
               dataKey="people"
               fill="var(--primary)"
-              maxBarSize={24}
+              maxBarSize={32}
               radius={[4, 4, 0, 0]}
               isAnimationActive={false}
             />
@@ -87,6 +87,39 @@ export function PeopleChart({
         </ResponsiveContainer>
       </div>
     </figure>
+  );
+}
+
+export function PeopleTable({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: ReadonlyArray<ChartPoint | { key: string; label: string; people: number }>;
+}) {
+  const { t } = useTranslation();
+  if (rows.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t('statistics.nothing')}</p>;
+  }
+  return (
+    <table className="w-full text-sm" aria-label={title}>
+      <thead className="sr-only">
+        <tr>
+          <th scope="col">{title}</th>
+          <th scope="col">{t('statistics.totals.users')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={'key' in row ? row.key : row.start}>
+            <th scope="row" className="px-3 py-1.5 text-left font-normal break-words">
+              {row.label}
+            </th>
+            <td className="px-3 py-1.5 text-right tabular-nums">{row.people.toLocaleString()}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

@@ -4,15 +4,17 @@ import { expect } from '@playwright/test';
 
 export async function assertWcagAA(page: Page, screenLabel: string): Promise<void> {
   await page.waitForLoadState('domcontentloaded');
-  // Halfway through a colour transition the contrast is not what people get to read.
-  await page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished),
-    ),
-  );
+  // Halfway through a transition the contrast is not what people get to read. A window that just
+  // opened starts its transition in the next frame, so look again until nothing moves any more.
+  await page.waitForFunction(async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const moving = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+      .filter((animation) => animation.playState === 'running');
+    await Promise.allSettled(moving.map((animation) => animation.finished));
+    return moving.length === 0;
+  });
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

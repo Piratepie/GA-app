@@ -1,7 +1,7 @@
 import type { AgendaChangeItem, PublishedAgendaItem } from '@ga-app/shared';
 import { diffArrays } from 'diff';
 
-export type Mark = 'removed' | 'added' | 'moved' | 'renamed' | 'retimed' | 'reworded';
+type Mark = 'removed' | 'added' | 'moved' | 'renamed' | 'retimed' | 'reworded';
 /** What the team published also has the explanation of each item. */
 type Item = AgendaChangeItem & Partial<PublishedAgendaItem>;
 export type MarkedItem = Item & { marks: Mark[] };

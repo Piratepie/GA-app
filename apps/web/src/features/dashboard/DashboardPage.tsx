@@ -1,54 +1,31 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { HappeningNow } from '@/features/agenda';
+import { HappeningNow, Programme } from '@/features/agenda';
 import { NextDates } from '@/features/calendar';
 import { SetupTasks } from '@/features/configurations';
-import { InstallHint } from '@/features/install';
 import { LatestNews } from '@/features/news';
 import { RehearsalInvitation } from '@/features/rehearsal';
 import { useAuth } from '@/lib/AuthContext';
 import { IS_REHEARSAL } from '@/lib/basePath';
-import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { usePageTitle } from '@/lib/usePageTitle';
 import { OldVersionNotice } from './OldVersionNotice';
 
 export function DashboardPage() {
   const { t } = useTranslation();
+  usePageTitle(t('dashboard.title'));
   const { can, isAdmin } = useAuth();
-  const { config } = usePublicConfig();
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={t('dashboard.title')} intro={config.appSubtitle} />
-
-      <HappeningNow />
+    <div className="space-y-5 sm:space-y-8">
+      <h1 className="sr-only">{t('dashboard.title')}</h1>
       {!IS_REHEARSAL && isAdmin && <OldVersionNotice />}
-      {!IS_REHEARSAL && isAdmin && <SetupTasks />}
       {!IS_REHEARSAL && can('rehearsal.join') && <RehearsalInvitation />}
-      <InstallHint />
-
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <LatestNews />
-        </div>
+      <HappeningNow />
+      <div className="grid items-start gap-x-12 gap-y-6 pt-5 sm:pt-6 lg:auto-cols-fr lg:grid-flow-col">
+        <Programme />
         <NextDates />
+        <LatestNews />
       </div>
-
-      {can('statistics.view') && (
-        <section aria-labelledby="statistics" className="space-y-3">
-          <h2 id="statistics" className="text-xl font-bold">
-            {t('statistics.title')}
-          </h2>
-          <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
-            <p className="text-sm text-muted-foreground">{t('statistics.intro')}</p>
-            <Link to="/statistics" className={buttonVariants({ variant: 'outline' })}>
-              {t('statistics.open')}
-            </Link>
-          </Card>
-        </section>
-      )}
+      {!IS_REHEARSAL && isAdmin && <SetupTasks />}
     </div>
   );
 }

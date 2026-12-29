@@ -6,6 +6,7 @@ import { UserSummarySchema } from './users.js';
 
 export const ApplicationStatusSchema = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
 export type ApplicationStatus = z.infer<typeof ApplicationStatusSchema>;
+export const ApplicationStatus = ApplicationStatusSchema.enum;
 
 export const ExpectedAttachmentSchema = z.object({
   name: z.string().trim().min(1).max(100),

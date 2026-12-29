@@ -42,7 +42,7 @@ export const SETTINGS_PERMISSIONS = [
 ] satisfies readonly Permission[];
 
 /** The profile is not here: it has its own link at the top right, on every screen size. */
-export const NAV_ITEMS: readonly NavItem[] = [
+const NAV_ITEMS: readonly NavItem[] = [
   {
     key: 'dashboard',
     path: '/dashboard',
@@ -80,7 +80,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/agenda',
     labelKey: 'nav.agenda',
     icon: ListOrdered,
-    priority: 3,
+    priority: 4,
     isVisible: (config) => !config.hideAgenda,
   },
   {
@@ -96,7 +96,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/topics',
     labelKey: 'nav.topics',
     icon: MessageSquareText,
-    priority: 4,
+    priority: 5,
     isVisible: (config) => !config.hideQATopics,
   },
   {
@@ -112,7 +112,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/voting',
     labelKey: 'nav.voting',
     icon: Vote,
-    priority: 5,
+    priority: 3,
     isVisible: (config) => !config.hideVoting,
   },
   {
@@ -164,9 +164,25 @@ export function getVisibleNavItems(config: PublicConfiguration, user: AuthUser):
   return NAV_ITEMS.filter((item) => item.isVisible(config, user));
 }
 
-/** How many places the bar has, "More" included. */
-export const PHONE_PLACES = 7;
-export const LAPTOP_PLACES = 7;
+const NAV_GROUPS = [
+  { title: null, keys: ['dashboard', 'now'] },
+  { title: 'nav.assemblyGroup', keys: ['agenda', 'voting', 'calendar'] },
+  { title: 'nav.participationGroup', keys: ['topics', 'proposals', 'opportunities'] },
+  { title: 'nav.recordsGroup', keys: ['news', 'decisions', 'links', 'legal'] },
+  { title: 'nav.workspaceGroup', keys: ['statistics', 'configurations'] },
+] as const satisfies readonly { title: string | null; keys: readonly NavItem['key'][] }[];
+
+/** Group only the destinations the member may use. */
+export function groupNavigation(items: readonly NavItem[]) {
+  const available = new Map(items.map((item) => [item.key, item]));
+  return NAV_GROUPS.flatMap(({ title, keys }) => {
+    const links = keys.flatMap((key) => available.get(key) ?? []);
+    return links.length ? [{ title, links }] : [];
+  });
+}
+
+/** How many places the phone bar has, "More" included. */
+export const PHONE_PLACES = 4;
 /** What one place needs, in the size of the text that somebody chose. */
 const PHONE_PLACE_REM = 3.2;
 

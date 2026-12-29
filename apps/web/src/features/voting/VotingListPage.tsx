@@ -1,30 +1,34 @@
-import type { VotingSessionSummaryDto } from '@ga-app/shared';
-import { Plus, Search, Vote } from 'lucide-react';
+import { type VotingSessionSummaryDto, VotingSessionTypeSchema } from '@ga-app/shared';
+import { Plus, Scale, Search, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { HeaderLink } from '@/components/layout/HeaderLink';
+import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert } from '@/components/ui/alert';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { EntryList, EntryRow } from '@/components/ui/entry-list';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { Input } from '@/components/ui/input';
+import { FilterBar } from '@/components/ui/rows';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
-import { formatDateTime } from '@/lib/dates';
-import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useCreateSession, usePendingVotes, useVotingSessions } from './api';
-import { SessionStatusBadge } from './components/SessionBadges';
+import { SessionRows } from './components/SessionRows';
+import { mattersNow } from './domain/mattersNow';
+import { shownSessions } from './domain/sessionOrder';
 import { SessionFormDialog } from './manage/SessionFormDialog';
-import { mattersNow } from './mattersNow';
+import { useCreateSession, useVotingSessions } from './queries';
+
+/** With fewer votes than this, looking is faster than filtering. */
+const FILTER_FROM = 9;
 
 /** Only what matters for the current assembly. Everything else is on the search page. */
 export function VotingListPage() {
   const { t } = useTranslation();
   const { can } = useAuth();
   const navigate = useNavigate();
-  const errorMessage = useErrorMessage();
   const [params] = useSearchParams();
   const [creating, setCreating] = useState(false);
   const createSession = useCreateSession();
@@ -42,21 +46,22 @@ export function VotingListPage() {
   const problem = all.error ?? error;
 
   return (
-    <div className="space-y-6">
+    <Page>
       <PageHeader
         title={t('voting.title')}
         intro={event?.name}
         actions={
           <>
-            <Link to="/voting/delegates" className={buttonVariants({ variant: 'outline' })}>
-              {t('delegations.title')}
-            </Link>
-            <Link to="/voting/weights" className={buttonVariants({ variant: 'outline' })}>
-              {t('voting.weights.title')}
-            </Link>
+            {[
+              { to: '/voting/delegates', icon: Users, label: t('delegations.title') },
+              { to: '/voting/weights', icon: Scale, label: t('voting.weights.title') },
+              { to: '/voting/search', icon: Search, label: t('voting.searchAll') },
+            ].map((link) => (
+              <HeaderLink key={link.to} {...link} variant="outline" />
+            ))}
             {can('voting.create') && (
               <Button onClick={() => setCreating(true)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <Plus className="size-4" aria-hidden="true" />
                 {t('voting.newSession')}
               </Button>
             )}
@@ -65,14 +70,9 @@ export function VotingListPage() {
       />
 
       {!sessions && !all.error && <Skeleton className="h-48 w-full" />}
-      {problem && <Alert variant="error">{errorMessage(problem)}</Alert>}
-      {sessions?.length === 0 && <EmptyState icon={Vote}>{t('voting.empty')}</EmptyState>}
-      {sessions && <SessionList sessions={sessions} />}
-
-      <Link to="/voting/search" className={buttonVariants({ variant: 'outline' })}>
-        <Search className="h-4 w-4" aria-hidden="true" />
-        {t('voting.searchAll')}
-      </Link>
+      <ErrorAlert error={problem} />
+      {sessions?.length === 0 && <EmptyState>{t('voting.empty')}</EmptyState>}
+      {sessions && sessions.length > 0 && <Votes sessions={sessions} />}
 
       {creating && (
         <SessionFormDialog
@@ -83,77 +83,47 @@ export function VotingListPage() {
           }}
         />
       )}
-    </div>
+    </Page>
   );
 }
 
-export function SessionList({ sessions }: { sessions: VotingSessionSummaryDto[] }) {
-  const pending = usePendingVotes();
-  const pendingIds = new Set(pending.data?.sessions.map((session) => session.sessionId));
-  // What is open now comes first: that is what people open this page for during a plenary.
-  const openFirst = [
-    ...sessions.filter((session) => session.status === 'OPEN'),
-    ...sessions.filter((session) => session.status !== 'OPEN'),
-  ];
-  return (
-    <EntryList>
-      {openFirst.map((session) => (
-        <li key={session.id}>
-          <SessionRow session={session} isPending={pendingIds.has(session.id)} />
-        </li>
-      ))}
-    </EntryList>
-  );
-}
-
-function SessionRow({
-  session,
-  isPending,
-}: {
-  session: VotingSessionSummaryDto;
-  isPending: boolean;
-}) {
+/** Every vote on a line. With many of them, fields to filter them stand above. */
+function Votes({ sessions }: { sessions: VotingSessionSummaryDto[] }) {
   const { t } = useTranslation();
-  const { config } = usePublicConfig();
+  const [filter, setFilter] = useState({ name: '', type: '' });
+  const shown = shownSessions(sessions, filter);
   return (
-    <EntryRow
-      title={session.name}
-      to={`/voting/${session.id}`}
-      badges={<SessionStatusBadge session={session} />}
-      facts={[
-        t(`voting.types.${session.type}`),
-        session.status === 'OPEN' &&
-          session.endsAt &&
-          t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) }),
-        session.plannedOpening &&
-          t('voting.opensAt', {
-            time: formatDateTime(session.plannedOpening.startsAt, config.timezone),
-          }),
-      ]}
-      actions={
-        (session.canManage || isPending) && (
-          <>
-            {session.canManage && (
-              <Link
-                to={`/voting/${session.id}/manage`}
-                aria-label={`${t('voting.manage.open')}: ${session.name}`}
-                className={buttonVariants({ variant: 'outline' })}
-              >
-                {t('voting.manage.open')}
-              </Link>
-            )}
-            {isPending && (
-              <Link
-                to={`/voting/${session.id}`}
-                aria-label={`${t('voting.voteNow')}: ${session.name}`}
-                className={buttonVariants()}
-              >
-                {t('voting.voteNow')}
-              </Link>
-            )}
-          </>
-        )
-      }
-    />
+    <>
+      {sessions.length >= FILTER_FROM && (
+        <FilterBar>
+          <Input
+            type="search"
+            aria-label={t('voting.filters.name')}
+            placeholder={t('voting.filters.name')}
+            value={filter.name}
+            onChange={(event) => setFilter({ ...filter, name: event.target.value })}
+          />
+          <Select
+            aria-label={t('voting.columns.type')}
+            className="max-sm:col-span-2"
+            value={filter.type}
+            onChange={(event) => setFilter({ ...filter, type: event.target.value })}
+          >
+            <option value="">{t('voting.filters.allTypes')}</option>
+            {VotingSessionTypeSchema.options.map((type) => (
+              <option key={type} value={type}>
+                {t(`voting.types.${type}`)}
+              </option>
+            ))}
+          </Select>
+        </FilterBar>
+      )}
+      {shown.length === 0 && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('common.noResults')}
+        </p>
+      )}
+      <SessionRows sessions={shown} />
+    </>
   );
 }

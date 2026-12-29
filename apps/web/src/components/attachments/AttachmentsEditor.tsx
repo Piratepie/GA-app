@@ -1,12 +1,12 @@
 import type { AttachmentInput } from '@ga-app/shared';
 import { Upload, X } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { FileButton } from '@/components/ui/file-button';
 import { Input } from '@/components/ui/input';
-import { apiUploadAttachment } from '@/lib/api';
-import { useErrorMessage } from '@/lib/useErrorMessage';
+import { apiUploadAttachment } from '@/lib/uploads';
+import { useAttempt } from '@/lib/useAttempt';
 
 /** Uploads public files and lets the user name them. */
 export function AttachmentsEditor({
@@ -19,32 +19,23 @@ export function AttachmentsEditor({
   hint?: string;
 }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
-  const inputId = useId();
-  const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { isBusy, error, attempt } = useAttempt();
 
   const upload = async (files: File[]) => {
-    setBusy(true);
-    setError(null);
     const added: AttachmentInput[] = [];
-    try {
+    await attempt(async () => {
       for (const file of files) {
         const media = await apiUploadAttachment(file, 'PUBLIC_ATTACHMENT');
         added.push({ mediaFileId: media.id, label: file.name.replace(/\.[^.]+$/, '') });
       }
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      onChange([...value, ...added]);
-      setBusy(false);
-    }
+    });
+    // Also when one of them failed: the ones before it are there.
+    onChange([...value, ...added]);
   };
 
   return (
-    <fieldset className="space-y-3 rounded-lg border border-border p-4">
-      <legend className="px-1 text-sm font-medium">{t('attachments.title')}</legend>
+    <fieldset className="space-y-2.5">
+      <legend className="mb-1 text-sm font-semibold">{t('attachments.title')}</legend>
       {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       {value.map((attachment, index) => (
         <div key={attachment.mediaFileId} className="flex gap-2">
@@ -72,23 +63,17 @@ export function AttachmentsEditor({
           </Button>
         </div>
       ))}
-      <input
-        ref={input}
-        id={inputId}
-        type="file"
+      <FileButton
+        variant="outline"
+        inputLabel={t('attachments.upload')}
         multiple
-        className="hidden"
-        aria-label={t('attachments.upload')}
-        onChange={(event) => {
-          void upload([...(event.target.files ?? [])]);
-          event.target.value = '';
-        }}
-      />
-      <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}>
+        disabled={isBusy}
+        onChoose={(files) => void upload(files)}
+      >
         <Upload className="h-4 w-4" aria-hidden="true" />
-        {busy ? t('attachments.uploading') : t('attachments.upload')}
-      </Button>
-      {error && <Alert variant="error">{error}</Alert>}
+        {isBusy ? t('attachments.uploading') : t('attachments.upload')}
+      </FileButton>
+      <ErrorAlert error={error} />
     </fieldset>
   );
 }

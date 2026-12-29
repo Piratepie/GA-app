@@ -10,10 +10,12 @@ const isoDate = z.iso.datetime({ offset: true });
  */
 export const SpeakerRequestTypeSchema = z.enum(['SPEAK', 'RESPONSE', 'PROCEDURAL']);
 export type SpeakerRequestType = z.infer<typeof SpeakerRequestTypeSchema>;
+export const SpeakerRequestType = SpeakerRequestTypeSchema.enum;
 
 /** What somebody wants to do with the floor. It does not change the order (Statutes 38.12). */
 export const SpeakerKindSchema = z.enum(['QUESTION', 'COMMENT', 'DISCUSSION']);
 export type SpeakerKind = z.infer<typeof SpeakerKindSchema>;
+export const SpeakerKind = SpeakerKindSchema.enum;
 
 export const SPEAKER_TITLE_MAX = 100;
 /** Has to fit on the projector; f36-live-agenda.spec.ts checks it on a small one. */
@@ -66,14 +68,19 @@ export type AgendaItemDto = z.infer<typeof AgendaItemSchema>;
 /** Statutes 37.5: first a provisional agenda, on which delegates can react, and then the final one. */
 export const AgendaStageSchema = z.enum(['PROVISIONAL', 'FINAL']);
 export type AgendaStage = z.infer<typeof AgendaStageSchema>;
+export const AgendaStage = AgendaStageSchema.enum;
 
 export const PublishAgendaSchema = z.object({ stage: AgendaStageSchema });
 export type PublishAgendaInput = z.infer<typeof PublishAgendaSchema>;
 
+export const DeadlineStatusSchema = z.enum(['FAR', 'NEAR', 'PAST']);
+export type DeadlineStatus = z.infer<typeof DeadlineStatusSchema>;
+export const DeadlineStatus = DeadlineStatusSchema.enum;
+
 export const NextPublicationSchema = z.object({
   stage: AgendaStageSchema,
   /** The last day for it, as YYYY-MM-DD, with how close it is. Null when the event has no first day. */
-  deadline: z.object({ day: z.string(), status: z.enum(['FAR', 'NEAR', 'PAST']) }).nullable(),
+  deadline: z.object({ day: z.string(), status: DeadlineStatusSchema }).nullable(),
   /** The provisional one can still go out late, although the final one is what counts now. */
   isProvisionalMissed: z.boolean(),
 });

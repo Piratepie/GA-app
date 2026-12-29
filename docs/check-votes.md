@@ -9,7 +9,7 @@ You can stop after every part and continue later in the same demo.
 ## Start
 
 1. Start a new [online demo](./online-demo.md#start) on your laptop and sign in as Ada Admin, who leads the votes.
-2. Open the same demo on your phone, with steps 2 to 4 of [Open the app for others](./test-session.md#open-the-app-for-others). The phone is for the voters: Vera, Vito and Paula. To become the next person, choose **Sign out** on the profile and sign in again.
+2. Open the same demo on your phone, with steps 2 to 4 of [Open the app for others](./test-session.md#open-the-app-for-others). The phone is for the voters: Vera, Vito and Paula. To become the next person, choose **Sign out** in the menu behind your initials and sign in again.
 
 ## Part 1: Prepare the assembly
 

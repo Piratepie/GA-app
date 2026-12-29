@@ -76,9 +76,9 @@ test.describe('Tier 1 — F44: Links to agenda items, applications and voting ta
       await admin.getByText(`Item 11 ${runId}`).click();
       const itemUrl = await copyLink(admin, `Item 11 ${runId}`);
       await delegate.goto(itemUrl);
-      await expect(delegate.getByRole('heading', { name: `Item 11 ${runId}` })).toBeInViewport();
-      // Only the linked item is open
-      await expect(delegate.locator('details[open]')).toHaveCount(1);
+      const linked = delegate.getByRole('dialog', { name: `Item 11 ${runId}` });
+      await expect(linked.getByRole('heading', { name: `Item 11 ${runId}` })).toBeInViewport();
+      await expect(delegate.getByRole('dialog')).toHaveCount(1);
       await assertWcagAA(delegate, 'Linked agenda item');
       await delegate.goto(itemUrl.replace(/item=.*/, 'item=deleted'));
       await expect(
@@ -87,6 +87,7 @@ test.describe('Tier 1 — F44: Links to agenda items, applications and voting ta
 
       const applicant = `${PERSONAS.delegateIT.firstName} ${PERSONAS.delegateIT.lastName}`;
       await admin.goto(`${e2eEnv.baseUrl}/opportunities/${opportunity.id}`);
+      await admin.getByRole('tab', { name: 'Applications (2)' }).click();
       const applicationUrl = await copyLink(admin, applicant);
       expect(applicationUrl).toContain(`?application=${own.body.id}`);
       await admin.goto(applicationUrl);

@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { TextField } from '@/components/ui/fields';
 import { useToast } from '@/components/ui/toast';
-import { useSignDelegation } from './api';
+import { useSignDelegation } from './queries';
 
 /** The legal representative reads what they sign, and types their name under it. */
 export function SignButton({
@@ -60,15 +59,14 @@ export function SignButton({
             />
             {t('delegations.signature.legalRepresentative', { name: organisation })}
           </label>
-          <Field id="signature-name" label={t('delegations.signature.name')}>
-            <Input
-              id="signature-name"
-              autoComplete="name"
-              maxLength={200}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
+          <TextField
+            id="signature-name"
+            label={t('delegations.signature.name')}
+            autoComplete="name"
+            maxLength={200}
+            value={name}
+            onChange={setName}
+          />
         </div>
       </ConfirmDialog>
     </>

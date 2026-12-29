@@ -11,7 +11,7 @@ import {
 } from '../fixtures/index.js';
 
 test.describe('Tier 1 — F41: Automatic badges', () => {
-  test('T1-F41-01: An administrator sets a goal, and a member sees on a phone how to earn the badge and how far they are @m5 @ui @wcag', async ({
+  test('T1-F41-01: An administrator sets a goal, and a member sees the badge on a phone once they have it, with how they earned it @m5 @ui @wcag', async ({
     adminClient,
     browser,
     clientAs,
@@ -30,9 +30,11 @@ test.describe('Tier 1 — F41: Automatic badges', () => {
     try {
       await setRule(null);
       await loginAs(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/configurations?tab=badges`);
+      await page.goto(`${e2eEnv.baseUrl}/profile`);
+      await page.getByRole('link', { name: 'Manage badges' }).click();
+      await page.getByRole('tab', { name: 'Automatic' }).click();
       await expect(page.getByText('Ask 10 questions in topics.')).toBeVisible();
-      await page.getByRole('button', { name: 'Edit Question Master' }).click();
+      await page.getByRole('button', { name: 'Edit: Question Master' }).click();
       await page.getByLabel('Number needed').fill('500');
       await assertWcagAA(page, 'F41 badge rule');
       await page.getByRole('button', { name: 'Save changes' }).click();
@@ -60,12 +62,10 @@ test.describe('Tier 1 — F41: Automatic badges', () => {
       const phone = await phoneContext.newPage();
       await loginAs(phone, member.id);
       await phone.goto(`${e2eEnv.baseUrl}/profile`);
-      await phone.getByText('more that you can earn').click();
-      const card = phone.getByRole('listitem').filter({ hasText: 'Question Master' });
-      await expect(card).toContainText('Ask 500 questions in topics.');
-      await expect(card).toContainText(/\d+ of 500/);
-      await phone.getByText('that the GA team gives by hand').click();
-      await expect(phone.getByText('Chairing Wizard')).toBeVisible();
+      // Which badges there are stays a surprise until somebody has one
+      await expect(phone.getByRole('heading', { name: 'Your badges' })).toBeVisible();
+      await expect(phone.getByText('Question Master')).toHaveCount(0);
+      await expect(phone.getByText('Chairing Wizard')).toHaveCount(0);
       await assertWcagAA(phone, 'F41 profile on a phone');
       const overflow = await phone.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

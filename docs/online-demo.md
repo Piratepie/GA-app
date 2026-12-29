@@ -29,7 +29,7 @@ Leave the tab with the technical panels open while you look around.
 | Marco Delegate       | Is from a local section and has no vote. Marco is a candidate |
 | Daan Dashboard       | Is on a national board, and sent in a proposal                |
 
-To become somebody else, choose **Sign out** on your profile (the round button at the top right) and sign in again. To be two people at once, open the address of the app in a private window too. GitHub then asks you to sign in there as well.
+To become somebody else, choose **Sign out** in the menu behind your initials (the round button at the top right) and sign in again. To be two people at once, open the address of the app in a private window too. GitHub then asks you to sign in there as well.
 
 ## What to try
 
@@ -40,7 +40,7 @@ To become somebody else, choose **Sign out** on your profile (the round button a
 5. Open **Topics > Questions about the budget** and ask a question, with or without your name.
 6. Open **Calls > Organising committee of the General Assembly, autumn 2027**. As Nora, apply. As Ada, open an application on the same page and make a topic of it, so that everybody can ask the candidates questions.
 7. As Ada, open **More > Proposals**, choose the autumn assembly, and publish the proposal of Daan.
-8. As Ada, open **Settings > Rehearsal** and start a practice assembly, where the app plays the other delegates.
+8. As Ada, open **Settings > Assembly > Events > Rehearsal** and start a practice assembly, where the app plays the other delegates.
 
 The app sends no real e-mail. To read what it would have sent, add `/mail/` to the address of the app.
 

@@ -1,5 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { assertWcagAA, e2eEnv, expect, loginAs, PERSONAS, test } from '../fixtures/index.js';
+import {
+  assertWcagAA,
+  e2eEnv,
+  expect,
+  loginAs,
+  PERSONAS,
+  signOut,
+  test,
+} from '../fixtures/index.js';
 
 const PHONE = { width: 360, height: 740 };
 
@@ -38,14 +46,25 @@ test.describe('Tier 1 — F42: Phone notifications', () => {
       const phone = await context.newPage();
       await loginAs(phone, PERSONAS.delegateNL.id);
       await phone.goto(`${e2eEnv.baseUrl}/notifications`);
-      const device = phone.getByRole('switch', { name: 'Notify me on this device' });
+      const settings = phone.getByRole('button', { name: 'Notification settings' });
+      const preferences = phone.getByRole('dialog', { name: 'Notification settings' });
+      await settings.click();
+      const device = preferences.getByRole('switch', { name: 'Notify me on this device' });
       await expect(device).not.toBeChecked();
       await device.click();
       await expect(device).toBeEnabled();
       await expect(device).toBeChecked();
+      const privacy = preferences.getByRole('button', { name: 'Push notification privacy' });
+      await privacy.click();
+      await expect(phone.getByRole('dialog', { name: 'Push notification privacy' })).toBeVisible();
+      await phone.keyboard.press('Escape');
+      await expect(privacy).toBeFocused();
       await assertWcagAA(phone, 'Notifications with this device');
       await phone.reload();
+      await settings.click();
       await expect(device).toBeChecked();
+      await phone.keyboard.press('Escape');
+      await expect(preferences).toBeHidden();
 
       // What the server sends, delivered by the browser instead of by Google.
       const cdp = await context.newCDPSession(phone);
@@ -112,10 +131,9 @@ test.describe('Tier 1 — F42: Phone notifications', () => {
       expect(await shown()).toEqual([]);
 
       const removed = phone.waitForResponse('**/api/v1/notifications/push/remove');
-      // The top bar has no button to sign out: on a phone it took the room of the name of the app
+      // Behind the name, because on a phone the button took the room of the name of the app
       await expect(phone.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
-      await phone.getByRole('banner').getByRole('link', { name: 'Profile' }).click();
-      await phone.getByRole('button', { name: 'Sign out' }).click();
+      await signOut(phone);
       expect((await removed).status()).toBe(200);
     } finally {
       await context.close();

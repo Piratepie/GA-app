@@ -1,3 +1,4 @@
+import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import {
   AppWindow,
   Check,
@@ -9,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { InstallWay } from '@/lib/install';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 
@@ -22,17 +23,7 @@ const ICONS: Record<StepsWay, [LucideIcon, LucideIcon, LucideIcon]> = {
   'firefox-android': [EllipsisVertical, SquarePlus, Check],
 };
 
-export function InstallSteps({
-  way,
-  open,
-  onClose,
-  onAdded,
-}: {
-  way: StepsWay;
-  open: boolean;
-  onClose: () => void;
-  onAdded: () => void;
-}) {
+export function InstallSteps({ way }: { way: StepsWay }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const steps = [
@@ -49,36 +40,32 @@ export function InstallSteps({
   ];
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent>
-        <div className="flex items-center gap-4 pr-10">
-          <img
-            src="/icon-192.png"
-            alt=""
-            className="h-14 w-14 shrink-0 rounded-xl border border-border bg-white"
-          />
-          <div className="min-w-0">
-            <DialogTitle className="pr-0">{t(`install.steps.${way}.title`)}</DialogTitle>
-            <DialogDescription>{t('install.steps.icon')}</DialogDescription>
-          </div>
+    <DialogContent className="space-y-4">
+      <div className="flex items-start gap-3 pe-10">
+        <img
+          src="/icon-192.png"
+          alt=""
+          className="size-10 shrink-0 rounded-control border border-border bg-white"
+        />
+        <div className="min-w-0">
+          <DialogTitle className="pe-0">{t(`install.steps.${way}.title`)}</DialogTitle>
+          <DialogDescription>{t('install.steps.icon')}</DialogDescription>
         </div>
-        <ol className="mt-5 space-y-4">
-          {steps.map(({ icon: Icon, title, hint }) => (
-            <li key={title} className="flex gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-primary">
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="font-semibold">{title}</p>
-                <p className="text-sm text-muted-foreground">{hint}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <Button className="mt-6 w-full" onClick={onAdded}>
-          {t('install.steps.added')}
-        </Button>
-      </DialogContent>
-    </Dialog>
+      </div>
+      <ol className="space-y-2">
+        {steps.map(({ icon: Icon, title, hint }) => (
+          <li key={title} className="flex gap-3">
+            <Icon className="mt-1 size-4 shrink-0 text-accent-foreground" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{title}</p>
+              <p className="text-sm text-muted-foreground">{hint}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <BaseDialog.Close render={<Button className="w-full" />}>
+        {t('install.steps.added')}
+      </BaseDialog.Close>
+    </DialogContent>
   );
 }

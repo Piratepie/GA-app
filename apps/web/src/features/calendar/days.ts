@@ -1,28 +1,5 @@
-import { type CalendarItemDto, dayIn, daysBefore } from '@ga-app/shared';
-
-/** A calendar day is a string like 2027-03-15, a month a string like 2027-03. */
-export const addDays = (day: string, days: number): string => daysBefore(day, -days);
-
-export const monthOf = (day: string): string => day.slice(0, 7);
-
-export function addMonths(month: string, months: number): string {
-  const date = new Date(`${month}-01T00:00:00Z`);
-  date.setUTCMonth(date.getUTCMonth() + months);
-  return date.toISOString().slice(0, 7);
-}
-
-/** The weeks of a month, from Monday to Sunday, with the days around it that fill them. */
-export function weeksOf(month: string): string[][] {
-  const first = `${month}-01`;
-  const daysSinceMonday = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const weeks: string[][] = [];
-  let monday = addDays(first, -daysSinceMonday);
-  while (monday < `${addMonths(month, 1)}-01`) {
-    weeks.push(Array.from({ length: 7 }, (_, index) => addDays(monday, index)));
-    monday = addDays(monday, 7);
-  }
-  return weeks;
-}
+import { type CalendarItemDto, dayIn } from '@ga-app/shared';
+import { addDays, formatDayAs } from '@/lib/calendarDays';
 
 /** What to ask the API for, with room for the difference between time zones. */
 export const periodOf = (firstDay: string, lastDay: string) => ({
@@ -47,16 +24,6 @@ export function itemsOn<T extends Dates>(items: readonly T[], day: string, timeZ
     return first <= day && day <= last;
   });
 }
-
-const format = (options: Intl.DateTimeFormatOptions) => (day: string) =>
-  new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00:00Z`),
-  );
-
-export const formatDay = format({ weekday: 'long', day: 'numeric', month: 'long' });
-export const formatMonth = (month: string) =>
-  format({ month: 'long', year: 'numeric' })(`${month}-01`);
-export const formatWeekday = format({ weekday: 'short' });
 
 /** When an item is, in one line. */
 export function formatWhen({ startsAt, endsAt, isAllDay }: Dates, timeZone: string): string {
@@ -91,5 +58,52 @@ export function formatHours(item: Dates, timeZone: string): string {
 export function formatShortMonth(day: string, today: string): string {
   const isClear =
     day.slice(0, 4) === today.slice(0, 4) || (day > today && day < addDays(today, 300));
-  return format({ month: 'short', ...(isClear ? {} : { year: 'numeric' }) })(day);
+  return formatDayAs({ month: 'short', ...(isClear ? {} : { year: 'numeric' }) })(day);
+}
+
+export interface Segment<T> {
+  item: T;
+  /** Over how many days of this week the bar goes. 0 on the days after the first one. */
+  length: number;
+  /** False where the item goes on from the day before, or on to the next one. */
+  startsHere: boolean;
+  endsHere: boolean;
+}
+
+/**
+ * What stands on each day of a week, from top to bottom. An item of a few days has the same place on
+ * all of them, so that it reads as one bar; `null` keeps a place free.
+ */
+export function placesOf<T extends Dates>(
+  week: readonly string[],
+  items: readonly T[],
+  timeZone: string,
+): (Segment<T> | null)[][] {
+  const places: (Segment<T> | null)[][] = week.map(() => []);
+  const spans = items
+    .map((item) => ({ item, ...daysOf(item, timeZone) }))
+    .filter(({ first, last }) => first <= (week.at(-1) ?? '') && last >= (week[0] ?? ''))
+    // What takes several days goes on top, and then what comes first
+    .sort(
+      (a, b) =>
+        Number(b.last > b.first) - Number(a.last > a.first) ||
+        a.item.startsAt.localeCompare(b.item.startsAt),
+    );
+  for (const { item, first, last } of spans) {
+    const days = week.flatMap((day, index) => (first <= day && day <= last ? [index] : []));
+    let place = 0;
+    while (days.some((index) => places[index]?.[place])) place += 1;
+    for (const index of days) {
+      const column = places[index];
+      if (!column) continue;
+      while (column.length < place) column.push(null);
+      column[place] = {
+        item,
+        length: index === days[0] ? days.length : 0,
+        startsHere: week[index] === first,
+        endsHere: week[days.at(-1) ?? index] === last,
+      };
+    }
+  }
+  return places;
 }

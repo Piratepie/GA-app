@@ -2,7 +2,6 @@ import {
   type ApiClient,
   assertWcagAA,
   attachZeroThirdPartyGuard,
-  chooseInRow,
   e2eEnv,
   expect,
   loginAs,
@@ -38,7 +37,10 @@ test.describe('Tier 1 — F43: National Organisations', () => {
     try {
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations`);
-      await page.getByRole('main').getByRole('link', { name: 'National Organisations' }).click();
+      await page
+        .getByRole('navigation', { name: 'Settings section' })
+        .getByRole('link', { name: 'Organisations' })
+        .click();
       for (const code of codes) {
         await page.getByRole('button', { name: 'New NO' }).click();
         const dialog = page.getByRole('dialog');
@@ -65,7 +67,7 @@ test.describe('Tier 1 — F43: National Organisations', () => {
         { code: 'QB', sectionCount: 5, hasVotingRight: false },
       ]);
 
-      await chooseInRow(page, 'Testland QB', 'Delete');
+      await page.getByRole('button', { name: 'Delete: Testland QB', exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByText('Testland QB')).toHaveCount(0);
       guard.assertNoThirdPartyRequests();

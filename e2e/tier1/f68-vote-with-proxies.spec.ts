@@ -89,8 +89,14 @@ test.describe('Tier 1 — F68: Voting with proxies', () => {
       await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${vote.id}/manage`);
       await page.getByRole('tab', { name: 'Voters' }).click();
-      await page.getByRole('button', { name: 'Give them their seats' }).click();
+      const registered = 'Registered delegates and proxies';
+      await page.getByRole('button', { name: registered }).click();
+      await page
+        .getByRole('dialog', { name: registered })
+        .getByRole('button', { name: 'Give them their seats' })
+        .click();
       await expect(page.getByText(`Paula Proxy (${PERSONAS.proxyES.id})`)).toHaveCount(3);
+      await assertWcagAA(page, 'Voter list with proxies');
       const started = await adminClient.post(`${path}/start`, {
         endsAt: futureIso(20),
         timezone: 'Europe/Brussels',

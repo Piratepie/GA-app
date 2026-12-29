@@ -11,9 +11,11 @@ export const MAX_SUMMARY_LENGTH = 100;
 
 export const TopicTypeSchema = z.enum(['STANDARD', 'LIVE']);
 export type TopicType = z.infer<typeof TopicTypeSchema>;
+export const TopicType = TopicTypeSchema.enum;
 
 export const SubjectTypeSchema = z.enum(['USER', 'SECTION', 'COUNTRY']);
 export type SubjectType = z.infer<typeof SubjectTypeSchema>;
+export const SubjectType = SubjectTypeSchema.enum;
 
 export const TopicSubjectSchema = z.object({
   type: SubjectTypeSchema,
@@ -263,6 +265,7 @@ export const SimilarQuestionsResponseSchema = z.object({
 
 export const LiveMessageTypeSchema = z.enum(['QUESTION', 'APPRECIATION']);
 export type LiveMessageType = z.infer<typeof LiveMessageTypeSchema>;
+export const LiveMessageType = LiveMessageTypeSchema.enum;
 
 const ReportedQuestionSchema = z.object({
   id: z.string(),
@@ -350,6 +353,7 @@ export const DismissReportsSchema = z.object({
 
 export const DraftTypeSchema = z.enum(['QUESTION', 'ANSWER']);
 export type DraftType = z.infer<typeof DraftTypeSchema>;
+export const DraftType = DraftTypeSchema.enum;
 
 export const DraftSchema = z.object({
   id: z.string(),

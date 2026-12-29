@@ -7,6 +7,7 @@ import {
   loginViaCasUI,
   PERSONAS,
   patchConfig,
+  signOut,
   test,
   withConfigBackup,
 } from '../fixtures/index.js';
@@ -121,7 +122,7 @@ test.describe
           }),
         ).toBeVisible();
 
-        await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
+        await signOut(page);
         await page.waitForURL(/\/auth/);
 
         await page.goto(`${e2eEnv.baseUrl}/dashboard`);

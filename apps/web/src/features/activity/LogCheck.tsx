@@ -4,17 +4,24 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { DetailDialog } from '@/components/ui/detail-dialog';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { TextField } from '@/components/ui/fields';
 import { formatDateTime } from '@/lib/dates';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useCheckActivity } from './api';
+import { useCheckActivity } from './queries';
 
 /** Lets anybody who can read the log find out for themselves whether somebody tampered with it. */
 export function LogCheck() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
+  return (
+    <DetailDialog title={t('activity.check.title')} description={t('activity.check.description')}>
+      <LogCheckForm />
+    </DetailDialog>
+  );
+}
+
+function LogCheckForm() {
+  const { t } = useTranslation();
   const check = useCheckActivity();
   const [saved, setSaved] = useState('');
 
@@ -24,33 +31,24 @@ export function LogCheck() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('activity.check.title')}</CardTitle>
-        <CardDescription>{t('activity.check.description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1">
-            <Field id="activity-fingerprint" label={t('activity.check.saved')}>
-              <Input
-                id="activity-fingerprint"
-                value={saved}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(event) => setSaved(event.target.value)}
-              />
-            </Field>
-          </div>
-          <Button type="submit" disabled={check.isPending}>
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            {t('activity.check.start')}
-          </Button>
-        </form>
-        {check.error && <Alert variant="error">{errorMessage(check.error)}</Alert>}
-        {check.data && <Result result={check.data} asked={check.variables !== ''} />}
-      </CardContent>
-    </Card>
+    <>
+      <form onSubmit={submit} className="space-y-3">
+        <TextField
+          id="activity-fingerprint"
+          label={t('activity.check.saved')}
+          value={saved}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={setSaved}
+        />
+        <Button type="submit" disabled={check.isPending}>
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          {t('activity.check.start')}
+        </Button>
+      </form>
+      <ErrorAlert error={check.error} />
+      {check.data && <Result result={check.data} asked={check.variables !== ''} />}
+    </>
   );
 }
 

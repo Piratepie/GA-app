@@ -1,62 +1,39 @@
-import {
-  calculateVotingWeights,
-  MAX_SECTIONS_PER_ORGANISATION,
-  type NationalOrganisationDto,
-} from '@ga-app/shared';
+import { calculateVotingWeights, type NationalOrganisationDto } from '@ga-app/shared';
 import { Plus } from 'lucide-react';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { ActionBar } from '@/components/ui/action-bar';
-import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Input } from '@/components/ui/input';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { FileButton } from '@/components/ui/file-button';
+import { Rows } from '@/components/ui/rows';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { apiUrl } from '@/lib/basePath';
 import { formatShare } from '@/lib/formatShare';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { OrganisationDialog } from '../OrganisationDialog';
 import {
   useDeleteOrganisation,
   useImportOrganisations,
   useUpdateOrganisationValues,
-} from '../organisationsApi';
-
-/** What somebody typed but did not save yet. The number is text, so that it can be empty. */
-interface Draft {
-  sectionCount: string;
-  hasVotingRight: boolean;
-}
+} from '../queries';
+import { type Draft, OrganisationCells } from './OrganisationCells';
 
 const savedValues = (row: NationalOrganisationDto): Draft => ({
   sectionCount: String(row.sectionCount),
   hasVotingRight: row.hasVotingRight,
 });
 
-export function OrganisationsTab() {
-  const { t } = useTranslation();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
-  const { markChanged, markSaved } = useUnsavedGuard();
-  const list = useNationalOrganisations();
-  const updateValues = useUpdateOrganisationValues();
-  const importFile = useImportOrganisations();
-  const deleteOrganisation = useDeleteOrganisation();
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const [editing, setEditing] = useState<NationalOrganisationDto | 'new' | null>(null);
-  const [deleting, setDeleting] = useState<NationalOrganisationDto | null>(null);
-
+/** The numbers that somebody types, and what they do to the weights before they are saved. */
+function useDrafts(rows: NationalOrganisationDto[]) {
   const { equalVoteShare } = usePublicConfig().config;
-  const rows = list.data?.organisations ?? [];
+  const { markChanged, markSaved } = useUnsavedGuard();
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const valuesOf = (row: NationalOrganisationDto) => drafts[row.id] ?? savedValues(row);
   const changedRows = rows.filter((row) => {
     const values = valuesOf(row);
@@ -66,7 +43,6 @@ export function OrganisationsTab() {
     );
   });
 
-  // Follows what somebody types, so that they see at once what it does to the weights.
   const { rows: weights, totalWeight } = calculateVotingWeights(
     rows.map((row) => {
       const { sectionCount, hasVotingRight } = valuesOf(row);
@@ -87,6 +63,23 @@ export function OrganisationsTab() {
     setDrafts({});
     markSaved();
   };
+  const shareOf = (row: NationalOrganisationDto) =>
+    isPossible ? formatShare(weights[rows.indexOf(row)]?.weight ?? 0, totalWeight) : '–';
+  return { valuesOf, changedRows, shareOf, change, discard };
+}
+
+export function OrganisationsTab() {
+  const { t } = useTranslation();
+  const { notify } = useToast();
+  const list = useNationalOrganisations();
+  const updateValues = useUpdateOrganisationValues();
+  const importFile = useImportOrganisations();
+  const deleteOrganisation = useDeleteOrganisation();
+  const [editing, setEditing] = useState<NationalOrganisationDto | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<NationalOrganisationDto | null>(null);
+
+  const rows = list.data?.organisations ?? [];
+  const { valuesOf, changedRows, shareOf, change, discard } = useDrafts(rows);
   const save = (event: FormEvent) => {
     event.preventDefault();
     updateValues.mutate(
@@ -111,75 +104,56 @@ export function OrganisationsTab() {
   const error = list.error ?? updateValues.error ?? importFile.error;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".xlsx,.csv"
-            className="hidden"
-            aria-label={t('configurations.organisations.import')}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file) upload(file);
-            }}
-          />
-          <a
-            className={buttonVariants({ variant: 'outline' })}
-            href={apiUrl('/national-organisations/export')}
-            download
-          >
-            {t('configurations.organisations.export')}
-          </a>
-          <Button
-            variant="outline"
-            // An import would silently mix with values that are not saved yet.
-            disabled={importFile.isPending || changedRows.length > 0}
-            onClick={() => fileInput.current?.click()}
-          >
-            {t('configurations.organisations.import')}
-          </Button>
-          <Button onClick={() => setEditing('new')}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t('configurations.organisations.add')}
-          </Button>
-        </div>
-      </CardHeader>
-
-      <form onSubmit={save}>
-        <CardContent className="space-y-4">
-          {rows.length > 0 && (
-            <p className="text-sm">
-              <Link to="/voting/weights" className="underline">
-                {t('configurations.organisations.publishLink')}
-              </Link>
-            </p>
-          )}
-          {error && <Alert variant="error">{errorMessage(error)}</Alert>}
-          {list.isLoading && <Skeleton className="h-40 w-full" />}
-          {list.data && rows.length === 0 && (
-            <EmptyState>{t('configurations.organisations.empty')}</EmptyState>
-          )}
-          {rows.length > 0 && (
-            <ul className="divide-y divide-border">
-              {rows.map((row, index) => (
-                <OrganisationRow
-                  key={row.id}
-                  row={row}
-                  values={valuesOf(row)}
-                  share={isPossible ? formatShare(weights[index]?.weight ?? 0, totalWeight) : '–'}
-                  onChange={(patch) => change(row, patch)}
-                  onEdit={() => setEditing(row)}
-                  onDelete={() => setDeleting(row)}
-                />
-              ))}
-            </ul>
-          )}
-        </CardContent>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {rows.length > 0 && (
-          <CardFooter className="flex-wrap gap-2">
+          <Link
+            to="/voting/weights"
+            className={buttonVariants({ variant: 'link', className: 'text-left' })}
+          >
+            {t('configurations.organisations.publishLink')}
+          </Link>
+        )}
+        <ListActions
+          isUnsaved={changedRows.length > 0}
+          isImporting={importFile.isPending}
+          onImport={upload}
+          onAdd={() => setEditing('new')}
+        />
+      </div>
+
+      <form onSubmit={save} className="space-y-4">
+        <ErrorAlert error={error} />
+        {list.isLoading && <Skeleton className="h-40 w-full" />}
+        {list.data && rows.length === 0 && (
+          <EmptyState>{t('configurations.organisations.empty')}</EmptyState>
+        )}
+        {rows.length > 0 && (
+          <Rows
+            items={rows}
+            names={[
+              t('columns.organisation'),
+              t('configurations.organisations.sections'),
+              t('configurations.organisations.votingRight'),
+              t('configurations.organisations.weight'),
+              '',
+            ]}
+            columns="lg:grid-cols-[minmax(0,1fr)_7rem_7rem_6rem_6rem]"
+          >
+            {(row) => (
+              <OrganisationCells
+                row={row}
+                values={valuesOf(row)}
+                share={shareOf(row)}
+                onChange={(patch) => change(row, patch)}
+                onEdit={() => setEditing(row)}
+                onDelete={() => setDeleting(row)}
+              />
+            )}
+          </Rows>
+        )}
+        {rows.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" disabled={changedRows.length === 0 || updateValues.isPending}>
               {t('common.save')}
             </Button>
@@ -188,7 +162,7 @@ export function OrganisationsTab() {
                 {t('configurations.organisations.discard')}
               </Button>
             )}
-          </CardFooter>
+          </div>
         )}
       </form>
 
@@ -198,83 +172,53 @@ export function OrganisationsTab() {
           onClose={() => setEditing(null)}
         />
       )}
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t('configurations.organisations.deleteTitle')}
-        description={t('configurations.organisations.deleteText', { name: deleting?.name ?? '' })}
-        confirmLabel={t('common.delete')}
-        destructive
-        onConfirm={() => deleteOrganisation.mutateAsync(deleting?.id ?? '')}
-        onClose={() => setDeleting(null)}
-      />
-    </Card>
+      {deleting && (
+        <DeleteDialog
+          title={t('configurations.organisations.deleteTitle')}
+          description={t('configurations.organisations.deleteText', { name: deleting.name })}
+          onDelete={() => deleteOrganisation.mutateAsync(deleting.id)}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+    </div>
   );
 }
 
-function OrganisationRow({
-  row,
-  values,
-  share,
-  onChange,
-  onEdit,
-  onDelete,
+function ListActions({
+  isUnsaved,
+  isImporting,
+  onImport,
+  onAdd,
 }: {
-  row: NationalOrganisationDto;
-  values: Draft;
-  /** Its part of all votes. */
-  share: string;
-  onChange: (patch: Partial<Draft>) => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  isUnsaved: boolean;
+  isImporting: boolean;
+  onImport: (file: File) => void;
+  onAdd: () => void;
 }) {
   const { t } = useTranslation();
   return (
-    <li className="flex flex-col gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
-      <p className="min-w-0 font-medium break-words text-foreground">
-        {row.name} <span className="font-normal text-muted-foreground">({row.code})</span>
-      </p>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="flex items-center gap-2 text-sm">
-          <label htmlFor={`sections-${row.id}`}>
-            {t('configurations.organisations.sections')}
-            <span className="sr-only"> {row.name}</span>
-          </label>
-          <Input
-            id={`sections-${row.id}`}
-            type="number"
-            inputMode="numeric"
-            required
-            min={0}
-            max={MAX_SECTIONS_PER_ORGANISATION}
-            value={values.sectionCount}
-            onChange={(event) => onChange({ sectionCount: event.target.value })}
-            className="w-24"
-          />
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <Switch
-            id={`voting-right-${row.id}`}
-            checked={values.hasVotingRight}
-            onCheckedChange={(hasVotingRight) => onChange({ hasVotingRight })}
-          />
-          <label htmlFor={`voting-right-${row.id}`}>
-            {t('configurations.organisations.votingRight')}
-            <span className="sr-only"> {row.name}</span>
-          </label>
-        </div>
-        <p className="text-sm tabular-nums lg:w-32 lg:text-right">
-          <span className="text-muted-foreground">{t('configurations.organisations.weight')}</span>{' '}
-          <strong>{share}</strong>
-        </p>
-        <ActionBar
-          isInRow
-          label={row.name}
-          more={[
-            { label: t('common.edit'), onSelect: onEdit },
-            { label: t('common.delete'), onSelect: onDelete, isDestructive: true },
-          ]}
-        />{' '}
-      </div>
-    </li>
+    <div className="ml-auto flex flex-wrap gap-2">
+      <a
+        className={buttonVariants({ variant: 'outline' })}
+        href={apiUrl('/national-organisations/export')}
+        download
+      >
+        {t('configurations.organisations.export')}
+      </a>
+      <FileButton
+        variant="outline"
+        // An import would silently mix with values that are not saved yet.
+        disabled={isImporting || isUnsaved}
+        inputLabel={t('configurations.organisations.import')}
+        accept=".xlsx,.csv"
+        onChoose={([file]) => onImport(file)}
+      >
+        {t('configurations.organisations.import')}
+      </FileButton>
+      <Button onClick={onAdd}>
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        {t('configurations.organisations.add')}
+      </Button>
+    </div>
   );
 }

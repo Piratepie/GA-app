@@ -1,22 +1,18 @@
 import { ACTIVITY_AREAS } from '@ga-app/shared';
-import { Download, SearchX } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { SelectField, TextField, toOptions } from '@/components/ui/fields';
 import { FilterPanel } from '@/components/ui/filter-panel';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Pagination } from '@/components/ui/pagination';
-import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { apiUrl } from '@/lib/basePath';
 import { useDebounced } from '@/lib/useDebounced';
-import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUrlFilter } from '@/lib/useUrlFilter';
 import { ActivityEntry } from './ActivityEntry';
-import { useActivity } from './api';
 import { LogCheck } from './LogCheck';
+import { useActivity } from './queries';
 
 const WHO = ['ELEVATED', 'ADMIN', 'ROLE', 'MEMBER', 'SYSTEM'] as const;
 const NO_FILTER = { search: '', area: '', who: '', from: '', to: '' };
@@ -45,99 +41,77 @@ function toQuery({ search, area, who, from, to }: typeof NO_FILTER): URLSearchPa
 /** Who did what in the app. Shown as a part of the settings, so its address keeps the tab. */
 export function ActivityLogPanel() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
-  const [filter, setFilter] = useUrlFilter({ tab: '', page: '1', ...NO_FILTER });
+  const [filter, change] = useUrlFilter({ tab: '', page: '1', ...NO_FILTER });
   const query = useDebounced(toQuery(filter).toString());
   const activity = useActivity(`${query}&page=${Number(filter.page) || 1}`);
-  const change = (patch: Partial<typeof NO_FILTER>) => setFilter({ ...patch, page: '1' });
 
   return (
-    <div className="space-y-6">
-      <p className="max-w-2xl text-sm text-muted-foreground">{t('activity.description')}</p>
-      <LogCheck />
-
-      <FilterPanel
-        className="lg:grid-cols-3"
-        activeCount={[filter.area, filter.who, filter.from, filter.to].filter(Boolean).length}
-        search={
-          <div className="space-y-1.5">
-            <Label htmlFor="activity-search">{t('activity.search')}</Label>
-            <Input
-              id="activity-search"
-              type="search"
-              value={filter.search}
-              onChange={(event) => change({ search: event.target.value })}
-            />
-          </div>
-        }
-      >
-        <div className="space-y-1.5">
-          <Label htmlFor="activity-who">{t('activity.who')}</Label>
-          <Select
+    <div className="space-y-4 sm:space-y-5">
+      <div>
+        <FilterPanel
+          id="activity-search"
+          label={t('activity.search')}
+          search={filter.search}
+          onSearch={(search) => change({ search })}
+          active={[filter.area, filter.who, filter.from, filter.to]}
+        >
+          <SelectField
             id="activity-who"
+            label={t('activity.who')}
             value={filter.who}
-            onChange={(event) => change({ who: event.target.value })}
-          >
-            <option value="">{t('activity.everybody')}</option>
-            {WHO.map((who) => (
-              <option key={who} value={who}>
-                {t(`activity.whoOptions.${who}`)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="activity-area">{t('activity.area')}</Label>
-          <Select
+            options={[
+              { id: '', name: t('activity.everybody') },
+              ...toOptions(WHO, (who) => t(`activity.whoOptions.${who}`)),
+            ]}
+            onChange={(who) => change({ who })}
+          />
+          <SelectField
             id="activity-area"
+            label={t('activity.area')}
             value={filter.area}
-            onChange={(event) => change({ area: event.target.value })}
-          >
-            <option value="">{t('activity.everything')}</option>
-            {ACTIVITY_AREAS.map((area) => (
-              <option key={area} value={area}>
-                {t(`activity.areas.${area}`)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {(['from', 'to'] as const).map((side) => (
-          <div key={side} className="space-y-1.5">
-            <Label htmlFor={`activity-${side}`}>{t(`activity.${side}`)}</Label>
-            <Input
+            options={[
+              { id: '', name: t('activity.everything') },
+              ...toOptions(ACTIVITY_AREAS, (area) => t(`activity.areas.${area}`)),
+            ]}
+            onChange={(area) => change({ area })}
+          />
+          {(['from', 'to'] as const).map((side) => (
+            <TextField
+              key={side}
               id={`activity-${side}`}
+              label={t(`activity.${side}`)}
               type="date"
               value={filter[side]}
-              onChange={(event) => change({ [side]: event.target.value })}
+              onChange={(value) => change({ [side]: value })}
             />
-          </div>
-        ))}
+          ))}
+        </FilterPanel>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <LogCheck />
         <a
           href={apiUrl(`/activity/export?${query}`)}
-          className={buttonVariants({ variant: 'outline', className: 'self-end' })}
+          className={buttonVariants({ variant: 'outline' })}
         >
-          <Download className="h-4 w-4" aria-hidden="true" />
+          <Download className="size-4" aria-hidden="true" />
           {t('activity.export')}
         </a>
-      </FilterPanel>
+      </div>
 
-      {activity.isLoading && <Skeleton className="h-64 w-full" />}
-      {activity.error && <Alert variant="error">{errorMessage(activity.error)}</Alert>}
-      {activity.data?.entries.length === 0 && (
-        <EmptyState icon={SearchX}>{t('common.noResults')}</EmptyState>
-      )}
+      {!activity.data && <NotLoaded error={activity.error} className="h-64" />}
+      {activity.data?.entries.length === 0 && <EmptyState>{t('common.noResults')}</EmptyState>}
       {activity.data && (
         <>
-          <ol className="divide-y divide-border rounded-lg border border-border bg-background">
+          <ol className="empty:hidden">
             {activity.data.entries.map((entry) => (
-              <li key={entry.seq} className="p-4">
+              <li key={entry.seq} className="py-3">
                 <ActivityEntry entry={entry} />
               </li>
             ))}
           </ol>
           <Pagination
             meta={activity.data.meta}
-            onPageChange={(page) => setFilter({ page: String(page) })}
+            onPageChange={(page) => change({ page: String(page) })}
           />
         </>
       )}

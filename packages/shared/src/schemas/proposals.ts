@@ -9,16 +9,23 @@ export type ProposalKind = z.infer<typeof ProposalKindSchema>;
 /** The International Board has an earlier deadline than the National Organisations. */
 export const ProposerTypeSchema = z.enum(['BOARD', 'ORGANISATION']);
 export type ProposerType = z.infer<typeof ProposerTypeSchema>;
+export const ProposerType = ProposerTypeSchema.enum;
 
 /** SUBMITTED waits for a check, RETURNED has to be changed first, PUBLISHED is for everybody. */
 export const ProposalStatusSchema = z.enum(['SUBMITTED', 'RETURNED', 'PUBLISHED', 'WITHDRAWN']);
 export type ProposalStatus = z.infer<typeof ProposalStatusSchema>;
+export const ProposalStatus = ProposalStatusSchema.enum;
 
 export const ProposalOutcomeSchema = z.enum(['ADOPTED', 'REJECTED']);
 export type ProposalOutcome = z.infer<typeof ProposalOutcomeSchema>;
+export const ProposalOutcome = ProposalOutcomeSchema.enum;
+
+export const ProposalDeadlineTypeSchema = z.enum(['BOARD', 'GENERAL', 'AMENDMENT']);
+export type ProposalDeadlineType = z.infer<typeof ProposalDeadlineTypeSchema>;
+export const ProposalDeadlineType = ProposalDeadlineTypeSchema.enum;
 
 export const ProposalDeadlineSchema = z.object({
-  type: z.enum(['BOARD', 'GENERAL', 'AMENDMENT']),
+  type: ProposalDeadlineTypeSchema,
   /** Last day to submit, in the time zone of the app. */
   submitBy: z.string(),
   /** Last day for the team to publish what came in. */
@@ -111,9 +118,13 @@ export const UpdateProposalSchema = z.object(proposalText);
 export type UpdateProposalInput = z.infer<typeof UpdateProposalSchema>;
 export type UpdateProposalPayload = z.input<typeof UpdateProposalSchema>;
 
+export const ProposalReviewSchema = z.enum(['PUBLISH', 'RETURN']);
+export type ProposalReview = z.infer<typeof ProposalReviewSchema>;
+export const ProposalReview = ProposalReviewSchema.enum;
+
 export const ReviewProposalSchema = z
   .object({
-    decision: z.enum(['PUBLISH', 'RETURN']),
+    decision: ProposalReviewSchema,
     note: z.string().trim().max(5_000).default(''),
     /** The version that was read, so that nobody publishes a text they have not seen. */
     updatedAt: z.string(),

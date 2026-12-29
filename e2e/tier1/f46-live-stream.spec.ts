@@ -39,7 +39,7 @@ test.describe('Tier 1 — F46: Live stream', () => {
       await page.goto(url);
       await phone.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);
 
-      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('button', { name: 'Live stream' }).click();
       await page.getByLabel('Address of the stream').fill('https://zoom.us/j/123456789');
       await expect(page.getByText('This cannot play inside the app')).toBeVisible();
@@ -49,11 +49,12 @@ test.describe('Tier 1 — F46: Live stream', () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
 
       // It appears by itself, and nothing goes to YouTube yet.
-      const row = phone.getByText('Live stream', { exact: true });
-      const watch = phone.getByRole('button', { name: 'Watch here' });
+      const row = phone.getByRole('button', { name: 'Live stream', exact: true });
+      const consent = phone.getByRole('dialog', { name: 'Live stream' });
+      const watch = consent.getByRole('button', { name: 'Watch here' });
       await row.click();
       await expect(watch).toBeVisible();
-      await expect(phone.getByText('YouTube sees your IP address')).toBeVisible();
+      await expect(consent.getByText('YouTube sees your IP address')).toBeVisible();
       await assertWcagAA(phone, 'Live stream on a phone');
       guard.assertNoThirdPartyRequests();
       guard.detach();
@@ -75,7 +76,7 @@ test.describe('Tier 1 — F46: Live stream', () => {
       await expect(video).toBeVisible();
       await phone.getByRole('button', { name: 'Hide the stream' }).click();
       await expect(phone.locator('iframe')).toHaveCount(0);
-      await expect(watch).toBeVisible();
+      await expect(row).toBeVisible();
     } finally {
       await phoneContext.close();
       await adminClient.post(`/api/v1/events/${event.id}/archive`);

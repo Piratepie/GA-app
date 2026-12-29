@@ -11,6 +11,7 @@ export const CountedOverSchema = z.enum([
   'ALL_VOTES',
 ]);
 export type CountedOver = z.infer<typeof CountedOverSchema>;
+export const CountedOver = CountedOverSchema.enum;
 
 /** What an option needs to win. Every organisation can make its own. */
 export const MajoritySchema = z

@@ -184,6 +184,7 @@ export const ACTIVITY_AREAS = [...new Set(ACTIVITY_ACTIONS.map(areaOf))];
 
 export const ActivityActorKindSchema = z.enum(['ADMIN', 'ROLE', 'MEMBER', 'SYSTEM']);
 export type ActivityActorKind = z.infer<typeof ActivityActorKindSchema>;
+export const ActivityActorKind = ActivityActorKindSchema.enum;
 
 const ValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 

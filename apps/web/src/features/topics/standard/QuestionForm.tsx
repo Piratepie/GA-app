@@ -1,15 +1,15 @@
 import { type DraftDto, MAX_SUMMARY_LENGTH, type QuestionDto } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ErrorAlert } from '@/components/ui/error-alert';
 import { Field } from '@/components/ui/field';
+import { LongTextField } from '@/components/ui/fields';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useDeleteDraft, useSaveDraft, useSaveQuestion } from '../api';
+import { cn } from '@/lib/cn';
 import { SimilarQuestions } from '../components/SimilarQuestions';
+import { useDeleteDraft, useSaveDraft, useSaveQuestion } from '../queries';
 
 /** Asks a question, continuing from a saved draft, or edits an existing question. */
 export function QuestionForm({
@@ -25,7 +25,6 @@ export function QuestionForm({
 }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const errorMessage = useErrorMessage();
   const [summary, setSummary] = useState(question?.summary ?? draft?.summary ?? '');
   const [text, setText] = useState(question?.text ?? draft?.text ?? '');
   const save = useSaveQuestion(topicId, question?.id);
@@ -54,33 +53,42 @@ export function QuestionForm({
   };
 
   return (
-    <form className="space-y-4" onSubmit={(event) => void submit(event)}>
-      <Field
-        id={`${id}-summary`}
-        label={t('topics.questions.summary')}
-        hint={t('topics.charactersLeft', { count: MAX_SUMMARY_LENGTH - summary.length })}
-      >
-        <Input
+    <form
+      className="flex flex-wrap items-end gap-3 *:min-w-0 *:basis-full"
+      onSubmit={(event) => void submit(event)}
+    >
+      <div className={showDetails ? undefined : 'sm:flex-1 sm:basis-0'}>
+        <Field
           id={`${id}-summary`}
-          value={summary}
-          onChange={(event) => setSummary(event.target.value)}
-          required
-          maxLength={MAX_SUMMARY_LENGTH}
-        />
-      </Field>
-      {!question && <SimilarQuestions topicId={topicId} text={summary} />}
-      {showDetails && (
-        <Field id={`${id}-text`} label={t('topics.questions.text')}>
-          <Textarea
-            id={`${id}-text`}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            maxLength={10_000}
+          label={t('topics.questions.summary')}
+          isLabelHidden={!showDetails}
+        >
+          <Input
+            id={`${id}-summary`}
+            value={summary}
+            onChange={(event) => setSummary(event.target.value)}
+            placeholder={t('topics.questions.placeholder')}
+            required
+            maxLength={MAX_SUMMARY_LENGTH}
+            aria-describedby={`${id}-summary-left`}
           />
         </Field>
+        <p id={`${id}-summary-left`} className="mt-1 text-sm text-muted-foreground empty:hidden">
+          {summary && t('topics.charactersLeft', { count: MAX_SUMMARY_LENGTH - summary.length })}
+        </p>
+        {!question && <SimilarQuestions topicId={topicId} text={summary} />}
+      </div>
+      {showDetails && (
+        <LongTextField
+          id={`${id}-text`}
+          label={t('topics.questions.text')}
+          value={text}
+          onChange={setText}
+          maxLength={10_000}
+        />
       )}
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
+      <ErrorAlert error={error} />
+      <div className={cn('flex flex-wrap justify-end gap-2', !showDetails && 'sm:basis-auto')}>
         {onDone && (
           <Button variant="outline" onClick={onDone}>
             {t('common.cancel')}

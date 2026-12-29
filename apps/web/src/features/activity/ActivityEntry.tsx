@@ -1,8 +1,9 @@
-import type { ActivityChange, ActivityEntryDto } from '@ga-app/shared';
+import { ActivityActorKind, type ActivityChange, type ActivityEntryDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
+import { DetailDialog } from '@/components/ui/detail-dialog';
 import { formatDateTime } from '@/lib/dates';
-import { fieldName, isTimestamp } from './format';
+import { fieldName, isTimestamp } from './domain/format';
 
 const MAX_LISTED = 20;
 
@@ -12,29 +13,34 @@ export function ActivityEntry({ entry }: { entry: ActivityEntryDto }) {
   const people = details?.people.map((person) => person.name) ?? [];
   const changes = details?.changes ?? [];
   const actor =
-    entry.actorKind === 'SYSTEM'
+    entry.actorKind === ActivityActorKind.SYSTEM
       ? t('activity.theApp')
       : (entry.actor?.name ?? t('activity.nameRemoved'));
 
   return (
-    <article className="space-y-1.5">
-      <h2 className="text-sm font-semibold break-words text-foreground">
-        {t(`activity.actions.${entry.action}`, {
-          defaultValue: entry.action,
-          count: details?.count ?? 0,
-        })}
-        {details?.label && <span className="font-normal">: {details.label}</span>}
-      </h2>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <span className="break-words text-foreground">{actor}</span>
-        {(entry.actorKind === 'ADMIN' || entry.actorKind === 'ROLE') && (
-          <Badge variant={entry.actorKind === 'ADMIN' ? 'default' : 'secondary'}>
-            {t(`activity.kinds.${entry.actorKind}`)}
-          </Badge>
-        )}
-        <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>
-        <span>{t('activity.number', { number: entry.seq })}</span>
-      </div>
+    <article className="grid gap-y-1.5 sm:grid-cols-[minmax(9rem,1fr)_minmax(0,3fr)] sm:gap-x-5 [&>*:not(header)]:sm:col-start-2">
+      <header className="grid gap-1 sm:col-span-2 sm:grid-cols-subgrid">
+        <h2 className="font-sans text-base font-bold wrap-anywhere sm:col-start-2">
+          {t(`activity.actions.${entry.action}`, {
+            defaultValue: entry.action,
+            count: details?.count ?? 0,
+          })}
+          {details?.label && <span className="font-normal">: {details.label}</span>}
+        </h2>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground sm:col-start-2 sm:row-start-2">
+          <span className="break-words">{actor}</span>
+          {(entry.actorKind === ActivityActorKind.ADMIN ||
+            entry.actorKind === ActivityActorKind.ROLE) && (
+            <Badge>{t(`activity.kinds.${entry.actorKind}`)}</Badge>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-x-3 text-sm text-muted-foreground tabular-nums sm:col-start-1 sm:row-span-2 sm:row-start-1 sm:flex-col sm:gap-y-0.5">
+          <time dateTime={entry.at} className="font-medium text-foreground">
+            {formatDateTime(entry.at)}
+          </time>
+          <span>{t('activity.number', { number: entry.seq })}</span>
+        </div>
+      </header>
       {people.length > 0 && (
         <p className="text-sm break-words text-muted-foreground">
           {t('activity.about', { people: shortList(people, t) })}
@@ -44,13 +50,14 @@ export function ActivityEntry({ entry }: { entry: ActivityEntryDto }) {
         <p className="text-sm text-muted-foreground italic">{t('activity.detailsRemoved')}</p>
       )}
       {changes.length > 0 && (
-        <details className="text-sm">
-          <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 font-medium text-primary">
-            {t('activity.changes', { count: changes.length })}
-          </summary>
-          <dl className="mt-1 space-y-2 border-l-2 border-border pl-3">
+        <DetailDialog
+          title={t('activity.changes', { count: changes.length })}
+          variant="link"
+          className="w-fit px-0"
+        >
+          <dl className="text-sm">
             {changes.map((change) => (
-              <div key={change.field}>
+              <div key={change.field} className="space-y-1 py-3 first:pt-0 last:pb-0">
                 <dt className="font-medium break-words text-foreground">
                   {fieldName(change.field)}
                 </dt>
@@ -60,7 +67,7 @@ export function ActivityEntry({ entry }: { entry: ActivityEntryDto }) {
               </div>
             ))}
           </dl>
-        </details>
+        </DetailDialog>
       )}
     </article>
   );

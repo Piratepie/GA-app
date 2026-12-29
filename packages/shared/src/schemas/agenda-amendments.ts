@@ -4,6 +4,7 @@ import { UserSummarySchema } from './users.js';
 /** What representatives want to change about the provisional agenda (Statutes 37.5). */
 export const AgendaAmendmentStatusSchema = z.enum(['SUBMITTED', 'ACCEPTED', 'DECLINED']);
 export type AgendaAmendmentStatus = z.infer<typeof AgendaAmendmentStatusSchema>;
+export const AgendaAmendmentStatus = AgendaAmendmentStatusSchema.enum;
 
 export const AgendaAmendmentSchema = z.object({
   id: z.string(),

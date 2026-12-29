@@ -1,11 +1,11 @@
-import type { ProxyAnswer as Answer, DelegationDto } from '@ga-app/shared';
+import { ProxyAnswer as Answer, type DelegationDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
-import { useAnswerProxy } from './api';
+import { useAnswerProxy } from './queries';
 
 /** Whoever holds a proxy says whether they want to cast that vote. */
 export function ProxyAnswer({ delegation }: { delegation: DelegationDto }) {
@@ -44,7 +44,7 @@ export function ProxyAnswer({ delegation }: { delegation: DelegationDto }) {
         title={t(`delegations.proxyAnswer.${shown}.title`, { name })}
         description={t(`delegations.proxyAnswer.${shown}.text`, { name })}
         confirmLabel={t(`delegations.proxyAnswer.${shown}.button`)}
-        destructive={shown === 'DECLINED'}
+        destructive={shown === Answer.DECLINED}
         onConfirm={async () => {
           await send.mutateAsync({ answer: shown });
           notify(t(`delegations.proxyAnswer.${shown}.done`), 'success');

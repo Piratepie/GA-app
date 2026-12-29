@@ -25,9 +25,8 @@ export function PageProblem({
   const menu = user ? getVisibleNavItems(config, user) : [];
   const section = menu.find(({ path }) => pathname.startsWith(`${path}/`));
   return (
-    <div role="alert" className="mx-auto max-w-3xl space-y-4 py-6">
-      <PageHeader title={title} />
-      <p>{text}</p>
+    <div role="alert" className="max-w-2xl space-y-4 pt-5">
+      <PageHeader title={title} intro={text} />
       <div className="flex flex-wrap gap-2">
         {children}
         {section && (

@@ -1,49 +1,26 @@
-import {
-  type StatisticEntityType,
-  StatisticEntityTypeSchema,
-  type StatisticGranularity,
-  type StatisticsOverviewDto,
+import type {
+  StatisticEntityType,
+  StatisticGranularity,
+  StatisticsOverviewDto,
 } from '@ga-app/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { labelled, PeopleChart } from '@/components/statistics/PeopleChart';
+import { labelled, PeopleChart, PeopleTable } from '@/components/statistics/PeopleChart';
+import { PERIODS } from '@/components/statistics/period';
 import { Alert } from '@/components/ui/alert';
-import { Card } from '@/components/ui/card';
+import { DetailDialog } from '@/components/ui/detail-dialog';
 import { Field } from '@/components/ui/field';
+import { SelectField, toOptions } from '@/components/ui/fields';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { apiGet } from '@/lib/api';
-import { cn } from '@/lib/cn';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useUrlFilter } from '@/lib/useUrlFilter';
 import { ActivityCard, ByTypeCard, MostReadCard, TurnoutCard } from './cards';
 import { GroupsCard } from './GroupsCard';
-import { PERIODS, toRange } from './period';
-
-const TYPES = StatisticEntityTypeSchema.options;
-
-function useOverview(filter: { period: string; from: string; until: string; type: string }) {
-  // The address bar can hold anything.
-  const period = PERIODS.find((key) => key === filter.period) ?? 'week';
-  const type = TYPES.find((key) => key === filter.type);
-  const dates = period === 'custom' ? { from: filter.from, until: filter.until } : NO_DATES;
-  const isComplete = toRange({ period, ...dates }, Date.now()) !== null;
-  const query = useQuery({
-    queryKey: ['statistics', 'overview', period, dates, type],
-    enabled: isComplete,
-    queryFn: async () => {
-      const range = toRange({ period, ...dates }, Date.now());
-      if (!range) throw new Error('The period is not complete');
-      const params = new URLSearchParams({ ...range, ...(type ? { entityType: type } : {}) });
-      const overview = await apiGet<StatisticsOverviewDto>(`/statistics/overview?${params}`);
-      return { overview, type, granularity: range.granularity };
-    },
-    placeholderData: (previous) => previous,
-  });
-  return { ...query, period, type, isComplete };
-}
+import { TYPES, useOverview } from './useOverview';
 
 const NO_DATES = { from: '', until: '' };
 const DEFAULTS = { period: 'week', type: '', ...NO_DATES };
@@ -55,36 +32,26 @@ export function StatisticsPage() {
   const { data, error, isPlaceholderData, isComplete, period, type } = useOverview(filter);
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={t('statistics.title')} intro={t('statistics.intro')} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field id="statistics-period" label={t('statistics.period')}>
-          <Select
-            id="statistics-period"
-            value={period}
-            onChange={(event) => change({ period: event.target.value })}
-          >
-            {PERIODS.map((key) => (
-              <option key={key} value={key}>
-                {t(`statistics.periods.${key}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="statistics-type" label={t('statistics.content')}>
-          <Select
-            id="statistics-type"
-            value={type ?? ''}
-            onChange={(event) => change({ type: event.target.value })}
-          >
-            <option value="">{t('statistics.everything')}</option>
-            {TYPES.map((key) => (
-              <option key={key} value={key}>
-                {t(`statistics.types.${key}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
+    <Page>
+      <PageHeader title={t('statistics.title')} />
+      <div className="grid grid-cols-2 items-start gap-2 sm:gap-3 lg:grid-cols-[repeat(4,minmax(0,14rem))]">
+        <SelectField
+          id="statistics-period"
+          label={t('statistics.period')}
+          value={period}
+          onChange={(value) => change({ period: value })}
+          options={toOptions(PERIODS, (key) => t(`statistics.periods.${key}`))}
+        />
+        <SelectField
+          id="statistics-type"
+          label={t('statistics.content')}
+          value={type ?? ''}
+          onChange={(value) => change({ type: value })}
+          options={[
+            { id: '', name: t('statistics.everything') },
+            ...toOptions(TYPES, (key) => t(`statistics.types.${key}`)),
+          ]}
+        />
         {period === 'custom' &&
           (['from', 'until'] as const).map((key) => (
             <Field key={key} id={`statistics-${key}`} label={t(`statistics.${key}`)}>
@@ -101,11 +68,11 @@ export function StatisticsPage() {
       {isComplete && error && <Alert variant="error">{errorMessage(error)}</Alert>}
       {isComplete && !data && !error && <Skeleton className="h-96 w-full" />}
       {isComplete && data && !error && (
-        <div className={cn('space-y-6 transition-opacity', isPlaceholderData && 'opacity-60')}>
+        <div aria-busy={isPlaceholderData} className="space-y-8">
           <Results {...data} />
         </div>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -119,47 +86,55 @@ function Results({
   granularity: StatisticGranularity;
 }) {
   const { t } = useTranslation();
-  const points = overview.timeline.map(labelled(granularity));
+  const [tab, setTab] = useState('reach');
+  const points = tab === 'reach' ? overview.timeline.map(labelled(granularity)) : [];
 
   return (
-    <>
-      <Tiles overview={overview} type={type} />
-      <Card className="space-y-3 p-5">
-        <PeopleChart points={points} granularity={granularity} />
-        <details className="rounded-lg border border-border">
-          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">
-            {t('statistics.perInterval')}
-          </summary>
-          <table className="w-full text-sm">
-            <tbody>
-              {points.map(({ start, label, people }) => (
-                <tr key={start} className="border-t border-border">
-                  <th scope="row" className="px-3 py-1.5 text-left font-normal">
-                    {label}
-                  </th>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{people}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      </Card>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <GroupsCard kind="country" groups={overview.countries} />
-        <GroupsCard kind="section" groups={overview.sections} />
-        <ByTypeCard byType={overview.byType} />
-        <MostReadCard items={overview.mostRead} />
-        <ActivityCard activity={overview.activity} />
-        {overview.turnout && <TurnoutCard votes={overview.turnout} />}
-      </div>
-      <p className="text-sm text-muted-foreground">
-        {t('statistics.privacy', { count: overview.smallestGroup })}
-      </p>
-    </>
+    <Tabs value={tab} onValueChange={setTab}>
+      <TabsList className="grid grid-cols-3 items-stretch gap-1 sm:flex sm:gap-2">
+        <TabsTrigger value="reach" className="min-w-0 px-1 wrap-anywhere sm:px-3.5">
+          {t('statistics.reach')}
+        </TabsTrigger>
+        <TabsTrigger value="groups" className="min-w-0 px-1 wrap-anywhere sm:px-3.5">
+          {t('statistics.groups')}
+        </TabsTrigger>
+        <TabsTrigger value="engagement" className="min-w-0 px-1 wrap-anywhere sm:px-3.5">
+          {t('statistics.engagement')}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="reach" className="space-y-4 pt-4 sm:space-y-5 sm:pt-6">
+        <Totals overview={overview} type={type} />
+        <div className="min-w-0 space-y-3">
+          <PeopleChart points={points} granularity={granularity} />
+          <DetailDialog title={t('statistics.perInterval')}>
+            <PeopleTable title={t('statistics.perInterval')} rows={points} />
+          </DetailDialog>
+        </div>
+      </TabsContent>
+      <TabsContent value="groups" className="space-y-4 pt-4 sm:pt-6">
+        <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-8">
+          <GroupsCard kind="country" groups={overview.countries} />
+          <GroupsCard kind="section" groups={overview.sections} />
+        </div>
+        <DetailDialog title={t('statistics.privacyTitle')}>
+          <p className="text-sm text-muted-foreground">
+            {t('statistics.privacy', { count: overview.smallestGroup })}
+          </p>
+        </DetailDialog>
+      </TabsContent>
+      <TabsContent value="engagement" className="pt-4 sm:pt-6">
+        <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-8">
+          <ByTypeCard byType={overview.byType} />
+          <MostReadCard items={overview.mostRead} />
+          <ActivityCard activity={overview.activity} />
+          {overview.turnout && <TurnoutCard votes={overview.turnout} />}
+        </div>
+      </TabsContent>
+    </Tabs>
   );
 }
 
-function Tiles({
+function Totals({
   overview,
   type,
 }: {
@@ -171,7 +146,7 @@ function Tiles({
   const share = (people === 0 ? 0 : peopleReturning / people).toLocaleString(undefined, {
     style: 'percent',
   });
-  const tiles = [
+  const totals = [
     {
       label: t(type ? 'statistics.tiles.peopleOfType' : 'statistics.tiles.people'),
       value: people,
@@ -194,13 +169,15 @@ function Tiles({
     },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {tiles.map(({ label, value, hint }) => (
-        <div key={label} className="rounded-xl border border-border bg-background p-4 shadow-xs">
-          <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd>
-            <span className="block text-3xl font-semibold">{value.toLocaleString()}</span>
-            <span className="text-xs text-muted-foreground">{hint}</span>
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4 sm:gap-x-5">
+      {totals.map(({ label, value, hint }) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-sm font-semibold break-words">{label}</dt>
+          <dd className="text-sm text-muted-foreground">
+            <span className="block text-2xl font-bold text-foreground tabular-nums">
+              {value.toLocaleString()}
+            </span>
+            {hint}
           </dd>
         </div>
       ))}

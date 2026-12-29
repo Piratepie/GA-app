@@ -4,4 +4,4 @@
  * press.
  */
 export const choiceClass =
-  'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-input-border bg-background px-4 py-2 text-left hover:bg-surface has-checked:border-primary has-checked:bg-surface has-checked:font-semibold has-checked:ring-1 has-checked:ring-primary has-disabled:cursor-default has-disabled:text-muted-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-surface aria-pressed:font-semibold aria-pressed:ring-1 aria-pressed:ring-primary';
+  'flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-border bg-background px-3.5 py-2 text-left transition-colors hover:border-primary has-checked:border-primary has-checked:bg-accent-surface has-checked:font-bold has-disabled:cursor-default has-disabled:text-muted-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-accent-surface aria-pressed:font-bold';

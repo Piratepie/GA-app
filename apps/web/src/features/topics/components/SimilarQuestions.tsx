@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { useDebounced } from '@/lib/useDebounced';
-import { useSimilarQuestions } from '../api';
-import { questionLink } from '../links';
+import { questionLink } from '../domain/links';
+import { useSimilarQuestions } from '../queries';
 
 const MIN_LENGTH = 3;
 
@@ -22,7 +22,7 @@ export function SimilarQuestions({ topicId, text }: { topicId: string; text: str
       {questions.length > 0 && (
         <div className="mt-1 space-y-3 rounded-lg border border-border bg-surface p-4">
           <p className="text-xs text-muted-foreground">{t('topics.similar.hint')}</p>
-          <ul className="divide-y divide-border">
+          <ul>
             {questions.map((question) => (
               <li key={question.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
                 <Badge variant={question.answer === null ? 'outline' : 'success'}>

@@ -1,10 +1,10 @@
-import { type ChangeEvent, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiUploadImage } from '@/lib/api';
 import { apiUrl } from '@/lib/basePath';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { Alert } from './alert';
+import { apiUploadImage } from '@/lib/uploads';
+import { useAttempt } from '@/lib/useAttempt';
 import { Button } from './button';
+import { ErrorAlert } from './error-alert';
 import { Field } from './field';
 import { Input } from './input';
 
@@ -21,33 +21,23 @@ export function ImageField({
   onChange: (imageMediaId: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { isBusy, error, attempt } = useAttempt();
 
   const upload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    setUploading(true);
-    setError(null);
-    try {
-      onChange((await apiUploadImage(file)).id);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setUploading(false);
-    }
+    await attempt(async () => onChange((await apiUploadImage(file)).id));
   };
 
   return (
     <div className="space-y-3">
-      <Field id={id} label={label} {...(uploading ? { hint: t('attachments.uploading') } : {})}>
+      <Field id={id} label={label} {...(isBusy ? { hint: t('attachments.uploading') } : {})}>
         <Input
           id={id}
           type="file"
           accept="image/png,image/jpeg,image/webp,image/gif"
-          disabled={uploading}
+          disabled={isBusy}
           onChange={(event) => void upload(event)}
         />
       </Field>
@@ -63,7 +53,7 @@ export function ImageField({
           </Button>
         </div>
       )}
-      {error && <Alert variant="error">{error}</Alert>}
+      <ErrorAlert error={error} />
     </div>
   );
 }

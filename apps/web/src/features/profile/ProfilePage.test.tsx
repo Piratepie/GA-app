@@ -51,15 +51,14 @@ describe('The roles on the profile', () => {
       ['Local.alumnus', 'International.agmchair'],
       ['INTERNATIONAL_GA_CT', 'INTERNATIONAL_LEVEL', 'LOCAL_LEVEL'],
     );
-    expect(await screen.findByText('GA Chairing Team')).toBeInTheDocument();
-    expect(
-      screen.getByText('In ESN Accounts: Local.alumnus, International.agmchair'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('GA Chairing Team')).toBeVisible();
+    expect(screen.getByText('Local.alumnus, International.agmchair')).toBeVisible();
     expect(screen.queryByText(/Anybody on/)).toBeNull();
   });
 
   it('says so when ESN Accounts gives no role', async () => {
     renderProfile([], []);
-    expect(await screen.findByText('ESN Accounts gives you no role.')).toBeInTheDocument();
+    const label = await screen.findByText('Roles in ESN Accounts');
+    expect(label.nextElementSibling).toHaveTextContent('—');
   });
 });

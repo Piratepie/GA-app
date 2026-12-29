@@ -1,87 +1,62 @@
 import { useTranslation } from 'react-i18next';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert } from '@/components/ui/alert';
-import { Field } from '@/components/ui/field';
-import { FilterPanel } from '@/components/ui/filter-panel';
-import { Input } from '@/components/ui/input';
-import { Pagination } from '@/components/ui/pagination';
-import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SearchPage } from '@/components/layout/SearchPage';
+import { SelectField } from '@/components/ui/fields';
 import { useDebounced } from '@/lib/useDebounced';
-import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { useUrlFilter } from '@/lib/useUrlFilter';
-import { ARTICLES_PER_PAGE, ArticleGrid } from './ArticleGrid';
-import { useArticles } from './api';
+import { Articles } from './Articles';
+import { useArticles } from './queries';
 
+const ARTICLES_PER_PAGE = '12';
 const NO_FILTER = { search: '', eventId: '', year: '', page: '1' };
 
 /** Finds any article, also older ones. The news screen itself only shows the latest. */
 export function NewsSearchPage() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const events = useEventOptions();
-  const [filter, setFilter] = useUrlFilter(NO_FILTER);
+  const [filter, change] = useUrlFilter(NO_FILTER);
   const search = useDebounced(filter.search.trim());
-  const { data, error, isLoading } = useArticles({
-    ...filter,
-    search,
-    pageSize: ARTICLES_PER_PAGE,
-  });
-  const narrow = (patch: Partial<typeof filter>) => setFilter({ ...patch, page: '1' });
+  const { data, error } = useArticles({ ...filter, search, pageSize: ARTICLES_PER_PAGE });
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={t('news.searchAll')} back={{ to: '/news', label: t('news.title') }} />
-      <FilterPanel
-        className="lg:grid-cols-3"
-        activeCount={[filter.eventId, filter.year].filter(Boolean).length}
-        search={
-          <Field id="news-search" label={t('common.search')}>
-            <Input
-              id="news-search"
-              type="search"
-              value={filter.search}
-              onChange={(event) => narrow({ search: event.target.value })}
-            />
-          </Field>
-        }
-      >
-        <Field id="news-event" label={t('dashboard.event')}>
-          <Select
+    <SearchPage
+      id="news"
+      title={t('news.searchAll')}
+      back={{ to: '/news', label: t('news.title') }}
+      search={filter.search}
+      onSearch={(value) => change({ search: value })}
+      activeFilters={[filter.eventId, filter.year]}
+      filters={
+        <>
+          <SelectField
             id="news-event"
+            label={t('dashboard.event')}
             value={filter.eventId}
-            onChange={(event) => narrow({ eventId: event.target.value })}
-          >
-            <option value="">{t('news.allEvents')}</option>
-            {events.map((event) => (
-              <option key={event.id} value={event.id}>
-                {event.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="news-year" label={t('news.period')}>
-          <Select
+            options={[{ id: '', name: t('news.allEvents') }, ...events]}
+            onChange={(eventId) => change({ eventId })}
+          />
+          <SelectField
             id="news-year"
+            label={t('news.period')}
             value={filter.year}
-            onChange={(event) => narrow({ year: event.target.value })}
-          >
-            <option value="">{t('news.current')}</option>
-            {data?.years.map((year) => (
-              <option key={year} value={year}>
-                {t('news.allOfYear', { year })}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </FilterPanel>
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
-      {isLoading && <Skeleton className="h-64 w-full" />}
-      {data && <ArticleGrid articles={data.communications} emptyText={t('common.noResults')} />}
-      {data && (
-        <Pagination meta={data} onPageChange={(page) => setFilter({ page: String(page) })} />
-      )}
-    </div>
+            options={[
+              { id: '', name: t('news.current') },
+              ...(data?.years ?? []).map((year) => ({
+                id: String(year),
+                name: t('news.allOfYear', { year }),
+              })),
+            ]}
+            onChange={(year) => change({ year })}
+          />
+        </>
+      }
+      error={error}
+      results={
+        data &&
+        (data.communications.length > 0 ? <Articles articles={data.communications} /> : null)
+      }
+      meta={data}
+      onPageChange={(page) => change({ page })}
+    />
   );
 }

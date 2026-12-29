@@ -1,33 +1,64 @@
-import { evaluateQuorum, ROLL_CALL_QR_WINDOW_SECONDS, type VotingSessionDto } from '@ga-app/shared';
+import {
+  evaluateQuorum,
+  type VotingSessionDto,
+  VotingSessionStatus,
+  type VotingTicketDto,
+} from '@ga-app/shared';
+import { QrCode } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { DetailDialog } from '@/components/ui/detail-dialog';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { Input } from '@/components/ui/input';
 import { NotLoaded } from '@/components/ui/not-loaded';
+import { Segments } from '@/components/ui/segments';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/components/ui/toast';
 import { useCallingOrder } from '@/features/starting-organisation';
-import { useErrorMessage } from '@/lib/useErrorMessage';
+import { formatTime } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { useNotifyError } from '@/lib/useNotifyError';
+import { QuorumNotice } from '../components/QuorumNotice';
+import { ResultsView } from '../components/ResultsView';
+import { Turnout } from '../components/Turnout';
+import { canInVote, VotingAction } from '../domain/access';
+import { holderName } from '../domain/seats';
 import {
   usePublishRollCall,
   useRollCallQr,
   useSetPresence,
   useUpdateSession,
   useVotingResults,
-} from '../api';
-import { QuorumNotice } from '../components/QuorumNotice';
-import { ResultsView } from '../components/ResultsView';
-import { sessionRights } from '../permissions';
+} from '../queries';
 import { CheckInCode } from './CheckInCode';
 
 export function AttendanceTab({ session }: { session: VotingSessionDto }) {
-  return session.resultsPublished ? (
-    <PublishedAttendance id={session.id} />
-  ) : (
-    <LiveAttendance session={session} />
+  if (session.resultsPublished) return <PublishedAttendance id={session.id} />;
+  if (session.status !== VotingSessionStatus.READY) return <NotOpenYet session={session} />;
+  return <LiveAttendance session={session} />;
+}
+
+/** Nobody can check in before the roll call is published. */
+function NotOpenYet({ session }: { session: VotingSessionDto }) {
+  const { t } = useTranslation();
+  const onError = useNotifyError();
+  const updateSession = useUpdateSession(session.id);
+  return (
+    <div className="max-w-3xl space-y-4">
+      <p className="text-sm text-foreground">{t('voting.rollCall.publishFirst')}</p>
+      {!session.eventId && <Alert variant="warning">{t('voting.rollCall.noEvent')}</Alert>}
+      {canInVote(session, VotingAction.SetUp) && (
+        <Button
+          disabled={updateSession.isPending}
+          onClick={() => updateSession.mutate({ publishedSince: 'now' }, { onError })}
+        >
+          {t('voting.control.publish')}
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -39,80 +70,105 @@ function PublishedAttendance({ id }: { id: string }) {
 
 function LiveAttendance({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
+  const onError = useNotifyError();
   const setPresence = useSetPresence(session.id);
   const publishRollCall = usePublishRollCall(session.id);
-  const updateSession = useUpdateSession(session.id);
   const [publishing, setPublishing] = useState(false);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'absent' | 'present'>('all');
   const { seats, notice } = useCallingOrder(session);
-  const { canSetUp, canCheckIn, canPublish } = sessionRights(session);
+  const canCheckIn = canInVote(session, VotingAction.CheckIn);
   const present = session.tickets.filter((ticket) => ticket.presentAt).length;
-  const onError = (err: unknown) => notify(errorMessage(err), 'error');
 
-  if (session.status !== 'READY') {
-    return (
-      <Card className="space-y-4 p-5">
-        <p className="text-sm text-foreground">{t('voting.rollCall.publishFirst')}</p>
-        {!session.eventId && <Alert variant="warning">{t('voting.rollCall.noEvent')}</Alert>}
-        {canSetUp && (
-          <Button
-            disabled={updateSession.isPending}
-            onClick={() => updateSession.mutate({ publishedSince: 'now' }, { onError })}
-          >
-            {t('voting.control.publish')}
-          </Button>
-        )}
-      </Card>
-    );
-  }
+  const isHere = (ticket: VotingTicketDto) => ticket.presentAt !== null;
+  const query = search.trim().toLowerCase();
+  const shown = seats.filter(
+    (ticket) =>
+      (filter === 'all' || isHere(ticket) === (filter === 'present')) &&
+      [ticket.label, holderName(ticket)].join(' ').toLowerCase().includes(query),
+  );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {canCheckIn && <QrCard sessionId={session.id} />}
-      <Card className="space-y-3 p-5">
-        <p className="text-2xl font-bold text-foreground tabular-nums" aria-live="polite">
-          {t('voting.rollCall.presentCount', { present, total: session.tickets.length })}
-        </p>
-        <QuorumNotice
-          quorum={{
-            rule: session.quorumRule,
-            ...evaluateQuorum(
-              session.quorumRule,
-              session.tickets.map(({ weight, presentAt }) => ({
-                weight,
-                isPresent: presentAt !== null,
-              })),
-            ),
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <Turnout
+          voted={present}
+          total={session.tickets.length}
+          counted={{
+            label: t('voting.tabs.attendance'),
+            text: t('voting.rollCall.presentCount', { present, total: session.tickets.length }),
           }}
+        >
+          <QuorumNotice
+            quorum={{
+              rule: session.quorumRule,
+              ...evaluateQuorum(
+                session.quorumRule,
+                session.tickets.map((ticket) => ({
+                  weight: ticket.weight,
+                  isPresent: isHere(ticket),
+                })),
+              ),
+            }}
+          />
+        </Turnout>
+        <div className="flex flex-wrap gap-2">
+          {canCheckIn && (
+            <DetailDialog
+              title={t('voting.rollCall.code')}
+              description={t('voting.rollCall.codeText')}
+              label={
+                <>
+                  <QrCode className="size-4" aria-hidden="true" />
+                  {t('voting.rollCall.code')}
+                </>
+              }
+            >
+              <LiveCode sessionId={session.id} />
+            </DetailDialog>
+          )}
+          {canInVote(session, VotingAction.Publish) && (
+            <Button onClick={() => setPublishing(true)}>{t('voting.rollCall.publish')}</Button>
+          )}
+        </div>
+      </div>
+      {!session.eventId && <Alert variant="warning">{t('voting.rollCall.noEvent')}</Alert>}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Input
+          type="search"
+          aria-label={t('voting.voters.search')}
+          placeholder={t('voting.voters.search')}
+          className="w-full sm:w-64"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
         />
-        {!session.eventId && <Alert variant="warning">{t('voting.rollCall.noEvent')}</Alert>}
-        {notice}
-        <ul className="max-h-[28rem] overflow-y-auto">
-          {seats.map((ticket) => (
-            <li key={ticket.id}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 accent-primary"
-                  checked={ticket.presentAt !== null}
-                  disabled={!canCheckIn}
-                  onChange={(event) =>
-                    setPresence.mutate(
-                      { ticketId: ticket.id, present: event.target.checked },
-                      { onError },
-                    )
-                  }
-                />
-                <span className="min-w-0 break-words">{ticket.label}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-        {canPublish && (
-          <Button onClick={() => setPublishing(true)}>{t('voting.rollCall.publish')}</Button>
-        )}
-      </Card>
+        <Segments
+          label={t('voting.voters.filter')}
+          value={filter}
+          options={[
+            { id: 'all', label: t('voting.voters.filters.all'), count: seats.length },
+            { id: 'absent', label: t('voting.rollCall.notHere'), count: seats.length - present },
+            { id: 'present', label: t('voting.rollCall.present'), count: present },
+          ]}
+          onChange={setFilter}
+        />
+      </div>
+      {notice}
+      {shown.length === 0 && (
+        <p className="text-sm text-muted-foreground">{t('common.noResults')}</p>
+      )}
+      <ul className="gap-x-12 lg:columns-2 empty:hidden">
+        {shown.map((ticket) => (
+          <SeatCheck
+            key={ticket.id}
+            ticket={ticket}
+            canCheckIn={canCheckIn}
+            onChange={(present) =>
+              setPresence.mutate({ ticketId: ticket.id, present }, { onError })
+            }
+          />
+        ))}
+      </ul>
       <ConfirmDialog
         open={publishing}
         title={t('voting.rollCall.publishTitle')}
@@ -125,28 +181,60 @@ function LiveAttendance({ session }: { session: VotingSessionDto }) {
   );
 }
 
-function QrCard({ sessionId }: { sessionId: string }) {
+function SeatCheck({
+  ticket,
+  canCheckIn,
+  onChange,
+}: {
+  ticket: VotingTicketDto;
+  canCheckIn: boolean;
+  onChange: (present: boolean) => void;
+}) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
+  const { config } = usePublicConfig();
+  return (
+    <li className="break-inside-avoid">
+      <label className="-mx-3 flex min-h-12 cursor-pointer items-center gap-3 rounded-control px-3 py-1.5 text-sm hover:bg-workspace">
+        <input
+          type="checkbox"
+          className="size-5 shrink-0 accent-primary"
+          checked={ticket.presentAt !== null}
+          disabled={!canCheckIn}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <span className="min-w-0 flex-1 wrap-anywhere">
+          <span className="block font-semibold">{ticket.label}</span>
+          <span className="block text-muted-foreground">
+            {holderName(ticket) ??
+              t(ticket.isGuest ? 'voting.voters.guestSeat' : 'voting.voters.noHolder')}
+          </span>
+        </span>
+        {ticket.presentAt && (
+          <span className="text-muted-foreground tabular-nums">
+            {formatTime(ticket.presentAt, config.timezone)}
+          </span>
+        )}
+      </label>
+    </li>
+  );
+}
+
+/** Only for the delegates, so it stays out of the way of who ticks the seats. */
+function LiveCode({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
   const qr = useRollCallQr(sessionId);
 
   return (
-    <Card className="space-y-3 p-5">
+    <div className="space-y-4 text-center">
       {qr.data ? (
-        <CheckInCode qr={qr.data} />
+        <CheckInCode qr={qr.data} isSmall />
       ) : (
         !qr.error && <Skeleton className="aspect-square w-full" />
       )}
-      <p className="text-center text-sm">
-        {t('voting.rollCall.qrHint', { seconds: ROLL_CALL_QR_WINDOW_SECONDS })}
-      </p>
-      {qr.error && <Alert variant="error">{errorMessage(qr.error)}</Alert>}
-      <Link
-        to={`/voting/${sessionId}/projector`}
-        className={buttonVariants({ variant: 'outline' })}
-      >
+      <ErrorAlert error={qr.error} />
+      <Link to={`/voting/${sessionId}/projector`} className={buttonVariants()}>
         {t('common.showOnProjector')}
       </Link>
-    </Card>
+    </div>
   );
 }

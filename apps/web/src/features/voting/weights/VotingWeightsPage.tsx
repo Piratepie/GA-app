@@ -4,20 +4,21 @@ import {
   type VotingWeightRow,
   type VotingWeightsDto,
 } from '@ga-app/shared';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
+import { Columns } from '@/components/layout/Columns';
+import { EventSwitcher } from '@/components/layout/EventSwitcher';
+import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { Section } from '@/components/layout/Section';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Field } from '@/components/ui/field';
-import { Label } from '@/components/ui/label';
+import { SwitchField } from '@/components/ui/fields';
 import { NotLoaded } from '@/components/ui/not-loaded';
-import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
 import { apiUrl } from '@/lib/basePath';
@@ -25,10 +26,8 @@ import { formatDate, formatDateTime } from '@/lib/dates';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useEventOptions } from '@/lib/useEventOptions';
-import { usePublishWeights, useVotingWeights, useWithdrawWeights } from './api';
 import { explainWeights } from './explainWeights';
+import { usePublishWeights, useVotingWeights, useWithdrawWeights } from './queries';
 import { WeightsTable } from './WeightsTable';
 
 const LIST_PATH = '/configurations?tab=organisations';
@@ -44,54 +43,35 @@ const isSame = (a: readonly VotingWeightRow[], b: readonly VotingWeightRow[]) =>
 export function VotingWeightsPage() {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const errorMessage = useErrorMessage();
-  const events = useEventOptions();
   const { event: currentEvent } = useCurrentEvent();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const eventId = params.get('event') ?? currentEvent?.id ?? null;
-  const { data, error, isLoading } = useVotingWeights(eventId);
+  const { data, error } = useVotingWeights(eventId);
   const { equalVoteShare } = usePublicConfig().config;
+  const weights = data && <Published data={data} />;
 
   return (
-    <div className="space-y-6">
+    <Page>
       <PageHeader
         title={t('voting.weights.title')}
         back={{ to: '/voting', label: t('voting.back') }}
-        // Published weights keep the rule they were made with.
-        intro={explainWeights(data?.published?.equalShare ?? equalVoteShare, t)}
-      />
-      {eventId ? (
-        <div className="max-w-sm">
-          <Field id="weights-event" label={t('agenda.event')}>
-            <Select
-              id="weights-event"
-              value={eventId}
-              onChange={(change) => setParams({ event: change.target.value }, { replace: true })}
-            >
-              {/* An archived event is not in the list, but a link to it still works. */}
-              {data && !events.some((event) => event.id === eventId) && (
-                <option value={eventId}>{data.event.name}</option>
-              )}
-              {events.map((event) => (
-                <option key={event.id} value={event.id}>
-                  {event.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
+        intro={<EventSwitcher event={data?.event} />}
+      >
+        <p className="max-w-prose text-sm text-muted-foreground">
+          {/* Published weights keep the rule they were made with. */}
+          {explainWeights(data?.published?.equalShare ?? equalVoteShare, t)}
+        </p>
+      </PageHeader>
+      {!eventId && <Alert variant="info">{t('agenda.noEvent')}</Alert>}
+      {eventId && !data && <NotLoaded error={error} />}
+      {data && can('organisations.manage') ? (
+        <PublicationControls key={data.event.id} data={data}>
+          {weights}
+        </PublicationControls>
       ) : (
-        <Alert variant="info">{t('agenda.noEvent')}</Alert>
+        weights
       )}
-      {isLoading && <Skeleton className="h-64 w-full" />}
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
-      {data && (
-        <>
-          <Published data={data} />
-          {can('organisations.manage') && <PublishCard key={data.event.id} data={data} />}
-        </>
-      )}
-    </div>
+    </Page>
   );
 }
 
@@ -105,45 +85,45 @@ function Published({ data: { event, dates, published } }: { data: VotingWeightsD
       </Alert>
     );
   }
+  const title = t('voting.weights.published', { event: event.name });
   return (
-    <Card>
-      <CardHeader className="justify-between gap-4 sm:flex-row sm:items-start">
-        <div className="space-y-1">
-          <CardTitle>{t('voting.weights.published', { event: event.name })}</CardTitle>
-          <CardDescription>
-            {t('voting.weights.publishedInfo', {
-              reference: formatDate(published.referenceDate, 'UTC'),
-              time: formatDateTime(published.publishedAt),
-            })}
-          </CardDescription>
-        </div>
+    <Section
+      title={title}
+      badge={<Badge variant="success">{t('voting.weights.publishedStatus')}</Badge>}
+      actions={
         <a
-          className={buttonVariants({ variant: 'outline', className: 'shrink-0' })}
+          className={buttonVariants({ variant: 'outline' })}
           href={apiUrl(`/voting-weights/${event.id}/export`)}
           download
         >
           {t('voting.weights.download')}
         </a>
-      </CardHeader>
-      <CardContent>
-        <WeightsTable
-          caption={t('voting.weights.published', { event: event.name })}
-          rows={published.rows}
-          totalWeight={published.totalWeight}
-        />
-      </CardContent>
-    </Card>
+      }
+    >
+      <p className="text-sm text-muted-foreground">
+        {t('voting.weights.publishedInfo', {
+          reference: formatDate(published.referenceDate, 'UTC'),
+          time: formatDateTime(published.publishedAt),
+        })}
+      </p>
+      <WeightsTable caption={title} rows={published.rows} totalWeight={published.totalWeight} />
+    </Section>
   );
 }
 
-/** What would be published now, for the people who keep the list. */
-function PublishCard({ data: { event, dates, published } }: { data: VotingWeightsDto }) {
+/** What would be published now, for the people who keep the list, next to what is published. */
+function PublicationControls({
+  data: { event, dates, published },
+  children,
+}: {
+  data: VotingWeightsDto;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const list = useNationalOrganisations();
   const { equalVoteShare } = usePublicConfig().config;
   const publish = usePublishWeights(event.id);
-  const withdraw = useWithdrawWeights(event.id);
   const [hasOnlineVoting, setHasOnlineVoting] = useState(
     dates !== null &&
       published?.referenceDate === dates.referenceOnline &&
@@ -160,68 +140,56 @@ function PublishCard({ data: { event, dates, published } }: { data: VotingWeight
   const reference = dates && (hasOnlineVoting ? dates.referenceOnline : dates.reference);
   const isUpToDate = isPublished && published.referenceDate === reference;
 
+  const current = t('voting.weights.current');
+  const controls = (
+    <Section title={current}>
+      <p className="text-sm text-muted-foreground">
+        {t(isPublished ? 'voting.weights.sameAsPublished' : 'voting.weights.currentText')}
+      </p>
+      {!dates && <Alert variant="info">{t('voting.weights.noDate')}</Alert>}
+      {totalWeight === 0 && <Alert variant="info">{t('voting.weights.nothing')}</Alert>}
+      {published && !isSameFraction(published.equalShare, equalVoteShare) && (
+        <Alert variant="info">
+          {t('voting.weights.ruleChanged')} {explainWeights(equalVoteShare, t)}
+        </Alert>
+      )}
+      {dates && (
+        <OnlineVotingField
+          dates={dates}
+          isUpToDate={isUpToDate}
+          checked={hasOnlineVoting}
+          onChange={setHasOnlineVoting}
+        />
+      )}
+      <ActionBar
+        label={current}
+        more={[
+          published !== null && {
+            label: t('voting.weights.withdraw'),
+            onSelect: () => setDialog('withdraw'),
+            isDestructive: true,
+          },
+        ]}
+      >
+        <Button
+          disabled={!dates || totalWeight === 0 || isUpToDate}
+          onClick={() => setDialog('publish')}
+        >
+          {t(published ? 'voting.weights.publishAgain' : 'voting.weights.publish')}
+        </Button>
+        <Link to={LIST_PATH} className={buttonVariants({ variant: 'outline' })}>
+          {t('voting.weights.changeValues')}
+        </Link>
+      </ActionBar>
+    </Section>
+  );
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('voting.weights.current')}</CardTitle>
-        <CardDescription>
-          {t(isPublished ? 'voting.weights.sameAsPublished' : 'voting.weights.currentText')}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {!dates && <Alert variant="info">{t('voting.weights.noDate')}</Alert>}
-        {totalWeight === 0 && <Alert variant="info">{t('voting.weights.nothing')}</Alert>}
-        {published && !isSameFraction(published.equalShare, equalVoteShare) && (
-          <Alert variant="info">
-            {t('voting.weights.ruleChanged')} {explainWeights(equalVoteShare, t)}
-          </Alert>
-        )}
-        {dates && reference && (
-          <div className="space-y-2 text-sm">
-            <div className="flex min-h-11 items-center gap-3">
-              <Switch
-                id="weights-online"
-                checked={hasOnlineVoting}
-                onCheckedChange={setHasOnlineVoting}
-              />
-              <Label htmlFor="weights-online">{t('voting.weights.onlineVoting')}</Label>
-            </div>
-            <p>
-              {t('voting.weights.reference', { date: formatDate(reference, 'UTC') })}{' '}
-              {t('voting.weights.publishBy', { date: formatDate(dates.publishBy, 'UTC') })}
-            </p>
-            {!isUpToDate && dates.today < reference && (
-              <Alert variant="info">{t('voting.weights.tooEarly')}</Alert>
-            )}
-            {!isUpToDate && dates.today > dates.publishBy && (
-              <Alert variant="warning">{t('voting.weights.tooLate')}</Alert>
-            )}
-          </div>
-        )}
-        {totalWeight > 0 && !isPublished && (
-          <WeightsTable
-            caption={t('voting.weights.current')}
-            rows={rows}
-            totalWeight={totalWeight}
-          />
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            disabled={!dates || totalWeight === 0 || isUpToDate}
-            onClick={() => setDialog('publish')}
-          >
-            {t(published ? 'voting.weights.publishAgain' : 'voting.weights.publish')}
-          </Button>
-          <Link to={LIST_PATH} className={buttonVariants({ variant: 'outline' })}>
-            {t('voting.weights.changeValues')}
-          </Link>
-          {published && (
-            <Button variant="outline" onClick={() => setDialog('withdraw')}>
-              {t('voting.weights.withdraw')}
-            </Button>
-          )}
-        </div>
-      </CardContent>
+    <Columns side="start" size="wide" aside={controls}>
+      {children}
+      {totalWeight > 0 && !isPublished && (
+        <WeightsTable caption={current} rows={rows} totalWeight={totalWeight} />
+      )}
       <ConfirmDialog
         open={dialog === 'publish'}
         title={t('voting.weights.publishTitle', { event: event.name })}
@@ -243,15 +211,73 @@ function PublishCard({ data: { event, dates, published } }: { data: VotingWeight
         }}
         onClose={() => setDialog(null)}
       />
-      <ConfirmDialog
+      <WithdrawDialog
+        eventId={event.id}
         open={dialog === 'withdraw'}
-        title={t('voting.weights.withdrawTitle')}
-        description={t('voting.weights.withdrawText')}
-        confirmLabel={t('voting.weights.withdraw')}
-        destructive
-        onConfirm={() => withdraw.mutateAsync(undefined)}
         onClose={() => setDialog(null)}
       />
-    </Card>
+    </Columns>
+  );
+}
+
+function WithdrawDialog({
+  eventId,
+  open,
+  onClose,
+}: {
+  eventId: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const withdraw = useWithdrawWeights(eventId);
+  return (
+    <ConfirmDialog
+      open={open}
+      title={t('voting.weights.withdrawTitle')}
+      description={t('voting.weights.withdrawText')}
+      confirmLabel={t('voting.weights.withdraw')}
+      destructive
+      onConfirm={() => withdraw.mutateAsync(undefined)}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Online voting has an earlier reference date, and the day decides whether it is time to publish. */
+function OnlineVotingField({
+  dates,
+  isUpToDate,
+  checked,
+  onChange,
+}: {
+  dates: NonNullable<VotingWeightsDto['dates']>;
+  isUpToDate: boolean;
+  checked: boolean;
+  onChange: (hasOnlineVoting: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const reference = checked ? dates.referenceOnline : dates.reference;
+  return (
+    <>
+      <SwitchField
+        id="weights-online"
+        label={t('voting.weights.onlineVoting')}
+        hint={
+          <>
+            {t('voting.weights.reference', { date: formatDate(reference, 'UTC') })}{' '}
+            {t('voting.weights.publishBy', { date: formatDate(dates.publishBy, 'UTC') })}
+          </>
+        }
+        checked={checked}
+        onCheckedChange={onChange}
+      />
+      {!isUpToDate && dates.today < reference && (
+        <Alert variant="info">{t('voting.weights.tooEarly')}</Alert>
+      )}
+      {!isUpToDate && dates.today > dates.publishBy && (
+        <Alert variant="warning">{t('voting.weights.tooLate')}</Alert>
+      )}
+    </>
   );
 }

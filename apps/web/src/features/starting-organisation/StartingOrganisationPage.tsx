@@ -1,173 +1,192 @@
-import type { StartingOrganisationDto, StartingOrganisationPickDto } from '@ga-app/shared';
+import {
+  callingOrder,
+  type StartingOrganisationDto,
+  type StartingOrganisationPickDto,
+} from '@ga-app/shared';
 import { Dices } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
-import { ProjectorFrame, ProjectorMessage } from '@/components/layout/ProjectorFrame';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
+import { Page } from '@/components/layout/Page';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Section } from '@/components/layout/Section';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { useToast } from '@/components/ui/toast';
+import { DetailDialog } from '@/components/ui/detail-dialog';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { useAuth } from '@/lib/AuthContext';
-import { formatDateTime } from '@/lib/dates';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { usePageTitle } from '@/lib/usePageTitle';
-import { usePickStartingOrganisation, useStartingOrganisation } from './api';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { useNotifyError } from '@/lib/useNotifyError';
 import { PickAgainDialog } from './PickAgainDialog';
-import { Wheel } from './Wheel';
-import { wheelRotation } from './wheel';
+import { PickFacts } from './PickFacts';
+import { usePickStartingOrganisation, useStartingOrganisation } from './queries';
+import { Wheel } from './StartingCountryWheel';
+import { usePickReveal } from './usePickReveal';
 
-const SPIN_MS = 7_000;
-const prefersNoMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** For the big screen and for the chair at once: a pick turns the wheel on every open screen. */
+/** Which country is called first during an event. It is picked once; a new pick asks to confirm. */
 export function StartingOrganisationPage() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
-  const navigate = useNavigate();
+  const { config } = usePublicConfig();
   const [params] = useSearchParams();
+  const { state } = useLocation();
   const eventId = params.get('event');
-  const query = useStartingOrganisation(eventId);
-  usePageTitle(t('startingCountry.title'));
+  const { data, error } = useStartingOrganisation(eventId);
 
   if (!eventId) return <Navigate to="/voting" replace />;
+  const toVoting = { to: state?.from ?? '/voting', label: t('nav.voting') };
+  const toAgenda = { to: `/agenda?event=${eventId}`, label: t('agenda.title') };
   return (
-    <ProjectorFrame
-      eventName={query.data?.event.name}
-      // Back to the quorum check or the agenda; a link that was opened directly has no way back.
-      onClose={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/voting'))}
-    >
-      {query.data ? (
-        <Screen key={eventId} data={query.data} />
-      ) : (
-        <ProjectorMessage>
-          {query.error ? errorMessage(query.error) : t('common.loading')}
-        </ProjectorMessage>
-      )}
-    </ProjectorFrame>
+    <Page>
+      <PageHeader
+        title={t('startingCountry.title')}
+        // From a list that is called out, back to that list.
+        back={state?.from || config.hideAgenda ? toVoting : toAgenda}
+        intro={data?.event.name}
+        actions={
+          data?.canPick && (
+            <Link
+              to={`/voting/starting-country/projector?event=${eventId}`}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              {t('common.showOnProjector')}
+            </Link>
+          )
+        }
+      />
+      {data ? <StartingCountry key={eventId} data={data} /> : <NotLoaded error={error} />}
+    </Page>
   );
 }
 
-function Screen({ data }: { data: StartingOrganisationDto }) {
+function StartingCountry({ data }: { data: StartingOrganisationDto }) {
   const { t } = useTranslation();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
+  const notifyError = useNotifyError();
   const { can } = useAuth();
   const pick = usePickStartingOrganisation(data.event.id);
   const [pickingAgain, setPickingAgain] = useState(false);
-  const newest = data.picks[0];
-  // What was picked before this screen was opened is shown at once, without turning the wheel.
-  const [revealedId, setRevealedId] = useState(newest?.id);
-  const [spinMs] = useState(() => (prefersNoMotion() ? 0 : SPIN_MS));
-  const isSpinning = newest !== undefined && newest.id !== revealedId;
+  const { newest, isSpinning, wheel } = usePickReveal(data);
+  const count = wheel.organisations.length;
 
-  useEffect(() => {
-    if (!isSpinning) return;
-    const timer = setTimeout(() => setRevealedId(newest.id), spinMs);
-    return () => clearTimeout(timer);
-  }, [isSpinning, newest?.id, spinMs]);
-
-  const organisations = newest?.organisations ?? data.organisations;
-  const rotation = newest
-    ? wheelRotation(
-        organisations.findIndex(({ code }) => code === newest.code),
-        organisations.length,
-        data.picks.length,
-      )
-    : 0;
-
+  if (count === 0) {
+    return (
+      <div className="space-y-4">
+        <p className="max-w-prose">{t('startingCountry.empty')}</p>
+        {can('organisations.manage') && (
+          <Link
+            to="/configurations?tab=organisations"
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            {t('startingCountry.fillList')}
+          </Link>
+        )}
+      </div>
+    );
+  }
   return (
-    <div className="grid flex-1 items-center gap-8 lg:grid-cols-2">
-      <div className="space-y-6 lg:order-2">
-        <h1 className="text-2xl font-bold lg:text-4xl">{t('startingCountry.title')}</h1>
-        <div aria-live="polite">
-          {isSpinning ? (
-            <p className="text-2xl lg:text-4xl">{t('startingCountry.spinning')}</p>
-          ) : newest ? (
-            <div className="space-y-2">
-              <p className="text-4xl font-bold break-words lg:text-7xl">{newest.name}</p>
-              <p className="text-base text-muted-foreground lg:text-xl">
-                {t('startingCountry.explain')}
+    <>
+      <div className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="min-w-0 space-y-5">
+          <div aria-live="polite" className="space-y-2">
+            {isSpinning ? (
+              <p className="font-display text-3xl font-semibold">{t('startingCountry.spinning')}</p>
+            ) : newest ? (
+              <>
+                <p className="font-display text-4xl leading-tight font-bold wrap-anywhere text-accent-foreground sm:text-5xl">
+                  {newest.name}
+                </p>
+                <PickFacts pick={newest} />
+              </>
+            ) : (
+              <p className="font-display text-3xl font-semibold">
+                {t('startingCountry.inDraw', { count })}
               </p>
+            )}
+          </div>
+          <p className="max-w-prose">
+            {t(newest && !isSpinning ? 'startingCountry.explain' : 'startingCountry.explainBefore')}
+          </p>
+          {data.canPick && !newest && (
+            <div className="space-y-2">
+              <Button
+                size="lg"
+                disabled={pick.isPending}
+                onClick={() => pick.mutate({}, { onError: notifyError })}
+              >
+                <Dices className="size-5" aria-hidden="true" />
+                {t('startingCountry.pick')}
+              </Button>
+              <p className="text-sm text-muted-foreground">{t('startingCountry.once')}</p>
             </div>
-          ) : (
-            <p className="text-lg text-muted-foreground lg:text-2xl">
-              {organisations.length > 0
-                ? t('startingCountry.intro', { count: organisations.length })
-                : t('startingCountry.empty')}
-            </p>
           )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {data.canPick && !newest && organisations.length > 0 && (
-            <Button
-              size="lg"
-              disabled={pick.isPending}
-              onClick={() =>
-                pick.mutate({}, { onError: (err) => notify(errorMessage(err), 'error') })
-              }
-            >
-              <Dices className="h-5 w-5" aria-hidden="true" />
-              {t('startingCountry.pick')}
-            </Button>
-          )}
-          {data.canPick && newest && (
-            <Button variant="outline" disabled={isSpinning} onClick={() => setPickingAgain(true)}>
+          {data.canPick && newest && !isSpinning && (
+            <Button variant="outline" onClick={() => setPickingAgain(true)}>
               {t('startingCountry.again')}
             </Button>
           )}
-          {organisations.length === 0 && can('organisations.manage') && (
-            <Link
-              to="/configurations?tab=organisations"
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              {t('startingCountry.fillList')}
-            </Link>
-          )}
         </div>
-        {newest && !isSpinning && <History picks={data.picks} />}
+        <div className="mx-auto w-full max-w-sm">
+          <Wheel {...wheel} />
+        </div>
       </div>
-      {organisations.length > 0 && (
-        <Wheel organisations={organisations} rotation={rotation} spinMs={spinMs} />
-      )}
+      {newest && !isSpinning && <CallingOrder pick={newest} />}
+      {data.picks.length > 1 && !isSpinning && <History picks={data.picks} />}
       {pickingAgain && newest && (
         <PickAgainDialog
           eventId={data.event.id}
-          replacesPickId={newest.id}
+          current={newest}
           onClose={() => setPickingAgain(false)}
         />
       )}
-    </div>
+    </>
   );
 }
 
-/** Who picked and when. More than one pick is always shown, so that nobody can wonder. */
-function History({ picks }: { picks: readonly StartingOrganisationPickDto[] }) {
+/** Everybody who was in the draw, in the order in which they are called out now. */
+function CallingOrder({ pick }: { pick: StartingOrganisationPickDto }) {
   const { t } = useTranslation();
-  const line = (pick: StartingOrganisationPickDto) =>
-    t('startingCountry.pickedBy', {
-      name: pick.pickedBy ?? t('startingCountry.formerMember'),
-      time: formatDateTime(pick.pickedAt),
-      count: pick.organisations.length,
-    });
-  const [only] = picks;
-  if (picks.length === 1 && only) {
-    return <p className="text-sm text-muted-foreground">{line(only)}</p>;
-  }
+  const seats = pick.organisations.map(({ code, name }) => ({
+    voterIdentifier: code,
+    label: name,
+  }));
   return (
-    <section aria-labelledby="pick-history" className="space-y-2 text-sm">
-      <h2 id="pick-history" className="font-semibold">
-        {t('startingCountry.history', { count: picks.length })}
-      </h2>
-      <ol className="space-y-2">
-        {picks.map((pick) => (
-          <li key={pick.id} className="break-words">
-            <span className="font-semibold">{pick.name}</span>
-            <span className="block text-muted-foreground">
-              {line(pick)}
-              {pick.reason && ` ${t('startingCountry.reasonWas', { reason: pick.reason })}`}
+    <Section title={t('startingCountry.order')}>
+      <ol className="columns-2 gap-x-8 sm:columns-3 lg:columns-4">
+        {(callingOrder(seats, pick) ?? seats).map(({ voterIdentifier, label }, index) => (
+          <li key={voterIdentifier} className="flex break-inside-avoid gap-3 py-1">
+            <span className="w-6 shrink-0 text-end text-muted-foreground tabular-nums">
+              {index + 1}
             </span>
+            <span className="min-w-0 wrap-anywhere">{label}</span>
           </li>
         ))}
       </ol>
-    </section>
+    </Section>
+  );
+}
+
+/** More than one pick is shown to everybody, so that nobody has to wonder. */
+function History({ picks }: { picks: readonly StartingOrganisationPickDto[] }) {
+  const { t } = useTranslation();
+  return (
+    <Section title={t('startingCountry.history', { count: picks.length })}>
+      <ol className="space-y-4">
+        {picks.map((pick) => (
+          <li key={pick.id} className="text-sm wrap-anywhere">
+            <p className="text-base font-semibold">{pick.name}</p>
+            <PickFacts pick={pick} />
+            <DetailDialog
+              title={t('startingCountry.eligibleOrganisations')}
+              variant="link"
+              className="w-fit px-0"
+            >
+              <ul className="grid list-disc gap-x-6 gap-y-1 ps-5 sm:grid-cols-2">
+                {pick.organisations.map(({ code, name }) => (
+                  <li key={code}>{name}</li>
+                ))}
+              </ul>
+            </DetailDialog>
+          </li>
+        ))}
+      </ol>
+    </Section>
   );
 }

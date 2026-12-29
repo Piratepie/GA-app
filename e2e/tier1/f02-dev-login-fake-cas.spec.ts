@@ -73,19 +73,20 @@ test.describe('Tier 1 — F02: Dev Login (DevProvider) & Fake CAS Container', ()
     const page = await context.newPage();
     try {
       await page.goto(`${e2eEnv.baseUrl}/auth`);
-      const admin = page.getByRole('button', { name: /Ada Admin \(admin\)/i });
-      await expect(admin).toBeHidden();
-      await page.getByText('Development Login', { exact: true }).click();
-      await admin.click();
+      const login = page.getByRole('dialog', { name: 'Development Login' });
+      await expect(login).toBeHidden();
+      await page.getByRole('button', { name: 'Development Login', exact: true }).click();
+      await login.getByRole('button', { name: /Ada Admin \(admin\)/i }).click();
       await page.waitForURL(/\/dashboard$/);
 
       const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
-      await primaryNav.getByRole('button', { name: 'More' }).click();
-      await expect(primaryNav.getByRole('link', { name: 'Settings' })).toBeVisible();
+      const workspace = primaryNav.getByRole('list', { name: 'Workspace' });
+      const settings = workspace.getByRole('link', { name: 'Settings' });
+      await expect(settings).toBeVisible();
+      await settings.click();
 
       await page.reload();
-      await primaryNav.getByRole('button', { name: 'More' }).click();
-      await expect(primaryNav.getByRole('link', { name: 'Settings' })).toBeVisible();
+      await expect(settings).toBeVisible();
     } finally {
       await context.close();
     }

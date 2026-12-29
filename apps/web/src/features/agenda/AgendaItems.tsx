@@ -1,138 +1,90 @@
 import type { AgendaDto, AgendaItemDto } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, Check } from 'lucide-react';
-import { useState } from 'react';
+import { CalendarDays, List } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CopyLinkButton } from '@/components/CopyLinkButton';
-import { ActionBar } from '@/components/ui/action-bar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Segments } from '@/components/ui/segments';
+import { CountedTab, Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
-import { formatDate, formatPeriod, formatWeekday } from '@/lib/dates';
+import { formatFullDay, formatPeriod, formatWeekday } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { AgendaItemDialog } from './AgendaItemDialog';
-import { useChangeAgenda } from './api';
-import { EditContextButton, ItemDetails } from './ItemContext';
-import { agendaDays, agendaTimes } from './times';
+import { useMediaQuery } from '@/lib/useMediaQuery';
+import { AgendaCalendar } from './AgendaCalendar';
+import { canMoveItem, movedItem } from './domain/itemOrder';
+import { ItemDetailsDialog } from './ItemDetailsDialog';
+import { COLUMNS, ItemRow } from './ItemRow';
+import { useChangeAgenda } from './queries';
+import { type AgendaTime, agendaDays, agendaTimes, daySummary } from './times';
 
+/** The items of one day, as a list or in a calendar, and the details of the one that is open. */
 export function AgendaItems({
   agenda,
   eventId,
-  linkedId,
+  selected,
   chosenItemId,
   onChooseItem,
 }: {
   agenda: AgendaDto;
   eventId: string;
-  /** The item a link points at. */
-  linkedId: string | null;
+  selected: AgendaItemDto | null;
   /** The day of this item is shown. */
   chosenItemId: string | null;
   onChooseItem: (id: string | null) => void;
 }) {
-  const { t } = useTranslation();
   const change = useChangeAgenda(eventId);
   const { config } = usePublicConfig();
-  const [editing, setEditing] = useState<AgendaItemDto | null>(null);
-  const [deleting, setDeleting] = useState<AgendaItemDto | null>(null);
+  const { t } = useTranslation();
+  const { linkTo, leaveItem, view, setView } = useAgendaAddress();
+  useFocusBack(selected?.id);
+
+  const closeItem = () => {
+    // The list stays on the day of this item, also when a link opened it.
+    if (selected) onChooseItem(selected.id);
+    leaveItem();
+  };
 
   const times = agendaTimes(agenda);
   const { days, shown, rows } = agendaDays(agenda, config.timezone, chosenItemId);
+  const shownDay = days.find(({ day }) => day === shown);
+  const selectedRow = rows.findIndex(({ item }) => item === selected);
 
-  /** Changes places with the item above or below it, and the screen follows to another day. */
   const move = (row: number, by: -1 | 1) => {
-    const from = rows[row]?.index ?? 0;
-    const to = rows[row + by]?.index ?? from + by;
-    const itemIds = agenda.items.map((item) => item.id);
-    const [moved] = itemIds.splice(from, 1);
+    const moved = movedItem(agenda, rows, row, by);
     if (!moved) return;
-    itemIds.splice(to, 0, moved);
-    onChooseItem(moved);
-    change.mutate({ action: 'order', itemIds });
+    // The screen follows to another day.
+    onChooseItem(moved.id);
+    change.mutate({ action: 'order', itemIds: moved.itemIds });
   };
 
-  /**
-   * An item with a time cannot leave its day, and the first one of a day stays first. Otherwise the
-   * items without a time, which follow the one before them, would end up on another day.
-   */
-  const canMove = (row: number, by: -1 | 1) => {
-    const { item, index = 0 } = rows[row] ?? {};
-    if (!agenda.items[index + by]) return false;
-    return !item?.startsAt || (rows[row + by] !== undefined && (row > 0 || index === 0));
-  };
+  // A calendar needs at least one time to start from.
+  const canShowCalendar = times.some(({ startsAt }) => startsAt);
+  const isCalendar = canShowCalendar && view === 'calendar';
+  // Where there is room, the calendar has all days beside each other.
+  const showsAllDays = useMediaQuery('(min-width: 64rem)') && isCalendar;
+  const calendarDays = showsAllDays
+    ? days.map(({ day, firstItemId }) => ({
+        day,
+        rows: agendaDays(agenda, config.timezone, firstItemId).rows,
+      }))
+    : [{ day: shown, rows }];
 
-  const timeText = (index: number) => {
-    const { startsAt, endsAt = null } = times[index] ?? {};
-    if (!startsAt) return null;
-    // An item that was taken up on another day than planned also says which day.
-    const isOtherDay = shown !== null && formatDate(startsAt, config.timezone) !== shown;
-    return formatPeriod(startsAt, endsAt, config.timezone, isOtherDay);
-  };
-
-  const list = (
-    <ol className="divide-y divide-border rounded-xl border border-border bg-background [&>:first-child_:is(details,summary)]:rounded-t-xl [&>:last-child_:is(details,summary)]:rounded-b-xl">
-      {rows.map(({ item, index }, row) => (
-        <ItemRow
-          key={item.id}
-          item={item}
-          number={index + 1}
-          time={timeText(index)}
-          newDay={row === 0 ? shown : null}
-          isCurrent={item.id === agenda.currentItemId}
-          isLinked={item.id === linkedId}
-        >
-          {agenda.canManage && (
-            <div className="flex flex-wrap items-center gap-1">
-              {item.id !== agenda.currentItemId && (
-                <Button
-                  variant="outline"
-                  disabled={change.isPending}
-                  aria-label={t('agenda.discussItem', { title: item.title })}
-                  onClick={() => change.mutate({ action: 'current', itemId: item.id })}
-                >
-                  {t('agenda.discuss')}
-                </Button>
-              )}
-              <IconButton
-                label={t('agenda.moveUp', { title: item.title })}
-                icon={ArrowUp}
-                disabled={!canMove(row, -1) || change.isPending}
-                onClick={() => move(row, -1)}
-              />
-              <IconButton
-                label={t('agenda.moveDown', { title: item.title })}
-                icon={ArrowDown}
-                disabled={!canMove(row, 1) || change.isPending}
-                onClick={() => move(row, 1)}
-              />
-            </div>
-          )}
-          {item.canEditContext && <EditContextButton item={item} />}
-          <CopyLinkButton path={`/agenda?event=${eventId}&item=${item.id}`} to={item.title} />
-          {agenda.canManage && (
-            <ActionBar
-              isInRow
-              label={item.title}
-              more={[
-                { label: t('common.edit'), onSelect: () => setEditing(item) },
-                {
-                  label: t('common.delete'),
-                  onSelect: () => setDeleting(item),
-                  isDestructive: true,
-                },
-              ]}
-            />
-          )}
-        </ItemRow>
-      ))}
-    </ol>
+  const programme = isCalendar ? (
+    <AgendaCalendar agenda={agenda} days={calendarDays} linkTo={linkTo} />
+  ) : (
+    <ItemList agenda={agenda} rows={rows} times={times} day={shown} linkTo={linkTo} />
   );
 
   return (
     <>
-      <h2 className="sr-only">{t('agenda.programme')}</h2>
-      {days.length > 1 ? (
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        {showsAllDays ? (
+          <h2 className="font-display text-xl font-semibold">{t('agenda.programme')}</h2>
+        ) : (
+          <DayHeading agenda={agenda} rows={rows} date={shownDay?.date} />
+        )}
+        {canShowCalendar && <ViewSwitch isCalendar={isCalendar} onChange={setView} />}
+      </div>
+      {days.length > 1 && !showsAllDays ? (
         <Tabs
           value={shown ?? ''}
           onValueChange={(day) =>
@@ -140,135 +92,183 @@ export function AgendaItems({
           }
         >
           <TabsList>
-            {days.map(({ day, date }) => (
-              <TabsTrigger key={day} value={day ?? ''}>
-                {formatWeekday(date, config.timezone)}
-              </TabsTrigger>
+            {days.map(({ day, date, count }) => (
+              <CountedTab
+                key={day}
+                value={day ?? ''}
+                label={formatWeekday(date, config.timezone)}
+                count={count}
+              />
             ))}
           </TabsList>
-          {/* One panel for all days, so that an item stays open when it moves to another day. */}
-          <TabsContent value={shown ?? ''}>{list}</TabsContent>
+          <TabsContent value={shown ?? ''}>{programme}</TabsContent>
         </Tabs>
       ) : (
-        list
+        programme
       )}
-      {editing && (
-        <AgendaItemDialog eventId={eventId} item={editing} onClose={() => setEditing(null)} />
+      {selected && (
+        <ItemDetailsDialog
+          key={selected.id}
+          item={selected}
+          time={times[agenda.items.indexOf(selected)]}
+          number={agenda.items.indexOf(selected) + 1}
+          eventId={eventId}
+          agenda={agenda}
+          change={change}
+          canMove={(by) => canMoveItem(agenda, rows, selectedRow, by)}
+          onMove={(by) => move(selectedRow, by)}
+          onClose={closeItem}
+        />
       )}
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t('agenda.deleteTitle', { title: deleting?.title })}
-        description={t('agenda.deleteText')}
-        confirmLabel={t('common.delete')}
-        destructive
-        onConfirm={async () => {
-          if (deleting) await change.mutateAsync({ action: 'deleteItem', id: deleting.id });
-        }}
-        onClose={() => setDeleting(null)}
-      />
     </>
   );
 }
 
-function IconButton({
-  label,
-  icon: Icon,
-  ...props
+/** The address says which item is open and how the programme looks, so that a link can say it too. */
+function useAgendaAddress() {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const linkTo = (itemId: string) => {
+    const next = new URLSearchParams(params);
+    next.set('item', itemId);
+    return `?${next}${location.hash}`;
+  };
+  const leaveItem = () => {
+    if (location.state?.fromProgramme) {
+      void navigate(-1);
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.delete('item');
+    void navigate(
+      { search: next.toString(), hash: location.hash },
+      { replace: true, preventScrollReset: true },
+    );
+  };
+  const setView = (view: 'list' | 'calendar') => {
+    const next = new URLSearchParams(params);
+    if (view === 'calendar') next.set('view', view);
+    else next.delete('view');
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+  return { linkTo, leaveItem, view: params.get('view'), setView };
+}
+
+/** Closing the details gives the focus back to the item in the list. */
+function useFocusBack(selectedId: string | undefined) {
+  const previousId = useRef(selectedId);
+
+  useEffect(() => {
+    const closedId = previousId.current;
+    previousId.current = selectedId;
+    if (!closedId || selectedId) return;
+    const frame = requestAnimationFrame(() => {
+      document
+        .getElementById(`item-${closedId}`)
+        ?.querySelector('a')
+        ?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selectedId]);
+}
+
+/** One day as a list. */
+function ItemList({
+  agenda,
+  rows,
+  times,
+  day,
+  linkTo,
 }: {
-  label: string;
-  icon: typeof ArrowUp;
-  disabled?: boolean;
-  onClick: () => void;
+  agenda: AgendaDto;
+  rows: ReturnType<typeof agendaDays>['rows'];
+  times: readonly AgendaTime[];
+  day: ReturnType<typeof agendaDays>['shown'];
+  linkTo: (itemId: string) => string;
 }) {
+  const { t } = useTranslation();
   return (
-    <Button variant="ghost" size="icon" aria-label={label} {...props}>
-      <Icon className="h-4 w-4" aria-hidden="true" />
-    </Button>
+    <div
+      className={
+        rows.some(({ item }) => item.startedAt) ? '[--real-width:14rem]' : '[--real-width:4rem]'
+      }
+    >
+      {/* Every row says what its times are by itself, so this is only for the eye. */}
+      <div
+        aria-hidden="true"
+        className={cn(COLUMNS, 'hidden pb-2 text-xs font-semibold text-muted-foreground lg:grid')}
+      >
+        <span className="col-start-2">{t('agenda.times.planned')}</span>
+        <span>{t('agenda.times.real')}</span>
+        <span>{t('agenda.times.item')}</span>
+      </div>
+      <ol>
+        {rows.map(({ item, index }) => (
+          <ItemRow
+            key={item.id}
+            item={item}
+            number={index + 1}
+            time={times[index]}
+            day={day}
+            isCurrent={item.id === agenda.currentItemId}
+            to={linkTo(item.id)}
+          />
+        ))}
+      </ol>
+    </div>
   );
 }
 
-/** One line per item. It opens in place for the rest. */
-function ItemRow({
-  item,
-  number,
-  time,
-  newDay,
-  isCurrent,
-  isLinked,
-  children,
+/** Which day this is, from when until when it goes on, and how much of it is done. */
+function DayHeading({
+  agenda,
+  rows,
+  date,
 }: {
-  item: AgendaItemDto;
-  number: number;
-  /** From when until when, if that is known. */
-  time: string | null;
-  /** The day, for the first item of it. */
-  newDay: string | null;
-  isCurrent: boolean;
-  isLinked: boolean;
-  children: React.ReactNode;
+  agenda: AgendaDto;
+  rows: readonly { index: number }[];
+  /** Null while nothing has a time. */
+  date: string | undefined;
 }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
-  // Until somebody opens or closes it, a link decides.
-  const [toggled, setToggled] = useState<boolean | null>(null);
-  const isOpen = toggled ?? isLinked;
-  const vote = !config.hideVoting && item.votingSession?.name;
+  const { startsAt, endsAt, done, total } = daySummary(agenda, rows);
   const facts = [
-    time ?? (item.minutes && t('voting.control.minutes', { count: item.minutes })),
-    vote && t('agenda.itemVote'),
-  ].filter(Boolean);
+    startsAt && formatPeriod(startsAt, endsAt, config.timezone),
+    t('agenda.dayItems', { count: total }),
+    done > 0 && t('agenda.times.doneCount', { count: done }),
+  ];
   return (
-    <li
-      id={`item-${item.id}`}
-      tabIndex={-1}
-      aria-current={isCurrent ? 'step' : undefined}
-      className="scroll-mt-24"
-    >
-      {newDay && (
-        <h2 className="border-b border-border px-4 pt-4 pb-2 font-sans text-sm font-semibold text-muted-foreground">
-          {newDay}
-        </h2>
-      )}
-      <details
-        open={isOpen}
-        onToggle={(event) => setToggled(event.currentTarget.open)}
-        className={cn(isCurrent && 'bg-surface', isLinked && 'ring-2 ring-primary ring-inset')}
-      >
-        <summary className="-outline-offset-2 flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-surface">
-          <span
-            className={cn(
-              'w-6 shrink-0 self-start pt-0.5 text-right tabular-nums',
-              item.isDone && 'text-muted-foreground',
-            )}
-          >
-            {number}.
-          </span>
-          <span className="min-w-0 flex-1">
-            <h3
-              className={cn(
-                'text-base break-words',
-                item.isDone ? 'text-muted-foreground' : 'font-semibold',
-              )}
-            >
-              {item.title}
-            </h3>
-            {!item.isDone && facts.length > 0 && (
-              <span className="block text-sm text-muted-foreground">{facts.join(' · ')}</span>
-            )}
-          </span>
-          {isCurrent && <Badge variant="default">{t('agenda.now')}</Badge>}
-          {item.isDone && (
-            <span className="flex items-center gap-1 text-sm text-muted-foreground">
-              <Check className="h-4 w-4" aria-hidden="true" />
-              {t('agenda.done')}
-            </span>
-          )}
-        </summary>
-        <div className="space-y-3 pr-4 pb-4 pl-13">
-          {isOpen && <ItemDetails item={item} />}
-          <div className="flex flex-wrap items-center gap-2">{children}</div>
-        </div>
-      </details>
-    </li>
+    <div>
+      <h2 className="font-display text-xl font-semibold">
+        {date ? formatFullDay(date, config.timezone) : t('agenda.programme')}
+      </h2>
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {facts.filter(Boolean).join(' · ')}
+      </p>
+    </div>
+  );
+}
+
+function ViewSwitch({
+  isCalendar,
+  onChange,
+}: {
+  isCalendar: boolean;
+  onChange: (view: 'list' | 'calendar') => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Segments
+      label={t('agenda.view.label')}
+      value={isCalendar ? 'calendar' : 'list'}
+      options={[
+        { id: 'list', label: t('agenda.view.list'), icon: List },
+        { id: 'calendar', label: t('agenda.view.calendar'), icon: CalendarDays },
+      ]}
+      onChange={onChange}
+    />
   );
 }

@@ -1,29 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DetailDialog } from '@/components/ui/detail-dialog';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { InstallRow } from '@/features/install';
 import { useInstallWay } from '@/lib/install';
-import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { isPushOn, pushSupport, switchPushOff, switchPushOn } from '@/lib/push';
-import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useNotifyError } from '@/lib/useNotifyError';
 import { PUSH_STATUS } from '@/lib/useUserSse';
 
 /** Notifications on this phone or laptop while the app is closed. */
 export function DeviceCard() {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const { config } = usePublicConfig();
-  const errorMessage = useErrorMessage();
+  const notifyError = useNotifyError();
   const queryClient = useQueryClient();
   const support = pushSupport();
   const canInstall = useInstallWay() !== null;
   const { data: isOn = false } = useQuery({
     queryKey: PUSH_STATUS,
     queryFn: isPushOn,
-    enabled: support === 'supported' && !config.hidePush,
+    enabled: support === 'supported',
   });
   const change = useMutation({
     mutationFn: async (on: boolean) => {
@@ -35,39 +33,45 @@ export function DeviceCard() {
       queryClient.setQueryData(PUSH_STATUS, nowOn);
       if (wanted && !nowOn) notify(t('notifications.device.blocked'), 'error');
     },
-    onError: (err) => notify(errorMessage(err), 'error'),
+    onError: notifyError,
   });
-  if (config.hidePush) return null;
+  if (support === 'needs-home-screen' && canInstall) {
+    return <InstallRow text={t('notifications.device.needs-home-screen')} />;
+  }
+
+  if (support !== 'supported') {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm">
+          {t(`notifications.device.${support === 'unsupported' ? support : 'open-in-safari'}`)}
+        </p>
+        <InstallRow text={t('install.profile')} />
+      </div>
+    );
+  }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('notifications.device.title')}</CardTitle>
-        <CardDescription>{t('notifications.device.hint')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {support === 'supported' ? (
-          <>
-            <div className="flex min-h-11 items-center gap-3">
-              <Switch
-                id="notify-device"
-                checked={change.isPending ? change.variables : isOn}
-                disabled={change.isPending}
-                onCheckedChange={(on) => change.mutate(on)}
-              />
-              <Label htmlFor="notify-device">{t('notifications.device.switch')}</Label>
-            </div>
-            <p className="text-xs text-muted-foreground">{t('notifications.device.privacy')}</p>
-            {isOn && <InstallRow text={t('notifications.device.installToo')} />}
-          </>
-        ) : support === 'needs-home-screen' && canInstall ? (
-          <InstallRow text={t('notifications.device.needs-home-screen')} />
-        ) : (
-          <p className="text-sm">
-            {t(`notifications.device.${support === 'unsupported' ? support : 'open-in-safari'}`)}
+    <div className="space-y-1">
+      <div className="flex min-h-12 items-center justify-between gap-3 py-2.5">
+        <div className="min-w-0">
+          <Label htmlFor="notify-device">{t('notifications.device.switch')}</Label>
+          <p id="notify-device-hint" className="text-sm text-muted-foreground">
+            {t('notifications.device.hint')}
           </p>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+        <Switch
+          id="notify-device"
+          checked={change.isPending ? change.variables : isOn}
+          disabled={change.isPending}
+          aria-describedby="notify-device-hint"
+          className="before:absolute before:-inset-y-2 before:inset-x-0"
+          onCheckedChange={(on) => change.mutate(on)}
+        />
+      </div>
+      <DetailDialog title={t('notifications.device.privacyTitle')} variant="link" className="px-0">
+        <p className="text-sm text-muted-foreground">{t('notifications.device.privacy')}</p>
+      </DetailDialog>
+      <InstallRow text={t(isOn ? 'notifications.device.installToo' : 'install.profile')} />
+    </div>
   );
 }

@@ -246,9 +246,18 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     try {
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/dashboard`);
-      await page.getByRole('link', { name: 'Open the statistics' }).click();
+      const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+      await nav.getByRole('link', { name: 'Statistics' }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
       await expect(page.locator('.recharts-wrapper').first()).toBeVisible();
+      const chartNumbers = page.getByRole('button', { name: 'Numbers in this chart' });
+      await chartNumbers.click();
+      const numbers = page.getByRole('dialog', { name: 'Numbers in this chart' });
+      await expect(numbers.getByRole('table')).toBeVisible();
+      await assertWcagAA(page, 'Statistics chart data');
+      await page.keyboard.press('Escape');
+      await expect(chartNumbers).toBeFocused();
+      await page.getByRole('tab', { name: 'Countries and sections' }).click();
       await expect(page.getByRole('table', { name: 'Countries' })).toBeVisible();
       await assertWcagAA(page, 'Statistics');
     } finally {
@@ -296,7 +305,9 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     const page = await ctx.newPage();
     try {
       await loginAs(page, PERSONAS.delegateNL.id);
-      await expect(page.getByRole('link', { name: 'Open the statistics' })).toHaveCount(0);
+      await expect(
+        page.getByRole('navigation').getByText('Statistics', { exact: true }),
+      ).toHaveCount(0);
       await page.goto(`${e2eEnv.baseUrl}/statistics`);
       await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toHaveCount(0);
     } finally {
@@ -329,6 +340,7 @@ test.describe('Tier 1 — F31: Pseudonymised Engagement Statistics & Cleanup Job
     try {
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations/privacy`);
+      await page.getByRole('tab', { name: 'Statistics' }).click();
       await save('1');
       const { body } = await adminClient.get<{
         smallestGroup: number;

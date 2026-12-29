@@ -67,8 +67,12 @@ test.describe('Tier 1 — F44: Voting weights', () => {
 
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
       await page.getByRole('tab', { name: 'Voters' }).click();
-      await page.getByRole('button', { name: 'Add all NOs with their voting weight' }).click();
-      await expect(page.getByText('match the published voting weights')).toBeVisible();
+      await page.getByRole('button', { name: 'Add voters' }).click();
+      const weightsDialog = page.getByRole('dialog', { name: 'Add voters' });
+      await weightsDialog
+        .getByRole('button', { name: 'Add all NOs with their voting weight' })
+        .click();
+      await expect(weightsDialog.getByText('match the published voting weights')).toBeVisible();
       await assertWcagAA(page, 'Voters tab with the weights');
 
       const weights = await adminClient.get<{

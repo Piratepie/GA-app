@@ -1,6 +1,8 @@
-import type { QuorumDto } from '@ga-app/shared';
+import { type QuorumDto, QuorumRule } from '@ga-app/shared';
+import { Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
+import { Note } from '@/components/ui/note';
+import { cn } from '@/lib/cn';
 
 type Count = Omit<QuorumDto, 'seatsNotOnRollCall' | 'rollCallName'> &
   Partial<Pick<QuorumDto, 'seatsNotOnRollCall' | 'rollCallName'>>;
@@ -11,28 +13,35 @@ const percent = (part: number, total: number) =>
 /** Whether enough seats are present, with the numbers the rule looks at. */
 export function QuorumNotice({ quorum }: { quorum: Count }) {
   const { t } = useTranslation();
-  if (quorum.rule === 'NONE') return <Alert variant="info">{t('voting.quorum.notNeeded')}</Alert>;
+  const Icon = quorum.isMet ? Check : X;
+  if (quorum.rule === QuorumRule.NONE) return <Note>{t('voting.quorum.notNeeded')}</Note>;
 
-  const countsVotes = quorum.rule === 'HALF_OF_VOTES';
+  const countsVotes = quorum.rule === QuorumRule.HALF_OF_VOTES;
   const present = countsVotes ? quorum.presentWeight : quorum.presentSeats;
   const total = countsVotes ? quorum.totalWeight : quorum.totalSeats;
   return (
-    <Alert variant={quorum.isMet ? 'success' : 'error'}>
-      <p className="font-semibold">
-        {t(quorum.isMet ? 'voting.quorum.met' : 'voting.quorum.notMet')}
-      </p>
-      <p>
-        {t(countsVotes ? 'voting.quorum.votes' : 'voting.quorum.seats', {
-          present: present.toLocaleString(),
-          total: total.toLocaleString(),
-          percent: percent(present, total),
-        })}{' '}
-        {t(`voting.quorum.needed.${quorum.rule}`)}
-      </p>
-      {quorum.rollCallName && <p>{t('voting.quorum.source', { name: quorum.rollCallName })}</p>}
-      {Boolean(quorum.seatsNotOnRollCall) && (
-        <p>{t('voting.quorum.notOnRollCall', { count: quorum.seatsNotOnRollCall })}</p>
-      )}
-    </Alert>
+    <div role={quorum.isMet ? 'status' : 'alert'} className="flex items-start gap-3 text-sm">
+      <Icon
+        className={cn('mt-0.5 size-4 shrink-0', quorum.isMet ? 'text-success' : 'text-danger')}
+        aria-hidden="true"
+      />
+      <div className="min-w-0 space-y-0.5">
+        <p className="font-semibold">
+          {t(quorum.isMet ? 'voting.quorum.met' : 'voting.quorum.notMet')}
+        </p>
+        <p>
+          {t(countsVotes ? 'voting.quorum.votes' : 'voting.quorum.seats', {
+            present: present.toLocaleString(),
+            total: total.toLocaleString(),
+            percent: percent(present, total),
+          })}{' '}
+          {t(`voting.quorum.needed.${quorum.rule}`)}
+        </p>
+        {quorum.rollCallName && <p>{t('voting.quorum.source', { name: quorum.rollCallName })}</p>}
+        {Boolean(quorum.seatsNotOnRollCall) && (
+          <p>{t('voting.quorum.notOnRollCall', { count: quorum.seatsNotOnRollCall })}</p>
+        )}
+      </div>
+    </div>
   );
 }

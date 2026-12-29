@@ -63,7 +63,7 @@ Try this once before you need it.
 
 This is advice. Your organisation decides how it runs its assembly.
 
-- Check who is an administrator under **Settings > Sign-in & Administrators**. Members of the GA Chairing Team are, for as long as they have that role in ESN Accounts. The app asks them to sign in again after 30 days, so let them do that just before the assembly. If another team runs your assembly, switch that off there and take the ESN Accounts role out of the International Board role under **Team Roles**.
+- Check who is an administrator under **Settings > People > Access > Exceptions**. Members of the GA Chairing Team are, for as long as they have that role in ESN Accounts. The app asks them to sign in again after 30 days, so let them do that just before the assembly. If another team runs your assembly, switch that off there and take the ESN Accounts role out of the International Board role under **Team Roles**.
 - Give the people who help their role under **Settings > Team Roles**, such as Scrutineer or Audit Commission. Add the hosts to Organising Committee: that role allows nothing by itself, but it gives them their badge.
 - Fill in the first day of the event under **Settings > Events**. The deadlines for proposals count back from it.
 - Enter the members that vote, with their number of Sections and whether they have the right to vote, under **Settings > National Organisations**. Then publish the **Voting weights** of the event, on the Voting page. Does everybody have one equal vote? Then you can skip the weights.
@@ -80,7 +80,7 @@ This is advice. Your organisation decides how it runs its assembly.
 
 ### Hold a practice assembly
 
-We strongly advise this before your first assembly with the app, a few weeks ahead, so that there is time to solve what you find. The people who will run it can start alone, with **Settings > Rehearsal**. After that, invite a few of the people who will vote:
+We strongly advise this before your first assembly with the app, a few weeks ahead, so that there is time to solve what you find. The people who will run it can start alone, with **Settings > Assembly > Events > Rehearsal**. After that, invite a few of the people who will vote:
 
 - Let everybody use their own phone, with both iPhones and Android phones among them, and sign in with their own account.
 - Go through the agenda, the roll call, the speakers' list, a point of order, an open vote and a secret vote, on the projector too.

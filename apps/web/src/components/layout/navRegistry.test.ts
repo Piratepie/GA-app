@@ -7,7 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   getVisibleNavItems,
-  LAPTOP_PLACES,
+  groupNavigation,
   PHONE_PLACES,
   phonePlaces,
   splitNavItems,
@@ -124,18 +124,30 @@ describe('splitNavItems', () => {
     expect(more).toEqual(items.filter((item) => more.includes(item)));
   });
 
-  it.each([PHONE_PLACES, LAPTOP_PLACES])(
-    'has the opportunities in a bar of %i places, before the calendar',
-    (places) => {
-      const { bar, more } = splitNavItems(items, places);
-      expect(bar.map((item) => item.key)).toContain('opportunities');
-      expect(more.map((item) => item.key)).toContain('calendar');
-    },
-  );
+  it('keeps the live session and voting one tap away while other destinations stay in More', () => {
+    const { bar, more } = splitNavItems(items, PHONE_PLACES);
+    expect(bar.map((item) => item.key)).toEqual(['dashboard', 'now', 'voting']);
+    expect(more.map((item) => item.key)).toEqual(
+      expect.arrayContaining(['agenda', 'opportunities', 'calendar']),
+    );
+  });
 
   it('has no "More" when everything fits', () => {
     const few = items.slice(0, PHONE_PLACES);
     expect(splitNavItems(few, PHONE_PLACES)).toEqual({ bar: few, more: [] });
+  });
+});
+
+describe('groupNavigation', () => {
+  it('includes each visible destination once without exposing disabled modules or settings', () => {
+    const items = getVisibleNavItems({ ...baseConfig, hideAgenda: true }, baseUser);
+    const groups = groupNavigation(items);
+    const keys = groups.flatMap(({ links }) => links.map(({ key }) => key));
+    expect([...keys].sort()).toEqual(items.map(({ key }) => key).sort());
+    expect(
+      groups.find(({ title }) => title === 'nav.assemblyGroup')?.links.map(({ key }) => key),
+    ).toEqual(['voting', 'calendar']);
+    expect(groups.some(({ title }) => title === 'nav.workspaceGroup')).toBe(false);
   });
 });
 

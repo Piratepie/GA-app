@@ -9,6 +9,13 @@ module.exports = {
       to: { circular: true },
     },
     {
+      name: 'every-import-is-checked',
+      severity: 'error',
+      comment: 'An import that cannot be found is skipped by all other rules.',
+      from: { path: '^apps/web/src/' },
+      to: { couldNotResolve: true },
+    },
+    {
       name: 'no-api-cross-feature-imports',
       severity: 'error',
       comment:
@@ -37,6 +44,43 @@ module.exports = {
         path: '^apps/web/src/features/([^/]+)/.+',
         pathNot: ['^apps/web/src/features/$1/', '^apps/web/src/features/[^/]+/index\\.tsx?$'],
       },
+    },
+    {
+      name: 'web-domain-is-pure',
+      severity: 'error',
+      comment:
+        'The rules of a web feature (domain/) know nothing about React, HTTP or the screen. They may only use packages/shared and each other.',
+      from: {
+        path: '^apps/web/src/features/([^/]+)/domain/',
+        pathNot: '\\.test\\.ts$',
+      },
+      to: { pathNot: ['^apps/web/src/features/$1/domain/', '^packages/shared/'] },
+    },
+    {
+      name: 'web-components-do-not-fetch',
+      severity: 'error',
+      comment: 'A component uses the hooks of queries.ts, never HTTP itself.',
+      from: {
+        path: '^apps/web/src/(features|components)/.+\\.tsx$',
+        pathNot: '\\.test\\.tsx$',
+      },
+      to: { path: ['^apps/web/src/lib/(api|http)\\.ts$', '^apps/web/src/.+/gateway\\.ts$'] },
+    },
+    {
+      name: 'web-gateway-knows-only-http',
+      severity: 'error',
+      comment: 'gateway.ts translates between the app and the server, without React or a cache.',
+      from: { path: '^apps/web/src/.+/gateway\\.ts$' },
+      to: {
+        path: ['node_modules/(react|@tanstack)', '\\.tsx$', '/queries\\.ts$', '/components/ui/'],
+      },
+    },
+    {
+      name: 'web-queries-go-through-the-gateway',
+      severity: 'error',
+      comment: 'queries.ts asks gateway.ts, so that addresses of the server are in one place.',
+      from: { path: '^apps/web/src/(features|components)/.+/queries\\.ts$' },
+      to: { path: '^apps/web/src/lib/(api|http)\\.ts$' },
     },
     {
       name: 'no-web-runtime-import-from-api',
@@ -88,6 +132,8 @@ module.exports = {
       ],
     },
     tsPreCompilationDeps: true,
+    // Knows what `@/` means. Without it, those imports of the web app are not checked at all.
+    tsConfig: { fileName: 'apps/web/tsconfig.json' },
     enhancedResolveOptions: {
       exportsFields: ['exports'],
       conditionNames: ['import', 'types', 'default'],

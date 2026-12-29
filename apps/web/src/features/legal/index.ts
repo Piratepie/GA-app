@@ -1,1 +1,1 @@
-export { useLegalDocuments } from './api';
+export { useLegalDocuments } from './queries';

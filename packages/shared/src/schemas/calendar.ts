@@ -5,6 +5,7 @@ const isoDate = z.iso.datetime({ offset: true });
 
 export const CalendarEntryTypeSchema = z.enum(['EVENT', 'DEADLINE', 'TASK']);
 export type CalendarEntryType = z.infer<typeof CalendarEntryTypeSchema>;
+export const CalendarEntryType = CalendarEntryTypeSchema.enum;
 
 /** What a calendar entry can point to. */
 export const CalendarLinkTypeSchema = z.enum([
@@ -15,6 +16,7 @@ export const CalendarLinkTypeSchema = z.enum([
   'COMMUNICATION',
 ]);
 export type CalendarLinkType = z.infer<typeof CalendarLinkTypeSchema>;
+export const CalendarLinkType = CalendarLinkTypeSchema.enum;
 
 export const CalendarLinkSchema = z.object({
   type: CalendarLinkTypeSchema,
@@ -43,6 +45,7 @@ export const CalendarSourceSchema = z.enum([
   'VOTE_OPENS',
 ]);
 export type CalendarSource = z.infer<typeof CalendarSourceSchema>;
+export const CalendarSource = CalendarSourceSchema.enum;
 
 export const CalendarItemSchema = z.object({
   id: z.string(),
@@ -134,6 +137,7 @@ export type SaveCalendarEntryPayload = z.input<typeof SaveCalendarEntrySchema>;
 /** NOT_FOUND: the address is wrong, or the calendar is not shared any more. */
 export const GoogleCalendarProblemSchema = z.enum(['NOT_FOUND', 'UNREACHABLE', 'UNREADABLE']);
 export type GoogleCalendarProblem = z.infer<typeof GoogleCalendarProblemSchema>;
+export const GoogleCalendarProblem = GoogleCalendarProblemSchema.enum;
 
 /** Without the address: a secret one gives access to the whole calendar. */
 export const GoogleCalendarSchema = z.object({

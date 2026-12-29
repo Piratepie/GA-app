@@ -43,7 +43,11 @@ test.describe('Tier 1 — F39: Rehearsal', () => {
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=rehearsal`);
       await page.getByRole('button', { name: 'Start a rehearsal' }).click();
       await expect(page.getByText(/^Running since/)).toBeVisible({ timeout: 30_000 });
-      await assertWcagAA(page, 'Rehearsal settings');
+      await page.getByRole('button', { name: 'Let your team join' }).click();
+      const sharing = page.getByRole('dialog', { name: 'Let your team join' });
+      await expect(sharing.getByRole('link')).toHaveAttribute('href', '/rehearsal/');
+      await assertWcagAA(page, 'Sharing a rehearsal');
+      await sharing.getByRole('button', { name: 'Close dialog' }).click();
       await phone.goto(`${e2eEnv.baseUrl}/dashboard`);
       await phone.getByRole('link', { name: 'Join the rehearsal' }).click();
       await page.getByRole('link', { name: 'Open the rehearsal' }).click();

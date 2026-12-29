@@ -46,6 +46,7 @@ test.describe('Tier 1 — F60: Asking a question starts with one field', () => {
       const explanation = page.getByLabel('More details (optional)');
 
       await page.goto(`${e2eEnv.baseUrl}/topics/${standard.id}/standard`);
+      await page.getByRole('button', { name: 'Ask a question' }).click();
       await expect(summary).toBeVisible();
       await expect(explanation).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0);
@@ -57,15 +58,20 @@ test.describe('Tier 1 — F60: Asking a question starts with one field', () => {
       await assertWcagAA(page, 'Question form with its details');
 
       await page.goto(`${e2eEnv.baseUrl}/topics/${live.id}/live`);
-      await expect(summary).toBeVisible();
-      await expect(explanation).toHaveCount(0);
+      await page.getByRole('button', { name: 'Ask a question' }).click();
+      await expect(summary).toBeFocused();
+      await expect(explanation).toBeVisible();
+      await assertWcagAA(page, 'Question form of a live topic');
       // Whether a name is shown must be clear before somebody starts to write
       await expect(page.getByRole('switch', { name: 'Post without my name' })).toBeVisible();
       await summary.fill('Why does it cost more?');
-      await expect(explanation).toBeVisible();
-      await summary.fill('');
-      await page.getByRole('radio', { name: 'An appreciation' }).check();
-      await expect(page.locator('#message-text')).toBeVisible();
+      // What somebody wrote is not lost by accident
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await page.getByRole('button', { name: 'Throw away' }).click();
+      await expect(summary).toHaveCount(0);
+      await page.getByRole('button', { name: 'Write an appreciation' }).click();
+      await expect(page.getByLabel('Your appreciation')).toBeVisible();
+      await assertWcagAA(page, 'Appreciation form of a live topic');
     } finally {
       for (const { id } of [standard, live]) await adminClient.delete(`/api/v1/topics/${id}`);
       await adminClient.delete(`/api/v1/categories/${category.id}`);

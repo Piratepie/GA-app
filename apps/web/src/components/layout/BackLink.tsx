@@ -17,12 +17,12 @@ export function BackLink({
     <Link
       to={to}
       className={cn(
-        '-mt-2 mb-1 flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-esn-cyan-text hover:underline print:hidden',
+        '-mt-1 flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline sm:pointer-fine:min-h-7 print:hidden',
         className,
       )}
     >
-      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-      {children}
+      <ChevronLeft className="size-4 shrink-0" aria-hidden="true" />
+      <span className="line-clamp-1">{children}</span>
     </Link>
   );
 }

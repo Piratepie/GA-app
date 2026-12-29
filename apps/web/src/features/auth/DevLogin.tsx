@@ -1,8 +1,10 @@
 import type { UserListItem } from '@ga-app/shared';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { apiGet } from '@/lib/api';
+import { DetailDialog } from '@/components/ui/detail-dialog';
+import { NotLoaded } from '@/components/ui/not-loaded';
+import { AuthErrorAlert } from './AuthErrorAlert';
+import { useDevAccounts } from './queries';
 
 function roleOrCountry(user: UserListItem): string {
   if (user.isAdmin) return 'Admin';
@@ -12,28 +14,36 @@ function roleOrCountry(user: UserListItem): string {
   return user.country;
 }
 
-/** Test accounts for local development, folded away so that the page looks as it does for members. */
-export function DevLogin({
-  onChoose,
-  isPending,
-}: {
+type DevLoginProps = {
   onChoose: (userId: string) => void;
   isPending: boolean;
-}) {
+  errorCode: string | null;
+  supportEmail: string;
+};
+
+export function DevLogin(props: DevLoginProps) {
   const { t } = useTranslation();
-  const usersQuery = useQuery<{ users: UserListItem[] }, Error>({
-    queryKey: ['auth', 'dev', 'users'],
-    queryFn: () => apiGet<{ users: UserListItem[] }>('/auth/dev/users'),
-  });
+  return (
+    <DetailDialog
+      title={t('auth.devLoginTitle')}
+      description={t('auth.devLoginHint')}
+      className="mt-4 md:mt-8"
+    >
+      <DevAccounts {...props} />
+    </DetailDialog>
+  );
+}
+
+function DevAccounts({ onChoose, isPending, errorCode, supportEmail }: DevLoginProps) {
+  const usersQuery = useDevAccounts();
+
+  if (!usersQuery.data) return <NotLoaded error={usersQuery.error} className="h-24" />;
 
   return (
-    <details className="mt-8 border-t border-border">
-      <summary className="flex min-h-12 cursor-pointer items-center">
-        <h2 className="font-sans text-sm font-semibold">{t('auth.devLoginTitle')}</h2>
-      </summary>
-      <p className="text-sm text-muted-foreground">{t('auth.devLoginHint')}</p>
-      <ul className="mt-3 divide-y divide-border">
-        {(usersQuery.data?.users ?? []).map((user) => (
+    <>
+      {errorCode && <AuthErrorAlert code={errorCode} supportEmail={supportEmail} />}
+      <ul>
+        {usersQuery.data.users.map((user) => (
           <li key={user.id}>
             <Button
               variant="ghost"
@@ -52,6 +62,6 @@ export function DevLogin({
           </li>
         ))}
       </ul>
-    </details>
+    </>
   );
 }

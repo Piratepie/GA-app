@@ -1,17 +1,16 @@
 import { formatUserOrigin } from '@ga-app/shared';
-import type { LucideIcon } from 'lucide-react';
+import { type LucideIcon, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useReactors } from '../api';
+import type { ReactionTarget } from '../domain/reactions';
+import { useReactors } from '../queries';
 
-/** Toggle with a count next to it; the count opens the list of people. */
+/** The icon votes, and the count opens the list of people. */
 export function ReactionButton({
   icon: Icon,
   label,
@@ -19,8 +18,7 @@ export function ReactionButton({
   active,
   disabled,
   onToggle,
-  topicId,
-  reactorsPath,
+  target,
 }: {
   icon: LucideIcon;
   label: string;
@@ -28,42 +26,42 @@ export function ReactionButton({
   active: boolean;
   disabled: boolean;
   onToggle: (active: boolean) => void;
-  topicId: string;
-  reactorsPath: string;
+  target: ReactionTarget;
 }) {
   const { t } = useTranslation();
   const [showing, setShowing] = useState(false);
   return (
-    <div className="inline-flex items-center overflow-hidden rounded-lg border border-input-border">
+    <div
+      className={cn(
+        'inline-flex shrink-0 items-center font-bold',
+        Icon === ThumbsUp ? 'text-success' : 'text-esn-pink-text',
+      )}
+    >
       <button
         type="button"
         aria-label={label}
+        title={label}
         aria-pressed={active}
         disabled={disabled}
         onClick={() => onToggle(!active)}
         className={cn(
-          'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center disabled:cursor-default disabled:opacity-60',
-          active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-surface',
+          'inline-flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors disabled:cursor-default disabled:opacity-60 sm:pointer-fine:size-9',
+          'hover:bg-workspace',
         )}
       >
-        <Icon className="h-4 w-4" aria-hidden="true" />
+        <Icon className={cn('size-5', active && 'fill-current')} aria-hidden="true" />
       </button>
       <button
         type="button"
         aria-label={t('topics.whoReacted', { count, label })}
         disabled={count === 0}
         onClick={() => setShowing(true)}
-        className="min-h-11 min-w-11 cursor-pointer border-l border-input-border px-2 text-sm font-semibold text-foreground tabular-nums hover:bg-surface disabled:cursor-default"
+        className="-ms-1 min-h-11 min-w-9 cursor-pointer rounded-full pe-3 text-sm font-semibold tabular-nums hover:underline disabled:cursor-default disabled:no-underline sm:pointer-fine:min-h-9 sm:pointer-fine:min-w-7"
       >
         {count}
       </button>
       {showing && (
-        <ReactorsDialog
-          title={label}
-          topicId={topicId}
-          path={reactorsPath}
-          onClose={() => setShowing(false)}
-        />
+        <ReactorsDialog title={label} target={target} onClose={() => setShowing(false)} />
       )}
     </div>
   );
@@ -71,24 +69,20 @@ export function ReactionButton({
 
 function ReactorsDialog({
   title,
-  topicId,
-  path,
+  target,
   onClose,
 }: {
   title: string;
-  topicId: string;
-  path: string;
+  target: ReactionTarget;
   onClose: () => void;
 }) {
-  const errorMessage = useErrorMessage();
   const { config } = usePublicConfig();
-  const reactors = useReactors(topicId, path);
+  const reactors = useReactors(target);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-sm">
         <DialogTitle>{title}</DialogTitle>
-        {reactors.isLoading && <Skeleton className="mt-4 h-24 w-full" />}
-        {reactors.error && <Alert variant="error">{errorMessage(reactors.error)}</Alert>}
+        {!reactors.data && <NotLoaded error={reactors.error} className="mt-4 h-24" />}
         <ul className="mt-4 space-y-3">
           {reactors.data?.users.map((user) => (
             <li key={user.id} className="flex items-center gap-3 text-sm">

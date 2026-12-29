@@ -1,10 +1,10 @@
 import type { CalendarLinkType } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { EditorLink } from '@/components/layout/editor-route';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/lib/AuthContext';
-import { useLinkedDates } from './api';
-import { ItemList } from './components';
+import { ShortItemList } from './components';
+import { useLinkedDates } from './queries';
 
 /** The calendar entries about one topic, opportunity, and so on. Shows nothing without any. */
 export function LinkedDates({
@@ -21,22 +21,24 @@ export function LinkedDates({
   const { data } = useLinkedDates(type, id);
   const canAdd = can('calendar.manage');
   if (!data || (data.items.length === 0 && !canAdd)) return null;
+  const addDate = canAdd && (
+    <EditorLink
+      to={`/calendar/new?${new URLSearchParams({ linkType: type, linkId: id, linkName: name })}`}
+      className={buttonVariants({ variant: 'link' })}
+    >
+      {t('calendar.addDate')}
+    </EditorLink>
+  );
+  if (data.items.length === 0) return addDate;
   return (
     <section aria-labelledby="linked-dates" className="space-y-3">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
         <h2 id="linked-dates" className="text-lg font-semibold">
           {t('calendar.linkedDates')}
         </h2>
-        {canAdd && (
-          <Link
-            to={`/calendar/new?${new URLSearchParams({ linkType: type, linkId: id, linkName: name })}`}
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          >
-            {t('calendar.addDate')}
-          </Link>
-        )}
+        {addDate}
       </div>
-      <ItemList items={data.items} />
+      <ShortItemList items={data.items} />
     </section>
   );
 }

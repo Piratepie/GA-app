@@ -5,11 +5,10 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { ApiError } from '@/lib/api';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useCheckIn } from './api';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { TextField } from '@/components/ui/fields';
+import { ApiError } from '@/lib/apiError';
+import { useCheckIn } from './queries';
 
 /** Opened by scanning the roll call QR code with the phone's camera. */
 export function CheckInPage() {
@@ -17,7 +16,6 @@ export function CheckInPage() {
   const { id = '' } = useParams();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
-  const errorMessage = useErrorMessage();
   const { mutate, data, error, isPending } = useCheckIn(id);
   const [number, setNumber] = useState('');
   const mustScanAgain = error instanceof ApiError && error.code === 'INVALID_QR_TOKEN';
@@ -31,26 +29,22 @@ export function CheckInPage() {
     <div className="mx-auto max-w-md space-y-5">
       <PageHeader title={t('voting.rollCall.checkInTitle')} />
       {!token && <Alert variant="error">{t('voting.rollCall.scanToCheckIn')}</Alert>}
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
+      <ErrorAlert error={error} />
       {token && !data && !mustScanAgain && (
         <form onSubmit={submit} className="space-y-4">
-          <Field
+          <TextField
             id="check-in-number"
             label={t('voting.rollCall.nextNumber')}
             hint={t('voting.rollCall.nextNumberHint')}
-          >
-            <Input
-              id="check-in-number"
-              inputMode="numeric"
-              autoComplete="off"
-              required
-              className="text-2xl tracking-widest tabular-nums pointer-coarse:text-2xl"
-              value={number}
-              onChange={(event) =>
-                setNumber(event.target.value.replace(/\D/g, '').slice(0, ROLL_CALL_NUMBER_LENGTH))
-              }
-            />
-          </Field>
+            inputMode="numeric"
+            autoComplete="off"
+            required
+            className="text-2xl tracking-widest tabular-nums pointer-coarse:text-2xl"
+            value={number}
+            onChange={(value) =>
+              setNumber(value.replace(/\D/g, '').slice(0, ROLL_CALL_NUMBER_LENGTH))
+            }
+          />
           <Button
             type="submit"
             className="w-full"

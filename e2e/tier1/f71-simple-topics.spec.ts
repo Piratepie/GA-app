@@ -47,13 +47,20 @@ test.describe('Tier 1 — F71: Topics of the current assembly', () => {
       await page.goto(`${e2eEnv.baseUrl}/topics`);
       const main = page.getByRole('main');
       await expect(main.getByText(current.name)).toBeVisible();
-      await expect(main.getByRole('heading', { level: 2 })).toHaveText([
+      await expect(main.getByRole('listitem').getByRole('heading')).toHaveText([
         `Open ${runId}`,
         `Closed ${runId}`,
       ]);
       await expect(page.getByLabel('Search')).toHaveCount(0);
+      await main.getByLabel('Status').selectOption('Open');
+      await expect(main.getByRole('listitem').getByRole('heading')).toHaveText([`Open ${runId}`]);
+      await main.getByLabel('Filter by name').fill('Closed');
+      await expect(main.getByText('No items found.')).toBeVisible();
+      await main.getByLabel('Status').selectOption('Open and closed');
+      await expect(main.getByRole('listitem').getByRole('heading')).toHaveText([`Closed ${runId}`]);
       await assertWcagAA(page, 'Topics of the current assembly');
 
+      await main.getByRole('button', { name: 'More actions', exact: true }).click();
       await main.getByRole('link', { name: 'Search all topics' }).click();
       await page.getByLabel('Search').fill(`Old ${runId}`);
       await main.getByRole('link', { name: `Old ${runId}` }).click();
@@ -62,7 +69,7 @@ test.describe('Tier 1 — F71: Topics of the current assembly', () => {
       // A link from when the search was on the topics screen itself
       await page.goto(`${e2eEnv.baseUrl}/topics?eventId=${earlier.id}`);
       await expect(page).toHaveURL(`${e2eEnv.baseUrl}/topics/search?eventId=${earlier.id}`);
-      await expect(main.getByRole('heading', { level: 2 })).toHaveText([`Old ${runId}`]);
+      await expect(main.getByRole('listitem').getByRole('heading')).toHaveText([`Old ${runId}`]);
     } finally {
       for (const { id } of topics) await adminClient.delete(`/api/v1/topics/${id}`);
       await adminClient.delete(`/api/v1/categories/${category.id}`);

@@ -15,11 +15,12 @@ test.describe('Tier 1 — F67: The GA Chairing Team administers the app', () => 
   }) => {
     await loginViaCasUI(page, PERSONAS.gaSecretary.id);
     await page.goto(`${e2eEnv.baseUrl}/configurations?tab=access`);
+    await page.getByRole('tab', { name: 'Exceptions' }).click();
     await expect(
       page.getByRole('switch', { name: 'The GA Chairing Team administers the app' }),
     ).toBeChecked();
     await expect(page.getByText(`Now through the team: ${PERSONAS.gaSecretary.id}`)).toBeVisible();
-    await assertWcagAA(page, 'Sign-in & Administrators');
+    await assertWcagAA(page, 'Access exceptions');
   });
 
   test('T1-F67-02: The International Board gets its own open calls and the calendar, and no other rights @ui', async ({

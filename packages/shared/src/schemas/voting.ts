@@ -18,6 +18,7 @@ export const VotingSessionTypeSchema = z.enum([
   'ROLL_CALL',
 ]);
 export type VotingSessionType = z.infer<typeof VotingSessionTypeSchema>;
+export const VotingSessionType = VotingSessionTypeSchema.enum;
 
 /** Computed by the server from its own clock, so clients never compare timestamps themselves. */
 export const VotingSessionStatusSchema = z.enum([
@@ -29,6 +30,7 @@ export const VotingSessionStatusSchema = z.enum([
   'PUBLISHED',
 ]);
 export type VotingSessionStatus = z.infer<typeof VotingSessionStatusSchema>;
+export const VotingSessionStatus = VotingSessionStatusSchema.enum;
 
 export const VotingTicketStatusSchema = z.enum(['NOT_SIGNED_IN', 'SIGNED_IN', 'VOTED']);
 export type VotingTicketStatus = z.infer<typeof VotingTicketStatusSchema>;
@@ -45,6 +47,7 @@ export const QuorumRuleSchema = z.enum([
   'NONE',
 ]);
 export type QuorumRule = z.infer<typeof QuorumRuleSchema>;
+export const QuorumRule = QuorumRuleSchema.enum;
 
 export const QuorumSchema = z.object({
   rule: QuorumRuleSchema,

@@ -28,9 +28,22 @@ export function formatDeadline(iso: string, timeZone?: string | null): string {
   return format(iso, { dateStyle: 'full', timeStyle: 'short' }, timeZone);
 }
 
+/** As short as it can be next to a post: the time today, and the day before that. */
+export function formatMoment(iso: string, timeZone?: string | null, now = new Date()): string {
+  const day = (date: string) => format(date, { dateStyle: 'short' }, timeZone);
+  return day(iso) === day(now.toISOString())
+    ? formatTime(iso, timeZone)
+    : format(iso, { day: 'numeric', month: 'short' }, timeZone);
+}
+
 /** The day only, in the given IANA time zone. */
 export function formatDate(iso: string, timeZone?: string | null): string {
   return format(iso, { dateStyle: 'long' }, timeZone);
+}
+
+/** The day with its weekday, such as Friday 1 May 2027, in the given IANA time zone. */
+export function formatFullDay(iso: string, timeZone?: string | null): string {
+  return format(iso, { dateStyle: 'full' }, timeZone);
 }
 
 /** A short name for a day of an assembly, such as Fri 1 May, in the given IANA time zone. */
@@ -41,6 +54,15 @@ export function formatWeekday(iso: string, timeZone?: string | null): string {
 /** The time only, in the given IANA time zone. */
 export function formatTime(iso: string, timeZone?: string | null): string {
   return format(iso, { timeStyle: 'short' }, timeZone);
+}
+
+/** How many minutes a day has had at a moment, in the given IANA time zone. */
+export function minuteOfDay(iso: string, timeZone?: string | null): number {
+  const parts = formatter({ hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }, timeZone)
+    .formatToParts(new Date(iso))
+    .map(({ type, value }) => [type, Number(value)] as const);
+  const { hour = 0, minute = 0 } = Object.fromEntries(parts);
+  return hour * 60 + minute;
 }
 
 /**
@@ -54,6 +76,7 @@ export function formatPeriod(
   withDay = false,
 ): string {
   const isElsewhere = formatTime(start) !== formatTime(start, timeZone);
+  if (!end && !withDay && !isElsewhere) return formatTime(start, timeZone);
   const period = formatter(
     {
       ...(withDay ? { weekday: 'long', day: 'numeric', month: 'long' } : {}),
@@ -63,7 +86,14 @@ export function formatPeriod(
     },
     timeZone,
   );
-  return end ? period.formatRange(new Date(start), new Date(end)) : period.format(new Date(start));
+  if (!end) return period.format(new Date(start));
+  // The browser would add both dates to something that goes on after midnight.
+  if (!withDay && formatDate(start, timeZone) !== formatDate(end, timeZone)) {
+    const time = (iso: string) =>
+      isElsewhere ? period.format(new Date(iso)) : formatTime(iso, timeZone);
+    return `${time(start)} – ${time(end)}`;
+  }
+  return period.formatRange(new Date(start), new Date(end));
 }
 
 /** Value for an <input type="datetime-local">, in the browser's time zone. */

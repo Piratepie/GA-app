@@ -3,16 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ErrorAlert } from '@/components/ui/error-alert';
 import { useToast } from '@/components/ui/toast';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useFillFromWeights } from '../api';
-import { useVotingWeights } from '../weights/api';
+import { useFillFromWeights } from '../queries';
+import { useVotingWeights } from '../weights/queries';
 
 /** Fills the voter list with the National Organisations and the weights published for the event. */
 export function WeightsSeats({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const errorMessage = useErrorMessage();
   const weights = useVotingWeights(session.eventId);
   const fill = useFillFromWeights(session.id);
   const published = weights.data?.published;
@@ -74,7 +73,7 @@ export function WeightsSeats({ session }: { session: VotingSessionDto }) {
               : 'voting.voters.fillHintUnweighted',
         )}
       </p>
-      {fill.error && <Alert variant="error">{errorMessage(fill.error)}</Alert>}
+      <ErrorAlert error={fill.error} />
     </div>
   );
 }

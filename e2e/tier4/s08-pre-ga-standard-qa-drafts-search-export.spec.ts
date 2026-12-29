@@ -75,6 +75,8 @@ test.describe('Tier 4 — S08: Pre-GA Candidate Written Q&A, Drafts, Search, Rel
       ).toBe(true);
 
       await nlPage.goto(`${e2eEnv.baseUrl}/topics/${t1.id}/standard`);
+      // On a phone the text and the links of a topic are one tap away.
+      await nlPage.getByRole('button', { name: 'Details' }).click();
       await expect(nlPage.getByText(`Related Strategy ${runId}`)).toBeVisible();
       await assertWcagAA(nlPage, 'S08 Standard Topic Mobile');
 

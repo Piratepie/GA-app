@@ -57,6 +57,10 @@ test.describe('Tier 1 — F35: Quorum', () => {
       await page.goto(`${e2eEnv.baseUrl}/voting/${rollCall.id}/manage`);
       await page.getByRole('checkbox', { name: 'ESN Italy' }).click();
       await expect(page.getByText('40 of 100 votes are present (40%).')).toBeVisible();
+      // Only who is still missing, to call them out.
+      await page.getByRole('button', { name: 'Not here' }).click();
+      await expect(page.getByRole('checkbox', { name: 'ESN Italy' })).toHaveCount(0);
+      await expect(page.getByRole('checkbox', { checked: false }).first()).toBeVisible();
 
       await page.goto(voteUrl);
       await expect(page.getByText('Quorum not reached')).toBeVisible();
