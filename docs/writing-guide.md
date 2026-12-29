@@ -46,6 +46,7 @@ Change it in the same pull request as the code. Write each fact in one place and
 | Which tool or package we use, and why               | [Tech stack](./tech-stack.md)                                              |
 | Why we chose this, what we left out, what is open   | [Decisions and status](./HANDOFF.md), in one or two lines                  |
 | How to install, test or use something               | The guide for that task, under [Find your way](../README.md#find-your-way) |
+| What an AI agent must not miss in one part          | A few lines in `.claude/rules`, with a link to the page that explains it   |
 | What changed, and why now                           | The commit and the pull request                                            |
 
 - Start with what the reader has to know or do. Use short sentences and common words, and explain a term the first time.
