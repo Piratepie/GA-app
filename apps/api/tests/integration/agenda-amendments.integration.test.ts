@@ -1,15 +1,19 @@
-import type { AgendaAmendmentListDto, AgendaDto, NotificationListDto } from '@ga-app/shared';
+import type {
+  AgendaAmendmentListDto,
+  AgendaChangesDto,
+  AgendaDto,
+  NotificationListDto,
+} from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { createOrganisations } from '../setup/delegations.js';
 import { expectOk } from '../setup/expect-ok.js';
-import { dayFromNow } from '../setup/proposals.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 
 type Answer = AgendaAmendmentListDto & { error: { code: string } };
 
-describe('Amendments to the provisional agenda', () => {
+describe('Procedural questions on the agenda', () => {
   let bundle: TestAppBundle;
   let chair: ApiClient;
   /** On the national board of the Netherlands. */
@@ -68,43 +72,42 @@ describe('Amendments to the provisional agenda', () => {
       ({ event }) => event.startsWith('agenda.amend'),
     );
 
-  it('is open only for the provisional agenda', async () => {
-    // It can be seen, but it was not sent out as the provisional one
+  it('is always possible while people can see the agenda, about changing it or about an item', async () => {
+    const code = async () => (await propose(board, null)).body.error.code;
+    expect(await code()).toBe('AMENDMENTS_CLOSED');
+    // Without sending it out, as the provisional one and as the final one
     await expectOk(chair('PUT', path, { isPublished: true }));
-    expect((await list(board)).canPropose).toBe(false);
-    expect((await propose(board)).body.error.code).toBe('AMENDMENTS_CLOSED');
-
-    await publish('PROVISIONAL');
-    expect((await list(board)).canPropose).toBe(true);
     await expectOk(propose(board));
+    await publish('PROVISIONAL');
+    await expectOk(answer((await list(board)).amendments[0]?.id ?? '', { status: 'ACCEPTED' }));
+    await expectOk(propose(board));
+    await publish('FINAL');
     await expectOk(propose(board, null));
     expect((await propose(board, 'gone')).body.error.code).toBe('AGENDA_ITEM_NOT_FOUND');
+    expect(await list(member)).toMatchObject({
+      canPropose: false,
+      amendments: [{ itemTitle: 'Budget' }, { itemTitle: 'Budget' }, { itemTitle: null }],
+    });
 
     await expectOk(chair('PUT', path, { isPublished: false }));
-    expect(await list(board)).toEqual({ canPropose: false, amendments: [] });
-    expect((await propose(board)).body.error.code).toBe('AMENDMENTS_CLOSED');
-    expect((await list(chair)).amendments).toHaveLength(2);
-
-    await publish('FINAL');
-    expect((await propose(board)).body.error.code).toBe('AMENDMENTS_CLOSED');
-    expect((await list(member)).amendments).toMatchObject([
-      { itemTitle: 'Budget', text: 'More time', status: 'SUBMITTED', isOwn: false },
-      { itemTitle: null },
-    ]);
+    expect(await list(board)).toEqual({
+      canPropose: false,
+      askInTopicIds: [],
+      fromTopics: [],
+      amendments: [],
+    });
+    expect(await code()).toBe('AMENDMENTS_CLOSED');
+    expect((await list(chair)).amendments).toHaveLength(3);
   });
 
-  it('closes when the assembly begins or its event is archived', async () => {
-    const { gaEvent } = bundle.prismaHandle.prisma;
-    const set = (data: { startsOn?: Date; archivedAt?: Date }) =>
-      gaEvent.update({ where: { id: eventId }, data });
+  it('closes when the event is archived', async () => {
     await publish('PROVISIONAL');
-    await set({ startsOn: new Date(dayFromNow(1)) });
-    await expectOk(propose(board));
-    await set({ startsOn: new Date(dayFromNow(0)) });
+    await bundle.prismaHandle.prisma.gaEvent.update({
+      where: { id: eventId },
+      data: { archivedAt: new Date() },
+    });
     expect((await list(board)).canPropose).toBe(false);
-    expect((await propose(board, null)).body.error.code).toBe('AMENDMENTS_CLOSED');
-    await set({ startsOn: new Date(dayFromNow(1)), archivedAt: new Date() });
-    expect((await list(board)).canPropose).toBe(false);
+    expect((await propose(board)).body.error.code).toBe('AMENDMENTS_CLOSED');
   });
 
   it('keeps one person from filling the list', async () => {
@@ -134,9 +137,117 @@ describe('Amendments to the provisional agenda', () => {
     });
     await expectOk(propose(member));
 
-    await prisma.user.update({ where: { id: 'scrutineer' }, data: { isBanned: true } });
+    await prisma.user.update({ where: { id: 'scrutineer' }, data: { bannedAt: new Date() } });
     expect((await list(board)).canPropose).toBe(false);
     expect((await propose(board)).status).toBe(403);
+  });
+
+  it('is possible during the assembly for whoever may ask procedural questions', async () => {
+    const { prisma } = bundle.prismaHandle;
+    await publish('FINAL');
+    await expectOk(chair('PUT', `${path}/current`, { itemId }));
+    // The board could while the agenda was provisional. Now its delegates speak for it.
+    expect((await list(board)).canPropose).toBe(false);
+    expect((await propose(board)).body.error.code).toBe('NO_RIGHT_TO_AMEND');
+    await prisma.permissionRole.create({
+      data: {
+        name: 'May propose',
+        permissions: ['agenda.propose'],
+        members: { create: { userId: 'delegate_nl' } },
+      },
+    });
+    expect((await list(member)).canPropose).toBe(true);
+    await expectOk(propose(member));
+    // A break is still the assembly
+    await expectOk(chair('PUT', `${path}/current`, { itemId: null }));
+    await expectOk(propose(member, null));
+    expect((await list(board)).canPropose).toBe(false);
+  });
+
+  it('lists what people asked in the topics too, and says which topics take a question', async () => {
+    const { prisma } = bundle.prismaHandle;
+    const category = await prisma.category.create({ data: { name: 'Finance', color: 'ESNcyan' } });
+    const createTopic = async (name: string, publishedSince: Date | null) => {
+      const { id } = await prisma.topic.create({
+        data: { name, eventId, categoryId: category.id, publishedSince, closedAt: new Date() },
+      });
+      await expectOk(chair('POST', `${path}/items`, { title: name, topicId: id }));
+      return id;
+    };
+    const topicId = await createTopic('Travel', new Date(0));
+    const draftId = await createTopic('Secret', null);
+    await expectOk(chair('PUT', path, { isPublished: true }));
+    const ask = (id: string) =>
+      expectOk(
+        chair<{ id: string }>('POST', `/topics/${id}/posts`, {
+          kind: 'QUESTION',
+          summary: 'Can we vote?',
+          isProcedural: true,
+        }),
+      );
+    const { id } = await ask(topicId);
+    expect(await list(member)).toMatchObject({
+      askInTopicIds: [],
+      fromTopics: [
+        { id, topic: { name: 'Travel' }, summary: 'Can we vote?', completedAt: null, isOwn: false },
+      ],
+    });
+    expect((await list(chair)).askInTopicIds).toEqual([topicId]);
+    // A national board may only ask on the agenda
+    expect(await list(board)).toMatchObject({ canPropose: true, askInTopicIds: [] });
+    expect(draftId).not.toBe(topicId);
+
+    await expectOk(chair('POST', `/topics/${topicId}/posts/${id}/mark-complete`));
+    expect((await list(member)).fromTopics[0]?.completedAt).not.toBeNull();
+    // About an item whose topic is in the archive, people ask on the agenda again
+    await expectOk(chair('POST', `/topics/${topicId}/archive`));
+    expect((await list(chair)).askInTopicIds).toEqual([]);
+    expect((await list(member)).fromTopics).toHaveLength(1);
+  });
+
+  it('keeps the agenda as it was before each change that the assembly accepted', async () => {
+    const changes = async (client: ApiClient) =>
+      (await expectOk(client<AgendaChangesDto>('GET', `${path}/changes`))).changes;
+    const titles = (items: { title: string }[]) => items.map(({ title }) => title);
+    const add = (title: string) => expectOk(chair('POST', `${path}/items`, { title }));
+    const ask = async (text: string) => {
+      const input = { itemId: null, text };
+      const answered = await expectOk(chair<Answer>('POST', `${path}/amendments`, input));
+      return answered.amendments.find((amendment) => amendment.text === text)?.id ?? '';
+    };
+    await expectOk(chair('PUT', path, { isPublished: true }));
+    await expectOk(chair('PUT', `${path}/current`, { itemId }));
+
+    const first = await ask('Add a break');
+    expect(await changes(member)).toEqual([]);
+    await expectOk(answer(first, { status: 'ACCEPTED' }));
+    await add('Break');
+    // What the assembly does not accept leaves no trace, also when the chair corrects the answer
+    const rejected = await ask('Skip the budget');
+    await expectOk(answer(rejected, { status: 'ACCEPTED' }));
+    await expectOk(answer(rejected, { status: 'DECLINED', answer: 'Voted down' }));
+    await expectOk(answer(await ask('Add a party'), { status: 'ACCEPTED' }));
+    await add('Party');
+
+    // A question about an item changes nothing on the agenda
+    const about = (await expectOk(propose(chair))).amendments.at(-1)?.id ?? '';
+    await expectOk(answer(about, { status: 'ACCEPTED' }));
+
+    const all = await changes(member);
+    expect(all.map(({ reason }) => reason)).toEqual(['Add a party', 'Add a break']);
+    expect(all.map(({ before, after }) => [titles(before), titles(after)])).toEqual([
+      [
+        ['Budget', 'Break'],
+        ['Budget', 'Break', 'Party'],
+      ],
+      [['Budget'], ['Budget', 'Break']],
+    ]);
+
+    // The history does not disappear with the question that led to it
+    await bundle.prismaHandle.prisma.agendaAmendment.delete({ where: { id: first } });
+    expect(await changes(member)).toHaveLength(2);
+    await expectOk(chair('PUT', path, { isPublished: false }));
+    expect(await changes(member)).toEqual([]);
   });
 
   it('tells the team about a new one and the author about the answer', async () => {
@@ -178,10 +289,14 @@ describe('Amendments to the provisional agenda', () => {
     const withdraw = (client: ApiClient, of = id) =>
       client<Answer>('DELETE', `${path}/amendments/${of}`);
     expect((await withdraw(chair)).status).toBe(403);
-    expect((await expectOk(withdraw(board))).amendments).toEqual([]);
-    expect((await withdraw(board)).body.error.code).toBe('AMENDMENT_NOT_FOUND');
+    expect((await expectOk(withdraw(board))).amendments).toMatchObject([{ status: 'WITHDRAWN' }]);
+    expect((await withdraw(board)).body.error.code).toBe('AMENDMENT_WITHDRAWN');
+    // It stays on record for the team, and nobody can answer it any more.
+    expect((await list(chair)).amendments).toMatchObject([{ id, status: 'WITHDRAWN' }]);
+    expect((await list(member)).amendments).toEqual([]);
+    expect((await answer(id, { status: 'ACCEPTED' })).body.error.code).toBe('AMENDMENT_WITHDRAWN');
 
-    const again = (await expectOk(propose(board))).amendments[0]?.id ?? '';
+    const again = (await expectOk(propose(board))).amendments.at(-1)?.id ?? '';
     await expectOk(answer(again, { status: 'ACCEPTED' }));
     expect((await withdraw(board, again)).body.error.code).toBe('AMENDMENT_ANSWERED');
   });

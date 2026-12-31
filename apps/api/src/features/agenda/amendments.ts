@@ -5,43 +5,65 @@ import type {
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
 import { toUserSummary } from '../../core/db/users.js';
+import { mayAskProcedural } from '../../core/delegations.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import { isModuleEnabled } from '../../core/modules/registry.js';
 import { type CurrentUser, findPeopleWith } from '../../core/permissions/index.js';
 import type { AppDeps } from '../../types.js';
-import type { AgendaMotions, ChangeAgenda } from './motions.js';
-import type { AgendaPublications } from './publications.js';
+import type { ChangeAgenda } from './publications.js';
 import type { AgendaRepository, Tx } from './repository.js';
 
 /** Per person, so that nobody can fill the list alone. */
 const MAX_WAITING = 10;
 
 /**
- * What representatives want to change about the provisional agenda (Statutes 37.5). Accepting one
- * does not change the agenda: the team decides how, and edits the items.
+ * Procedural questions on the agenda: to change it, or about one item. They are always possible while
+ * people can see the agenda. Before the assembly the team decides about the agenda (Statutes 37.5),
+ * and from then on the assembly does (38.11), and the team fills in what came out. Accepting one does
+ * not change the agenda: the team edits the items.
  */
 export class AgendaAmendments {
   constructor(
     private readonly repo: AgendaRepository,
     private readonly deps: Pick<AppDeps, 'prisma' | 'notifier'>,
-    private readonly motions: AgendaMotions,
-    private readonly publications: AgendaPublications,
     private readonly change: ChangeAgenda,
   ) {}
 
-  /** Everybody who sees the agenda can read them, so that nobody has to propose the same again. */
+  /** Everybody who sees the agenda can read them, so that nobody has to ask the same again. */
   async list(eventId: string, actor: CurrentUser): Promise<AgendaAmendmentListDto> {
     const event = await this.requireEvent(eventId);
     const agenda = await this.repo.findAgenda(eventId);
-    if (!agenda?.isPublished && !actor.permissions.has('agenda.manage')) {
-      return { canPropose: false, amendments: [] };
+    const canManage = actor.permissions.has('agenda.manage');
+    if (!agenda?.isPublished && !canManage) {
+      return { canPropose: false, askInTopicIds: [], fromTopics: [], amendments: [] };
     }
-    const [rows, mayPropose, isOpen] = await Promise.all([
+    const hasTopics = await isModuleEnabled(this.deps.prisma, 'topics');
+    const mayAsk = await mayAskProcedural(this.deps.prisma, eventId, actor);
+    const [all, mayPropose, fromTopics, openTopicIds] = await Promise.all([
       this.repo.listAmendments(eventId),
-      this.mayPropose(eventId, actor),
-      this.publications.isAmendable(event),
+      mayAsk || this.mayAskAsBoard(eventId, actor),
+      hasTopics ? this.repo.listProceduralPosts(eventId) : [],
+      hasTopics ? this.repo.listOpenTopicIds(eventId) : [],
     ]);
+    const canPropose = mayPropose && !event.archivedAt && agenda?.isPublished === true;
+    const rows = all.filter(
+      ({ status, userId }) => status !== 'WITHDRAWN' || canManage || userId === actor.id,
+    );
     return {
-      canPropose: mayPropose && isOpen && agenda?.isPublished === true,
+      canPropose,
+      askInTopicIds: canPropose && mayAsk ? openTopicIds : [],
+      fromTopics: fromTopics.map((post) => ({
+        id: post.id,
+        topic: post.topic,
+        summary: post.summary ?? '',
+        text: post.text,
+        user: toUserSummary(post.author),
+        isOwn: post.authorUserId === actor.id,
+        isDiscussed: post.discussedAt !== null,
+        completedAt: iso(post.completedAt),
+        numOfAnswers: post._count.answers,
+        createdAt: iso(post.createdAt),
+      })),
       amendments: rows.map((row) => ({
         id: row.id,
         itemTitle: row.itemTitle,
@@ -61,14 +83,14 @@ export class AgendaAmendments {
     { itemId, text }: ProposeAgendaAmendmentInput,
     actor: CurrentUser,
   ): Promise<AgendaAmendmentListDto> {
-    if (!(await this.mayPropose(eventId, actor))) {
-      throw forbidden('NO_RIGHT_TO_AMEND', 'You cannot propose amendments to this agenda');
-    }
     const event = await this.requireEvent(eventId);
+    if (!(await this.mayPropose(eventId, actor))) {
+      throw forbidden('NO_RIGHT_TO_AMEND', 'You cannot ask procedural questions at this event');
+    }
     let id = '';
     await this.change(eventId, actor, async (tx, agenda) => {
-      if (!agenda.isPublished || !(await this.publications.isAmendable(event, tx))) {
-        throw conflict('AMENDMENTS_CLOSED', 'Only a provisional agenda can be amended');
+      if (!agenda.isPublished || event.archivedAt) {
+        throw conflict('AMENDMENTS_CLOSED', 'This agenda is hidden, or its event is archived');
       }
       const item = itemId ? await tx.agendaItem.findUnique({ where: { id: itemId } }) : null;
       if (itemId && item?.eventId !== eventId) {
@@ -116,8 +138,15 @@ export class AgendaAmendments {
       if (iso(amendment.answeredAt) !== previousAnsweredAt) {
         throw conflict('AMENDMENT_CHANGED', 'Somebody else answered this amendment');
       }
+      if (amendment.status === 'WITHDRAWN') throw withdrawn();
       author = amendment.userId;
-      await this.repo.updateAmendment(tx, id, { status, answer, answeredAt: new Date() });
+      const now = new Date();
+      await this.repo.updateAmendment(tx, id, { status, answer, answeredAt: now });
+      // What the assembly changes is on record. Before that the agenda is still the work of the team.
+      if (status === 'DECLINED') await this.repo.dropAgendaChange(tx, id);
+      else if (isToChangeAgenda(amendment) && (await this.repo.hasStarted(eventId, tx))) {
+        await this.repo.keepAgendaBefore(tx, amendment, now);
+      }
     });
     const target = { type: 'agendaAmendment', id } as const;
     // Otherwise the author can read "accepted" and "declined" about the same amendment.
@@ -141,23 +170,29 @@ export class AgendaAmendments {
       if (amendment.userId !== actor.id) {
         throw forbidden('FORBIDDEN', 'You can only withdraw your own amendment');
       }
+      if (amendment.status === 'WITHDRAWN') throw withdrawn();
       if (amendment.status !== 'SUBMITTED') {
         throw conflict('AMENDMENT_ANSWERED', 'This amendment already has an answer');
       }
-      await this.repo.deleteAmendment(tx, id);
+      await this.repo.updateAmendment(tx, id, { status: 'WITHDRAWN' });
     });
     return this.list(eventId, actor);
   }
 
   /**
-   * Whoever may propose during the assembly, and also the national boards: when the provisional
-   * agenda goes out, most of them did not register their delegates yet.
+   * Whoever may ask procedural questions, and before the assembly also the national boards: when the
+   * provisional agenda goes out, most of them did not register their delegates yet.
    */
   private async mayPropose(eventId: string, actor: CurrentUser): Promise<boolean> {
-    if (actor.isBanned) return false;
     return (
-      actor.permissions.has('delegations.submit') || (await this.motions.canPropose(eventId, actor))
+      (await mayAskProcedural(this.deps.prisma, eventId, actor)) ||
+      (await this.mayAskAsBoard(eventId, actor))
     );
+  }
+
+  private async mayAskAsBoard(eventId: string, actor: CurrentUser): Promise<boolean> {
+    if (actor.isBanned || !actor.permissions.has('delegations.submit')) return false;
+    return !(await this.repo.hasStarted(eventId));
   }
 
   private async requireEvent(eventId: string) {
@@ -172,5 +207,10 @@ export class AgendaAmendments {
     return amendment;
   }
 }
+
+/** The title stays when the item goes, so without one it was never about an item. */
+const isToChangeAgenda = ({ itemTitle }: { itemTitle: string | null }) => itemTitle === null;
+
+const withdrawn = () => conflict('AMENDMENT_WITHDRAWN', 'Its author took this back');
 
 const pathOf = (eventId: string, id: string) => `/agenda?event=${eventId}&amendment=${id}`;
