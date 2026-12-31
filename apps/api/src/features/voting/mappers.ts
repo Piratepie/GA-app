@@ -1,6 +1,6 @@
 import {
   MajoritySchema,
-  type SessionPermission,
+  type SeatBlock,
   type VotingBallotDto,
   type VotingSessionStatus,
   type VotingSessionSummaryDto,
@@ -9,23 +9,28 @@ import {
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
 import { fullName } from '../../core/db/users.js';
-import type { VotingSession } from '../../generated/prisma/client.js';
-import type { BallotRow, SessionRow, TicketRow } from './repository.js';
+import type { VotingBallot, VotingSession } from '../../generated/prisma/client.js';
+import type { TicketRow } from './repository.js';
 
 export function isVisibleToMembers(session: VotingSession, now: Date): boolean {
   return session.publishedSince !== null && session.publishedSince <= now;
 }
 
+/** People vote in it by themselves, until a moment that was set. */
+export const isFormSession = ({ type }: Pick<VotingSession, 'type'>): boolean =>
+  type === 'FORM_PUBLIC' || type === 'FORM_SECRET';
+
 export function sessionStatus(session: VotingSession, now: Date): VotingSessionStatus {
   if (session.resultsPublished) return 'PUBLISHED';
-  if (session.startsAt && session.endsAt) return session.endsAt > now ? 'OPEN' : 'ENDED';
+  // A roll call and a show of hands have no end until their result is published
+  if (session.startsAt) return !session.endsAt || session.endsAt > now ? 'OPEN' : 'ENDED';
   if (session.publishedSince === null) return 'DRAFT';
   return session.publishedSince > now ? 'SCHEDULED' : 'READY';
 }
 
 export function toSummaryDto(
-  session: SessionRow,
-  permissions: ReadonlySet<SessionPermission>,
+  session: VotingSession,
+  numOfBallots: number,
   now: Date,
 ): VotingSessionSummaryDto {
   return {
@@ -53,33 +58,29 @@ export function toSummaryDto(
     createdAt: session.createdAt.toISOString(),
     updatedAt: session.updatedAt.toISOString(),
     status: sessionStatus(session, now),
-    canManage: permissions.size > 0,
-    myPermissions: [...permissions],
-    scrutineers: session.scrutineers.map((entry) => entry.userId),
-    helpers:
-      permissions.size > 0
-        ? session.helpers.map(({ userId, roleId, role }) => ({
-            userId,
-            roleId,
-            roleName: role.name,
-          }))
-        : [],
     quorumRule: session.quorumRule,
+    numOfBallots,
   };
 }
 
-/** The abstain option stays internal: clients express an abstention as `optionId: null`. */
-export function toBallotDto(ballot: BallotRow): VotingBallotDto {
+/** An abstention has no option: everybody sends and gets it as null. */
+export const optionIdOf = (ballotId: string, choice: number): string => `${ballotId}-${choice}`;
+
+export function toBallotDto(ballot: VotingBallot): VotingBallotDto {
   return {
     id: ballot.id,
     text: ballot.text,
     majority: MajoritySchema.parse(ballot.majority),
     isApproval: ballot.isApproval,
-    sortOrder: ballot.sortOrder,
-    options: ballot.options
-      .filter((option) => !option.isAbstain)
-      .map(({ id, label, sortOrder }) => ({ id, label, sortOrder })),
+    options: ballot.options.map((label, choice) => ({ id: optionIdOf(ballot.id, choice), label })),
   };
+}
+
+/** The place of an option in its ballot, null for an abstention, undefined when it is not there. */
+export function choiceOf(ballot: VotingBallot, optionId: string | null): number | null | undefined {
+  if (optionId === null) return null;
+  const choice = ballot.options.findIndex((_, index) => optionIdOf(ballot.id, index) === optionId);
+  return choice < 0 ? undefined : choice;
 }
 
 export function ticketStatus(ticket: {
@@ -95,7 +96,21 @@ export function holderName(ticket: TicketRow): string | null {
   return fullName(ticket.holder) || null;
 }
 
-export function toTicketDto(ticket: TicketRow, viewerId: string): VotingTicketDto {
+/** `isByRollCall`: only seats that are present can vote. */
+export function blockOf(
+  ticket: Pick<TicketRow, 'votedAt' | 'isGuest' | 'holderUserId' | 'holderEmail' | 'presentAt'>,
+  isByRollCall: boolean,
+): SeatBlock | null {
+  if (ticket.votedAt) return null;
+  if (!ticket.isGuest && !ticket.holderUserId && !ticket.holderEmail) return 'NO_VOTER';
+  return isByRollCall && !ticket.presentAt ? 'NOT_PRESENT' : null;
+}
+
+export function toTicketDto(
+  ticket: TicketRow,
+  viewerId: string,
+  isByRollCall = false,
+): VotingTicketDto {
   return {
     id: ticket.id,
     voterIdentifier: ticket.voterIdentifier,
@@ -111,5 +126,6 @@ export function toTicketDto(ticket: TicketRow, viewerId: string): VotingTicketDt
     signedInAt: iso(ticket.signedInAt),
     votedAt: iso(ticket.votedAt),
     presentAt: iso(ticket.presentAt),
+    blockedBy: blockOf(ticket, isByRollCall),
   };
 }

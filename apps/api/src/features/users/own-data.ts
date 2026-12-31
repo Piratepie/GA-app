@@ -82,8 +82,6 @@ const OWN_DATA = {
       },
     },
   },
-  scrutineerSessions: { select: { session } },
-  helperSessions: { select: { role: { select: { name: true } }, session } },
   // Only until such a vote opens
   plannedVotes: { select: { name: true, willStartAt: true, willEndAt: true } },
   // How somebody voted in a secret vote is not known, so it cannot be here
@@ -99,9 +97,8 @@ const OWN_DATA = {
       ipAddress: true,
       userAgent: true,
       session,
-      publicChoices: {
-        select: { ballot: { select: { text: true } }, option: { select: { label: true } } },
-      },
+      event,
+      votes: { select: { ballot: { select: { text: true, options: true } }, choice: true } },
     },
   },
   previousHolderChanges: { select: ticketChange },

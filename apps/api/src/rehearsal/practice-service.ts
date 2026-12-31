@@ -62,7 +62,7 @@ export class PracticeService {
     return rawToken;
   }
 
-  /** Everybody votes who has not yet, except for guests and people that somebody plays. */
+  /** Everybody votes who can and has not yet, except for guests and people that somebody plays. */
   async vote(sessionId: string): Promise<number> {
     const session = await this.asChair((call) =>
       call<VotingSessionDto>('GET', `/voting-sessions/${sessionId}`),
@@ -73,7 +73,9 @@ export class PracticeService {
         : conflict('VOTING_NOT_STARTED', 'Voting has not started yet');
     }
     const taken = await this.takenIds();
-    const seats = session.tickets.filter((seat) => seat.votedAt === null && !seat.isGuest);
+    const seats = session.tickets.filter(
+      (seat) => !seat.votedAt && !seat.isGuest && !seat.blockedBy,
+    );
     let count = 0;
     for (const [holder, own] of Map.groupBy(seats, (seat) => seat.holderUserId)) {
       if (!holder || taken.has(holder)) continue;

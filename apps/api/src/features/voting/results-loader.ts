@@ -8,14 +8,14 @@ export async function loadResults(
   repo: VotingRepository,
   session: VotingSession,
 ): Promise<VotingResultsDto> {
-  const [ballots, totals, ticketTotals] = await Promise.all([
+  const [ballots, votes, ticketTotals] = await Promise.all([
     repo.listBallots(session.id),
-    repo.listTotals(session.id),
+    repo.listVotes(session.id),
     repo.ticketTotals(session.id),
   ]);
   const attendance =
     session.type === 'ROLL_CALL'
-      ? await repo.listTickets(session.id).then((tickets) => ({
+      ? await repo.listTickets({ sessionId: session.id }).then((tickets) => ({
           present: tickets.filter((t) => t.presentAt).map((t) => t.label),
           absent: tickets.filter((t) => !t.presentAt).map((t) => t.label),
         }))
@@ -23,11 +23,8 @@ export async function loadResults(
   return computeResults({
     session,
     ballots,
-    totals,
+    votes,
     ticketTotals,
-    ...(session.type === 'FORM_PUBLIC' || session.type === 'IMMEDIATE'
-      ? { publicChoices: await repo.listPublicChoices(session.id) }
-      : {}),
     ...(attendance ? { attendance } : {}),
   });
 }

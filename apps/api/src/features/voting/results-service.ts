@@ -13,24 +13,25 @@ import {
 import type { BadgeAwarder } from '../../core/badges/awarder.js';
 import { badRequest, conflict, forbidden, tooManyRequests } from '../../core/errors.js';
 import { describeMajority } from '../../core/majority.js';
-import { sessionPermissionsOf } from '../../core/permissions/index.js';
 import { FixedWindowLimiter } from '../../core/rate-limit.js';
 import { buildXlsx, type SheetSpec } from '../../core/spreadsheet.js';
-import { Prisma, type VotingSession } from '../../generated/prisma/client.js';
-import { holderName, sessionStatus, toTicketDto } from './mappers.js';
-import { findQuorum } from './quorum.js';
-import type {
-  BallotRow,
-  OptionTotal,
-  PublicChoice,
-  SessionRow,
-  TicketRow,
-  Tx,
-  VotingRepository,
-} from './repository.js';
+import { Prisma, type VotingBallot, type VotingSession } from '../../generated/prisma/client.js';
+import { alreadyVoted, sessionNotFound, ticketNotFound } from './errors.js';
+import {
+  choiceOf,
+  holderName,
+  isFormSession,
+  optionIdOf,
+  sessionStatus,
+  toTicketDto,
+} from './mappers.js';
+import type { VotingNews } from './news.js';
+import { findQuorum, isByRollCall, seatsOf, totalWeight } from './quorum.js';
+import type { Choice, TicketRow, Tx, VotingRepository } from './repository.js';
 import { loadResults } from './results-loader.js';
 import { issueQrCode, verifyCheckIn } from './roll-call-qr.js';
-import type { Actor, VotingSessionsService } from './service.js';
+import { type Actor, mayCheckVotes, type VotingSessionsService } from './service.js';
+import { weightCells } from './voter-roll.js';
 
 /** Few enough that nobody can guess the number on the screen. */
 const MAX_CHECK_IN_TRIES = 5;
@@ -48,23 +49,13 @@ const WINNER_LABELS = {
   ELECTED: 'Elected',
 } as const;
 
-/** A roll call has no secrets for its helpers: its result is the list they tick off. */
-function mayPreview(session: SessionRow, actor: Actor): boolean {
-  const permissions = sessionPermissionsOf(session, actor);
-  return (
-    permissions.has('voting.view') ||
-    permissions.has('voting.run') ||
-    permissions.has('voting.publish') ||
-    (session.type === 'ROLL_CALL' && permissions.size > 0)
-  );
-}
-
 export class VotingResultsService {
   private readonly checkInTries = new FixedWindowLimiter(MAX_CHECK_IN_TRIES, CHECK_IN_WINDOW_MS);
 
   constructor(
     private readonly repo: VotingRepository,
     private readonly sessions: VotingSessionsService,
+    private readonly news: VotingNews,
     private readonly badges: BadgeAwarder,
   ) {}
 
@@ -79,59 +70,56 @@ export class VotingResultsService {
   /** Who is present now; the results have who was present at the time of the vote. */
   async getQuorum(id: string): Promise<QuorumDto | null> {
     const session = await this.repo.findSession(id);
-    if (!session) throw this.sessions.sessionNotFound();
+    if (!session) throw sessionNotFound();
     return findQuorum(this.repo, session);
   }
 
-  private assertMayReadResults(session: SessionRow, actor: Actor): void {
+  private assertMayReadResults(session: VotingSession, actor: Actor): void {
     if (session.resultsPublished) return;
-    if (!mayPreview(session, actor)) {
+    if (!mayCheckVotes(actor)) {
       throw forbidden('RESULTS_NOT_PUBLISHED', 'The results have not been published yet');
     }
-    // Not even an administrator may see how an open vote is going.
-    if (sessionStatus(session, new Date()) === 'OPEN') {
+    // Not even an administrator may see how an open vote is going. Of a show of hands and a roll
+    // call they see what was written down so far.
+    if (isFormSession(session) && sessionStatus(session, new Date()) === 'OPEN') {
       throw conflict('SESSION_ACTIVE', 'Results are available once voting has ended');
     }
   }
 
   async publish(id: string, actor: Actor): Promise<VotingSessionDto> {
     await this.repo.withLockedSession(id, async (tx, session) => {
-      if (!session) throw this.sessions.sessionNotFound();
+      if (!session) throw sessionNotFound();
       if (session.resultsPublished) return;
-      const status = sessionStatus(session, new Date());
-      if (status === 'OPEN') {
+      this.assertHeld(session);
+      if (isFormSession(session) && sessionStatus(session, new Date()) === 'OPEN') {
         throw conflict('SESSION_ACTIVE', 'Stop the voting before publishing the results');
-      }
-      if (session.type !== 'IMMEDIATE' && session.type !== 'ROLL_CALL' && status !== 'ENDED') {
-        throw conflict('SESSION_NOT_ENDED', 'There are no results to publish yet');
       }
       await this.markPublished(tx, session);
     });
     await this.awardBadges(id);
-    await this.sessions.notifySessionChanged(id);
+    await this.news.sessionChanged(id);
     return this.sessions.getDetail(id, actor);
   }
 
-  /** Entering counts and publishing them are two permissions, although one request can do both. */
-  private async assertMayPublish(id: string, actor: Actor): Promise<void> {
-    const session = await this.sessions.requireVisible(id, actor);
-    if (!sessionPermissionsOf(session, actor).has('voting.publish')) {
-      throw forbidden('FORBIDDEN', 'Your roles do not allow publishing the results');
+  private assertHeld(session: VotingSession): void {
+    if (!session.startsAt) {
+      throw conflict('VOTING_NOT_STARTED', 'Open it first');
     }
   }
 
   private async markPublished(tx: Tx, session: VotingSession): Promise<void> {
-    // From here on, a change of the settings leaves the majorities of this vote alone.
-    await this.repo.lockMajorities(tx);
     const now = new Date();
     await this.repo.updateSession(
       session.id,
       {
         resultsPublished: true,
-        // A form vote already has the quorum of the moment it started.
-        ...(session.startsAt
+        // A form vote already has its end, and the quorum of the moment it started.
+        ...(isFormSession(session)
           ? {}
-          : { appliedQuorum: (await findQuorum(this.repo, session, tx)) ?? Prisma.DbNull }),
+          : {
+              endsAt: now,
+              appliedQuorum: (await findQuorum(this.repo, session, tx)) ?? Prisma.DbNull,
+            }),
         publishedAt: now,
         // Published results must be reachable for members, also when the session was still a draft.
         ...(session.publishedSince && session.publishedSince <= now ? {} : { publishedSince: now }),
@@ -147,19 +135,19 @@ export class VotingResultsService {
     input: ImmediateResultsInput,
     actor: Actor,
   ): Promise<VotingResultsDto> {
-    if (input.publish) await this.assertMayPublish(id, actor);
     await this.repo.withLockedSession(id, async (tx, session) => {
-      if (!session) throw this.sessions.sessionNotFound();
+      if (!session) throw sessionNotFound();
       if (session.type !== 'IMMEDIATE') {
         throw badRequest('WRONG_SESSION_TYPE', 'Only immediate sessions accept manual counts');
       }
+      this.assertHeld(session);
       this.assertNotPublished(session);
       const seatsWithChoice = input.ballotCounts.flatMap((count) =>
         Object.keys(count.seatChoices ?? {}),
       );
       // Whoever voted on something took part, also when their box was not ticked.
       const participants = [...new Set([...input.participantSeatIds, ...seatsWithChoice])];
-      const tickets = await this.repo.listTickets(id, {}, tx);
+      const tickets = await this.repo.listTickets({ sessionId: id }, {}, tx);
       assertKnownSeats(tickets, participants);
       const ballots = await this.repo.listBallots(id, tx);
       // Statutes 33.8(a): not more votes than of the seats that took part, when those were ticked.
@@ -167,17 +155,15 @@ export class VotingResultsService {
       const maxWeight = tickets
         .filter((ticket) => counted.size === 0 || counted.has(ticket.id))
         .reduce((sum, ticket) => sum + ticket.weight, 0);
-      await this.repo.replaceTotals(tx, id, toOptionTotals(ballots, input.ballotCounts, maxWeight));
-      await this.repo.replaceSeatChoices(
-        tx,
-        id,
-        toSeatChoices(ballots, input.ballotCounts, tickets),
-      );
+      await this.repo.replaceVotes(tx, id, [
+        ...toTotals(ballots, input.ballotCounts, maxWeight),
+        ...toSeatVotes(ballots, input.ballotCounts, tickets),
+      ]);
       await this.repo.setPresentSeats(tx, id, participants, new Date());
       if (input.publish) await this.markPublished(tx, session);
     });
     if (input.publish) await this.awardBadges(id);
-    await this.sessions.notifySessionChanged(id);
+    await this.news.sessionChanged(id);
     return this.getResults(id, actor);
   }
 
@@ -185,8 +171,9 @@ export class VotingResultsService {
 
   async qrToken(id: string): Promise<RollCallQrTokenDto> {
     const session = await this.repo.findSession(id);
-    if (!session) throw this.sessions.sessionNotFound();
+    if (!session) throw sessionNotFound();
     const secret = this.requireRollCallSecret(session);
+    this.assertHeld(session);
     this.assertNotPublished(session);
     const now = new Date();
     const { token, number, expiresAt } = issueQrCode(secret, id, now);
@@ -206,6 +193,7 @@ export class VotingResultsService {
   ): Promise<RollCallCheckInDto> {
     const session = await this.sessions.requireVisible(id, actor);
     const secret = this.requireRollCallSecret(session);
+    this.assertHeld(session);
     this.assertNotPublished(session);
     if (!this.checkInTries.hit(`${id}:${actor.id}`)) {
       throw tooManyRequests('TOO_MANY_CHECK_INS', 'Too many attempts. Wait a minute.');
@@ -215,10 +203,10 @@ export class VotingResultsService {
     await this.changePresence(id, (tx) =>
       this.repo.markPresent(tx, { sessionId: id, holderUserId: actor.id }, new Date()),
     );
-    const seats = await this.repo.listTickets(id, { holderUserId: actor.id });
+    const seats = await this.repo.listTickets({ sessionId: id }, { holderUserId: actor.id });
     const first = seats.find((seat) => seat.presentAt)?.presentAt;
     if (!first) throw forbidden('NOT_SEAT_HOLDER', 'You do not hold a seat in this roll call');
-    for (const seat of seats) this.sessions.publishTicket(id, seat);
+    for (const seat of seats) this.news.ticketChanged(id, seat);
     await this.badges.awardIfEligible(actor.id, 'PRESENT');
     return { presentAt: first.toISOString(), seats: seats.map((seat) => seat.label) };
   }
@@ -229,13 +217,43 @@ export class VotingResultsService {
     present: boolean,
     actor: Actor,
   ): Promise<VotingTicketDto> {
+    const session = await this.repo.findSession(id);
+    if (session && isFormSession(session)) {
+      return this.setPresenceInVote(id, ticketId, present, actor);
+    }
     await this.changePresence(id, (tx) =>
       this.repo.markPresent(tx, { sessionId: id, id: ticketId }, present ? new Date() : null),
     );
-    const ticket = await this.repo.findTicket(id, ticketId);
-    if (!ticket) throw this.sessions.ticketNotFound();
-    this.sessions.publishTicket(id, ticket);
+    const ticket = await this.repo.findTicket({ sessionId: id }, ticketId);
+    if (!ticket) throw ticketNotFound();
+    this.news.ticketChanged(id, ticket);
     return toTicketDto(ticket, actor.id);
+  }
+
+  /** For somebody who comes in while a vote is open and its roll call is already over. */
+  private async setPresenceInVote(
+    id: string,
+    ticketId: string,
+    present: boolean,
+    actor: Actor,
+  ): Promise<VotingTicketDto> {
+    const presentAt = present ? new Date() : null;
+    const { session, ticket } = await this.repo.withLockedSession(id, async (tx, session) => {
+      if (!session) throw sessionNotFound();
+      if (sessionStatus(session, new Date()) !== 'OPEN') {
+        throw conflict('SESSION_NOT_ACTIVE', 'Voting is not open');
+      }
+      if (!isByRollCall(session)) {
+        throw conflict('NO_ROLL_CALL', 'No roll call decides who can vote here');
+      }
+      const ticket = await this.repo.findTicket({ sessionId: id }, ticketId, tx);
+      if (!ticket) throw ticketNotFound();
+      if (ticket.votedAt) throw alreadyVoted();
+      await this.repo.markPresent(tx, { sessionId: id, id: ticketId }, presentAt);
+      return { session, ticket: { ...ticket, presentAt } };
+    });
+    await this.news.presenceChanged(session, [ticket]);
+    return toTicketDto(ticket, actor.id, true);
   }
 
   async saveRollCall(
@@ -243,17 +261,18 @@ export class VotingResultsService {
     input: { presentSeatIds?: string[]; publish: boolean },
     actor: Actor,
   ): Promise<VotingResultsDto> {
-    if (input.publish) await this.assertMayPublish(id, actor);
-    if (input.presentSeatIds) await this.assertMayCheckIn(id, actor);
     await this.changePresence(id, async (tx, session) => {
       if (input.presentSeatIds) {
-        assertKnownSeats(await this.repo.listTickets(id, {}, tx), input.presentSeatIds);
+        assertKnownSeats(
+          await this.repo.listTickets({ sessionId: id }, {}, tx),
+          input.presentSeatIds,
+        );
         await this.repo.setPresentSeats(tx, id, input.presentSeatIds, new Date());
       }
       if (input.publish) await this.markPublished(tx, session);
     });
     if (input.publish) await this.awardBadges(id);
-    await this.sessions.notifySessionChanged(id);
+    await this.news.sessionChanged(id);
     return this.getResults(id, actor);
   }
 
@@ -266,38 +285,55 @@ export class VotingResultsService {
     const session = await this.repo.findSession(id);
     if (!session) return;
     if (session.type !== 'ROLL_CALL') {
-      const team = [
-        ...new Set([...session.scrutineers, ...session.helpers].map(({ userId }) => userId)),
-      ];
+      const team = await this.repo.listScrutineers();
       await runInBatches(team, (userId) =>
         this.badges.awardIfEligible(userId, 'SCRUTINEER', 'MASTER_COUNTER'),
       );
       return;
     }
-    const seats = await this.repo.listTickets(id);
+    const seats = await this.repo.listTickets({ sessionId: id });
     const present = [
       ...new Set(seats.flatMap((seat) => (seat.presentAt && seat.holderUserId) || [])),
     ];
     await runInBatches(present, (userId) => this.badges.awardIfEligible(userId, 'PRESENT'));
   }
 
-  private async assertMayCheckIn(id: string, actor: Actor): Promise<void> {
-    const session = await this.sessions.requireVisible(id, actor);
-    if (!sessionPermissionsOf(session, actor).has('voting.checkin')) {
-      throw forbidden('FORBIDDEN', 'Your roles do not allow changing who is present');
-    }
-  }
-
-  private changePresence(
+  /** A change also counts in the open votes that use this roll call, for seats that did not vote. */
+  private async changePresence(
     id: string,
     fn: (tx: Tx, session: VotingSession) => Promise<void>,
   ): Promise<void> {
-    return this.repo.withLockedSession(id, async (tx, session) => {
-      if (!session) throw this.sessions.sessionNotFound();
+    const changed = await this.repo.withLockedSession(id, async (tx, session) => {
+      if (!session) throw sessionNotFound();
       if (session.type !== 'ROLL_CALL') throw this.notARollCall();
+      this.assertHeld(session);
       this.assertNotPublished(session);
+      const votes = await this.repo.lockVotesOf(tx, id, new Date());
+      const before = votes.length > 0 ? await this.repo.listTickets({ sessionId: id }, {}, tx) : [];
       await fn(tx, session);
+      if (votes.length === 0) return [];
+      const wasPresent = new Map(before.map((seat) => [seat.id, seat.presentAt !== null]));
+      const seats = (await this.repo.listTickets({ sessionId: id }, {}, tx)).filter(
+        (seat) => wasPresent.get(seat.id) !== (seat.presentAt !== null),
+      );
+      for (const vote of votes) {
+        for (const { voterIdentifier, presentAt } of seats) {
+          await this.repo.markPresent(
+            tx,
+            { sessionId: vote.id, voterIdentifier, votedAt: null },
+            presentAt,
+          );
+        }
+      }
+      return votes.map((vote) => ({ vote, codes: seats.map((seat) => seat.voterIdentifier) }));
     });
+    for (const { vote, codes } of changed) {
+      const tickets = await this.repo.listTickets(
+        { sessionId: vote.id },
+        { voterIdentifier: { in: codes }, votedAt: null },
+      );
+      await this.news.presenceChanged(vote, tickets);
+    }
   }
 
   private requireRollCallSecret(session: VotingSession): string {
@@ -394,14 +430,18 @@ export class VotingResultsService {
   /** Who voted and when, and who handed a seat to whom. Never contains a choice. */
   async exportVoters(id: string): Promise<{ name: string; file: Buffer }> {
     const session = await this.repo.findSession(id);
-    if (!session) throw this.sessions.sessionNotFound();
+    if (!session) throw sessionNotFound();
     const [tickets, changes] = await Promise.all([
-      this.repo.listTickets(id),
-      this.repo.listHolderChanges({ ticket: { sessionId: id } }),
+      seatsOf(this.repo, session),
+      this.repo.listHolderChanges({
+        ticket: session.eventId ? { eventId: session.eventId } : { sessionId: id },
+        // The list goes on after this vote, and later changes are not part of it
+        ...(session.endsAt ? { changedAt: { lte: session.endsAt } } : {}),
+      }),
     ]);
-    const historyOf = (ticketId: string) =>
+    const historyOf = (voterIdentifier: string) =>
       changes
-        .filter((change) => change.ticketId === ticketId)
+        .filter((change) => change.ticket.voterIdentifier === voterIdentifier)
         .map(
           (change) =>
             `${change.changedAt.toISOString()}: ${change.previousHolderUserId ?? 'nobody'} to ` +
@@ -409,6 +449,7 @@ export class VotingResultsService {
             (change.reason ? ` (${change.reason})` : ''),
         )
         .join('\n');
+    const total = totalWeight(tickets);
     const file = await buildXlsx([
       {
         name: 'Voters',
@@ -416,6 +457,7 @@ export class VotingResultsService {
           'voterIdentifier',
           'label',
           'weight',
+          'weightPercentage',
           'holderUserId',
           'holderName',
           'holderEmail',
@@ -427,10 +469,10 @@ export class VotingResultsService {
           'userAgent',
           'reassignments',
         ],
-        rows: tickets.map((ticket) => [
+        rows: tickets.map((ticket, index) => [
           ticket.voterIdentifier,
           ticket.label,
-          ticket.weight,
+          ...weightCells(ticket.weight, index + 2, total),
           ticket.holderUserId,
           holderName(ticket),
           ticket.holderEmail,
@@ -440,7 +482,7 @@ export class VotingResultsService {
           ticket.presentAt,
           ticket.ipAddress,
           ticket.userAgent,
-          historyOf(ticket.id),
+          historyOf(ticket.voterIdentifier),
         ]),
       },
     ]);
@@ -455,37 +497,32 @@ function assertKnownSeats(tickets: readonly TicketRow[], seatIds: readonly strin
   }
 }
 
-/** Assumes that `toOptionTotals` has already checked the ballots. */
-function toSeatChoices(
-  ballots: readonly BallotRow[],
+type WrittenVote = Choice & { ticketId: string | null; weight: bigint };
+
+/** Assumes that `toTotals` has already checked the ballots. */
+function toSeatVotes(
+  ballots: readonly VotingBallot[],
   counts: ImmediateResultsInput['ballotCounts'],
   tickets: readonly TicketRow[],
-): Array<Omit<PublicChoice, 'weight'>> {
-  const labels = new Map(tickets.map((ticket) => [ticket.id, ticket.label]));
+): WrittenVote[] {
+  const weights = new Map(tickets.map((ticket) => [ticket.id, ticket.weight]));
   return counts.flatMap(({ ballotId, seatChoices = {} }) => {
     const ballot = ballots.find((candidate) => candidate.id === ballotId);
-    return Object.entries(seatChoices).map(([ticketId, choice]) => {
-      const option = ballot?.options.find((candidate) =>
-        choice === null ? candidate.isAbstain : candidate.id === choice && !candidate.isAbstain,
-      );
-      if (!option) {
+    return Object.entries(seatChoices).map(([ticketId, optionId]) => {
+      const choice = ballot && choiceOf(ballot, optionId);
+      if (choice === undefined) {
         throw badRequest('INVALID_COUNTS', `"${ballot?.text}" does not have one of these options`);
       }
-      return {
-        ballotId,
-        ticketId,
-        optionId: option.id,
-        voterLabelSnapshot: labels.get(ticketId) ?? '',
-      };
+      return { ballotId, choice, ticketId, weight: BigInt(weights.get(ticketId) ?? 0) };
     });
   });
 }
 
-function toOptionTotals(
-  ballots: readonly BallotRow[],
+function toTotals(
+  ballots: readonly VotingBallot[],
   counts: ImmediateResultsInput['ballotCounts'],
   maxWeight: number,
-): OptionTotal[] {
+): WrittenVote[] {
   const byBallot = new Map(counts.map((count) => [count.ballotId, count]));
   const known = new Set(ballots.map((ballot) => ballot.id));
   if (byBallot.size !== counts.length || counts.some((count) => !known.has(count.ballotId))) {
@@ -495,25 +532,29 @@ function toOptionTotals(
     const count = byBallot.get(ballot.id);
     // Recorded per seat: the choices themselves are the result.
     if (count?.seatChoices) return [];
-    const options = ballot.options.filter((option) => !option.isAbstain);
-    const optionIds = new Set(options.map((option) => option.id));
-    if (Object.keys(count?.optionWeights ?? {}).some((optionId) => !optionIds.has(optionId))) {
+    const { optionWeights = {}, abstainWeight = 0 } = count ?? {};
+    if (Object.keys(optionWeights).some((id) => choiceOf(ballot, id) === undefined)) {
       throw badRequest('INVALID_COUNTS', `"${ballot.text}" does not have one of these options`);
     }
-    const totals = ballot.options.map((option) => ({
-      ballotId: ballot.id,
-      optionId: option.id,
-      totalWeight: BigInt(
-        option.isAbstain ? (count?.abstainWeight ?? 0) : (count?.optionWeights[option.id] ?? 0),
-      ),
-    }));
-    if (totals.reduce((sum, total) => sum + total.totalWeight, 0n) > BigInt(maxWeight)) {
+    const weights: Array<[number | null, number]> = [
+      ...ballot.options.map((_, choice): [number, number] => [
+        choice,
+        optionWeights[optionIdOf(ballot.id, choice)] ?? 0,
+      ]),
+      [null, abstainWeight],
+    ];
+    if (weights.reduce((sum, [, weight]) => sum + BigInt(weight), 0n) > BigInt(maxWeight)) {
       throw badRequest(
         'INVALID_COUNTS',
         `The counts for "${ballot.text}" are higher than the ${maxWeight} votes of the seats that took part`,
       );
     }
-    return totals;
+    return weights.map(([choice, weight]) => ({
+      ballotId: ballot.id,
+      choice,
+      ticketId: null,
+      weight: BigInt(weight),
+    }));
   });
 }
 

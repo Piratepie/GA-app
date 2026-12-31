@@ -7,7 +7,6 @@ import {
   MIN_TICKET_WEIGHT,
   ROLL_CALL_NUMBER_LENGTH,
 } from '../constants/index.js';
-import { SESSION_PERMISSIONS } from '../permissions/catalog.js';
 import { MajoritySchema } from './majorities.js';
 import { PublicationMomentSchema } from './publication.js';
 
@@ -59,6 +58,8 @@ export const QuorumSchema = z.object({
   /** Seats of the vote that the roll call does not have. They count as absent. */
   seatsNotOnRollCall: z.number().int(),
   rollCallName: z.string(),
+  /** Decides who can vote. Null in votes from before it did. */
+  rollCallId: z.string().nullable().default(null),
 });
 export type QuorumDto = z.infer<typeof QuorumSchema>;
 
@@ -68,7 +69,6 @@ export const QuorumResponseSchema = z.object({ quorum: QuorumSchema.nullable() }
 export const VotingOptionSchema = z.object({
   id: z.string(),
   label: z.string(),
-  sortOrder: z.number().int(),
 });
 export type VotingOptionDto = z.infer<typeof VotingOptionSchema>;
 
@@ -76,11 +76,14 @@ export const VotingBallotSchema = z.object({
   id: z.string(),
   text: z.string(),
   majority: MajoritySchema,
-  sortOrder: z.number().int(),
   isApproval: z.boolean(),
   options: z.array(VotingOptionSchema),
 });
 export type VotingBallotDto = z.infer<typeof VotingBallotSchema>;
+
+/** Why nobody can vote with a seat: nobody holds it, or it was absent at the last roll call. */
+export const SeatBlockSchema = z.enum(['NO_VOTER', 'NOT_PRESENT']);
+export type SeatBlock = z.infer<typeof SeatBlockSchema>;
 
 export const VotingTicketSchema = z.object({
   id: z.string(),
@@ -98,6 +101,7 @@ export const VotingTicketSchema = z.object({
   signedInAt: z.string().nullable(),
   votedAt: z.string().nullable(),
   presentAt: z.string().nullable(),
+  blockedBy: SeatBlockSchema.nullable(),
 });
 export type VotingTicketDto = z.infer<typeof VotingTicketSchema>;
 
@@ -122,20 +126,21 @@ export const VotingSessionSummarySchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   status: VotingSessionStatusSchema,
-  /** True when the current user has any of the permissions below in this session. */
-  canManage: z.boolean(),
-  myPermissions: z.array(z.enum(SESSION_PERMISSIONS)),
-  scrutineers: z.array(z.string()),
-  /** People with one role in this session only. Empty for those who cannot manage it. */
-  helpers: z.array(z.object({ userId: z.string(), roleId: z.string(), roleName: z.string() })),
   quorumRule: QuorumRuleSchema,
+  /** The questions to vote on; none in a roll call. */
+  numOfBallots: z.number().int(),
 });
 export type VotingSessionSummaryDto = z.infer<typeof VotingSessionSummarySchema>;
 
 export const VotingSessionSchema = VotingSessionSummarySchema.extend({
   ballots: z.array(VotingBallotSchema),
-  /** Every seat for managers; only the seats they hold for everyone else. */
+  /**
+   * Every seat for who manages or checks votes; only their own for everyone else. Until a vote of
+   * an event opens, these are the seats on the list of the event.
+   */
   tickets: z.array(VotingTicketSchema),
+  /** Of all seats, to show the weight of one as a percentage. */
+  totalWeight: z.number().int(),
   /**
    * For somebody without a seat, until voting closes: who holds the seat of their own National
    * Organisation. `name` is null when nobody does. It never says whether that person has voted.
@@ -164,8 +169,6 @@ const sessionFields = {
   description: z.string().trim().max(10_000),
   eventId: z.string().min(1).nullable(),
   publishedSince: PublicationMomentSchema.nullable(),
-  scrutineers: z.array(userId).max(100),
-  helpers: z.array(z.object({ userId, roleId: z.string().min(1) })).max(200),
   quorumRule: QuorumRuleSchema,
 };
 
@@ -176,8 +179,6 @@ export const CreateVotingSessionSchema = z.object({
   isWeighted: z.boolean().default(false),
   eventId: sessionFields.eventId.default(null),
   publishedSince: sessionFields.publishedSince.default(null),
-  scrutineers: sessionFields.scrutineers.default([]),
-  helpers: sessionFields.helpers.default([]),
   quorumRule: sessionFields.quorumRule.default('HALF_OF_VOTES'),
 });
 export type CreateVotingSessionInput = z.infer<typeof CreateVotingSessionSchema>;
@@ -190,7 +191,7 @@ export type UpdateVotingSessionInput = z.infer<typeof UpdateVotingSessionSchema>
 export const BallotInputSchema = z
   .object({
     text: z.string().trim().min(1, 'Ballot question is required').max(2_000),
-    /** The id of one of the majorities under Settings > Assembly Rules. */
+    /** The id of one of `MAJORITIES`. */
     majorityType: z.string().min(1).max(60),
     /** Yes or no to one proposal: the first option adopts it and the second one rejects it. */
     isApproval: z.boolean().default(false),
@@ -228,30 +229,32 @@ export const AddVotersSchema = z.object({
 });
 export type AddVotersPayload = z.input<typeof AddVotersSchema>;
 
-export const VoterRollResponseSchema = z.object({
-  tickets: z.array(VotingTicketSchema),
-  count: z.number().int(),
-  totalWeight: z.number().int(),
-  /** Seats nobody can vote with yet: no holder, or a holder who never signed in. */
-  missingHolderCount: z.number().int(),
-  warnings: z.array(z.string()),
+/** Who may vote: one list for all votes of an event, or the list of a vote without an event. */
+export const SeatListSchema = z.object({
+  /** The id of the event, or of the vote. */
+  id: z.string(),
+  name: z.string(),
+  isOfEvent: z.boolean(),
+  /** False when every seat counts once, whatever its weight. A list of an event is for both. */
+  isWeighted: z.boolean(),
+  seats: z.array(VotingTicketSchema),
 });
-export type VoterRollDto = z.infer<typeof VoterRollResponseSchema>;
+export type SeatListDto = z.infer<typeof SeatListSchema>;
 
-export const ImportVotersFromSessionSchema = z.object({ sourceSessionId: z.string().min(1) });
+export const CopySeatsSchema = z.object({ fromListId: z.string().min(1) });
 
 const MAX_VOTING_MINUTES = 366 * 24 * 60;
 
 export const StartVotingSessionSchema = z
   .object({
-    /** Counted by the clock of the server. */
+    /** Counted by the clock of the server. A roll call and a show of hands have no end time. */
     minutes: z.number().int().positive().max(MAX_VOTING_MINUTES).optional(),
     /** Instead of `minutes`: a time that somebody typed. */
     endsAt: isoDate.optional(),
     timezone: z.string().trim().min(1).max(100).optional(),
     sendOpenEmail: z.boolean().default(false),
   })
-  .refine(({ minutes, endsAt }) => (minutes === undefined) !== (endsAt === undefined), {
+  .refine(({ minutes, endsAt }) => minutes === undefined || endsAt === undefined, {
     path: ['endsAt'],
     message: 'Send either minutes or endsAt',
   });
@@ -349,8 +352,10 @@ export const GuestVotingSessionSchema = z.object({
   ticketId: z.string(),
   seatLabel: z.string(),
   weight: z.number().int(),
+  totalWeight: z.number().int(),
   isWeighted: z.boolean(),
   votedAt: z.string().nullable(),
+  blockedBy: SeatBlockSchema.nullable(),
   ballots: z.array(VotingBallotSchema),
 });
 export type GuestVotingSessionDto = z.infer<typeof GuestVotingSessionSchema>;

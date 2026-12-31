@@ -4,10 +4,11 @@ import type { AppDeps } from '../../types.js';
 type Deps = Pick<AppDeps, 'prisma' | 'logger'>;
 
 /**
- * Runs every minute, and before a vote is deleted. PostgreSQL stamps each row with the transaction that wrote it. A vote marks its
- * seat and adds to the totals in one transaction, so those stamps show who chose what to somebody
- * with access to the database. Once a secret vote has ended, this writes the totals again in one
- * transaction for all votes together, in a new file without the older copies of those rows.
+ * Runs every minute, and before a vote is deleted. PostgreSQL stamps each row with the transaction
+ * that wrote it. A vote marks its seat and adds to the totals in one transaction, so those stamps
+ * show who chose what to somebody with access to the database. Once a secret vote has ended, this
+ * writes the totals again in one transaction for all votes together, in a new file without the
+ * older copies of those rows.
  */
 export async function eraseVoteTrails(deps: Deps, now = new Date()): Promise<void> {
   const { prisma, logger } = deps;
@@ -36,11 +37,11 @@ async function rewriteTotals(tx: Prisma.TransactionClient, now: Date): Promise<s
     ORDER BY id
     FOR UPDATE`;
   if (ended.length > 0) {
-    await tx.$executeRaw`LOCK TABLE voting_results IN ACCESS EXCLUSIVE MODE`;
-    const totals = await tx.votingResult.findMany();
+    await tx.$executeRaw`LOCK TABLE votes IN ACCESS EXCLUSIVE MODE`;
+    const votes = await tx.vote.findMany();
     // Not VACUUM: that keeps old rows as long as any other transaction might still ask for them.
-    await tx.$executeRaw`TRUNCATE voting_results`;
-    await tx.votingResult.createMany({ data: totals });
+    await tx.$executeRaw`TRUNCATE votes`;
+    await tx.vote.createMany({ data: votes });
   }
   return ended.map(({ id }) => id);
 }

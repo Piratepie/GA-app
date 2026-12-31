@@ -3,12 +3,14 @@ import {
   type PlanVotingInput,
   type VotingSessionDto,
 } from '@ga-app/shared';
-import { AppError, badRequest, conflict, forbidden } from '../../core/errors.js';
+import { AppError, badRequest, conflict } from '../../core/errors.js';
 import { planJob } from '../../core/jobs/plan.js';
 import { isModuleEnabled } from '../../core/modules/registry.js';
-import { findAdministrators, sessionPermissionsOf } from '../../core/permissions/index.js';
+import { findPeopleWith } from '../../core/permissions/index.js';
 import type { VotingSession } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
+import { sessionNotFound } from './errors.js';
+import { VotingNews } from './news.js';
 import { NO_PLAN, VotingRepository } from './repository.js';
 import { type Actor, assertFormSession, VotingSessionsService } from './service.js';
 
@@ -27,6 +29,7 @@ export class PlannedVotes {
   constructor(
     private readonly repo: VotingRepository,
     private readonly sessions: VotingSessionsService,
+    private readonly news: VotingNews,
     private readonly deps: Pick<
       AppDeps,
       'prisma' | 'jobs' | 'logger' | 'notifier' | 'activity' | 'realtime'
@@ -45,20 +48,13 @@ export class PlannedVotes {
         `Voting must stay open for at least ${MIN_SESSION_DURATION_MINUTES} minutes`,
       );
     }
-    const session = await this.repo.findSession(id);
-    const maySetUp = session && sessionPermissionsOf(session, actor).has('voting.setup');
     const plan = {
       willStartAt,
       willEndAt,
       willSendEmail: input.sendOpenEmail,
       plannedById: actor.id,
     };
-    await this.change(id, plan, ({ publishedSince }) => {
-      const isPublishedByThen = publishedSince !== null && publishedSince <= willStartAt;
-      if (!isPublishedByThen && !maySetUp) {
-        throw forbidden('FORBIDDEN', 'Opening this draft would publish it, which you may not do');
-      }
-    });
+    await this.change(id, plan);
     await planJob(this.deps, OPEN_PLANNED_VOTES_JOB, willStartAt);
     return this.sessions.getDetail(id, actor);
   }
@@ -68,13 +64,9 @@ export class PlannedVotes {
     return this.sessions.getDetail(id, actor);
   }
 
-  private async change(
-    id: string,
-    plan: VotingPlan,
-    check: (session: VotingSession) => void = () => undefined,
-  ): Promise<void> {
+  private async change(id: string, plan: VotingPlan): Promise<void> {
     await this.repo.withLockedSession(id, async (tx, session) => {
-      if (!session) throw this.sessions.sessionNotFound();
+      if (!session) throw sessionNotFound();
       assertFormSession(session);
       if (session.startsAt) {
         throw conflict('SESSION_ALREADY_STARTED', 'This session has already been started');
@@ -82,10 +74,9 @@ export class PlannedVotes {
       if (session.archivedAt) {
         throw conflict('SESSION_ARCHIVED', 'Unarchive the session before starting it');
       }
-      check(session);
       await this.repo.updateSession(id, plan, tx);
     });
-    await this.sessions.notifySessionChanged(id);
+    await this.news.sessionChanged(id);
   }
 
   /** Opens every vote whose moment has come, also when that was while the server was down. */
@@ -132,8 +123,7 @@ export class PlannedVotes {
     this.deps.logger.warn({ sessionId: id, code: reason.code }, 'A planned vote could not open');
     const session = await this.repo.findSession(id);
     if (!session) return;
-    await this.sessions.notifySessionChanged(id);
-    const helpers = session.helpers.filter(({ role }) => role.permissions.includes('voting.run'));
+    await this.news.sessionChanged(id);
     await this.deps.notifier.notify(
       {
         event: 'voting.notOpened',
@@ -142,10 +132,7 @@ export class PlannedVotes {
         path: `/voting/${id}/manage`,
       },
       [
-        ...session.scrutineers.map(({ userId }) => userId),
-        ...helpers.map(({ userId }) => userId),
-        ...(await findAdministrators(this.deps.prisma)),
-        // May have the permission through a role of the organisation
+        ...(await findPeopleWith(this.deps.prisma, ['voting.manage'])),
         ...(plannedById ? [plannedById] : []),
       ],
     );
@@ -154,5 +141,7 @@ export class PlannedVotes {
 
 export function openPlannedVotes(deps: AppDeps, now?: Date): Promise<void> {
   const repo = new VotingRepository(deps.prisma);
-  return new PlannedVotes(repo, new VotingSessionsService(repo, deps), deps).openDue(now);
+  const news = new VotingNews(repo, deps);
+  const sessions = new VotingSessionsService(repo, news, deps);
+  return new PlannedVotes(repo, sessions, news, deps).openDue(now);
 }

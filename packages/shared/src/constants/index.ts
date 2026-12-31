@@ -484,6 +484,7 @@ export const VOTER_ROLL_COLUMNS = [
   'voterIdentifier',
   'label',
   'weight',
+  'weightPercentage',
   'holderUserId',
   'holderEmail',
   'isGuest',

@@ -145,9 +145,12 @@ export async function completeLogin(
     },
   });
 
+  const current = await withPermissions(prisma, user);
+
   // Auto-match pending non-guest voting seats by email (case-insensitive). Not a seat that they
   // may not have (Statutes 19.1b and 38.8): it stays without a holder, and the voter list says so.
-  if (profile.email.trim().length > 0) {
+  const checksVotes = !current.isAdmin && current.permissions.has('voting.view');
+  if (profile.email.trim().length > 0 && !checksVotes) {
     const maySitInAssembly = mayRepresent(profile.roles, parseRoleMapping(config.roleMapping));
     await prisma.$executeRaw`
       UPDATE "voting_tickets" t
@@ -156,10 +159,6 @@ export async function completeLogin(
         AND "is_guest" = false
         AND "holder_email" IS NOT NULL
         AND LOWER("holder_email") = LOWER(${profile.email.trim()})
-        AND NOT EXISTS (
-          SELECT 1 FROM "voting_scrutineers" s
-          WHERE s."session_id" = t."session_id" AND s."user_id" = ${user.id}
-        )
         AND (${maySitInAssembly} OR EXISTS (
           SELECT 1 FROM "voting_sessions" v
           WHERE v."id" = t."session_id" AND v."event_id" IS NULL
@@ -171,7 +170,7 @@ export async function completeLogin(
 
   return {
     user,
-    authUser: toAuthUserDto(await withPermissions(prisma, user), config),
+    authUser: toAuthUserDto(current, config),
     rawToken,
     becameAdmin: isBootstrapAdmin && !existingUser?.isAdmin,
   };

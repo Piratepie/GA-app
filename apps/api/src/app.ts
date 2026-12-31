@@ -45,8 +45,8 @@ import { createDraftsRoutes, createTopicsRoutes } from './features/topics/routes
 import { createUsersRoutes } from './features/users/routes.js';
 import { listVoteDecisions } from './features/voting/decisions.js';
 import { createGuestVoteRoutes, createVotingRoutes } from './features/voting/routes.js';
+import { createSeatListRoutes } from './features/voting/seat-list-routes.js';
 import { listVoteRecords } from './features/voting/vote-records.js';
-import { createVotingWeightsRoutes } from './features/voting-weights/routes.js';
 import { createRehearsalRoutes, mayJoinRehearsal } from './rehearsal/routes.js';
 import type { AppDeps, AppEnv } from './types.js';
 
@@ -181,7 +181,7 @@ export function createApp(deps: AppDeps) {
     .route('/api/v1/drafts', createDraftsRoutes(deps))
     .route('/api/v1/opportunities', createOpportunitiesRoutes(deps))
     .route('/api/v1/voting-sessions', createVotingRoutes(deps))
-    .route('/api/v1/voting-weights', createVotingWeightsRoutes(deps))
+    .route('/api/v1/seat-lists', createSeatListRoutes(deps))
     .route('/api/v1/vote', createGuestVoteRoutes(deps))
     .route('/api/v1/communications', createCommunicationsRoutes(deps))
     .route('/api/v1/calendar', createCalendarRoutes(deps))

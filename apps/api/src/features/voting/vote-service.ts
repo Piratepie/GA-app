@@ -6,10 +6,13 @@ import type {
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
 import { AppError, badRequest, conflict, forbidden } from '../../core/errors.js';
-import type { VotingSession } from '../../generated/prisma/client.js';
-import { sessionStatus, toBallotDto } from './mappers.js';
-import type { BallotRow, Tx, VotingRepository } from './repository.js';
-import { assertFormSession, type VotingSessionsService } from './service.js';
+import type { VotingBallot, VotingSession } from '../../generated/prisma/client.js';
+import { alreadyVoted, sessionNotFound, ticketNotFound } from './errors.js';
+import { choiceOf, sessionStatus, toBallotDto } from './mappers.js';
+import type { VotingNews } from './news.js';
+import { blockIn, isByRollCall, seatsOf, totalWeight } from './quorum.js';
+import type { Choice, Tx, VotingRepository } from './repository.js';
+import { assertFormSession } from './service.js';
 
 export interface VoteRequest {
   sessionId: string;
@@ -29,37 +32,39 @@ const MAX_USER_AGENT_LENGTH = 300;
  * name the ballot only, so that a choice can never end up in a log through an error.
  */
 function resolveChoices(
-  ballots: readonly BallotRow[],
+  ballots: readonly VotingBallot[],
   choices: readonly BallotChoice[],
-): Array<{ ballotId: string; optionId: string }> {
+): Choice[] {
   const byBallot = new Map(choices.map((choice) => [choice.ballotId, choice.optionId]));
   if (byBallot.size !== choices.length || choices.length !== ballots.length) {
     throw badRequest('INVALID_BALLOT', 'Answer every ballot exactly once');
   }
   return ballots.map((ballot) => {
-    if (!byBallot.has(ballot.id)) {
+    const optionId = byBallot.get(ballot.id);
+    if (optionId === undefined) {
       throw badRequest('INVALID_BALLOT', 'Answer every ballot exactly once');
     }
-    const optionId = byBallot.get(ballot.id) ?? null;
-    const option = ballot.options.find((candidate) =>
-      optionId === null ? candidate.isAbstain : !candidate.isAbstain && candidate.id === optionId,
-    );
-    if (!option) {
+    const choice = choiceOf(ballot, optionId);
+    if (choice === undefined) {
       throw badRequest('INVALID_BALLOT', 'The chosen option does not belong to this ballot');
     }
-    return { ballotId: ballot.id, optionId: option.id };
+    return { ballotId: ballot.id, choice };
   });
 }
 
 export class VoteService {
   constructor(
     private readonly repo: VotingRepository,
-    private readonly sessions: VotingSessionsService,
+    private readonly news: VotingNews,
   ) {}
 
   async pending(userId: string): Promise<PendingVotesDto> {
     const grouped = new Map<string, PendingVotesDto['sessions'][number]>();
-    for (const { session, ...ticket } of await this.repo.pendingTickets(userId, new Date())) {
+    for (const { session, presentAt, ...ticket } of await this.repo.pendingTickets(
+      userId,
+      new Date(),
+    )) {
+      if (!session || (isByRollCall(session) && !presentAt)) continue;
       const entry = grouped.get(session.id) ?? {
         sessionId: session.id,
         name: session.name,
@@ -81,14 +86,14 @@ export class VoteService {
       // Database errors can quote statement parameters, which would put a secret vote in the logs.
       throw new Error('Vote could not be stored');
     }
-    const ticket = await this.repo.findTicket(request.sessionId, request.ticketId);
-    if (ticket) this.sessions.publishTicket(request.sessionId, ticket);
+    const ticket = await this.repo.findTicket({ sessionId: request.sessionId }, request.ticketId);
+    if (ticket) this.news.ticketChanged(request.sessionId, ticket);
     return { recorded: true, votedAt: votedAt.toISOString() };
   }
 
   private async recordVote(tx: Tx, request: VoteRequest): Promise<Date> {
-    const session = await this.repo.lockSessionForVote(tx, request.sessionId);
-    if (!session) throw this.sessions.sessionNotFound();
+    const session = await this.repo.lockShared(tx, request.sessionId);
+    if (!session) throw sessionNotFound();
     assertFormSession(session);
 
     const previous = await this.findPreviousVote(tx, request);
@@ -107,6 +112,7 @@ export class VoteService {
       ticketId,
       holderUserId,
       idempotencyKey,
+      mustBePresent: isByRollCall(session),
       ipAddress: request.ipAddress,
       userAgent: request.userAgent?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
       now,
@@ -115,16 +121,18 @@ export class VoteService {
       // Lost a race: another request used this seat, or it was reassigned a moment ago.
       const concurrent = await this.findPreviousVote(tx, request);
       if (concurrent) return concurrent;
+      const seat = await this.repo.findTicketRaw(ticketId, tx);
+      if (seat && blockIn(session, seat) === 'NOT_PRESENT') {
+        throw forbidden('NOT_PRESENT', 'This seat was not present at the last roll call');
+      }
       throw this.notHolder();
     }
-    await this.repo.addToTotals(tx, sessionId, choices, claimed.weight);
+    // Only one of the two: a secret vote must never leave a row that names the seat
     if (session.type === 'FORM_PUBLIC') {
-      await this.repo.insertPublicChoices(
-        tx,
-        sessionId,
-        { id: ticketId, label: claimed.label },
-        choices,
-      );
+      const ticket = { id: ticketId, weight: claimed.weight };
+      await this.repo.insertPublicVotes(tx, sessionId, ticket, choices);
+    } else {
+      await this.repo.addToTotals(tx, sessionId, choices, claimed.weight);
     }
     return now;
   }
@@ -132,13 +140,13 @@ export class VoteService {
   /** Returns the original time for a retry with the same key; throws when the seat is used up. */
   private async findPreviousVote(tx: Tx, request: VoteRequest): Promise<Date | null> {
     const ticket = await this.repo.findTicketRaw(request.ticketId, tx);
-    if (!ticket || ticket.sessionId !== request.sessionId) throw this.sessions.ticketNotFound();
+    if (!ticket || ticket.sessionId !== request.sessionId) throw ticketNotFound();
     if (request.holderUserId !== null && ticket.holderUserId !== request.holderUserId) {
       throw this.notHolder();
     }
     if (!ticket.votedAt) return null;
     if (ticket.idempotencyKey === request.idempotencyKey) return ticket.votedAt;
-    throw this.sessions.alreadyVoted();
+    throw alreadyVoted();
   }
 
   private assertOpen(session: VotingSession, now: Date): void {
@@ -161,15 +169,16 @@ export class VoteService {
       this.repo.findSession(sessionId),
       this.repo.listBallots(sessionId),
     ]);
-    if (!session) throw this.sessions.sessionNotFound();
+    if (!session) throw sessionNotFound();
     const now = new Date();
     const status = sessionStatus(session, now);
-    if (status === 'OPEN' && (await this.repo.markGuestSignedIn(ticketId, now))) {
-      const signedIn = await this.repo.findTicket(sessionId, ticketId);
-      if (signedIn) this.sessions.publishTicket(sessionId, signedIn);
+    let ticket = await this.repo.findTicket({ sessionId }, ticketId);
+    if (!ticket) throw ticketNotFound();
+    const blockedBy = blockIn(session, ticket);
+    if (status === 'OPEN' && !blockedBy && (await this.repo.markGuestSignedIn(ticketId, now))) {
+      ticket = { ...ticket, signedInAt: now };
+      this.news.ticketChanged(sessionId, ticket);
     }
-    const ticket = await this.repo.findTicket(sessionId, ticketId);
-    if (!ticket) throw this.sessions.ticketNotFound();
     return {
       sessionId,
       name: session.name,
@@ -181,8 +190,10 @@ export class VoteService {
       ticketId,
       seatLabel: ticket.label,
       weight: ticket.weight,
+      totalWeight: totalWeight(await seatsOf(this.repo, session)),
       isWeighted: session.isWeighted,
       votedAt: iso(ticket.votedAt),
+      blockedBy,
       ballots: ballots.map(toBallotDto),
     };
   }

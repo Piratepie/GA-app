@@ -1,6 +1,5 @@
 import { type DecisionBallotDto, type DecisionKind, lacksQuorum } from '@ga-app/shared';
-import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
-import type { BallotRow, PublicChoice } from './repository.js';
+import type { Prisma, PrismaClient, VotingBallot } from '../../generated/prisma/client.js';
 import { computeResults } from './results.js';
 
 export interface VoteDecision {
@@ -31,16 +30,13 @@ const ON_RECORD = (now: Date) =>
  */
 export async function listVoteDecisions(prisma: PrismaClient): Promise<VoteDecision[]> {
   const where = ON_RECORD(new Date());
-  const [sessions, seats, choices] = await Promise.all([
+  const [sessions, seats] = await Promise.all([
     prisma.votingSession.findMany({
       where,
       include: {
         event: { select: { name: true } },
-        results: true,
-        ballots: {
-          orderBy: { sortOrder: 'asc' },
-          include: { options: { orderBy: { sortOrder: 'asc' } } },
-        },
+        votes: { select: { ballotId: true, choice: true, weight: true } },
+        ballots: { orderBy: { sortOrder: 'asc' } },
       },
     }),
     prisma.votingTicket.groupBy({
@@ -48,37 +44,19 @@ export async function listVoteDecisions(prisma: PrismaClient): Promise<VoteDecis
       where: { session: where },
       _sum: { weight: true },
     }),
-    // A show of hands that was written down per seat has no other totals.
-    prisma.votingPublicChoice.findMany({
-      where: { session: { AND: [where, { type: 'IMMEDIATE' }] } },
-      select: {
-        sessionId: true,
-        ballotId: true,
-        optionId: true,
-        ticketId: true,
-        voterLabelSnapshot: true,
-        ticket: { select: { weight: true } },
-      },
-    }),
   ]);
   const totalWeights = new Map(seats.map((seat) => [seat.sessionId, seat._sum.weight ?? 0]));
-  const choicesOf = Map.groupBy(choices, (choice) => choice.sessionId);
 
   return sessions.map((session) => {
-    const publicChoices = (choicesOf.get(session.id) ?? []).map(
-      ({ ticket, ...choice }): PublicChoice => ({ ...choice, weight: ticket.weight }),
-    );
     const { ballots, quorum } = computeResults({
       session,
       ballots: session.ballots,
-      totals: session.results,
-      publicChoices,
+      votes: session.votes.map((vote) => ({ ...vote, ticket: null })),
       // Of these, only the total is used for the result of a ballot.
       ticketTotals: {
         totalWeight: totalWeights.get(session.id) ?? 0,
         votedWeight: 0,
         presentWeight: 0,
-        remaining: 0,
       },
     });
     const rows = new Map(session.ballots.map((ballot) => [ballot.id, ballot]));
@@ -96,7 +74,7 @@ export async function listVoteDecisions(prisma: PrismaClient): Promise<VoteDecis
   });
 }
 
-const registerFieldsOf = (ballot: BallotRow | undefined) => ({
+const registerFieldsOf = (ballot: VotingBallot | undefined) => ({
   kind: ballot?.decisionKind ?? 'OTHER',
   isIncluded: ballot?.inRegister ?? true,
 });

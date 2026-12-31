@@ -4,55 +4,41 @@ import {
   MajoritySchema,
   type VotingResultsDto,
 } from '@ga-app/shared';
-import type { VotingSession } from '../../generated/prisma/client.js';
+import type { VotingBallot, VotingSession } from '../../generated/prisma/client.js';
+import { optionIdOf } from './mappers.js';
 import { storedQuorum } from './quorum.js';
-import type { BallotRow, OptionTotal, PublicChoice, TicketTotals } from './repository.js';
+import type { TicketTotals, VoteRow } from './repository.js';
 
 export interface ResultsInput {
   session: VotingSession;
-  ballots: readonly BallotRow[];
-  totals: readonly OptionTotal[];
+  ballots: readonly VotingBallot[];
+  /** Of a secret vote there are only totals. */
+  votes: readonly VoteRow[];
   ticketTotals: TicketTotals;
-  /** Must be left out for FORM_SECRET sessions. */
-  publicChoices?: readonly PublicChoice[];
   attendance?: { present: string[]; absent: string[] };
 }
 
-function sumPerOption(choices: readonly PublicChoice[]): Map<string, bigint> {
-  const sums = new Map<string, bigint>();
-  for (const { optionId, weight } of choices) {
-    sums.set(optionId, (sums.get(optionId) ?? 0n) + BigInt(weight));
-  }
-  return sums;
-}
-
-function computeBallot(input: ResultsInput, ballot: BallotRow): BallotResultDto {
-  const choices = (input.publicChoices ?? []).filter((choice) => choice.ballotId === ballot.id);
-  const isPerSeat = input.session.type === 'IMMEDIATE' && choices.length > 0;
+function computeBallot(input: ResultsInput, ballot: VotingBallot): BallotResultDto {
+  const votes = input.votes.filter((vote) => vote.ballotId === ballot.id);
+  const perSeat = votes.flatMap(({ choice, ticket }) => (ticket ? [{ choice, ...ticket }] : []));
+  const isPerSeat = input.session.type === 'IMMEDIATE' && perSeat.length > 0;
   const showVoters = isPerSeat || input.session.type === 'FORM_PUBLIC';
-  const weightOf = isPerSeat
-    ? sumPerOption(choices)
-    : new Map(
-        input.totals
-          .filter((total) => total.ballotId === ballot.id)
-          .map((total) => [total.optionId, total.totalWeight]),
-      );
-  const votersOf = (optionId: string) =>
-    choices
-      .filter((choice) => choice.optionId === optionId)
-      .map((choice) => choice.voterLabelSnapshot);
+  const weightOf = (choice: number | null) =>
+    votes.filter((vote) => vote.choice === choice).reduce((sum, vote) => sum + vote.weight, 0n);
+  const votersOf = (choice: number | null) =>
+    perSeat.filter((vote) => vote.choice === choice).map((vote) => vote.label);
 
-  const options = ballot.options.filter((option) => !option.isAbstain);
-  const abstain = ballot.options.find((option) => option.isAbstain);
+  const options = ballot.options.map((label, choice) => ({
+    id: optionIdOf(ballot.id, choice),
+    label,
+    choice,
+    weight: weightOf(choice),
+  }));
   const majority = MajoritySchema.parse(ballot.majority);
   const evaluation = evaluateBallot(
-    {
-      id: ballot.id,
-      majority,
-      optionIds: options.map((option) => option.id),
-    },
-    Object.fromEntries(options.map((option) => [option.id, weightOf.get(option.id) ?? 0n])),
-    abstain ? (weightOf.get(abstain.id) ?? 0n) : 0n,
+    { id: ballot.id, majority, optionIds: options.map((option) => option.id) },
+    Object.fromEntries(options.map((option) => [option.id, option.weight])),
+    weightOf(null),
     BigInt(input.ticketTotals.totalWeight),
   );
 
@@ -71,18 +57,18 @@ function computeBallot(input: ResultsInput, ballot: BallotRow): BallotResultDto 
     options: options.map((option) => ({
       optionId: option.id,
       label: option.label,
-      weight: Number(weightOf.get(option.id) ?? 0n),
+      weight: Number(option.weight),
       rawPercent: evaluation.rawPercentages[option.id] ?? 0,
       validPercent: evaluation.validPercentages[option.id] ?? 0,
-      ...(showVoters ? { voters: votersOf(option.id) } : {}),
+      ...(showVoters ? { voters: votersOf(option.choice) } : {}),
     })),
-    ...(showVoters && abstain ? { abstainVoters: votersOf(abstain.id) } : {}),
+    ...(showVoters ? { abstainVoters: votersOf(null) } : {}),
     ...(isPerSeat
       ? {
           seatChoices: Object.fromEntries(
-            choices.map((choice) => [
-              choice.ticketId,
-              choice.optionId === abstain?.id ? null : choice.optionId,
+            perSeat.map(({ id, choice }) => [
+              id,
+              choice === null ? null : optionIdOf(ballot.id, choice),
             ]),
           ),
         }

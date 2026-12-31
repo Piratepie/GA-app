@@ -1,6 +1,15 @@
 import ExcelJS from 'exceljs';
 
-export type CellValue = string | number | boolean | Date | null;
+/** Excel works the formula out again when somebody changes the file. */
+export interface PercentageCell {
+  formula: string;
+  result: number;
+}
+
+export type CellValue = string | number | boolean | Date | PercentageCell | null;
+
+const isPercentage = (value: CellValue | undefined): value is PercentageCell =>
+  typeof value === 'object' && value !== null && 'formula' in value;
 
 export interface SheetSpec {
   name: string;
@@ -34,6 +43,8 @@ export async function buildXlsx(sheets: readonly SheetSpec[]): Promise<Buffer> {
       column.width = Math.min(longest + 2, MAX_COLUMN_WIDTH);
       if (spec.rows.some((row) => row[index] instanceof Date)) {
         column.numFmt = 'yyyy-mm-dd hh:mm:ss';
+      } else if (spec.rows.some((row) => isPercentage(row[index]))) {
+        column.numFmt = '0.000%';
       }
     });
   }
@@ -89,10 +100,16 @@ export function parseCsv(input: string): string[][] {
   return rows.filter((cells) => cells.some((value) => value.trim() !== ''));
 }
 
-/** A date or a time as ISO text in whole seconds, because Excel keeps both as a fraction of a day. */
+/**
+ * A date or a time as ISO text in whole seconds, because Excel keeps both as a fraction of a day. A
+ * percentage as Excel shows it, such as `7.5%`, and not as the 0.075 that is in the file.
+ */
 function cellText(cell: ExcelJS.Cell): string {
   const value = cell.value;
   const result = value && typeof value === 'object' && 'result' in value ? value.result : value;
+  if (typeof result === 'number' && cell.numFmt?.includes('%')) {
+    return `${Number((result * 100).toPrecision(12))}%`;
+  }
   if (!(result instanceof Date)) return cell.text ?? '';
   return new Date(Math.round(result.getTime() / 1000) * 1000).toISOString();
 }

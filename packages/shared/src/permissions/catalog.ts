@@ -12,13 +12,7 @@ export const PERMISSIONS = [
   'topics.review',
   'organisations.manage',
   'voting.view',
-  'voting.create',
-  'voting.setup',
-  'voting.run',
-  'voting.checkin',
-  'voting.seats',
-  'voting.publish',
-  'voting.delete',
+  'voting.manage',
   'delegations.submit',
   'delegations.manage',
   'opportunities.create',
@@ -37,18 +31,6 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-/** The part that can also be given for one single vote. Scrutineers of a vote have all of these. */
-export const SESSION_PERMISSIONS = [
-  'voting.view',
-  'voting.setup',
-  'voting.run',
-  'voting.checkin',
-  'voting.seats',
-  'voting.publish',
-] as const satisfies readonly Permission[];
-
-export type SessionPermission = (typeof SESSION_PERMISSIONS)[number];
-
 const isPermission = (value: string): value is Permission =>
   (PERMISSIONS as readonly string[]).includes(value);
 
@@ -56,7 +38,7 @@ const isPermission = (value: string): value is Permission =>
 export function toPermissionSet(names: Iterable<string>): Set<Permission> {
   const result = new Set([...names].filter(isPermission));
   if (result.has('topics.manage')) result.add('topics.review');
-  if (result.has('voting.delete')) result.add('voting.view');
+  if (result.has('voting.manage')) result.add('voting.view');
   if (result.has('agenda.manage')) result.add('agenda.propose');
   if (result.has('proposals.manage')) result.add('proposals.submit');
   if (result.has('rehearsal.manage')) result.add('rehearsal.join');
@@ -64,8 +46,4 @@ export function toPermissionSet(names: Iterable<string>): Set<Permission> {
   if (result.has('opportunities.manage')) result.add('opportunities.create');
   if (result.has('delegations.manage')) result.add('delegations.submit');
   return result;
-}
-
-export function sessionPart(permissions: ReadonlySet<Permission>): SessionPermission[] {
-  return SESSION_PERMISSIONS.filter((permission) => permissions.has(permission));
 }

@@ -2,11 +2,10 @@ import {
   PermissionRoleSchema,
   PermissionRolesResponseSchema,
   SavePermissionRoleSchema,
-  VotingRolesResponseSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { body, errors, json } from '../../core/openapi.js';
-import { defineRoute, requireAdmin, requireAuth } from '../../core/permissions/index.js';
+import { defineRoute, requireAdmin } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { RolesRepository } from './repository.js';
 import { RolesService } from './service.js';
@@ -28,22 +27,6 @@ export function createRolesRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       responses: { 200: json('All roles with their members', PermissionRolesResponseSchema) },
     }),
     async (c) => c.json({ roles: await service.list() }, 200),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/voting',
-      tags,
-      policy: requireAuth,
-      responses: {
-        200: json(
-          'Roles that can be given in one vote, without members',
-          VotingRolesResponseSchema,
-        ),
-      },
-    }),
-    async (c) => c.json(await service.listForVoting(), 200),
   );
 
   router.openapi(

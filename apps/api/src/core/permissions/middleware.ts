@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { Permission, SessionPermission } from '@ga-app/shared';
+import type { Permission } from '@ga-app/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { CookieOptions } from 'hono/utils/cookie';
@@ -10,7 +10,7 @@ import { getClientIp } from '../client-ip.js';
 import { forbidden, tooManyRequests, unauthorized } from '../errors.js';
 import { FixedWindowLimiter } from '../rate-limit.js';
 import { isLoginTooOldForTeam } from './administrators.js';
-import { SESSION_ACCESS_INCLUDE, sessionPermissionsOf, withPermissions } from './effective.js';
+import { withPermissions } from './effective.js';
 import { tagPolicyMiddleware } from './policies.js';
 
 const SLIDING_REFRESH_THROTTLE_MS = 60 * 60 * 1000;
@@ -132,30 +132,6 @@ export function requirePermission(...anyOf: Permission[]): MiddlewareHandler<App
     }
     if (!anyOf.some((permission) => user.permissions.has(permission))) {
       throw forbidden('FORBIDDEN', 'Your roles do not allow this action');
-    }
-    await next();
-  });
-}
-
-/**
- * The same for the voting session in the `id` parameter, where scrutineers and helpers of that
- * session count too. Without arguments, any permission in the session is enough.
- */
-export function requireSessionPermission(...anyOf: SessionPermission[]): MiddlewareHandler<AppEnv> {
-  return tagPolicyMiddleware('sessionPermission', async (c, next) => {
-    const user = c.get('user');
-    if (!user) {
-      throw unauthorized();
-    }
-    const access = await c.get('deps').prisma.votingSession.findUnique({
-      where: { id: c.req.param('id') ?? '' },
-      select: SESSION_ACCESS_INCLUDE,
-    });
-    const mine = sessionPermissionsOf(access ?? { scrutineers: [], helpers: [] }, user);
-    const isAllowed =
-      anyOf.length === 0 ? mine.size > 0 : anyOf.some((permission) => mine.has(permission));
-    if (!isAllowed) {
-      throw forbidden('FORBIDDEN', 'Your roles do not allow this action in this voting session');
     }
     await next();
   });

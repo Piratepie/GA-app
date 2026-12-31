@@ -1,10 +1,5 @@
 import crypto from 'node:crypto';
-import {
-  BUILT_IN_BADGES,
-  type CategoryColor,
-  DEFAULT_MAJORITIES,
-  ESN_DEFAULT_ROLE_MAP,
-} from '@ga-app/shared';
+import { BUILT_IN_BADGES, type CategoryColor, ESN_DEFAULT_ROLE_MAP } from '@ga-app/shared';
 import { createId } from '@paralleldrive/cuid2';
 import type pg from 'pg';
 
@@ -318,17 +313,17 @@ export async function seedBaseFixtures(pool: pg.Pool): Promise<void> {
         "id", "app_title", "app_subtitle", "support_email", "timezone",
         "users_origin_display", "hide_qa_topics", "hide_opportunities", "hide_voting", "hide_badges",
         "enabled_languages", "default_language", "voting_entity_label",
-        "allowed_countries", "allowed_sections", "role_mapping", "majorities",
+        "allowed_countries", "allowed_sections", "role_mapping",
         "privacy_policy_url", "legal_entity_name", "updated_at"
       ) VALUES (
         1, 'GA app', 'General Assembly platform', 'support@esn.org', 'Europe/Brussels',
         'section', false, false, false, false,
         ARRAY['en'], 'en', 'Section',
-        ARRAY[]::text[], ARRAY[]::text[], $1::jsonb, $2::jsonb,
+        ARRAY[]::text[], ARRAY[]::text[], $1::jsonb,
         '', 'Erasmus Student Network', NOW()
       )
       ON CONFLICT ("id") DO NOTHING`,
-      [JSON.stringify(ESN_DEFAULT_ROLE_MAP), JSON.stringify(DEFAULT_MAJORITIES)],
+      [JSON.stringify(ESN_DEFAULT_ROLE_MAP)],
     );
 
     if (BUILT_IN_BADGES.length > 0) {

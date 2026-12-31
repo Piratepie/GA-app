@@ -37,12 +37,14 @@ export async function listVoteRecords(
       type: session.type,
       isVisible: isVisibleToMembers(session, now),
       results: session.resultsPublished ? await loadResults(repo, session) : null,
-      seats: (isRollCall ? await repo.listTickets(session.id) : []).map((ticket) => ({
-        label: ticket.label,
-        holder: holderName(ticket),
-        weight: ticket.weight,
-        isPresent: ticket.presentAt !== null,
-      })),
+      seats: (isRollCall ? await repo.listTickets({ sessionId: session.id }) : []).map(
+        (ticket) => ({
+          label: ticket.label,
+          holder: holderName(ticket),
+          weight: ticket.weight,
+          isPresent: ticket.presentAt !== null,
+        }),
+      ),
     });
   }
   return records;

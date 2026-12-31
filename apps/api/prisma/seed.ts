@@ -52,7 +52,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Utrecht',
     country: 'Netherlands',
     isAdmin: false,
-    roleIds: [],
+    roleIds: ['role-scrutineer'],
     isBanned: false,
   },
   {

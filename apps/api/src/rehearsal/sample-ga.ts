@@ -1,5 +1,4 @@
 import type {
-  AdminConfiguration,
   AgendaDto,
   AnswerProxyInput,
   BallotInput,
@@ -19,7 +18,6 @@ import {
   PRACTICE_ORGANISATIONS,
   PRACTICE_PEOPLE,
   PRACTICE_SEATS,
-  type PracticeSeat,
   SCRUTINEER_ID,
 } from './people.js';
 import { asPerson, type PracticeCall, type PracticeRequest } from './practice-client.js';
@@ -65,7 +63,7 @@ async function addPeople(prisma: PrismaClient): Promise<void> {
   });
 }
 
-/** Majorities, switched-off parts and permission roles are the real ones; people never are. */
+/** Switched-off parts and permission roles are the real ones; people never are. */
 async function copySettings(real: PrismaClient, practice: PrismaClient): Promise<void> {
   const settings = await real.appConfiguration.findUnique({ where: { id: 1 } });
   if (settings) {
@@ -78,8 +76,6 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
         // A practice GA must not send anything to the phones of real people
         hidePush: true,
         roleMapping: copied.roleMapping as Prisma.InputJsonValue,
-        majorities: copied.majorities as Prisma.InputJsonValue,
-        gaRules: copied.gaRules as Prisma.InputJsonValue,
         // Only the practice chair leads the practice GA, although the scrutineer is in the team too
         gaCtAreAdministrators: false,
         allowedCountries: [],
@@ -94,7 +90,7 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
     data: {
       name: 'Practice scrutineer',
       description: 'Lets the other practice delegates vote, check in and ask questions.',
-      permissions: ['rehearsal.manage'],
+      permissions: ['rehearsal.manage', 'voting.view'],
       members: { create: { userId: SCRUTINEER_ID } },
     },
   });
@@ -132,7 +128,6 @@ async function acceptProxies(call: PracticeCall): Promise<void> {
 const APPROVE_OR_REJECT = { isApproval: true, options: ['Approve', 'Reject'] };
 
 async function prepareGa(call: PracticeCall): Promise<void> {
-  const { gaRules } = await call<AdminConfiguration>('GET', '/configurations');
   const published = new Date(Date.now() - 60_000).toISOString();
   const event = await call<{ id: string }>('POST', '/events', {
     name: 'Practice GA',
@@ -147,20 +142,18 @@ async function prepareGa(call: PracticeCall): Promise<void> {
   const addVote = async (
     vote: Pick<CreateVotingSessionPayload, 'name' | 'description' | 'type' | 'quorumRule'>,
     ballots: BallotInput[],
-    seats: readonly PracticeSeat[] = PRACTICE_SEATS,
   ): Promise<string> => {
     const { id } = await call<{ id: string }>('POST', '/voting-sessions', {
       ...vote,
       isWeighted: true,
       eventId: event.id,
       publishedSince: published,
-      scrutineers: [SCRUTINEER_ID],
     } satisfies CreateVotingSessionPayload);
     if (ballots.length > 0) await call('PUT', `/voting-sessions/${id}/ballots`, { ballots });
-    await call('POST', `/voting-sessions/${id}/voters`, { voters: seats });
     return id;
   };
 
+  await call('POST', `/seat-lists/${event.id}/seats`, { voters: PRACTICE_SEATS });
   const rollCall = await addVote(
     {
       name: 'Roll call',
@@ -174,7 +167,7 @@ async function prepareGa(call: PracticeCall): Promise<void> {
     [
       {
         text: 'Approve the agenda?',
-        majorityType: gaRules.internalRulesMajority,
+        majorityType: 'SIMPLE',
         ...APPROVE_OR_REJECT,
       },
     ],
@@ -188,12 +181,12 @@ async function prepareGa(call: PracticeCall): Promise<void> {
     [
       {
         text: 'Approve the practice budget?',
-        majorityType: gaRules.internalRulesMajority,
+        majorityType: 'SIMPLE',
         ...APPROVE_OR_REJECT,
       },
       {
         text: 'Where should the next practice GA take place?',
-        majorityType: gaRules.otherMajority,
+        majorityType: 'RELATIVE',
         isApproval: false,
         options: ['Atlantis', 'Camelot', 'Moonbase'],
       },
@@ -206,7 +199,7 @@ async function prepareGa(call: PracticeCall): Promise<void> {
       type: 'FORM_PUBLIC',
       quorumRule: 'HALF_OF_SEATS',
     },
-    [{ text: 'Approve the change?', majorityType: gaRules.statutesMajority, ...APPROVE_OR_REJECT }],
+    [{ text: 'Approve the change?', majorityType: 'TWO_THIRDS', ...APPROVE_OR_REJECT }],
   );
 
   const wall = await call<{ id: string }>('POST', '/topics', {

@@ -5,10 +5,30 @@ import {
   VoterInputSchema,
 } from '@ga-app/shared';
 import { badRequest, conflict } from '../../core/errors.js';
-import { buildXlsx, parseCsv, parseXlsx } from '../../core/spreadsheet.js';
+import { buildXlsx, type CellValue, parseCsv, parseXlsx } from '../../core/spreadsheet.js';
+import { readWeights } from './voter-roll-weights.js';
 
 type Column = (typeof VOTER_ROLL_COLUMNS)[number];
 const MAX_REPORTED_ERRORS = 20;
+
+/** What a column can also be called, such as in the voter lists of the previous app. */
+const OTHER_TITLES: Partial<Record<Column, readonly string[]>> = {
+  label: ['name'],
+  weight: ['voteweight'],
+  weightPercentage: ['weight%', 'voteweight%', 'percentage', '%'],
+  holderEmail: ['email'],
+};
+
+export interface VoterRoll {
+  voters: VoterInput[];
+  /** The weights come from percentages, so they only mean something next to each other. */
+  areShares: boolean;
+}
+
+/** The two cells that say how many votes a seat has, for a sheet with the weight in column C. */
+export function weightCells(weight: number, row: number, totalWeight: number): CellValue[] {
+  return [weight, { formula: `C${row}/SUM(C:C)`, result: totalWeight && weight / totalWeight }];
+}
 
 export function buildVoterRollTemplate(): Promise<Buffer> {
   return buildXlsx([
@@ -20,6 +40,11 @@ export function buildVoterRollTemplate(): Promise<Buffer> {
         ['voterIdentifier', 'yes', 'Unique code of the seat, for example the section code'],
         ['label', 'yes', 'Unique name shown on the ballot and in the results'],
         ['weight', 'no', 'Whole number from 1 to 999999; always 1 in unweighted sessions'],
+        [
+          'weightPercentage',
+          'no',
+          'Instead of weight: the part of all votes, such as 7.5%. Together they are 100%',
+        ],
         ['holderUserId', 'no', 'ESN Accounts username of the person who votes with this seat'],
         ['holderEmail', 'no', 'Fallback: the seat is matched when this person first signs in'],
         ['isGuest', 'no', 'true for voters without an ESN account, who vote with a one-time code'],
@@ -42,11 +67,14 @@ async function readRows(buffer: Buffer, fileName: string): Promise<string[][]> {
 }
 
 /** Parses a complete file or throws: a roll is never imported partially. */
-export async function parseVoterRollFile(buffer: Buffer, fileName: string): Promise<VoterInput[]> {
+export async function parseVoterRollFile(buffer: Buffer, fileName: string): Promise<VoterRoll> {
   const [header, ...rows] = await readRows(buffer, fileName);
-  const normalized = (header ?? []).map((title) => title.trim().toLowerCase());
+  const normalized = (header ?? []).map((title) => title.toLowerCase().replace(/[^a-z%]/g, ''));
   const columnIndex = new Map<Column, number>(
-    VOTER_ROLL_COLUMNS.map((column) => [column, normalized.indexOf(column.toLowerCase())]),
+    VOTER_ROLL_COLUMNS.map((column) => {
+      const titles = [column.toLowerCase(), ...(OTHER_TITLES[column] ?? [])];
+      return [column, normalized.findIndex((title) => titles.includes(title))];
+    }),
   );
   const missing = (['voterIdentifier', 'label'] as const).filter(
     (column) => (columnIndex.get(column) ?? -1) < 0,
@@ -61,14 +89,22 @@ export async function parseVoterRollFile(buffer: Buffer, fileName: string): Prom
     throw badRequest('INVALID_FILE', `A session can have at most ${MAX_VOTERS_PER_SESSION} voters`);
   }
 
+  const cellOf = (row: readonly string[], column: Column) =>
+    (row[columnIndex.get(column) ?? -1] ?? '').trim();
+  const { weights, areShares } = readWeights(
+    rows.map((row) => ({
+      weight: cellOf(row, 'weight'),
+      percentage: cellOf(row, 'weightPercentage'),
+    })),
+  );
   const voters: VoterInput[] = [];
   const errors: string[] = [];
   rows.forEach((row, index) => {
-    const cell = (column: Column) => (row[columnIndex.get(column) ?? -1] ?? '').trim();
+    const cell = (column: Column) => cellOf(row, column);
     const parsed = VoterInputSchema.safeParse({
       voterIdentifier: cell('voterIdentifier'),
       label: cell('label'),
-      weight: cell('weight') === '' ? 1 : Number(cell('weight')),
+      weight: weights[index],
       holderUserId: cell('holderUserId') || null,
       holderEmail: cell('holderEmail') || null,
       isGuest: parseBoolean(cell('isGuest')),
@@ -87,7 +123,7 @@ export async function parseVoterRollFile(buffer: Buffer, fileName: string): Prom
       { rows: errors.slice(0, MAX_REPORTED_ERRORS) },
     );
   }
-  return voters;
+  return { voters, areShares };
 }
 
 export function assertUniqueSeats(

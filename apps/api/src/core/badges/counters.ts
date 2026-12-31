@@ -61,18 +61,11 @@ const inPosition =
     return user?.roles.some((role) => esnRoles.some((name) => matchEsnRole(role, name))) ? 1 : 0;
   };
 
-/** Votes with published results in which they were scrutineer, whether named or as a helper. */
-const votesScrutinised: Counter = (prisma, userId) =>
-  prisma.votingSession.count({
-    where: {
-      resultsPublished: true,
-      type: { not: 'ROLL_CALL' },
-      OR: [
-        { scrutineers: { some: { userId } } },
-        { helpers: { some: { userId, roleId: SCRUTINEER_ROLE } } },
-      ],
-    },
-  });
+/** Votes with published results, for somebody in the team that checks them. */
+const votesScrutinised: Counter = async (prisma, userId) =>
+  (await hasPermissionRole(prisma, userId, SCRUTINEER_ROLE))
+    ? prisma.votingSession.count({ where: { resultsPublished: true, type: { not: 'ROLL_CALL' } } })
+    : 0;
 
 /**
  * How far somebody is with each automatic badge. Only use what others can see anyway, because the
@@ -133,9 +126,6 @@ export const BADGE_COUNTERS: Record<AutomaticBadgeId, Counter> = {
   /** ESN Accounts has no role for them. */
   ORGANISING_COMMITTEE: inTeam('role-organising-committee'),
 
-  SCRUTINEER: async (prisma, userId) =>
-    (await hasPermissionRole(prisma, userId, SCRUTINEER_ROLE))
-      ? 1
-      : votesScrutinised(prisma, userId),
+  SCRUTINEER: inTeam(SCRUTINEER_ROLE),
   MASTER_COUNTER: votesScrutinised,
 };

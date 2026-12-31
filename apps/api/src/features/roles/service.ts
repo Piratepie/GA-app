@@ -2,10 +2,8 @@ import {
   MEMBERSHIP_BADGE_IDS,
   type PermissionRoleDto,
   type SavePermissionRoleInput,
-  sessionPart,
   toPermissionSet,
   USER_ROLES,
-  type VotingRolesDto,
 } from '@ga-app/shared';
 import type { BadgeAwarder } from '../../core/badges/awarder.js';
 import { fullName } from '../../core/db/users.js';
@@ -33,15 +31,6 @@ export class RolesService {
 
   async list(): Promise<PermissionRoleDto[]> {
     return (await this.repo.list()).map(toDto);
-  }
-
-  async listForVoting(): Promise<VotingRolesDto> {
-    const roles = (await this.repo.list()).map(({ id, name, permissions }) => ({
-      id,
-      name,
-      permissions: sessionPart(toPermissionSet(permissions)),
-    }));
-    return { roles: roles.filter((role) => role.permissions.length > 0) };
   }
 
   async save(id: string | null, input: SavePermissionRoleInput): Promise<PermissionRoleDto> {

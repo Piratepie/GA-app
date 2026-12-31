@@ -5,6 +5,7 @@
   "license": "EUPL-1.2",
   "type": "module",
   "files": [
+    "assets",
     "dist",
     "prisma",
     "prisma.config.ts"

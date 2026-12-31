@@ -1,5 +1,4 @@
 import {
-  AddVotersSchema,
   ApiErrorSchema,
   CreateGuestCodeSchema,
   CreateVotingSessionSchema,
@@ -7,14 +6,10 @@ import {
   ExtendVotingSessionSchema,
   GuestCodeResponseSchema,
   GuestVotingSessionSchema,
-  HolderCandidatesResponseSchema,
   ImmediateResultsSchema,
-  ImportVotersFromSessionSchema,
   PendingVotesResponseSchema,
   PlanVotingSchema,
   QuorumResponseSchema,
-  ReassignTicketSchema,
-  RegisteredVotersSchema,
   ReplaceBallotsSchema,
   RollCallCheckInResponseSchema,
   RollCallCheckInSchema,
@@ -24,10 +19,8 @@ import {
   StartVotingSessionSchema,
   SubmitGuestVoteSchema,
   SubmitVoteSchema,
-  TicketHistoryResponseSchema,
   UpdateVotingSessionSchema,
   VoteReceiptSchema,
-  VoterRollResponseSchema,
   VotingResultsSchema,
   VotingSessionSchema,
   VotingSessionsListResponseSchema,
@@ -35,9 +28,8 @@ import {
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import type { Context } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
 import { getClientIp } from '../../core/client-ip.js';
-import { badRequest, payloadTooLarge, unauthorized } from '../../core/errors.js';
+import { unauthorized } from '../../core/errors.js';
 import { xlsxResponse } from '../../core/http.js';
 import { body, currentUser, errors, json, xlsx } from '../../core/openapi.js';
 import {
@@ -45,17 +37,14 @@ import {
   requireAuth,
   requireGuestCode,
   requirePermission,
-  requireSessionPermission,
 } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
+import { VotingNews } from './news.js';
 import { PlannedVotes } from './planned-opening.js';
 import { VotingRepository } from './repository.js';
 import { VotingResultsService } from './results-service.js';
 import { VotingSessionsService } from './service.js';
 import { VoteService } from './vote-service.js';
-import { buildVoterRollTemplate, parseVoterRollFile } from './voter-roll.js';
-
-const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 
 const IdParam = z.object({ id: z.string().min(1) });
 const TicketParams = IdParam.extend({ ticketId: z.string().min(1) });
@@ -63,21 +52,18 @@ const GuestParams = z.object({ sessionId: z.string().min(1) });
 
 const TAGS = ['Voting'];
 
-const importBodyLimit = bodyLimit({
-  maxSize: MAX_IMPORT_BYTES,
-  onError: () => {
-    throw payloadTooLarge('FILE_TOO_LARGE', 'A voter roll file can be at most 5 MB');
-  },
-});
+const manage = requirePermission('voting.manage');
+const check = requirePermission('voting.view');
 
 function createServices(deps: AppDeps) {
   const repo = new VotingRepository(deps.prisma);
-  const sessions = new VotingSessionsService(repo, deps);
+  const news = new VotingNews(repo, deps);
+  const sessions = new VotingSessionsService(repo, news, deps);
   return {
     sessions,
-    planned: new PlannedVotes(repo, sessions, deps),
-    votes: new VoteService(repo, sessions),
-    results: new VotingResultsService(repo, sessions, deps.badges),
+    planned: new PlannedVotes(repo, sessions, news, deps),
+    votes: new VoteService(repo, news),
+    results: new VotingResultsService(repo, sessions, news, deps.badges),
   };
 }
 
@@ -130,7 +116,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/',
       tags: TAGS,
-      policy: requirePermission('voting.create'),
+      policy: manage,
       module: 'voting',
       request: { body: body(CreateVotingSessionSchema) },
       responses: { 201: json('Created session', VotingSessionSchema), ...errors },
@@ -156,7 +142,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'put',
       path: '/{id}',
       tags: TAGS,
-      policy: requireSessionPermission('voting.setup'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam, body: body(UpdateVotingSessionSchema) },
       responses: { 200: json('Updated session', VotingSessionSchema), ...errors },
@@ -173,7 +159,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'delete',
       path: '/{id}',
       tags: TAGS,
-      policy: requirePermission('voting.delete'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam },
       responses: { 204: { description: 'Deleted' }, ...errors },
@@ -190,7 +176,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
         method: 'post',
         path: `/{id}/${action}`,
         tags: TAGS,
-        policy: requireSessionPermission('voting.setup'),
+        policy: manage,
         module: 'voting',
         request: { params: IdParam },
         responses: { 200: json('Updated session', VotingSessionSchema), ...errors },
@@ -208,7 +194,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/duplicate',
       tags: TAGS,
-      policy: requireSessionPermission('voting.setup'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam },
       responses: { 201: json('New draft with the same setup', VotingSessionSchema), ...errors },
@@ -221,7 +207,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'put',
       path: '/{id}/ballots',
       tags: TAGS,
-      policy: requireSessionPermission('voting.setup'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam, body: body(ReplaceBallotsSchema) },
       responses: { 200: json('Session with the new ballots', VotingSessionSchema), ...errors },
@@ -237,62 +223,12 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       ),
   );
 
-  // --- Voter roll ------------------------------------------------------------------------------
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/voters',
-      tags: TAGS,
-      policy: requireSessionPermission(),
-      module: 'voting',
-      request: { params: IdParam },
-      responses: { 200: json('Voter roll', VoterRollResponseSchema), ...errors },
-    }),
-    async (c) => c.json(await sessions.getRoll(c.req.valid('param').id, currentUser(c)), 200),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/voters',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.setup'),
-      module: 'voting',
-      request: { params: IdParam, body: body(AddVotersSchema) },
-      responses: { 201: json('Voter roll with the new seats', VoterRollResponseSchema), ...errors },
-    }),
-    async (c) =>
-      c.json(
-        await sessions.addVoters(
-          c.req.valid('param').id,
-          c.req.valid('json').voters,
-          currentUser(c),
-        ),
-        201,
-      ),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/voters/template',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.setup'),
-      module: 'voting',
-      request: { params: IdParam },
-      responses: xlsx,
-    }),
-    async () => xlsxResponse(await buildVoterRollTemplate(), 'voter-roll-template.xlsx'),
-  );
-
   router.openapi(
     defineRoute({
       method: 'get',
       path: '/{id}/voters/export',
       tags: TAGS,
-      // With e-mail and IP addresses, so running a vote or checking people in is not enough
-      policy: requireSessionPermission('voting.setup', 'voting.view'),
+      policy: check,
       module: 'voting',
       request: { params: IdParam },
       responses: xlsx,
@@ -303,135 +239,6 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     },
   );
 
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/voters/import',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.setup'),
-      module: 'voting',
-      middleware: [importBodyLimit],
-      request: { params: IdParam },
-      responses: {
-        201: json('Voter roll after importing the "file" field', VoterRollResponseSchema),
-        413: json('File too large', ApiErrorSchema),
-        ...errors,
-      },
-    }),
-    async (c) => {
-      const { file } = await c.req.parseBody();
-      if (!(file instanceof File)) {
-        throw badRequest('FILE_REQUIRED', 'Multipart form field "file" is required');
-      }
-      const voters = await parseVoterRollFile(Buffer.from(await file.arrayBuffer()), file.name);
-      return c.json(await sessions.addVoters(c.req.valid('param').id, voters, currentUser(c)), 201);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/voters/import-from-session',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.setup'),
-      module: 'voting',
-      request: { params: IdParam, body: body(ImportVotersFromSessionSchema) },
-      responses: { 201: json('Voter roll after copying', VoterRollResponseSchema), ...errors },
-    }),
-    async (c) =>
-      c.json(
-        await sessions.importFromSession(
-          c.req.valid('param').id,
-          c.req.valid('json').sourceSessionId,
-          currentUser(c),
-        ),
-        201,
-      ),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/voters/from-weights',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.setup'),
-      module: 'voting',
-      request: { params: IdParam },
-      responses: {
-        200: json('Voter roll with the published voting weights', VoterRollResponseSchema),
-        ...errors,
-      },
-    }),
-    async (c) =>
-      c.json(await sessions.fillFromWeights(c.req.valid('param').id, currentUser(c)), 200),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'delete',
-      path: '/{id}/voters/{ticketId}',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.setup'),
-      module: 'voting',
-      request: { params: TicketParams },
-      responses: { 200: json('Voter roll without the seat', VoterRollResponseSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, ticketId } = c.req.valid('param');
-      return c.json(await sessions.removeVoter(id, ticketId, currentUser(c)), 200);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/holder-candidates',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.setup', 'voting.seats'),
-      module: 'voting',
-      request: { params: IdParam },
-      responses: {
-        200: json('Members matching ?q= who can hold a seat', HolderCandidatesResponseSchema),
-        ...errors,
-      },
-    }),
-    async (c) =>
-      c.json({ users: await sessions.findHolderCandidates(c.req.query('q') ?? '') }, 200),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/registered-voters',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.seats'),
-      module: 'voting',
-      request: { params: IdParam },
-      responses: {
-        200: json('What the registered delegates and proxies would change', RegisteredVotersSchema),
-        ...errors,
-      },
-    }),
-    async (c) => c.json(await sessions.registeredVoters(c.req.valid('param').id), 200),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/registered-voters',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.seats'),
-      module: 'voting',
-      request: { params: IdParam },
-      responses: {
-        200: json('What is left after giving them their seats', RegisteredVotersSchema),
-        ...errors,
-      },
-    }),
-    async (c) =>
-      c.json(await sessions.assignRegisteredVoters(c.req.valid('param').id, currentUser(c)), 200),
-  );
-
   // --- Running a session -----------------------------------------------------------------------
 
   router.openapi(
@@ -439,7 +246,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/start',
       tags: TAGS,
-      policy: requireSessionPermission('voting.run'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam, body: body(StartVotingSessionSchema) },
       responses: { 200: json('Voting is open', VotingSessionSchema), ...errors },
@@ -456,7 +263,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'put',
       path: '/{id}/plan',
       tags: TAGS,
-      policy: requireSessionPermission('voting.run'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam, body: body(PlanVotingSchema) },
       responses: {
@@ -473,7 +280,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'delete',
       path: '/{id}/plan',
       tags: TAGS,
-      policy: requireSessionPermission('voting.run'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam },
       responses: { 200: json('Somebody has to open it by hand', VotingSessionSchema), ...errors },
@@ -486,7 +293,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/extend',
       tags: TAGS,
-      policy: requireSessionPermission('voting.run'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam, body: body(ExtendVotingSessionSchema) },
       responses: { 200: json('Session with the new end', VotingSessionSchema), ...errors },
@@ -503,7 +310,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/stop',
       tags: TAGS,
-      policy: requireSessionPermission('voting.run'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam },
       responses: { 200: json('Voting is closed', VotingSessionSchema), ...errors },
@@ -516,7 +323,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/check-early-end',
       tags: TAGS,
-      policy: requireSessionPermission('voting.run'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam },
       responses: {
@@ -554,47 +361,9 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   router.openapi(
     defineRoute({
       method: 'post',
-      path: '/{id}/tickets/{ticketId}/reassign',
-      tags: TAGS,
-      policy: requireSessionPermission('voting.seats'),
-      module: 'voting',
-      request: { params: TicketParams, body: body(ReassignTicketSchema) },
-      responses: { 200: json('Seat with its new holder', VotingTicketSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, ticketId } = c.req.valid('param');
-      return c.json(
-        await sessions.reassign(id, ticketId, c.req.valid('json'), currentUser(c)),
-        200,
-      );
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/tickets/{ticketId}/history',
-      tags: TAGS,
-      policy: requireSessionPermission(),
-      module: 'voting',
-      request: { params: TicketParams },
-      responses: {
-        200: json('Holder changes, oldest first', TicketHistoryResponseSchema),
-        ...errors,
-      },
-    }),
-    async (c) => {
-      const { id, ticketId } = c.req.valid('param');
-      return c.json(await sessions.ticketHistory(id, ticketId), 200);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
       path: '/{id}/tickets/{ticketId}/guest-code',
       tags: TAGS,
-      policy: requireSessionPermission('voting.seats'),
+      policy: manage,
       module: 'voting',
       request: { params: TicketParams, body: body(CreateGuestCodeSchema) },
       responses: {
@@ -614,7 +383,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/{id}/quorum',
       tags: TAGS,
-      policy: requireSessionPermission(),
+      policy: check,
       module: 'voting',
       request: { params: IdParam },
       responses: { 200: json('Who is present now', QuorumResponseSchema), ...errors },
@@ -661,7 +430,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/publish-results',
       tags: TAGS,
-      policy: requireSessionPermission('voting.publish'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam },
       responses: { 200: json('Published session', VotingSessionSchema), ...errors },
@@ -674,7 +443,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/immediate-results',
       tags: TAGS,
-      policy: requireSessionPermission('voting.run'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam, body: body(ImmediateResultsSchema) },
       responses: { 200: json('Saved counts', VotingResultsSchema), ...errors },
@@ -693,7 +462,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/{id}/roll-call/qr-token',
       tags: TAGS,
-      policy: requireSessionPermission('voting.checkin'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam },
       responses: {
@@ -729,7 +498,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'put',
       path: '/{id}/tickets/{ticketId}/presence',
       tags: TAGS,
-      policy: requireSessionPermission('voting.checkin'),
+      policy: manage,
       module: 'voting',
       request: { params: TicketParams, body: body(SetPresenceSchema) },
       responses: { 200: json('Updated seat', VotingTicketSchema), ...errors },
@@ -748,7 +517,7 @@ export function createVotingRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'post',
       path: '/{id}/roll-call/results',
       tags: TAGS,
-      policy: requireSessionPermission('voting.checkin', 'voting.publish'),
+      policy: manage,
       module: 'voting',
       request: { params: IdParam, body: body(RollCallResultsSchema) },
       responses: { 200: json('Saved attendance', VotingResultsSchema), ...errors },
