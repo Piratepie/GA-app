@@ -739,8 +739,7 @@
     "columns": {
       "vote": "Vote",
       "type": "Type",
-      "status": "Status",
-      "progress": "Turnout and result"
+      "status": "Status"
     },
     "filters": {
       "name": "Filter by name",

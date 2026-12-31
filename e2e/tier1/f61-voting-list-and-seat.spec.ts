@@ -133,29 +133,27 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
     }
   });
 
-  test('T1-F61-03: The list says who is present at a roll call, and not who voted @ui', async ({
+  test('T1-F61-03: The list asks the server nothing more for each vote @ui', async ({
     adminClient,
     page,
   }) => {
-    const runId = uniqueRunId('present');
+    const runId = uniqueRunId('list');
     const session = await createVotingSession(adminClient, {
       name: `Roll call ${runId}`,
       type: 'ROLL_CALL',
       publishedSince: new Date().toISOString(),
     });
+    const perVote: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes(`/voting-sessions/${session.id}`)) perVote.push(request.url());
+    });
     try {
-      const { status } = await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
-        voters: [{ voterIdentifier: runId, label: `Malta ${runId}` }],
-      });
-      expect(status).toBe(201);
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting`);
-      const vote = page
-        .getByRole('main')
-        .locator('section, article, li, div')
-        .filter({ hasText: `Roll call ${runId}` })
-        .filter({ hasText: '0 of 1 present' });
-      await expect(vote.last()).toBeVisible();
+      await expect(page.getByRole('link', { name: `Roll call ${runId}` })).toBeVisible();
+      await page.waitForLoadState('load');
+      await page.waitForTimeout(1_000);
+      expect(perVote).toEqual([]);
     } finally {
       await deleteVotingSession(adminClient, session.id);
     }

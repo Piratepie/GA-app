@@ -39,13 +39,10 @@ export function BallotDonut({
   ballot,
   rows,
   winnerId,
-  isSmall = false,
 }: {
   ballot: BallotResultDto;
   rows: readonly ResultRow[];
   winnerId: string | null;
-  /** In a list, where the name of the winner stands beside it. */
-  isSmall?: boolean;
 }) {
   const { needed } = ballot.majority;
   const leading =
@@ -53,20 +50,16 @@ export function BallotDonut({
     rows.slice(0, ballot.options.length).reduce((a, b) => (b.weight > a.weight ? b : a));
   return (
     <Donut
-      className={isSmall ? 'w-11 shrink-0' : 'mx-auto w-40'}
+      className="mx-auto w-40"
       parts={rows
         .filter((row) => row.percent !== null)
         .map((row) => ({ ...row, value: row.weight }))}
       mark={needed && needed.numerator / needed.denominator}
     >
-      {!isSmall && (
-        <>
-          <span className="text-3xl font-bold">{leading.percent}%</span>
-          <span className="line-clamp-2 text-sm wrap-anywhere text-muted-foreground">
-            {leading.label}
-          </span>
-        </>
-      )}
+      <span className="text-3xl font-bold">{leading.percent}%</span>
+      <span className="line-clamp-2 text-sm wrap-anywhere text-muted-foreground">
+        {leading.label}
+      </span>
     </Donut>
   );
 }

@@ -1,6 +1,6 @@
 import type { BadgeDto, UserSummaryDto } from '@ga-app/shared';
 import { Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BadgeImage } from '@/components/badges/BadgeImage';
 import { Button } from '@/components/ui/button';
@@ -91,7 +91,8 @@ function MemberBadges({ user, badges }: { user: UserSummaryDto; badges: BadgeDto
   const revoke = useRevokeBadge(user.id);
   const earnedIds = new Set(earned.data?.badges.map((badge) => badge.badgeId));
 
-  const submit = () => {
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
     award.mutate(badgeId, { onSuccess: () => setBadgeId(''), onError });
   };
 

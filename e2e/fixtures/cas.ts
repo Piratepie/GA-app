@@ -69,17 +69,17 @@ export async function loginViaCasUI(
   );
 }
 
-/**
- * Fast browser login for non-auth E2E specs: authenticates via DevProvider HTTP API and injects
- * the `ga_session` cookie directly into the browser context, avoiding 3-hop CAS UI redirects.
- * The page stays empty until you open one: pass `navigateTo` or call `page.goto`.
- */
 /** Through the menu behind your name, which is on every page. */
 export async function signOut(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Your account:/ }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
 }
 
+/**
+ * Fast browser login for non-auth E2E specs: authenticates via DevProvider HTTP API and injects
+ * the `ga_session` cookie directly into the browser context, avoiding 3-hop CAS UI redirects.
+ * The page stays empty until you open one: pass `navigateTo` or call `page.goto`.
+ */
 export async function loginAs(
   page: Page,
   username: string,
