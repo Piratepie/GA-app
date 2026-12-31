@@ -8,8 +8,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Columns } from '@/components/layout/Columns';
+import { ItemHeader } from '@/components/layout/ItemHeader';
 import { Page } from '@/components/layout/Page';
-import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Section } from '@/components/layout/Section';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -55,10 +55,10 @@ function Decision({ decision }: { decision: DecisionDto }) {
 
   return (
     <Page as="article">
-      <PageHeader
+      <ItemHeader
         title={decision.title}
         back={{ to: '/decisions', label: t('decisions.back') }}
-        intro={facts.join(' · ')}
+        facts={facts.join(' · ')}
         badges={<OutcomeBadges decision={decision} />}
         actions={
           canManage && decision.source === DecisionSource.PAST && <PastActions id={decision.id} />

@@ -2,6 +2,7 @@ import { PostKind, type TopicDto } from '@ga-app/shared';
 import { Heart, Mic } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PagePart } from '@/components/layout/PagePart';
 import { Alert } from '@/components/ui/alert';
 import { NotLoaded } from '@/components/ui/not-loaded';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -70,13 +71,9 @@ export function Wall({ topic, isInNow }: { topic: TopicDto; isInNow: boolean }) 
       {!isTabbed ? (
         <div className={cn(lists.length > 1 && 'grid grid-cols-2 items-start gap-x-12')}>
           {lists.map(({ kind, title, Icon, list }) => (
-            <section key={kind} className="min-w-0 space-y-1">
-              <h2 className="flex items-center justify-between gap-3 text-xl font-semibold">
-                {title}
-                <Icon className="size-6" aria-hidden="true" />
-              </h2>
+            <PagePart key={kind} title={title} icon={Icon}>
               {list}
-            </section>
+            </PagePart>
           ))}
         </div>
       ) : (

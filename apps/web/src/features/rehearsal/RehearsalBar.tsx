@@ -65,13 +65,11 @@ function PageAction() {
 function VoteAction({ id }: { id: string }) {
   const { data: session } = useVotingSession(id);
   const path = `/voting-sessions/${id}`;
-  if (session?.type === VotingSessionType.ROLL_CALL && !session.resultsPublished) {
+  if (session?.status !== VotingSessionStatus.OPEN) return null;
+  if (session.type === VotingSessionType.ROLL_CALL) {
     return <ActionButton action="checkIn" path={`${path}/check-in`} />;
   }
-  if (session?.status === VotingSessionStatus.OPEN) {
-    return <ActionButton action="vote" path={`${path}/vote`} />;
-  }
-  return null;
+  return <ActionButton action="vote" path={`${path}/vote`} />;
 }
 
 function ActionButton({ action, path }: { action: 'vote' | 'checkIn' | 'write'; path: string }) {

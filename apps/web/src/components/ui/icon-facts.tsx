@@ -12,16 +12,16 @@ export function IconFacts({
   facts: readonly IconFact[];
 }) {
   return (
-    <dl className="grid gap-x-6 gap-y-4 max-lg:grid-cols-2">
+    <dl className="space-y-4">
       {facts.map(
         ([Icon, label, value]) =>
           hasValue(value) && (
-            <div key={label} className="relative min-w-0 pl-8">
+            <div key={label} className="relative min-w-0 ps-12">
               <dt className="text-sm text-muted-foreground">
-                <Icon className="absolute top-1 left-0 size-5" aria-hidden="true" />
+                <Icon className="absolute start-2 top-2.5 size-6 stroke-[1.5]" aria-hidden="true" />
                 {label}
               </dt>
-              <dd className="font-semibold wrap-anywhere">{value}</dd>
+              <dd className="text-lg wrap-anywhere">{value}</dd>
             </div>
           ),
       )}

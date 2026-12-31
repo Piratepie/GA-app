@@ -92,7 +92,7 @@ export function PostText({
           {post.isDiscussed && (
             <>
               {' '}
-              <Badge variant="default" isLive className="ms-1.5">
+              <Badge variant="default" className="ms-1.5">
                 {t('topics.live.now')}
               </Badge>
             </>

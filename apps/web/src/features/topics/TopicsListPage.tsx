@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
-import { FilterBar, RowsSkeleton } from '@/components/ui/rows';
+import { FilterBar, RowsEnd, RowsSkeleton } from '@/components/ui/rows';
 import { Select } from '@/components/ui/select';
 import { useAuth } from '@/lib/AuthContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
@@ -120,15 +120,12 @@ export function TopicsListPage() {
                 sort={sort}
                 onSort={setSort}
               />
-              <div className="-mx-3 flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 pt-3">
-                <p role="status" className="text-sm text-muted-foreground tabular-nums">
-                  {t('topics.shown', { count: all.length, shown: shown.length })}
-                </p>
+              <RowsEnd count={t('topics.shown', { count: all.length, shown: shown.length })}>
                 <Pagination
                   meta={{ page: shownPage, pageSize: PAGE_SIZE, total: shown.length, totalPages }}
                   onPageChange={setPage}
                 />
-              </div>
+              </RowsEnd>
             </>
           ) : (
             <p role="status" className="py-8 text-center text-muted-foreground">

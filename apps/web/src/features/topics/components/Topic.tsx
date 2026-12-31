@@ -1,11 +1,8 @@
 import { Expand } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/cn';
-import { usePageTitle } from '@/lib/usePageTitle';
+import { FloatingLink } from '@/components/ui/floating-link';
 import { Wall } from '../posts/Wall';
 import { useTopic } from '../queries';
 import { TopicAbout, TopicLinks } from './TopicAbout';
@@ -21,7 +18,6 @@ export function Topic({
   isInNow?: boolean;
 }) {
   const { data: topic, error } = useTopic(id);
-  usePageTitle(topic?.name ?? '');
   // On a phone the messages matter more than the text.
   const [showsDetails, setShowsDetails] = useState(
     () => window.matchMedia?.('(min-width: 64rem)').matches ?? true,
@@ -51,22 +47,13 @@ export function Topic({
 /** Always in sight, so that nobody has to look for it. A phone is too small to show to a room. */
 function FullScreenLink({ topicId, isInNow }: { topicId: string; isInNow: boolean }) {
   const { t } = useTranslation();
-  const label = t('topics.live.fullScreen');
   return (
-    // The room below the wall keeps it off the last message.
-    <div className="h-12 max-sm:hidden print:hidden">
-      <Link
-        to={`/topics/${topicId}/projector`}
-        state={{ isFromNow: isInNow }}
-        aria-label={label}
-        title={label}
-        className={cn(
-          buttonVariants({ size: 'floating' }),
-          'fixed end-6 bottom-24 z-30 xl:bottom-6',
-        )}
-      >
-        <Expand className="size-6" aria-hidden="true" />
-      </Link>
-    </div>
+    <FloatingLink
+      to={`/topics/${topicId}/projector`}
+      state={{ isFromNow: isInNow }}
+      label={t('topics.live.fullScreen')}
+      icon={Expand}
+      className="max-sm:hidden"
+    />
   );
 }

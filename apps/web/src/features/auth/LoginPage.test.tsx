@@ -1,4 +1,4 @@
-import { DEFAULT_GA_RULES, DEFAULT_MAJORITIES, type PublicConfiguration } from '@ga-app/shared';
+import type { PublicConfiguration } from '@ga-app/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,8 +30,6 @@ function makePublicConfig(overrides: Partial<PublicConfiguration> = {}): PublicC
     enabledLanguages: ['en'],
     defaultLanguage: 'en',
     votingEntityLabel: 'Section',
-    equalVoteShare: DEFAULT_GA_RULES.equalVoteShare,
-    majorities: DEFAULT_MAJORITIES,
     privacyPolicyUrl: '',
     legalEntityName: 'ESN',
     authProviders: { cas: true, oauth: false, dev: false },

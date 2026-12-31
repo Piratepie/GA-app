@@ -27,7 +27,7 @@ export function MoreMenu({ items }: { items: NavItem[] }) {
         className={cn(
           'flex min-h-11 w-full cursor-pointer flex-col items-center justify-center rounded-control px-1 py-0.5 text-[0.8125rem] font-medium',
           isHere || isOpen
-            ? 'font-bold text-accent-foreground'
+            ? 'font-semibold text-rail-foreground'
             : 'text-rail-muted hover:text-rail-foreground',
         )}
       >

@@ -5,16 +5,17 @@ import { CATEGORY_COLOR_STYLES } from '@/lib/categoryColors';
 import { cn } from '@/lib/cn';
 
 const badgeVariants = cva(
-  'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-control border px-2 text-sm leading-[1.375rem] font-semibold wrap-anywhere [&>svg]:shrink-0',
+  'inline-flex min-w-0 max-w-full items-center gap-1 rounded-sm px-1.5 text-sm leading-5 font-semibold wrap-anywhere [&>svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'border-accent-foreground/20 bg-accent-surface text-accent-foreground',
-        secondary: 'border-border bg-surface text-muted-foreground',
-        outline: 'border-border bg-surface text-muted-foreground',
-        destructive: 'border-danger/25 bg-danger-surface text-danger',
-        warning: 'border-warning/25 bg-warning-surface text-warning',
-        success: 'border-success/25 bg-success-surface text-success',
+        default: 'bg-esn-dark-blue text-white',
+        secondary: 'bg-workspace text-foreground',
+        medium: 'bg-medium text-black',
+        ended: 'bg-esn-orange text-black',
+        destructive: 'bg-destructive text-destructive-foreground',
+        warning: 'bg-yellow text-black',
+        success: 'bg-esn-green text-black',
       },
     },
     defaultVariants: {
@@ -23,19 +24,11 @@ const badgeVariants = cva(
   },
 );
 
-interface BadgeProps extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {
-  /** For something that goes on right now, such as an open vote. */
-  isLive?: boolean;
-}
+type BadgeProps = HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants>;
 
-/** The state of something, in a pale colour, so that it never looks like a button. */
-export function Badge({ className, variant, isLive = false, children, ...props }: BadgeProps) {
-  return (
-    <span className={cn(badgeVariants({ variant }), className)} {...props}>
-      {isLive && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />}
-      {children}
-    </span>
-  );
+/** The state of something, filled with its colour, as in the app before this one. */
+export function Badge({ className, variant, ...props }: BadgeProps) {
+  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
 
 export function CategoryBadge({ color, name }: { color: CategoryColor; name: string }) {
@@ -48,6 +41,16 @@ export function CategoryBadge({ color, name }: { color: CategoryColor; name: str
         style={{ backgroundColor: style.bg, borderColor: style.border }}
       />
       <span className="min-w-0">{name}</span>
+    </span>
+  );
+}
+
+/** What kind of thing it is, filled with its own ESN colour: a category, or a way to vote. */
+export function CategoryLabel({ color, name }: { color: CategoryColor; name: string }) {
+  const { bg, fg } = CATEGORY_COLOR_STYLES[color];
+  return (
+    <span className={badgeVariants()} style={{ backgroundColor: bg, color: fg }}>
+      {name}
     </span>
   );
 }

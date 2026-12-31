@@ -50,15 +50,6 @@ const COMPARE: Record<TopicSort['by'], (a: TopicSummaryDto, b: TopicSummaryDto) 
   date: (a, b) => (topicMoment(a)?.at ?? '').localeCompare(topicMoment(b)?.at ?? ''),
 };
 
-/** The first click on a column sorts it up, the second down, and the third brings the usual order back. */
-export function nextSort(
-  sort: TopicSort | null | undefined,
-  by: TopicSort['by'],
-): TopicSort | null {
-  if (sort?.by !== by) return { by, direction: 'up' };
-  return sort.direction === 'up' ? { by, direction: 'down' } : null;
-}
-
 /** Unless people sort: what they can take part in now comes first, and of that the live ones. */
 export function shownTopics(
   topics: readonly TopicSummaryDto[],

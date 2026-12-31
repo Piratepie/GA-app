@@ -1,6 +1,7 @@
 import type { TopicSummaryDto } from '@ga-app/shared';
 import { expect, it } from 'vitest';
-import { isOpenOrPlanned, nextSort, shownTopics, topicStatus } from './topic';
+import { nextSort } from '@/lib/sort';
+import { isOpenOrPlanned, shownTopics, type TopicSort, topicStatus } from './topic';
 
 const topic = (changes: Partial<TopicSummaryDto>) =>
   ({
@@ -56,9 +57,9 @@ it('sorts on a column, up, then down, and then as usual again', () => {
     topic({ name: 'Two', numOfQuestions: 2, isClosed: true }),
     topic({ name: 'Ten', numOfQuestions: 10 }),
   ];
-  const names = (sort: ReturnType<typeof nextSort>) =>
+  const names = (sort: TopicSort | null) =>
     shownTopics(topics, { ...all, sort }).map(({ name }) => name);
-  const up = nextSort(null, 'questions');
+  const up = nextSort<TopicSort['by']>(null, 'questions');
   const down = nextSort(up, 'questions');
   expect(names(up)).toEqual(['Two', 'Ten']);
   expect(names(down)).toEqual(['Ten', 'Two']);

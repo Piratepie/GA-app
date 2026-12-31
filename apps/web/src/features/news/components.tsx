@@ -18,9 +18,9 @@ export function ArticleBadges({ article }: { article: CommunicationSummaryDto })
           {t('news.pinned')}
         </span>
       )}
-      {isDraft && <Badge variant="outline">{t('news.draft')}</Badge>}
+      {isDraft && <Badge variant="secondary">{t('news.draft')}</Badge>}
       {isScheduled && (
-        <Badge variant="outline">
+        <Badge variant="secondary">
           {t('news.scheduled', { time: formatDateTime(date, config.timezone) })}
         </Badge>
       )}

@@ -57,7 +57,7 @@ export function ProjectorFrame({
           )}
         </div>
       </header>
-      <main className="flex flex-1 flex-col gap-8 [&_h1]:font-display">{children}</main>
+      <main className="flex flex-1 flex-col gap-8">{children}</main>
     </div>
   );
 }

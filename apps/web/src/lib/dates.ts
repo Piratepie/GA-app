@@ -30,10 +30,19 @@ export function formatDeadline(iso: string, timeZone?: string | null): string {
 
 /** As short as it can be next to a post: the time today, and the day before that. */
 export function formatMoment(iso: string, timeZone?: string | null, now = new Date()): string {
-  const day = (date: string) => format(date, { dateStyle: 'short' }, timeZone);
-  return day(iso) === day(now.toISOString())
+  return isToday(iso, timeZone, now)
     ? formatTime(iso, timeZone)
     : format(iso, { day: 'numeric', month: 'short' }, timeZone);
+}
+
+/** When something opens or closes: only the time when that is today. */
+export function formatOpening(iso: string, timeZone?: string | null, now = new Date()): string {
+  return isToday(iso, timeZone, now) ? formatTime(iso, timeZone) : formatDateTime(iso, timeZone);
+}
+
+function isToday(iso: string, timeZone: string | null | undefined, now: Date): boolean {
+  const day = (date: string) => format(date, { dateStyle: 'short' }, timeZone);
+  return day(iso) === day(now.toISOString());
 }
 
 /** The day only, in the given IANA time zone. */

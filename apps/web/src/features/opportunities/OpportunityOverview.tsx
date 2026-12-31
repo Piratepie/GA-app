@@ -114,7 +114,7 @@ function HandInItem({
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm">
       <span className="min-w-0 break-words">{name}</span>
       <span className="flex flex-wrap gap-2">
-        <Badge variant={required ? 'default' : 'outline'}>
+        <Badge variant={required ? 'default' : 'secondary'}>
           {t(required ? 'opportunities.required' : 'opportunities.optional')}
         </Badge>
         <Badge>{t(isPublic ? 'opportunities.public' : 'opportunities.private')}</Badge>

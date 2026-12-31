@@ -2,13 +2,14 @@ import type { TopicSummaryDto } from '@ga-app/shared';
 import { ArrowRight } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Cell, type Column, Rows, RowTitle } from '@/components/ui/rows';
+import { CategoryLabel } from '@/components/ui/badge';
+import { Cell, type Column, Nothing, Rows, RowTitle } from '@/components/ui/rows';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatWeekday } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { isLiveNow, nextSort, type TopicSort, topicMoment } from '../domain/topic';
-import { CategoryLabel } from './CategoryLabel';
+import { nextSort } from '@/lib/sort';
+import { isLiveNow, type TopicSort, topicMoment } from '../domain/topic';
 import { TopicSelection } from './TopicSelection';
 import { TopicStatusBadge } from './TopicStatusBadge';
 
@@ -131,7 +132,7 @@ function TopicCells({
         )}
       >
         <Cell>
-          <CategoryLabel category={topic.category} />
+          <CategoryLabel color={topic.category.color} name={topic.category.name} />
         </Cell>
         <Cell>{topic.subjects.map((subject) => subject.name).join(', ') || <Nothing />}</Cell>
         <Cell isNumber>
@@ -164,14 +165,5 @@ function TopicCells({
         )}
       </div>
     </>
-  );
-}
-
-/** Keeps the column readable; on a phone there are no columns. */
-function Nothing() {
-  return (
-    <span aria-hidden="true" className="max-lg:hidden">
-      –
-    </span>
   );
 }

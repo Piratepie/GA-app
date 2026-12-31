@@ -3,7 +3,7 @@ import { SearchPage } from '@/components/layout/SearchPage';
 import { SelectField } from '@/components/ui/fields';
 import { useDebounced } from '@/lib/useDebounced';
 import { useUrlFilter } from '@/lib/useUrlFilter';
-import { OpportunityDirectory } from './OpportunityDirectory';
+import { OpportunityRows } from './OpportunityRows';
 import { useOpportunities } from './queries';
 
 /** Finds any opportunity, also archived ones. The opportunities screen itself has only current ones. */
@@ -40,7 +40,7 @@ export function OpportunitySearchPage() {
       results={
         data &&
         (data.opportunities.length > 0 ? (
-          <OpportunityDirectory opportunities={data.opportunities} />
+          <OpportunityRows opportunities={data.opportunities} />
         ) : null)
       }
       meta={data}

@@ -34,7 +34,7 @@ export function AuthLayout({
               starClassName="size-9 md:size-16"
             />
           </div>
-          <div className="max-w-2xl md:pb-10 [&_h1]:font-display [&_h1]:text-[clamp(2rem,5vw,5.25rem)] [&_h1]:leading-[1.05] [&_h1]:text-rail-foreground [&_p]:text-base [&_p]:leading-relaxed [&_p]:text-rail-muted md:[&_p]:mt-3">
+          <div className="max-w-2xl md:pb-10 [&_h1]:text-[clamp(2rem,5vw,5.25rem)] [&_h1]:leading-[1.05] [&_h1]:text-rail-foreground [&_p]:text-base [&_p]:leading-relaxed [&_p]:text-rail-muted md:[&_p]:mt-3">
             <PageHeader title={title} intro={intro} />
           </div>
         </div>

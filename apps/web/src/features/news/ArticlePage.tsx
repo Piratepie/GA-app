@@ -42,10 +42,7 @@ function Article({ article, canManage }: { article: CommunicationDto; canManage:
         </div>
         {canManage && <ManagerActions article={article} />}
       </div>
-      <DialogTitle
-        isPage
-        className="pe-0 font-display text-3xl font-semibold wrap-anywhere sm:text-4xl"
-      >
+      <DialogTitle isPage className="pe-0 text-3xl font-semibold wrap-anywhere sm:text-4xl">
         {name}
       </DialogTitle>
       {brief && <p className="text-xl leading-relaxed wrap-anywhere">{brief}</p>}

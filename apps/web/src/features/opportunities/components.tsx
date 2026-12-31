@@ -20,7 +20,7 @@ export function OpportunityStatusBadge({ opportunity }: { opportunity: Opportuni
 }
 
 const APPLICATION_VARIANT = {
-  PENDING: 'outline',
+  PENDING: 'medium',
   APPROVED: 'success',
   REJECTED: 'destructive',
 } as const;

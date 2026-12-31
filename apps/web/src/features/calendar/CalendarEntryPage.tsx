@@ -2,7 +2,7 @@ import { CalendarSource } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-import { PageHeader } from '@/components/layout/PageHeader';
+import { ItemHeader } from '@/components/layout/ItemHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Section } from '@/components/layout/Section';
 import { RichText } from '@/components/ui/rich-text';
@@ -26,7 +26,7 @@ export function CalendarEntryPage() {
   if (!data) return <PageNotLoaded error={error} />;
   return (
     <div className="space-y-5 *:not-first:max-w-3xl">
-      <PageHeader
+      <ItemHeader
         title={itemTitle(data, t)}
         back={{
           to: `/calendar?day=${daysOf(data, config.timezone).first}`,

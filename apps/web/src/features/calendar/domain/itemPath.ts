@@ -23,10 +23,6 @@ export function itemPath(
       return `/calendar/${item.id}`;
     case 'ASSEMBLY':
       return hideAgenda ? null : `/agenda?event=${item.eventId}`;
-    case 'PROPOSALS_BOARD':
-    case 'PROPOSALS_GENERAL':
-    case 'PROPOSALS_AMENDMENT':
-      return `/proposals?event=${item.eventId}`;
     case 'OPPORTUNITY':
     case 'OPPORTUNITY_OPENS':
     case 'TOPIC':

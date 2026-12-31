@@ -25,7 +25,7 @@ export function SimilarQuestions({ topicId, text }: { topicId: string; text: str
           <ul>
             {questions.map((question) => (
               <li key={question.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
-                <Badge variant={question.answer === null ? 'outline' : 'success'}>
+                <Badge variant={question.answer === null ? 'secondary' : 'success'}>
                   {t(
                     question.answer === null
                       ? 'topics.similar.unanswered'

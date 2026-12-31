@@ -7,14 +7,14 @@ interface CategoryColorStyle {
 }
 
 /**
- * The ESN colours are exact. Black is the only text colour that is readable (WCAG 2.1 AA) on the
- * four bright ones; theme.test.ts checks it.
+ * The ESN colours are exact, but the pink is a little darker, so that white stands on it as on the
+ * buttons. The text of each is readable (WCAG 2.1 AA); theme.test.ts checks it.
  */
 export const CATEGORY_COLOR_STYLES: Record<CategoryColor, CategoryColorStyle> = {
   ESNcyan: { bg: '#00aeef', fg: '#000000', border: '#00aeef' },
   ESNdarkBlue: { bg: '#2e3192', fg: '#ffffff', border: '#2e3192' },
   ESNorange: { bg: '#f47b20', fg: '#000000', border: '#f47b20' },
-  ESNpink: { bg: '#ec008c', fg: '#000000', border: '#ec008c' },
+  ESNpink: { bg: '#e10589', fg: '#ffffff', border: '#e10589' },
   ESNgreen: { bg: '#7ac143', fg: '#000000', border: '#7ac143' },
   medium: { bg: '#475569', fg: '#ffffff', border: '#334155' },
   light: { bg: '#e2e8f0', fg: '#0f172a', border: '#cbd5e1' },

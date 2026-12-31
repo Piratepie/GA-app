@@ -2,6 +2,14 @@ import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
+/** Tabs as wide as their words, on one thin line. Also for links between pages. */
+export const tabRowClass =
+  'flex w-full items-stretch gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]';
+
+/** One of them. The open one has a thicker line below it. */
+export const tabClass =
+  'inline-flex min-h-11 shrink-0 cursor-pointer items-center border-b-2 border-transparent px-1 text-sm font-medium text-muted-foreground transition-colors -outline-offset-2 hover:text-foreground data-active:border-primary data-active:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground';
+
 export function Tabs({
   value,
   onValueChange,
@@ -25,13 +33,7 @@ export function Tabs({
 }
 
 export function TabsList({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <BaseTabs.List
-      className={cn('flex w-full items-center gap-1 overflow-x-auto sm:gap-3', className)}
-    >
-      {children}
-    </BaseTabs.List>
-  );
+  return <BaseTabs.List className={cn(tabRowClass, className)}>{children}</BaseTabs.List>;
 }
 
 export function TabsTrigger({
@@ -44,13 +46,7 @@ export function TabsTrigger({
   children: ReactNode;
 }) {
   return (
-    <BaseTabs.Tab
-      value={value}
-      className={cn(
-        'min-h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-2 py-2 text-sm font-semibold text-muted-foreground transition-colors -outline-offset-2 hover:text-foreground data-[active]:border-primary data-[active]:text-foreground sm:pointer-fine:min-h-10',
-        className,
-      )}
-    >
+    <BaseTabs.Tab value={value} className={cn(tabClass, className)}>
       {children}
     </BaseTabs.Tab>
   );

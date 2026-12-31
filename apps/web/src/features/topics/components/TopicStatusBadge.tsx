@@ -5,7 +5,7 @@ import { topicStatus } from '../domain/topic';
 
 const VARIANTS = {
   archived: 'warning',
-  draft: 'secondary',
+  draft: 'medium',
   scheduled: 'secondary',
   notOpenYet: 'secondary',
   open: 'success',
@@ -16,7 +16,7 @@ export function TopicStatusBadge({ topic }: { topic: TopicSummaryDto }) {
   const { t } = useTranslation();
   const status = topicStatus(topic);
   return (
-    <Badge variant={VARIANTS[status]} isLive={status === 'open'}>
+    <Badge variant={VARIANTS[status]}>
       {status === 'archived' ? t('common.archived') : t(`topics.status.${status}`)}
     </Badge>
   );

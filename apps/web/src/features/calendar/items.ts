@@ -10,7 +10,7 @@ export const TYPE_ICONS: Record<CalendarEntryType, LucideIcon> = {
 
 /** One ESN colour for each kind: in the month, in the filters and as a label. */
 export const TYPE_STYLES: Record<CalendarEntryType, string> = {
-  EVENT: 'bg-esn-dark-blue text-white dark:bg-chart-1 dark:text-black',
+  EVENT: 'bg-esn-dark-blue text-white',
   DEADLINE: 'bg-esn-orange text-black',
   TASK: 'bg-esn-cyan text-black',
 };

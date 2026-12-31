@@ -105,7 +105,7 @@ function PersonButton({
       </span>
       <span className="flex shrink-0 items-center gap-2">
         {(isMe || person.isTaken) && (
-          <Badge variant={isMe ? 'default' : 'outline'}>
+          <Badge variant={isMe ? 'default' : 'secondary'}>
             {t(isMe ? 'rehearsal.you' : 'rehearsal.taken')}
           </Badge>
         )}

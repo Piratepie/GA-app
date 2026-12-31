@@ -43,7 +43,7 @@ export function AppShell() {
   const name = `${user.firstName} ${user.lastName}`;
   const brand = (
     <Link to="/dashboard" className="flex min-h-11 min-w-0 items-center gap-2 rounded-control">
-      <AppLogo className="h-7 w-auto max-w-20 shrink-0" starClassName="size-6 shrink-0" />
+      <AppLogo isOnDark className="h-7 w-auto max-w-20 shrink-0" starClassName="size-6 shrink-0" />
       <span className="min-w-0 text-sm leading-tight font-bold tracking-tight wrap-anywhere">
         {config.appTitle}
       </span>
@@ -101,7 +101,7 @@ export function AppShell() {
               cn(
                 'group flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-control px-1 py-0.5 text-[0.8125rem] font-medium',
                 isActive
-                  ? 'font-bold text-accent-foreground'
+                  ? 'font-semibold text-rail-foreground'
                   : 'text-rail-muted hover:text-rail-foreground',
               )
             }

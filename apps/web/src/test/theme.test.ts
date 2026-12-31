@@ -45,7 +45,7 @@ describe('theme', () => {
     expect(hexOf(light, 'esn-green')).toBe('#7ac143');
     expect(hexOf(light, 'esn-orange')).toBe('#f47b20');
     expect(hexOf(light, 'esn-dark-blue')).toBe('#2e3192');
-    expect(CATEGORY_COLOR_STYLES.ESNpink.bg).toBe(hexOf(light, 'esn-pink'));
+    expect(CATEGORY_COLOR_STYLES.ESNpink.bg).toBe(hexOf(light, 'esn-pink-fill'));
   });
 
   describe.each([

@@ -5,18 +5,36 @@ import { Link } from 'react-router';
 import { EditorLink } from '@/components/layout/editor-route';
 import { cn } from '@/lib/cn';
 
+/**
+ * The line right above a list, the same on every page: which event, a search field, a part of the
+ * list, and in grey what there is to know about it.
+ */
+export function ListControls({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">{children}</div>;
+}
+
 /** The fields that filter rows, above them. The first field gets the most room. */
 export function FilterBar({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-cols-2 gap-2 pb-3 *:first:col-span-2 sm:grid-cols-[minmax(0,1fr)_12rem_10rem] sm:*:first:col-span-1">
+    <div className="grid grid-cols-2 gap-2 pb-3 *:first:col-span-2 sm:grid-cols-[minmax(0,1fr)_12rem_12rem] sm:*:first:col-span-1">
       {children}
     </div>
   );
 }
 
+/**
+ * One row of a table: from edge to edge, darker below the mouse when it can be opened, and in the
+ * accent colour when it is the one that matters now or that somebody chose.
+ */
+export const rowClass = ({ isMarked = false, canOpen = true } = {}) =>
+  cn(
+    'relative -mx-3 px-3 transition-colors has-[input:checked]:bg-accent-surface',
+    isMarked ? 'bg-accent-surface' : canOpen && 'hover:bg-surface',
+  );
+
 /** The first line of a table made of `Rows`. */
 export const rowsHead =
-  '-mx-3 gap-x-4 border-b border-border bg-workspace px-3 text-sm font-semibold text-foreground';
+  '-mx-3 gap-x-4 border-b border-border bg-workspace px-3 text-xs font-semibold text-foreground uppercase';
 
 /** The first line of rows on a wide screen. */
 export function ColumnNames({
@@ -63,7 +81,7 @@ export function ColumnName({ column: { name, isNumber, sort } }: { column: Colum
       type="button"
       onClick={sort.onClick}
       className={cn(
-        'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-control hover:text-accent-foreground max-lg:hidden',
+        'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-control uppercase hover:text-accent-foreground max-lg:hidden',
         isNumber ? 'justify-self-end' : 'justify-self-start',
       )}
     >
@@ -87,6 +105,7 @@ export function Rows<T extends { id: string }>({
   names = [],
   columns,
   head,
+  isMarked,
   children,
 }: {
   items: readonly T[];
@@ -96,6 +115,8 @@ export function Rows<T extends { id: string }>({
   columns: string;
   /** Takes the place of the line with the names, for rows that can be selected. */
   head?: ReactNode;
+  /** The rows to look at first, such as a vote that waits for somebody. */
+  isMarked?: (item: T) => boolean;
   /** The cells of one row. */
   children: (item: T) => ReactNode;
 }) {
@@ -110,9 +131,9 @@ export function Rows<T extends { id: string }>({
           <li
             key={item.id}
             className={cn(
-              'relative -mx-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-control px-3 py-3 transition-colors hover:bg-workspace lg:grid lg:gap-x-4 lg:py-2.5',
-              isTable &&
-                'rounded-none hover:bg-surface has-[input:checked]:bg-accent-surface lg:min-h-12 lg:py-2',
+              rowClass({ isMarked: isMarked?.(item) ?? false }),
+              'flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 lg:grid lg:gap-x-4 lg:py-2.5',
+              isTable ? 'lg:min-h-12 lg:py-2' : 'rounded-control hover:bg-workspace',
               columns,
             )}
           >
@@ -153,7 +174,7 @@ export function RowTitle({
       {leading}
       <div className="min-w-0 space-y-0.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Heading className="min-w-0 font-sans text-base font-semibold wrap-anywhere">
+          <Heading className="min-w-0 text-base font-medium wrap-anywhere">
             {to ? (
               <TitleLink to={to} className={rowLink}>
                 {children}
@@ -179,6 +200,27 @@ export function Cell({ isNumber = false, children }: { isNumber?: boolean; child
         isNumber && 'tabular-nums lg:text-end',
       )}
     >
+      {children}
+    </div>
+  );
+}
+
+/** Keeps a column readable where there is nothing to say; on a phone there are no columns. */
+export function Nothing() {
+  return (
+    <span aria-hidden="true" className="max-lg:hidden">
+      –
+    </span>
+  );
+}
+
+/** The line that closes a list: how many there are, and the way to the next ones. */
+export function RowsEnd({ count, children }: { count: string; children?: ReactNode }) {
+  return (
+    <div className="-mx-3 flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 pt-3">
+      <p role="status" className="text-sm text-muted-foreground tabular-nums">
+        {count}
+      </p>
       {children}
     </div>
   );
@@ -220,7 +262,7 @@ export function ShortRows({
         >
           {leading}
           <div className={cn('min-w-0', !leading && 'contents')}>
-            <h3 className="min-w-0 font-sans text-sm font-semibold wrap-anywhere">
+            <h3 className="min-w-0 text-sm font-medium wrap-anywhere">
               {to ? (
                 <ItemLink to={to} className={rowLink}>
                   {title}
@@ -253,10 +295,10 @@ export function RowsSkeleton() {
 
 /** For the row with the names of the columns in a `table`: the same line as above `Rows`. */
 export const tableHead =
-  'border-b border-border bg-workspace *:px-3 *:py-2 *:font-semibold *:text-foreground';
+  'border-b border-border bg-workspace *:h-10 *:text-xs *:font-semibold *:text-foreground *:uppercase';
 
-/** A `table` like `Rows`: a thin line between its rows. A phone has no room beside its text. */
+/** A `table` like `Rows`: from edge to edge, with a thin line between its rows. */
 export const tableLines =
-  'w-full border-collapse text-sm [&_tbody_tr]:border-b [&_tr]:border-border max-sm:[&_tr>*:first-child]:ps-0 max-sm:[&_tr>*:last-child]:pe-0';
+  '-mx-3 w-[calc(100%+1.5rem)] border-collapse text-sm [&_tbody_tr]:border-b [&_tbody_tr:last-child]:border-b-0 [&_tfoot_tr]:border-t [&_tr]:border-border [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2';
 
 export const rowLink = 'underline-offset-4 after:absolute after:inset-0 hover:underline';

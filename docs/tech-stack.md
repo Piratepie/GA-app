@@ -26,7 +26,7 @@ The whole app is written in **TypeScript**, and for most changes that and the fo
 | Base UI, in the way of shadcn/ui             | Dialogs, tabs and switches that work with a keyboard and a screen reader      | The behaviour comes from Base UI. The look is our own code in `apps/web/src/components/ui`, so you can edit it |
 | i18next                                      | Gets every text from the translation file                                     | An organisation can translate the app without touching the code                                                |
 | Tiptap                                       | The editor for text with headings, lists and links                            | Gives clean HTML, also when somebody pastes from a document                                                    |
-| Recharts, `qrcode.react`, Lucide, Fontsource | Charts, QR codes, icons, and the fonts Lato and Oswald                        | All are part of our own files, so the browser asks no other company for them                                   |
+| Recharts, `qrcode.react`, Lucide, Fontsource | Charts, QR codes, icons, and the font Poppins                                 | All are part of our own files, so the browser asks no other company for them                                   |
 
 ## The server (`apps/api`)
 

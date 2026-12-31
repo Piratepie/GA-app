@@ -46,18 +46,20 @@ export function PageHeader({
   return (
     <header className="space-y-2">
       <DocumentTitle title={title} />
+      {back && (
+        <div className="pb-1">
+          <BackLink to={back.to} className={back.className}>
+            {back.label}
+          </BackLink>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-x-6">
         <div className="min-w-0 flex-auto sm:flex-1 sm:basis-52">
-          {back && (
-            <BackLink to={back.to} className={back.className}>
-              {back.label}
-            </BackLink>
-          )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1
               ref={titleRef}
               tabIndex={titleRef ? -1 : undefined}
-              className="min-w-0 text-2xl leading-tight font-semibold wrap-anywhere outline-none"
+              className="min-w-0 text-2xl leading-tight font-medium wrap-anywhere outline-none"
             >
               {title}
             </h1>

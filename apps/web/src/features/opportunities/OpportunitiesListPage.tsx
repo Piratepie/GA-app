@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { NotLoaded } from '@/components/ui/not-loaded';
 import { Pagination } from '@/components/ui/pagination';
 import { useAuth } from '@/lib/AuthContext';
-import { OpportunityDirectory } from './OpportunityDirectory';
+import { OpportunityRows } from './OpportunityRows';
 import { useOpportunities } from './queries';
 
 /** Only the current opportunities. Archived ones are on the search page. */
@@ -50,7 +50,7 @@ export function OpportunitiesListPage() {
       {!data && <NotLoaded error={error} className="h-40" />}
       {data?.opportunities.length === 0 && <EmptyState>{t('opportunities.empty')}</EmptyState>}
       {data && data.opportunities.length > 0 && (
-        <OpportunityDirectory opportunities={data.opportunities} />
+        <OpportunityRows opportunities={data.opportunities} />
       )}
       {data && (
         <Pagination meta={data} onPageChange={(page) => setParams({ page: String(page) })} />

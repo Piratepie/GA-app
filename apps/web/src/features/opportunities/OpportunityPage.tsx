@@ -2,8 +2,8 @@ import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { ItemHeader } from '@/components/layout/ItemHeader';
 import { Page } from '@/components/layout/Page';
-import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { StatisticsDialog } from '@/components/statistics/StatisticsDialog';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -44,7 +44,7 @@ export function OpportunityPage() {
   const canApply = !call.isClosed && !call.isDraft && !own && !user?.isBanned;
   return (
     <Page>
-      <PageHeader
+      <ItemHeader
         title={call.name}
         back={{ to: '/opportunities', label: t('opportunities.back') }}
         badges={<OpportunityStatusBadge opportunity={call} />}
@@ -58,7 +58,7 @@ export function OpportunityPage() {
         }
       >
         <Deadline opportunity={call} />
-      </PageHeader>
+      </ItemHeader>
       {applying && canApply ? (
         <Apply opportunity={call} onDone={() => setApplying(false)} />
       ) : (
