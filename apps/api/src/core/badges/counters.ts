@@ -5,25 +5,32 @@ import {
   resolveAppRoles,
   type UserRole,
 } from '@ga-app/shared';
-import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 const SCRUTINEER_ROLE = 'role-scrutineer';
 
 type Counter = (prisma: PrismaClient, userId: string) => Promise<number>;
 
-const questions: Counter = (prisma, userId) =>
-  prisma.question.count({ where: { authorUserId: userId } });
+const questions: Counter = (prisma, authorUserId) =>
+  prisma.post.count({ where: { kind: 'QUESTION', isAnonymous: false, authorUserId } });
 
-const upvotesGiven: Counter = async (prisma, userId) => {
-  const [onQuestions, onMessages] = await Promise.all([
-    prisma.questionUpvote.count({ where: { userId } }),
-    prisma.liveMessageUpvote.count({ where: { userId } }),
-  ]);
-  return onQuestions + onMessages;
-};
+const upvotesGiven: Counter = (prisma, userId) =>
+  prisma.reaction.count({
+    where: { userId, post: { kind: { not: 'ANSWER' } } },
+  });
 
-const timesOnTheFloor: Counter = (prisma, userId) =>
-  prisma.speakerRequest.count({ where: { userId, calledAt: { not: null } } });
+/** The most that others reacted to one post of this author. */
+async function mostReactions(
+  prisma: PrismaClient,
+  post: Prisma.PostWhereInput & { authorUserId: string },
+): Promise<number> {
+  const posts = await prisma.reaction.groupBy({
+    by: ['postId'],
+    where: { post, userId: { not: post.authorUserId } },
+    _count: true,
+  });
+  return Math.max(0, ...posts.map((reactions) => reactions._count));
+}
 
 const hasPermissionRole = async (prisma: PrismaClient, userId: string, roleId: string) =>
   (await prisma.permissionRoleMember.count({ where: { userId, roleId } })) > 0;
@@ -79,40 +86,26 @@ export const BADGE_COUNTERS: Record<AutomaticBadgeId, Counter> = {
 
   NEWCOMER: upvotesGiven,
   LOVE_GIVER: upvotesGiven,
-  CHEERGIVER: (prisma, userId) => prisma.answerClap.count({ where: { userId } }),
+  CHEERGIVER: (prisma, userId) =>
+    prisma.reaction.count({ where: { userId, post: { kind: 'ANSWER' } } }),
 
   FIRST_QUESTION: questions,
   QUESTIONS_MASTER: questions,
   /** Topics in which their question is the oldest. */
   FIRST_DANCE: async (prisma, userId) => {
     const [row] = await prisma.$queryRaw<{ count: number }[]>`
-      SELECT COUNT(*)::int AS count FROM questions mine
-      WHERE mine.author_user_id = ${userId} AND NOT EXISTS (
-        SELECT 1 FROM questions other
-        WHERE other.topic_id = mine.topic_id
+      SELECT COUNT(*)::int AS count FROM posts mine
+      WHERE mine.author_user_id = ${userId} AND mine.kind = 'QUESTION' AND NOT mine.is_anonymous
+        AND NOT EXISTS (
+        SELECT 1 FROM posts other
+        WHERE other.topic_id = mine.topic_id AND other.kind = 'QUESTION'
           AND (other.created_at, other.id) < (mine.created_at, mine.id)
       )`;
     return row?.count ?? 0;
   },
   /** The most upvotes from others on one question. Anonymous questions do not count. */
-  CROWD_FAVOURITE: async (prisma, authorUserId) => {
-    const [written, live] = await Promise.all([
-      prisma.questionUpvote.groupBy({
-        by: ['questionId'],
-        where: { question: { authorUserId }, userId: { not: authorUserId } },
-        _count: true,
-      }),
-      prisma.liveMessageUpvote.groupBy({
-        by: ['messageId'],
-        where: {
-          message: { authorUserId, isAnonymous: false, type: 'QUESTION' },
-          userId: { not: authorUserId },
-        },
-        _count: true,
-      }),
-    ]);
-    return Math.max(0, ...[...written, ...live].map((question) => question._count));
-  },
+  CROWD_FAVOURITE: (prisma, authorUserId) =>
+    mostReactions(prisma, { authorUserId, isAnonymous: false, kind: 'QUESTION' }),
 
   RISING_STAR: (prisma, userId) =>
     prisma.topic.count({
@@ -120,19 +113,10 @@ export const BADGE_COUNTERS: Record<AutomaticBadgeId, Counter> = {
     }),
   /** Questions, not answers, so that answering in small pieces does not help. */
   KNOW_IT_ALL: (prisma, authorUserId) =>
-    prisma.question.count({ where: { answers: { some: { authorUserId } } } }),
+    prisma.post.count({ where: { answers: { some: { authorUserId } } } }),
   /** The most claps from others on one answer. */
-  STANDING_OVATION: async (prisma, authorUserId) => {
-    const answers = await prisma.answerClap.groupBy({
-      by: ['answerId'],
-      where: { answer: { authorUserId }, userId: { not: authorUserId } },
-      _count: true,
-    });
-    return Math.max(0, ...answers.map((answer) => answer._count));
-  },
-
-  FIRST_SPEECH: timesOnTheFloor,
-  MIC_CATCHER: timesOnTheFloor,
+  STANDING_OVATION: (prisma, authorUserId) =>
+    mostReactions(prisma, { authorUserId, kind: 'ANSWER' }),
 
   LAWMAKER: (prisma, submittedById) =>
     prisma.proposal.count({ where: { submittedById, status: 'PUBLISHED' } }),

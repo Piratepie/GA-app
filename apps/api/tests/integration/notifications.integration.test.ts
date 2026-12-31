@@ -1,5 +1,5 @@
-import type { AgendaDto, NotificationListDto, ProposalDto, QuestionDto } from '@ga-app/shared';
-import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
+import type { NotificationListDto, PostDto, ProposalDto } from '@ga-app/shared';
+import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
@@ -53,7 +53,8 @@ describe('Following and notifications', () => {
     client<ErrorBody>('PUT', `/notifications/follows/${type}/${id}`);
   const ask = (client: ApiClient, topicId: string) =>
     expectOk(
-      client<QuestionDto>('POST', `/topics/${topicId}/questions`, {
+      client<PostDto>('POST', `/topics/${topicId}/posts`, {
+        kind: 'QUESTION',
         summary: 'Secret plans?',
         text: 'What will you do?',
       }),
@@ -83,7 +84,11 @@ describe('Following and notifications', () => {
     expect(JSON.stringify(list)).not.toMatch(/delegate_nl|Secret plans/);
 
     await expectOk(
-      it_('POST', `/topics/${topic.id}/questions/${question.id}/answers`, { text: 'A lot' }),
+      it_('POST', `/topics/${topic.id}/posts`, {
+        kind: 'ANSWER',
+        parentId: question.id,
+        text: 'A lot',
+      }),
     );
     expect(await events(nl)).toEqual(['topic.answer x1']);
     expect(await inbox(admin)).toMatchObject({ unreadCount: 0 });
@@ -108,7 +113,7 @@ describe('Following and notifications', () => {
     expect((await inbox(it_)).unreadCount).toBe(0);
   });
 
-  it('reports a changed text once, and says nothing about dates, drafts or live messages', async () => {
+  it('reports a changed text once, and says nothing about dates, drafts or appreciations', async () => {
     const topic = await createStandardTopic(admin, context);
     await expectOk(follow(nl, 'topic', topic.id));
     const update = (body: object) => expectOk(admin('PUT', `/topics/${topic.id}`, body));
@@ -125,10 +130,9 @@ describe('Following and notifications', () => {
     const live = await createLiveTopic(admin, context);
     await expectOk(follow(it_, 'topic', live.id));
     await expectOk(
-      nl('POST', `/topics/${live.id}/messages`, {
-        type: 'QUESTION',
-        summary: 'Anonymous?',
-        text: '',
+      nl('POST', `/topics/${live.id}/posts`, {
+        kind: 'APPRECIATION',
+        text: 'Anonymous!',
         anonymous: true,
       }),
     );
@@ -199,63 +203,6 @@ describe('Following and notifications', () => {
     await expectOk(admin('POST', `/voting-sessions/${session.id}/stop`));
     await expectOk(admin('DELETE', `/voting-sessions/${session.id}`));
     expect(await events(nl)).toEqual([]);
-  });
-
-  it('tells who has the floor and who is next', async () => {
-    const { id } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA' });
-    const path = `/agenda/${id}`;
-    const { items } = await expectOk(
-      admin<AgendaDto>('POST', `${path}/items`, { title: 'Budget' }),
-    );
-    await expectOk(admin('PUT', path, { isPublished: true }));
-    await expectOk(admin('PUT', `${path}/current`, { itemId: items[0]?.id }));
-    await expectOk(nl('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'A question' }));
-    const { waiting } = await expectOk(
-      it_<AgendaDto>('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'A question' }),
-    );
-    expect(await events(nl)).toEqual([]);
-
-    await expectOk(admin('POST', `${path}/speakers/${waiting[0]?.id}/call`));
-    expect(await events(nl)).toEqual(['speaking.floor x1']);
-    expect((await inbox(it_)).notifications).toMatchObject([
-      { event: 'speaking.next', title: 'Budget', path: `/now?event=${id}` },
-    ]);
-
-    // With another question of the same person behind it, "you are next" would only be noise.
-    const again = { kind: 'QUESTION', title: 'Another question' };
-    await expectOk(it_('POST', `${path}/speakers`, again));
-    await expectOk(admin('POST', `${path}/speakers/${waiting[1]?.id}/call`));
-    expect((await events(it_)).sort()).toEqual(['speaking.floor x1', 'speaking.next x1']);
-  });
-
-  it('tells whoever asked a question that the chair marked it as covered or rejected it', async () => {
-    const { id } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA' });
-    const path = `/agenda/${id}`;
-    const { items } = await expectOk(
-      admin<AgendaDto>('POST', `${path}/items`, { title: 'Budget' }),
-    );
-    await expectOk(admin('PUT', path, { isPublished: true }));
-    await expectOk(admin('PUT', `${path}/current`, { itemId: items[0]?.id }));
-    await expectOk(nl('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'First' }));
-    await expectOk(nl('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'Second' }));
-    const { waiting } = await expectOk(
-      nl<AgendaDto>('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'Third' }),
-    );
-    const cover = (client: ApiClient, index: number) =>
-      client('POST', `${path}/speakers/${waiting[index]?.id}/covered`, { coveredBy: 'Somebody' });
-    await expectOk(cover(nl, 0));
-    expect(await events(nl)).toEqual([]);
-    await expectOk(cover(admin, 1));
-    expect((await inbox(nl)).notifications).toMatchObject([
-      { event: 'speaking.covered', title: 'Second (Somebody)', path: `/now?event=${id}` },
-    ]);
-    await expectOk(
-      admin('POST', `${path}/speakers/${waiting[2]?.id}/reject`, { reason: 'Not relevant' }),
-    );
-    // With the reason, because the page forgets it when the next item starts.
-    expect((await inbox(nl)).notifications).toContainEqual(
-      expect.objectContaining({ event: 'speaking.rejected', title: 'Third (Not relevant)' }),
-    );
   });
 
   it('leaves out what somebody switched off', async () => {

@@ -117,7 +117,8 @@ test.describe
       });
 
       try {
-        await nlClient.post(`/api/v1/topics/${t.id}/questions`, {
+        await nlClient.post(`/api/v1/topics/${t.id}/posts`, {
+          kind: 'QUESTION',
           summary: `Q1 ${runId}`,
           text: 'Body',
         });
@@ -128,7 +129,8 @@ test.describe
         const origEarned = firstView.body.earnedAt;
         const origSeen = firstView.body.firstSeenAt;
 
-        await nlClient.post(`/api/v1/topics/${t.id}/questions`, {
+        await nlClient.post(`/api/v1/topics/${t.id}/posts`, {
+          kind: 'QUESTION',
           summary: `Q2 ${runId}`,
           text: 'Body 2',
         });

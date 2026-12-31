@@ -19,12 +19,28 @@ const EVENT_INCLUDE = {
   agendaItems: {
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     include: {
-      topic: { select: { id: true, name: true, publishedSince: true } },
-      speakers: {
-        where: { OR: [{ calledAt: { not: null } }, { coveredBy: { not: null } }] },
-        // Covered questions never got the floor, so they come last.
-        orderBy: [{ calledAt: 'asc' }, { id: 'asc' }],
-        include: { user: { select: USER_SUMMARY_SELECT } },
+      topic: {
+        select: {
+          id: true,
+          name: true,
+          publishedSince: true,
+          posts: {
+            // Only what the room dealt with, and a question that was asked twice only once.
+            where: {
+              kind: 'QUESTION',
+              sameAsId: null,
+              OR: [{ completedAt: { not: null } }, { discussedAt: { not: null } }],
+            },
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+            select: {
+              summary: true,
+              text: true,
+              isAnonymous: true,
+              isProcedural: true,
+              author: { select: USER_SUMMARY_SELECT },
+            },
+          },
+        },
       },
     },
   },

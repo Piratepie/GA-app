@@ -119,11 +119,13 @@ test.describe
       });
 
       try {
-        await firstClient.post(`/api/v1/topics/${t.id}/questions`, {
+        await firstClient.post(`/api/v1/topics/${t.id}/posts`, {
+          kind: 'QUESTION',
           summary: `First Q ${runId}`,
           text: 'Body 1',
         });
-        await secondClient.post(`/api/v1/topics/${t.id}/questions`, {
+        await secondClient.post(`/api/v1/topics/${t.id}/posts`, {
+          kind: 'QUESTION',
           summary: `Second Q ${runId}`,
           text: 'Body 2',
         });
@@ -170,7 +172,8 @@ test.describe
 
       try {
         for (let i = 1; i <= 10; i += 1) {
-          const res = await freshClient.post(`/api/v1/topics/${t.id}/questions`, {
+          const res = await freshClient.post(`/api/v1/topics/${t.id}/posts`, {
+            kind: 'QUESTION',
             summary: `Q${i} ${runId}`,
             text: `Body ${i}`,
           });
@@ -218,20 +221,21 @@ test.describe
 
       try {
         for (let i = 0; i < 8; i += 1) {
-          const q = await adminClient.post<{ id: string }>(`/api/v1/topics/${stdT.id}/questions`, {
+          const q = await adminClient.post<{ id: string }>(`/api/v1/topics/${stdT.id}/posts`, {
+            kind: 'QUESTION',
             summary: `LQ${i} ${runId}`,
             text: 'Body',
           });
-          await freshClient.post(`/api/v1/topics/${stdT.id}/questions/${q.body.id}/upvotes`);
+          await freshClient.post(`/api/v1/topics/${stdT.id}/posts/${q.body.id}/reactions`);
         }
         for (let i = 0; i < 7; i += 1) {
-          const m = await adminClient.post<{ id: string }>(`/api/v1/topics/${liveT.id}/messages`, {
-            type: 'QUESTION',
+          const m = await adminClient.post<{ id: string }>(`/api/v1/topics/${liveT.id}/posts`, {
+            kind: 'QUESTION',
             summary: `LM${i} ${runId}`,
             text: 'Body',
             anonymous: false,
           });
-          await freshClient.post(`/api/v1/topics/${liveT.id}/messages/${m.body.id}/upvotes`);
+          await freshClient.post(`/api/v1/topics/${liveT.id}/posts/${m.body.id}/reactions`);
         }
 
         const badges = await freshClient.get<{ badges: UserBadgeDto[] }>('/api/v1/users/me/badges');
@@ -253,6 +257,7 @@ test.describe
       const cat = await createCategory(adminClient);
       const evt = await createEvent(adminClient);
       const freshClient = await clientAs('restrictedUser');
+      const answerer = await clientAs('delegateIT');
 
       const t = await createTopic(adminClient, {
         type: 'STANDARD',
@@ -265,18 +270,18 @@ test.describe
       });
 
       try {
-        const q = await adminClient.post<{ id: string }>(`/api/v1/topics/${t.id}/questions`, {
+        const q = await adminClient.post<{ id: string }>(`/api/v1/topics/${t.id}/posts`, {
+          kind: 'QUESTION',
           summary: `CQ ${runId}`,
           text: 'Body',
         });
         for (let i = 0; i < 15; i += 1) {
-          const a = await adminClient.post<{ id: string }>(
-            `/api/v1/topics/${t.id}/questions/${q.body.id}/answers`,
-            { text: `Ans ${i}` },
-          );
-          await freshClient.post(
-            `/api/v1/topics/${t.id}/questions/${q.body.id}/answers/${a.body.id}/claps`,
-          );
+          const a = await answerer.post<{ id: string }>(`/api/v1/topics/${t.id}/posts`, {
+            kind: 'ANSWER',
+            parentId: q.body.id,
+            text: `Ans ${i}`,
+          });
+          await freshClient.post(`/api/v1/topics/${t.id}/posts/${a.body.id}/reactions`);
         }
 
         const badges = await freshClient.get<{ badges: UserBadgeDto[] }>('/api/v1/users/me/badges');

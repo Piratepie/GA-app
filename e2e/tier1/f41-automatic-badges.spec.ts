@@ -56,7 +56,11 @@ test.describe('Tier 1 — F41: Automatic badges', () => {
         subjects: [{ type: 'USER', userId: PERSONAS.delegateIT.id }],
       });
       const ask = () =>
-        client.post(`/api/v1/topics/${topic.id}/questions`, { summary: 'Why?', text: 'So' });
+        client.post(`/api/v1/topics/${topic.id}/posts`, {
+          kind: 'QUESTION',
+          summary: 'Why?',
+          text: 'So',
+        });
       expect((await ask()).status).toBe(201);
 
       const phone = await phoneContext.newPage();

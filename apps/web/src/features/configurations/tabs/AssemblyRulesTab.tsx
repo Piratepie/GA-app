@@ -96,9 +96,9 @@ export function AssemblyRulesTab({ config }: { config: AdminConfiguration }) {
             content: <DelegateRules rules={rules} change={change} />,
           },
           {
-            id: 'speaking',
-            label: t('configurations.assembly.speakingTab'),
-            content: <SpeakingRules rules={rules} change={change} />,
+            id: 'minutes',
+            label: t('configurations.assembly.minutesTab'),
+            content: <MinutesRules rules={rules} change={change} />,
           },
         ]}
       />
@@ -223,20 +223,10 @@ function DelegateRules({ rules, change }: RulesProps) {
   );
 }
 
-function SpeakingRules({ rules, change }: RulesProps) {
+function MinutesRules({ rules, change }: RulesProps) {
   const { t } = useTranslation();
   return (
-    <SettingGroup title={t('configurations.assembly.speakingAndMinutes')}>
-      <RuleRow name="speakingSeconds">
-        <Input
-          id="speakingSeconds"
-          type="number"
-          min={10}
-          max={3600}
-          value={rules.speakingSeconds ?? ''}
-          onChange={(event) => change({ speakingSeconds: event.target.valueAsNumber || null })}
-        />
-      </RuleRow>
+    <SettingGroup title={t('configurations.assembly.minutesTab')}>
       <RuleRow name="minutesDays">
         <Input
           id="minutesDays"

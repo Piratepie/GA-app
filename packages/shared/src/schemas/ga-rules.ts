@@ -35,10 +35,6 @@ export const GaRulesSchema = z.object({
   amendmentMajority: majorityId,
   /** Statutes 40.1: days after the last day in which the minutes are sent to all members. */
   minutesDays: daysBefore,
-  /** Statutes 33.5: procedural proposals. */
-  proceduralMajority: majorityId,
-  /** Statutes 34.5: to exclude somebody from the assembly. */
-  exclusionMajority: majorityId,
   /** Statutes 34.1 and 38.4: before the meeting begins. */
   delegationSubmitDays: daysBefore,
   /** Statutes 34.1, Internal Rules 2.1. */
@@ -51,8 +47,6 @@ export const GaRulesSchema = z.object({
   agendaProvisionalDays: daysBefore.nullable(),
   /** Statutes 37.5. */
   agendaFinalDays: daysBefore,
-  /** Speaking time that a new agenda starts with; null is no limit. */
-  speakingSeconds: z.number().int().min(10).max(3_600).nullable(),
 });
 export type GaRules = z.infer<typeof GaRulesSchema>;
 
@@ -62,8 +56,6 @@ export const MAJORITY_RULES = [
   'internalRulesMajority',
   'otherMajority',
   'amendmentMajority',
-  'proceduralMajority',
-  'exclusionMajority',
 ] as const satisfies readonly (keyof GaRules)[];
 
 /** From the ESN Statutes of July 2026. */
@@ -83,15 +75,12 @@ export const DEFAULT_GA_RULES: GaRules = {
   otherMajority: 'RELATIVE',
   amendmentMajority: 'SIMPLE',
   minutesDays: 30,
-  proceduralMajority: 'RELATIVE',
-  exclusionMajority: 'TWO_THIRDS',
   delegationSubmitDays: 1,
   maxDelegates: 3,
   maxProxies: 2,
   delegationDocumentRequired: true,
   agendaProvisionalDays: 30,
   agendaFinalDays: 7,
-  speakingSeconds: null,
 };
 
 /** Reads what is stored. Something unreadable gives the defaults instead of an error. */
