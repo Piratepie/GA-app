@@ -33,17 +33,21 @@ export function DayGrid({
 }) {
   const { t } = useTranslation();
   const today = toLocalInputValue(new Date()).slice(0, 10);
+  /** A day that nobody may choose cannot have the focus, so the keyboard would get stuck on it. */
+  const nearestAllowed = (day: string) => {
+    if (min && day < min) return min;
+    return max && day > max ? max : day;
+  };
   const table = useRef<HTMLTableElement>(null);
   /** The one day that Tab reaches. Its month is on the screen. */
-  const [active, setActive] = useState(value || today);
+  const [active, setActive] = useState(() => nearestAllowed(value || today));
   const month = monthOf(active);
-  const isAllowed = (day: string) => (!min || day >= min) && (!max || day <= max);
 
   const goWithKeys = (event: KeyboardEvent) => {
     const step = STEPS[event.key];
     if (!step) return;
     event.preventDefault();
-    const next = addDays(active, step);
+    const next = nearestAllowed(addDays(active, step));
     setActive(next);
     requestAnimationFrame(() =>
       table.current?.querySelector<HTMLElement>(`[data-day="${next}"]`)?.focus(),
@@ -57,7 +61,7 @@ export function DayGrid({
           size="icon"
           variant="ghost"
           aria-label={t('common.date.previousMonth')}
-          onClick={() => setActive(`${addMonths(month, -1)}-01`)}
+          onClick={() => setActive(nearestAllowed(`${addMonths(month, -1)}-01`))}
         >
           <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         </Button>
@@ -68,7 +72,7 @@ export function DayGrid({
           size="icon"
           variant="ghost"
           aria-label={t('common.date.nextMonth')}
-          onClick={() => setActive(`${addMonths(month, 1)}-01`)}
+          onClick={() => setActive(nearestAllowed(`${addMonths(month, 1)}-01`))}
         >
           <ChevronRight className="size-4 rtl:rotate-180" aria-hidden="true" />
         </Button>
@@ -97,7 +101,7 @@ export function DayGrid({
                     type="button"
                     data-day={day}
                     tabIndex={day === active ? 0 : -1}
-                    disabled={!isAllowed(day)}
+                    disabled={nearestAllowed(day) !== day}
                     aria-label={formatFullDay(day)}
                     aria-pressed={day === value}
                     aria-current={day === today ? 'date' : undefined}
@@ -124,7 +128,7 @@ export function DayGrid({
       <Button
         variant="link"
         className="px-1"
-        disabled={!isAllowed(today)}
+        disabled={nearestAllowed(today) !== today}
         onClick={() => {
           setActive(today);
           onChoose(today);

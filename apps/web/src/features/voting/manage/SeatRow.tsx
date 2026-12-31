@@ -1,4 +1,4 @@
-import { type VotingSessionDto, VotingSessionType, type VotingTicketDto } from '@ga-app/shared';
+import type { VotingSessionDto, VotingTicketDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionBar } from '@/components/ui/action-bar';
@@ -8,16 +8,14 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EditButton } from '@/components/ui/edit-button';
 import { canInVote, VotingAction } from '../domain/access';
 import { holderName, lacksHolder } from '../domain/seats';
-import { isOver } from '../domain/session';
+import { isOnForm, isOver } from '../domain/session';
 import { useRemoveVoter } from '../queries';
 import { GuestCodeDialog, HistoryDialog, ReassignDialog } from './SeatDialogs';
 import { TicketStatus } from './TicketStatus';
 
 /** A roll call and a show of hands have no ballots that somebody opens or sends. */
 export const hasStatus = (session: VotingSessionDto) =>
-  session.startsAt !== null &&
-  (session.type === VotingSessionType.FORM_PUBLIC ||
-    session.type === VotingSessionType.FORM_SECRET);
+  session.startsAt !== null && isOnForm(session);
 
 type SeatDialog = 'reassign' | 'history' | 'guest-code' | 'remove';
 
@@ -75,7 +73,7 @@ export function SeatRow({
           isInRow
           label={ticket.label}
           more={[
-            session.type.startsWith('FORM_') &&
+            isOnForm(session) &&
               ticket.isGuest &&
               canChangeHolder && {
                 label: t('voting.voters.guestCode'),
