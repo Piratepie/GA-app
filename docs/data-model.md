@@ -68,7 +68,6 @@ erDiagram
   Region ||--o{ RegionOrganisation : "has"
   Region ||--o{ RegionCoordinator : "has"
   User ||--o{ RegionCoordinator : "is"
-  GaEvent ||--o| PublishedVotingWeights : "has"
   GaEvent ||--o{ StartingOrganisationPick : "has"
 ```
 
@@ -77,12 +76,11 @@ erDiagram
 | `NationalOrganisation`                              | The list of members of the association, with what their voting weight depends on    |
 | `Delegation`, `DelegationMember`                    | Who represents one organisation at one event, and who casts its vote                |
 | `Region`, `RegionOrganisation`, `RegionCoordinator` | Which organisations are supported together, and who may look at their registrations |
-| `PublishedVotingWeights`                            | The weights of all organisations as they were published for one event               |
 | `StartingOrganisationPick`                          | Which organisation is called first. The newest one counts                           |
 
 - An organisation has at most one `Delegation` for each event. It names at most one voter: its own delegate, another organisation, or one person. A proxy only counts when `proxyAnswer` is `ACCEPTED`.
 - `RegionOrganisation` holds only the code of an organisation, such as BE, so that a country can be in a region before it is in the list.
-- The weights and the picks are **copies** of the list. A later change of an organisation does not change them.
+- The weights of the seats and the picks are **copies** of the list. A later change of an organisation does not change them.
 
 ## Voting
 
@@ -90,31 +88,28 @@ erDiagram
 erDiagram
   GaEvent |o--o{ VotingSession : "has"
   VotingSession ||--o{ VotingBallot : "asks"
-  VotingBallot ||--o{ VotingOption : "has"
-  VotingSession ||--o{ VotingTicket : "has seats"
+  GaEvent |o--o{ VotingTicket : "has a list of voters"
+  VotingSession |o--o{ VotingTicket : "has its own copy"
   User |o--o{ VotingTicket : "holds"
   VotingTicket ||--o{ TicketHolderChange : "went to another person"
-  VotingOption ||--o| VotingResult : "has a total"
-  VotingOption ||--o{ VotingPublicChoice : "was chosen in"
-  VotingTicket ||--o{ VotingPublicChoice : "chose, only if not secret"
+  VotingBallot ||--o{ Vote : "has the votes"
+  VotingTicket |o--o{ Vote : "chose, only if not secret"
 ```
 
-| Model                              | What it holds                                                                           |
-| ---------------------------------- | --------------------------------------------------------------------------------------- |
-| `VotingSession`                    | A vote, or a roll call: when it is open, and which rules it follows                     |
-| `VotingBallot`, `VotingOption`     | A question, and the answers to choose from                                              |
-| `VotingTicket`                     | A seat, with its weight, who holds it, and when it voted or was checked in              |
-| `TicketHolderChange`               | Every time that a seat went to somebody else                                            |
-| `VotingResult`                     | The total weight of one option. Nothing else                                            |
-| `VotingPublicChoice`               | What a seat chose, in a public vote, or in a show of hands that was noted for each seat |
-| `VotingScrutineer`, `VotingHelper` | Who watches over one vote, or has a role in that vote only                              |
+| Model                | What it holds                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `VotingSession`      | A vote, or a roll call: when it is open, and which rules it follows                                                                  |
+| `VotingBallot`       | A question, with the answers to choose from in `options`                                                                             |
+| `VotingTicket`       | A seat, with its weight and who holds it: on the list of an event, or in one vote, where it also has when it voted or was checked in |
+| `TicketHolderChange` | Every time that a seat went to somebody else                                                                                         |
+| `Vote`               | An answer with its weight. Secret: one total for each answer. Not secret: one row for each seat                                      |
 
-- **`VotingResult` has no link to a voter, on purpose.** In a secret vote, `VotingTicket` tells _that_ a seat voted and `VotingResult` how much each option got, and nothing connects the two. Never add a person, a seat or a time to `VotingResult`. A test compares its columns with a fixed list. PostgreSQL leaves a trace of its own, which the app erases afterwards: see [Voting](./architecture.md#voting).
-- `VotingPublicChoice` is never written for a secret vote.
+- **A `Vote` of a secret session has no seat, on purpose.** `VotingTicket` tells _that_ a seat voted and `Vote` how much each answer got, and nothing connects the two. Never add a person or a time to `Vote`, and never fill in `ticketId` for a secret vote. A test compares the columns with a fixed list. PostgreSQL leaves a trace of its own, which the app erases afterwards: see [Voting](./architecture.md#voting).
+- `Vote.choice` is the place of the answer in `options`, and empty for an abstention.
 - A seat can vote once, because `votedAt` is filled in only while it is empty. `idempotencyKey` recognises a second try of the same vote.
 - Weights are whole numbers, and totals are `BigInt`. Never store a percentage or a rounded weight.
 - `VotingBallot.majority` and `appliedQuorum` are copies of the rules. A new setting changes `majority` only in votes that did not start and are not published, so it does not change an old result.
-- A seat has no link to an organisation or a delegation. When the voter list is filled from the published weights, `voterIdentifier` gets the code of the organisation, and the app compares that. A later change in a delegation does not move a seat by itself.
+- A seat has no link to an organisation or a delegation. When the voter list is filled from the National Organisations, `voterIdentifier` gets the code of the organisation, and the app compares that. A later change in a delegation does not move a seat by itself.
 
 ## The plenary
 

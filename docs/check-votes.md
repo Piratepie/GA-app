@@ -31,7 +31,7 @@ Under **Settings > National Organisations**, fill in these Sections. Switch off 
 
 1. Under **Settings > Events**, make the event **Vote check**, with a first day about two months from now.
 2. On the same screen, choose **Archive** for **Spring General Assembly (demo)**. The app always shows the assembly that is going on, or else the next one. While the one of the demo is there, the **Voting** page leaves out most of your votes.
-3. Go to **Voting > Voting weights**, choose **Vote check** and publish the weights.
+3. Go to **Voting > Voters**, choose **Vote check** and then **Add voters > Add or update all National Organisations**.
 
 Compare them with this table:
 
@@ -53,7 +53,8 @@ Go to **Voting > Delegates and proxies** and choose **Vote check**. Use **Enter*
 1. **Netherlands:** add Vera as a delegate.
 2. **Spain:** add Paula as a delegate.
 3. **Portugal** and **Estonia:** under **Who casts your vote?**, choose **Another National Organisation, by proxy**, and then Spain.
-4. **Italy:** first try to give its proxy to Spain too. **The app has to refuse this**, because nobody may hold more than two proxies (38.4). Then choose **Our own Voting Delegate** and add Vito.
+4. **Italy:** add Vito as a delegate.
+5. Go back to **Voting > Voters** and choose **Give them their seats**.
 
 ### The roll call and the votes
 
@@ -69,7 +70,7 @@ Make these four with **Voting > New vote**:
 Do this for each of them:
 
 1. Switch on **Seats have different numbers of votes** and choose the event **Vote check**. **Do not forget the switch.** Without it, every country has one vote.
-2. Under **Voters**, choose **Add all NOs with their voting weight** and then **Give them their seats**.
+2. Under **Voters**, check that it has the five countries with their weights and who votes. They come from the list of the event.
 3. Under **Ballots**, add the questions from the tables below. A roll call has none. The options are **Approve** and **Reject**, unless the table says otherwise.
 4. Choose **Publish vote** in the first tab. Do not start the voting yet.
 
@@ -128,8 +129,9 @@ Dissolving the association needs at least four fifths of the countries (73.2). S
 
 1. Set **Quorum** back to **More than half of the votes**, and mark only Spain, Portugal and Estonia as present.
 2. Start the voting in **Check: no quorum**. **The app has to warn you** that the quorum is not reached. Start it anyway.
-3. On the phone, as Paula, vote **Approve** for Spain only.
-4. As Ada, stop the voting and publish the results.
+3. On the phone, sign in as Vera. **The app has to say** that the Netherlands cannot vote, because it was not present at the last roll call.
+4. As Paula, vote **Approve** for Spain only.
+5. As Ada, stop the voting and publish the results.
 
 Expected: 13 votes for and none against, and still **no valid decision**, because there was no quorum (33.6). The results say **Quorum not reached** next to the question, without a winner. The **Decisions** page says that nothing was decided.
 
@@ -219,6 +221,6 @@ Write down the date, the version, and which laptop, phone and browsers you used.
 
 ### If your organisation has other rules
 
-The app follows the Statutes of ESN International unless you change the voting weights or the majorities under **Settings > Assembly Rules**. In a copy with other rules, work out the expected results again from your own statutes before you vote, and never from what the app shows. The votes here are chosen to be close, so most mistakes change a result: counting countries instead of weights, accepting exactly two thirds, or counting abstentions and absent countries.
+The app shares the votes and counts the majorities as ESN International does. If your organisation does it differently, change the weights on the voter list, and work out the expected results again from your own statutes before you vote, and never from what the app shows. The votes here are chosen to be close, so most mistakes change a result: counting countries instead of weights, accepting exactly two thirds, or counting abstentions and absent countries.
 
 This page does not check a show of hands, guests who vote with a link, or a very large assembly.

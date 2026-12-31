@@ -91,15 +91,27 @@ for (const username of [...others, 'voter_de', 'rep_de', 'voter_fr', 'voter_pl']
   await signIn(username);
 }
 
+// Sam checks the votes, and cannot change them or have a seat
+const { roles } = await ada('GET', '/permission-roles');
+const scrutineers = roles.find(({ id }) => id === 'role-scrutineer');
+await ada('PUT', `/permission-roles/${scrutineers.id}`, {
+  ...scrutineers,
+  members: ['scrutineer'],
+});
+
 const published = inFuture(-MINUTE);
 
 const later = await ada('POST', '/events', {
   name: 'Autumn General Assembly (demo)',
   startsOn: dateIn(150),
+  endsOn: dateIn(152),
+  place: 'Amsterdam, Netherlands',
 });
 const assembly = await ada('POST', '/events', {
   name: 'Spring General Assembly (demo)',
   startsOn: dateIn(0),
+  endsOn: dateIn(2),
+  place: 'Brussels, Belgium',
 });
 const finance = await ada('POST', '/categories', { name: 'Finance', color: 'ESNorange' });
 const people = await ada('POST', '/categories', { name: 'Candidates', color: 'ESNcyan' });
@@ -134,17 +146,18 @@ for (const { code, delegates = [], proxyTo } of countries) {
 }
 const seats = countries.map(({ code, name }) => ({ voterIdentifier: code, label: name }));
 
+// One list of voters for all votes of the assembly
+await ada('POST', `/seat-lists/${assembly.id}/seats`, { voters: seats });
+// Gives each seat to who was registered above, also the proxies
+await ada('POST', `/seat-lists/${assembly.id}/registered-voters`);
+
 async function addVote(vote, ballots) {
   const { id } = await ada('POST', '/voting-sessions', {
     ...vote,
     eventId: assembly.id,
     publishedSince: published,
-    scrutineers: ['scrutineer'],
   });
   if (ballots) await ada('PUT', `/voting-sessions/${id}/ballots`, { ballots });
-  await ada('POST', `/voting-sessions/${id}/voters`, { voters: seats });
-  // Gives each seat to who was registered above, also the proxies
-  await ada('POST', `/voting-sessions/${id}/registered-voters`);
   return id;
 }
 
@@ -153,7 +166,7 @@ const rollCall = await addVote({
   description: 'Who is present? The other votes use this to check the quorum.',
   type: 'ROLL_CALL',
 });
-const { tickets } = await ada('GET', `/voting-sessions/${rollCall}/voters`);
+const { tickets } = await ada('POST', `/voting-sessions/${rollCall}/start`, {});
 for (const ticket of tickets) {
   await ada('PUT', `/voting-sessions/${rollCall}/tickets/${ticket.id}/presence`, { present: true });
 }

@@ -12,7 +12,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 - **Explicitly included in this build**:
   - Rotating-QR `ROLL_CALL` self check-in (informational attendance tracking only; does **not** hard-gate voting).
   - Optional `"voting is open"` email notification (`notify-voting-open`, plain notification with **no** personal link or secret token).
-  - `IMMEDIATE` (in-room keyboard show-of-hands) voting mode, for whoever may run the vote (`voting.run`).
+  - `IMMEDIATE` (in-room keyboard show-of-hands) voting mode, counted by the GA CT (`voting.manage`).
   - Badges (19 built-in badges with original clean-room EUPL-1.2 SVGs + custom badge CRUD + all 7 automatic award triggers) and Pseudonymised Engagement Statistics. There are more badges now, see "Automatic badges" below.
 - **Explicitly deferred (out of scope for version 1.0)**:
   - S3 object storage driver (build `StorageAdapter` abstraction with `LocalStorageAdapter` first).
@@ -29,12 +29,10 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 
 - **Ballot model**: Single-choice (+ implicit `Abstain`) ballots only. Integer voter seat weights (`1..999_999`).
 - **Exact BigInt fraction arithmetic** (`packages/shared/src/voting/`): zero floating-point threshold comparisons.
-- **Every organisation describes its own majorities** under Settings > Assembly Rules (`packages/shared/src/schemas/majorities.ts`). _Changed in December 2026: before, there were three fixed majorities and three settings that changed what they meant._ A majority says:
-  - what an option needs: the most votes, or more than or at least a part such as 3/4;
-  - what that part is counted over: the votes for an option (`VOTES_FOR_OPTIONS`), all votes cast with abstentions (`VOTES_CAST`), or all votes, also of those who did not vote (`ALL_VOTES`).
+- **Three majorities** to choose from for each question (`packages/shared/src/schemas/majorities.ts`). A question keeps a copy of its majority.
 - **An option wins only alone**: with two options on the same highest number of votes, nobody wins.
-- **The defaults follow ESN Statutes 33.2**: a relative majority (the most votes), a simple majority (more than 1/2) and a two-thirds majority (more than 2/3, so exactly 2/3 is not enough). Abstentions do not count for them. There are no presets per country, because we cannot keep those correct.
-- **Roll call QR**: Attendance tracking only (informational for scrutineers; never hard-gates casting a ballot).
+- **They follow ESN Statutes 33.2**: a relative majority (the most votes), a simple majority (more than 1/2) and a two-thirds majority (more than 2/3, so exactly 2/3 is not enough). Abstentions do not count for them. There are no presets per country, because we cannot keep those correct.
+- **Roll call QR**: The last roll call of an event decides which seats can vote in its votes.
   - Since December 2026 people also type the number that appears after the code they scanned, so that a forwarded picture is never enough. Somebody in the room who also passes on the next number within seconds, by message or in a video call, can still check somebody in who is not there. Where that matters, call out the countries and tick them off by hand.
 
 ### Decision 4 — Repository, Git Format, Licence & Container Registry
@@ -46,7 +44,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 
 ### Decision 5 — Stack Close-Calls & Spec Tension Defaults
 
-- **ORM & Database**: **PostgreSQL 18** + **Prisma 7** (`prisma@7.10.1` + `@prisma/adapter-pg`, pure TS client, versioned SQL migrations). Raw SQL inside a PostgreSQL transaction is used for atomic vote submission (`UPDATE voting_tickets ... WHERE voted_at IS NULL` + `UPDATE voting_results SET total_weight = total_weight + $weight`).
+- **ORM & Database**: **PostgreSQL 18** + **Prisma 7** (`prisma@7.10.1` + `@prisma/adapter-pg`, pure TS client, versioned SQL migrations). Raw SQL inside a PostgreSQL transaction is used for atomic vote submission (`UPDATE voting_tickets ... WHERE voted_at IS NULL` + adding the weight to the total of the answer in `votes`).
 - **Localization**: **English (`en`)** initial locale + `i18next` JSON scaffolding (`apps/web/src/locales/en/translation.json`) ready for additional NO translations.
 - **Media thumbnails**: Synchronous inline `sharp` 600×600 max-fit thumbnail generation on image upload.
 - **Email templates (13 DB-stored per-locale MJML + Handlebars keys; the first eight are from this decision)**:
@@ -69,7 +67,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
 
 - Mobile-first React 19 + Vite SPA built with `shadcn/ui` (`@base-ui/react`) + Tailwind CSS v4.
 - **WCAG 2.1 AA compliance** (`0` critical/serious `@axe-core/playwright` violations).
-- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/lato` and `@fontsource/oswald` (Poppins until 2026-12-23), ESN branding defaults applied locally, no external CDNs/fonts/analytics. Two exceptions since 2026-12-23, and both only after somebody chooses it. People who switch on phone notifications get them through the push service of their browser (Google, Apple, Mozilla or Microsoft). The player of the live stream (YouTube without cookies, or Vimeo) loads after somebody presses "Watch here".
+- **Zero third-party browser network requests** (EU privacy): fonts are self-hosted via `@fontsource/poppins`, ESN branding defaults applied locally, no external CDNs/fonts/analytics. Two exceptions since 2026-12-23, and both only after somebody chooses it. People who switch on phone notifications get them through the push service of their browser (Google, Apple, Mozilla or Microsoft). The player of the live stream (YouTube without cookies, or Vimeo) loads after somebody presses "Watch here".
 
 ---
 
@@ -80,7 +78,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 1. **Route Policy Walker** (`apps/api/tests/invariants/route-policy-walker.test.ts`): 100% of registered `/health` and `/api/*` Hono routes must declare an explicit policy middleware via `defineRoute({ policy: ... })` (from `core/permissions`). Zero unprotected routes.
 2. **Permission Matrix** (`apps/api/tests/invariants/permission-matrix.test.ts`): Role × Route integration matrix proves forbidden actors receive `401`/`403`.
 3. **One Person, One Vote**: 50 concurrent vote `POST`s for the same ticket → exactly `1` succeeds (`200`) and `49` fail (`409`), totals increment exactly once; retrying with the same `idempotencyKey` returns a `200` receipt with `0` extra increment.
-4. **Secret Means Secret**: `voting_results` contains strictly 4 columns (`session_id`, `ballot_id`, `option_id`, `total_weight`, composite PK `("ballot_id", "option_id")`) with **zero** `user_id`, `ticket_id`, or timestamp columns; `0` rows in `voting_public_choices` for `FORM_SECRET` sessions; application/HTTP logs emit zero ballot choices on vote submission.
+4. **Secret Means Secret**: `votes` has no `user_id` and no timestamp; for `FORM_SECRET` sessions it holds one total per answer, and `0` rows with a `ticket_id`; application/HTTP logs emit zero ballot choices on vote submission.
 5. **Weights Add Up**: `fast-check` property tests prove exact BigInt fraction arithmetic in `packages/shared/src/voting/` across arbitrary weights, ties, zero valid votes (`W_valid = 0`), and all rule presets.
 6. **Ticket Reassignment Safe**: Used tickets cannot be reassigned (`409`); reassigned tickets are immediately unusable by the old holder (`403`); an immutable `ticket_holder_changes` audit row is recorded; secret tokens are never exposed.
 7. **Closed Means Closed**: Request-time `willCloseAt` checks block new questions, appreciations (signed & anonymous), and applications immediately past deadline even before the 1-minute `pg-boss` sweep; `POST .../open` clears a past `willCloseAt`. `willOpenAt` works the same way for a planned opening.
@@ -105,10 +103,11 @@ Tests check them on every pull request, and changing those tests needs a review 
     - `ENDED` and `OPEN` are computed from the server clock on each request; there is no job that closes a session.
     - Every ballot has a hidden "abstain" option in the database, so abstentions are counted like any other option.
     - Nobody can read results while voting is open, administrators included.
-    - Creating and deleting sessions are permissions of their own; assigned scrutineers can do everything else in their session.
+    - The GA CT manages all votes. Scrutineers and auditors see everything and change nothing, so whoever checks a count did not make it. There are no roles for one vote.
+    - An event has one list of voters for all its votes and roll calls. A vote copies it when it opens. A roll call and a show of hands have to be opened too.
     - Every ballot has its own copy of its majority. A change of the settings also changes the copies of votes that are still being prepared, and never those of a vote that started or was published.
     - A ban does not take away a statutory vote. It does take away what a scrutineer may do.
-    - A scrutineer cannot have a seat in the same vote (Statutes 38.8). In a vote of an event, the rules for delegates and proxies also count for seats that somebody gives by hand (19.1, 38.4).
+    - Scrutineers and auditors cannot have a seat (Statutes 38.8). In a vote of an event, the rules for delegates and proxies also count for seats that somebody gives by hand (19.1, 38.4).
     - Guest codes are stored as a hash and shown once. Only wrong codes count towards the rate limit, so guests who share the venue's network do not lock each other out.
   - Results are shown as bars, not as Recharts diagrams. The Excel file has the same numbers.
 - [x] **M3 — Live Wall & Projector Mode** and **M4 — Standard Q&A Topics & Opportunities**
@@ -139,18 +138,17 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Zod runs with `jitless` in the browser because of that policy (`apps/web/src/lib/zod.ts`).
 - [x] **After the milestones**
   - Personal data (**Settings > Privacy**): old personal data is deleted every night, 12 months after the call, vote or assembly by default, and the IP addresses of voters after 3 months. Administrators are told 30 days before the first time and can postpone it. See "Old personal data" in `docs/architecture.md`. "Remove a member's data" keeps their posts and votes under a former member without a name. Accounts without a login for three years are removed 30 days after an e-mail, and everybody can download their own data on their profile page. E-mails already queued are not covered; pg-boss removes those itself.
-  - A show of hands can be written down per seat. The totals are then derived from the seats (`voting_public_choices`).
+  - A show of hands can be written down per seat. The totals are then derived from the seats (`votes`).
   - List filters live in the address bar (`useUrlFilter`), and another filter starts at the first page again. `FilterPanel` keeps search visible and opens a dialog for secondary filters.
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
 - [x] **Permission roles**
-  - Permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
+  - Permissions that administrators combine into roles. See [architecture.md](./architecture.md#permissions).
   - Choices worth knowing:
     - The GA Chairing Team administers the app and the International Board does not: the team is independent from the board (Internal Rules 5.6). The ready-made International Board role can only publish its own open calls and keep the calendar. It decides on the applications for the calls it opened. Whoever opened a call, and the managers they added, can see its applications until an administrator takes them off the call, so check that when the board changes. Statutory calls, such as for candidates or for the Organising Committee (Statutes 35.1), are for the team, and the board cannot see those applications. Making a Q&A topic of an application is for the team too.
     - The Audit Commission can look but not change.
     - Nobody has a ready-made role until an administrator adds members, except the roles that come with an ESN role, such as International Board and Proposers.
     - The older lists of home page and calls managers still work and give the same permissions.
     - A ban takes away what somebody has through roles, the older lists, or as manager of one call.
-    - Only people with every permission in a vote can change its scrutineers and helpers.
 - [x] **Quorum check**
   - Rules per vote, from the ESN Statutes of July 2026: more than half of the votes (33.6 with 38.5, the default), more than half of the members to amend the Statutes or Internal Rules (70.3, 71.1), four fifths of the members to dissolve (73.2), or none for a second meeting.
   - A proxy counts as present, because a check-in marks every seat somebody holds.
@@ -174,9 +172,8 @@ Tests check them on every pull request, and changing those tests needs a review 
   - The team leads the assembly from the agenda, and runs a vote on the page of that vote. Now shows the live stream. Switching off the agenda in Settings hides both. See [architecture.md](./architecture.md#agenda).
   - It follows the event whose agenda changed last, or the one in `?event=`.
 - [x] **Proposals and amendments**
-  - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
-  - Deadlines and majorities are settings under **Settings > Assembly Rules**. The defaults are in `packages/shared/src/schemas/ga-rules.ts`, from the ESN Statutes of July 2026 (70 to 72 and 33.5).
-  - Not built: transitional procedures (70.6). The team can enter one itself after the deadline.
+  - National Organisations and the International Board submit them until the assembly begins, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote. See [architecture.md](./architecture.md#proposals).
+  - Not built: transitional procedures (70.6). The team can enter one itself during the assembly.
 - [x] **Draft minutes**
   - The chair downloads them from the agenda as Markdown, because ESN works in Google Docs, or for Word. They have the form of the minutes of July 2026. What only people can write is a note between brackets. See [architecture.md](./architecture.md#draft-minutes).
   - From the ESN Statutes of July 2026: a record of all decisions, signatures, and 30 days to send them (40.1, a setting); technical problems that disturbed a vote (37.3); who voted what in a public vote (38.9).
@@ -190,13 +187,13 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Who enters a proposal for somebody else gets Lawmaker and Change maker for it, because the app only knows who submitted it.
     - Ten badges are for the teams that run the assembly. Who is in a team comes from ESN Accounts at login, or from the members of the ready-made permission role. ESN Accounts has no role for the Organising Committee, so an administrator adds its members to that role.
     - The badges for GA Chair, Administrator and Secretary depend on the names `international.agmchair`, `cnradmin` and `cnrsecretary` in ESN Accounts. The real login gives `International.agmchair`, with a capital, so capitals make no difference. The other two names were never checked against it.
-    - Whoever creates a vote is its scrutineer, so the chairing team also gets the badges for scrutineers.
+    - The badges for scrutineers are for the members of the role Scrutineer. The second one counts all votes with published results.
 - [x] **Delegates and proxies**
   - National boards register who represents their organisation at an event and who casts its vote, the GA CT confirms it, and the voter lists and roll calls can take it over. See [architecture.md](./architecture.md#delegates-and-proxies).
-  - The number of delegates and proxies, the last day and the signed letter are settings under **Settings > Assembly Rules**. The defaults follow the Statutes of July 2026 (34.1 and 38.4).
+  - A registration always needs a signature, in the app or on a letter. The app has no limit on delegates or proxies: the GA CT checks that when it confirms.
+  - The place and the days on the letter to sign come from the event (**Settings > Events**), so fill them in before the boards download it. The letter has one voter for the whole event; for another person in some sessions, the team changes the seat.
   - The legal representative can sign in the app instead of adding a letter. The GA CT still has to check that this person is the legal representative. Decisions that need a notarial deed stay outside the app: ask the notary which proxy they accept.
   - Whoever gets a proxy has to accept it in the app before it counts. When that is not possible, somebody with the right to change seats can still give the seat of that vote by hand.
-  - Raise the number of proxies by hand for a decision that needs a notarial deed. The app does not know which decisions those are.
   - Members of the International Board, Arbitration Board, Audit Commission and GA CT cannot be a delegate or hold a proxy.
   - Regional coordinators can see whether the National Organisations of their region registered, and only the GA CT confirms. A new installation starts with the five regions of ESN, and administrators can change them. The countries of each region are in migration 0076.
 - [x] **Phones, tablets and laptops**
