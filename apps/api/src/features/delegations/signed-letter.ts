@@ -2,10 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import type { UserSummaryDto } from '@ga-app/shared';
 import { layoutText, PDF, type Signer } from '@libpdf/core';
-import { iso, isoDay } from '../../core/dates.js';
+import { iso } from '../../core/dates.js';
 import { toUserSummary } from '../../core/db/users.js';
 import { badRequest } from '../../core/errors.js';
 import type { GaEvent } from '../../generated/prisma/client.js';
+import { daysOf } from './letter-template.js';
 import type { DelegationRow } from './repository.js';
 
 // Has the letters of all languages in Europe, for the names of people
@@ -14,19 +15,19 @@ const PAGE = { width: 595, height: 842, margin: 64 };
 const [SIZE, LINE_HEIGHT] = [11, 17];
 
 /** With the username, because two people can have the same name. */
-const personLabel = ({ id, name, section }: UserSummaryDto): string =>
+export const personLabel = ({ id, name, section }: UserSummaryDto): string =>
   `${name} (${[id, section].filter(Boolean).join(', ')})`;
 
 /**
  * What the legal representative signs, word for word as they saw it on their screen
- * (Statutes 34.1 and 38.4).
+ * (Statutes 34.1 and 38.4). It says the same as the letter to sign on paper.
  */
 export function statementOf(row: DelegationRow, event: GaEvent, isPractice: boolean): string {
   const country = row.organisation.name;
-  const startsOn = isoDay(event.startsOn);
+  const days = daysOf(event);
   return [
     ...(isPractice ? ['PRACTICE. This is not a real document.', ''] : []),
-    `Assembly: ${event.name}${startsOn ? `, starting on ${startsOn}` : ''}`,
+    `Assembly: ${[event.name, event.place, days].filter(Boolean).join(', ')}`,
     `National Organisation: ${country}`,
     '',
     ...(row.delegates.length > 0
@@ -37,6 +38,8 @@ export function statementOf(row: DelegationRow, event: GaEvent, isPractice: bool
         ]
       : []),
     voteSentence(row),
+    '',
+    'I appoint whoever casts this vote as my true and lawful attorney and agent, to act fully for me and in the name of the National Organisation at this assembly or any adjournment thereof, in any business which may legally come before it. I revoke any other proxy given before.',
     '',
     `I sign this as the legal representative of ${country}.`,
   ].join('\n');

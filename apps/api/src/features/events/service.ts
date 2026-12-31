@@ -5,7 +5,7 @@ import type {
   UpdateGaEventInput,
 } from '@ga-app/shared';
 import { isoDay, toDate } from '../../core/dates.js';
-import { conflict, notFound } from '../../core/errors.js';
+import { badRequest, conflict, notFound } from '../../core/errors.js';
 import type { GaEvent } from '../../generated/prisma/client.js';
 import type { EventsRepository } from './repository.js';
 
@@ -14,6 +14,8 @@ function toGaEventDto(ev: GaEvent): GaEventDto {
     id: ev.id,
     name: ev.name,
     startsOn: isoDay(ev.startsOn),
+    endsOn: isoDay(ev.endsOn),
+    place: ev.place,
     archivedAt: ev.archivedAt ? ev.archivedAt.toISOString() : null,
     createdAt: ev.createdAt.toISOString(),
     updatedAt: ev.updatedAt.toISOString(),
@@ -23,7 +25,18 @@ function toGaEventDto(ev: GaEvent): GaEventDto {
 const toEventData = (input: UpdateGaEventInput) => ({
   name: input.name.trim(),
   startsOn: toDate(input.startsOn),
+  endsOn: toDate(input.endsOn),
+  place: input.place === '' ? null : input.place,
 });
+
+/** Of what is stored and what changes, because an update can leave out one of the two days. */
+function assertDays(input: UpdateGaEventInput, stored?: GaEvent): void {
+  const startsOn = input.startsOn === undefined ? isoDay(stored?.startsOn ?? null) : input.startsOn;
+  const endsOn = input.endsOn === undefined ? isoDay(stored?.endsOn ?? null) : input.endsOn;
+  if (startsOn && endsOn && endsOn < startsOn) {
+    throw badRequest('EVENT_ENDS_FIRST', 'The last day is before the first day');
+  }
+}
 
 export class EventsService {
   constructor(private readonly repo: EventsRepository) {}
@@ -45,6 +58,7 @@ export class EventsService {
   }
 
   async create(input: CreateGaEventInput): Promise<GaEventDto> {
+    assertDays(input);
     const created = await this.repo.create(toEventData(input));
     return toGaEventDto(created);
   }
@@ -54,6 +68,7 @@ export class EventsService {
     if (!existing) {
       throw notFound('EVENT_NOT_FOUND', 'Event not found');
     }
+    assertDays(input, existing);
     const updated = await this.repo.update(id, toEventData(input));
     return toGaEventDto(updated);
   }

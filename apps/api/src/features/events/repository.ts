@@ -1,7 +1,11 @@
 import { findCurrentEvent } from '../../core/current-event.js';
 import type { GaEvent, PrismaClient } from '../../generated/prisma/client.js';
 
-type EventData = Pick<GaEvent, 'name'> & { startsOn: Date | null | undefined };
+type EventData = Pick<GaEvent, 'name'> & {
+  startsOn: Date | null | undefined;
+  endsOn: Date | null | undefined;
+  place: string | null | undefined;
+};
 
 export class EventsRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -43,30 +47,21 @@ export class EventsRepository {
       | 'agendaItems'
       | 'agendaPublications'
       | 'proposals'
-      | 'delegations'
-      | 'votingWeights',
+      | 'delegations',
       number
     >
   > {
-    const [
-      topics,
-      votingSessions,
-      agendaItems,
-      agendaPublications,
-      proposals,
-      delegations,
-      votingWeights,
-    ] = await Promise.all([
-      this.prisma.topic.count({ where: { eventId: id } }),
-      this.prisma.votingSession.count({ where: { eventId: id } }),
-      this.prisma.agendaItem.count({ where: { eventId: id } }),
-      this.prisma.agendaVersion.count({
-        where: { eventId: id, kind: { in: ['PROVISIONAL', 'FINAL'] } },
-      }),
-      this.prisma.proposal.count({ where: { eventId: id } }),
-      this.prisma.delegation.count({ where: { eventId: id } }),
-      this.prisma.publishedVotingWeights.count({ where: { eventId: id } }),
-    ]);
+    const [topics, votingSessions, agendaItems, agendaPublications, proposals, delegations] =
+      await Promise.all([
+        this.prisma.topic.count({ where: { eventId: id } }),
+        this.prisma.votingSession.count({ where: { eventId: id } }),
+        this.prisma.agendaItem.count({ where: { eventId: id } }),
+        this.prisma.agendaVersion.count({
+          where: { eventId: id, kind: { in: ['PROVISIONAL', 'FINAL'] } },
+        }),
+        this.prisma.proposal.count({ where: { eventId: id } }),
+        this.prisma.delegation.count({ where: { eventId: id } }),
+      ]);
     return {
       topics,
       votingSessions,
@@ -74,7 +69,6 @@ export class EventsRepository {
       agendaPublications,
       proposals,
       delegations,
-      votingWeights,
     };
   }
 

@@ -65,15 +65,11 @@ export const DelegationListSchema = z.object({
   event: z
     .object({ id: z.string(), name: z.string(), startsOn: z.iso.date().nullable() })
     .nullable(),
-  /** The last day on which organisations can register. Null while the first day is not known. */
-  submitBy: z.iso.date().nullable(),
+  /** Until the assembly begins. After that only the team can register somebody. */
   isOpen: z.boolean(),
   canManage: z.boolean(),
   /** The organisation the user can register for, or null. */
   ownOrganisation: OrganisationRefSchema.nullable(),
-  maxDelegates: z.number().int(),
-  maxProxies: z.number().int(),
-  isDocumentRequired: z.boolean(),
   /** All organisations with the right to vote. */
   organisations: z.array(OrganisationRefSchema),
   /** The regions the user coordinates, with their organisations that have the right to vote. */
@@ -110,6 +106,15 @@ export const SaveDelegationSchema = z
   );
 export type SaveDelegationInput = z.infer<typeof SaveDelegationSchema>;
 export type SaveDelegationPayload = z.input<typeof SaveDelegationSchema>;
+
+/** What the app fills in on the letter to sign. Without an organisation it stays empty. */
+export const DelegationLetterQuerySchema = z.object({
+  organisationId: id.optional(),
+  /** Another organisation that votes for it, or else the person who votes. */
+  proxyOrganisationId: id.optional(),
+  voterId: id.optional(),
+});
+export type DelegationLetterQuery = z.infer<typeof DelegationLetterQuerySchema>;
 
 export const SignDelegationSchema = z.object({
   /** The text as they saw it. The server refuses when it changed in the meantime. */
@@ -159,5 +164,7 @@ export const RegisteredVotersSchema = z.object({
   ),
   /** Seats of organisations without a confirmed registration, or that nobody can vote for. */
   missing: z.array(z.string()),
+  /** The seats that somebody uses with a confirmed proxy, by seat code. */
+  proxies: z.array(z.object({ voterIdentifier: z.string(), proxyHolder: z.string() })),
 });
 export type RegisteredVotersDto = z.infer<typeof RegisteredVotersSchema>;

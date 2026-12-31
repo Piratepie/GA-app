@@ -1,15 +1,12 @@
 import {
   type AnswerProxyInput,
   type DelegationDto,
+  type DelegationLetterQuery,
   type DelegationListDto,
   dayIn,
-  daysBefore,
   findOwnOrganisation,
   findVoter,
-  type GaRules,
   type OrganisationRef,
-  parseGaRules,
-  proxiesOverLimit,
   type ReviewDelegationInput,
   type RoleMapping,
   RoleMappingSchema,
@@ -19,6 +16,7 @@ import {
   type VoterChoice,
 } from '@ga-app/shared';
 import { createId } from '@paralleldrive/cuid2';
+import { takesRegistrations } from '../../core/current-event.js';
 import { iso, isoDay } from '../../core/dates.js';
 import { fullName, toUserSummary } from '../../core/db/users.js';
 import { mayRepresent } from '../../core/delegations.js';
@@ -28,6 +26,7 @@ import { queueEmails, webUrl } from '../../core/mail/notifications.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
 import type { GaEvent, NationalOrganisation } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
+import { makeLetterToSign } from './letter-template.js';
 import type { DelegationRow, DelegationsRepository } from './repository.js';
 import { loadSeal } from './seal.js';
 import { makeSignedLetter, statementOf } from './signed-letter.js';
@@ -35,7 +34,6 @@ import { makeSignedLetter, statementOf } from './signed-letter.js';
 const MAX_PEOPLE = 20;
 
 interface Settings {
-  rules: GaRules;
   roleMapping: RoleMapping | undefined;
   /** The day it is now in the time zone of the app. */
   today: string;
@@ -48,7 +46,6 @@ interface Context extends Settings {
   own: NationalOrganisation | null;
   /** The regions that the user coordinates. The team sees everything without them. */
   regions: { id: string; name: string; organisations: NationalOrganisation[] }[];
-  submitBy: string | null;
   isOpen: boolean;
   /** In the practice GA, what people sign says so. */
   isPractice: boolean;
@@ -69,16 +66,11 @@ export class DelegationsService {
     const event = eventId ? await this.requireEvent(eventId) : await this.repo.findCurrentEvent();
     const context = event && (await this.contextFor(event, settings, actor));
     const rows = context ? await this.repo.list(context.event.id) : [];
-    const { maxDelegates, maxProxies, delegationDocumentRequired } = settings.rules;
     return {
       event: event && { id: event.id, name: event.name, startsOn: isoDay(event.startsOn) },
-      submitBy: context?.submitBy ?? null,
       isOpen: context?.isOpen ?? false,
       canManage: isTeam(actor),
       ownOrganisation: context?.own ? toRef(context.own) : null,
-      maxDelegates,
-      maxProxies,
-      isDocumentRequired: delegationDocumentRequired,
       organisations: context?.organisations.map(toRef) ?? [],
       regions:
         context?.regions.map(({ id, name, organisations }) => ({
@@ -100,6 +92,39 @@ export class DelegationsService {
     return (await this.repo.searchPeople(words, MAX_PEOPLE)).map(toUserSummary);
   }
 
+  /** The letter for the legal representative to sign, about the vote as it is in the form. */
+  async letter(
+    eventId: string,
+    { organisationId, proxyOrganisationId, voterId }: DelegationLetterQuery,
+  ): Promise<{ name: string; file: Buffer }> {
+    const [event, organisations, [person]] = await Promise.all([
+      this.requireEvent(eventId),
+      this.repo.listVotingOrganisations(),
+      voterId ? this.repo.findPeople([voterId]) : [],
+    ]);
+    const nameOf = (id: string | undefined) => {
+      if (!id) return null;
+      const organisation = organisations.find((entry) => entry.id === id);
+      if (!organisation) throw notFound('ORGANISATION_NOT_FOUND', 'Organisation not found');
+      // The letter already says ESN in front of it.
+      return organisation.name.replace(/^ESN /, '');
+    };
+    const organisation = nameOf(organisationId);
+    const holder = nameOf(proxyOrganisationId);
+    const { name, section } = person ? toUserSummary(person) : { name: null, section: null };
+    return {
+      name: [event.name, 'Vote Delegation', organisation].filter(Boolean).join(' - '),
+      file: await makeLetterToSign({
+        event,
+        isPractice: this.deps.rehearsal === null,
+        organisation,
+        voter: holder
+          ? `The Voting Delegate of ESN ${holder}`
+          : [name, section].filter(Boolean).join(', ') || null,
+      }),
+    };
+  }
+
   /** What the team enters itself, for example on paper or too late, counts as checked. */
   async save(
     eventId: string,
@@ -116,9 +141,6 @@ export class DelegationsService {
     }
     const { delegateIds: ids, documentId, updatedAt, ...voter } = input;
     const delegateIds = [...new Set(ids)];
-    if (delegateIds.length > settings.rules.maxDelegates) {
-      throw badRequest('TOO_MANY_DELEGATES', 'There are more delegates than spots');
-    }
     if (voter.proxyOrganisationId) {
       if (voter.proxyOrganisationId === organisationId) {
         throw badRequest('INVALID_PROXY', 'An organisation cannot give a proxy to itself');
@@ -133,8 +155,11 @@ export class DelegationsService {
       const rows = await this.repo.list(eventId, tx);
       const current = rows.find((row) => row.organisationId === organisationId);
       if ((current ? iso(current.updatedAt) : null) !== updatedAt) throw changed();
-      // A signature in the app is only for the text that was signed.
-      const letterId = current?.signedAt && documentId === current.documentId ? null : documentId;
+      // A signature in the app is only for the text that was signed, and a letter names who votes.
+      // The team checks what it enters itself.
+      const isOutdated =
+        current?.signedAt || (current && !isTeam(actor) && !hasVoter(current, voter));
+      const letterId = isOutdated && documentId === current.documentId ? null : documentId;
       await this.assertDocument(letterId, current, context);
       const others = rows.filter((row) => row !== current);
       const taken = others.some((row) =>
@@ -143,7 +168,6 @@ export class DelegationsService {
       if (taken) {
         throw conflict('DELEGATE_ELSEWHERE', 'Somebody is a delegate of another organisation');
       }
-      assertProxyLimit(rows, { organisationId, ...voter }, settings.rules.maxProxies);
       const isSameHolder =
         current?.proxyOrganisationId === voter.proxyOrganisationId &&
         current.proxyUserId === voter.proxyUserId;
@@ -264,7 +288,7 @@ export class DelegationsService {
         proxyAnswer: answer,
         proxyAnsweredById: actor.id,
         proxyAnsweredAt: new Date(),
-        // The organisation has to choose somebody else, and this holder has room again.
+        // The organisation has to choose somebody else.
         ...(answer === 'DECLINED' && { status: 'RETURNED', reviewNote: null }),
       });
     });
@@ -284,12 +308,8 @@ export class DelegationsService {
       const rows = await this.repo.list(found.eventId, tx);
       const row = rows.find((entry) => entry.id === id);
       if (!row || iso(row.updatedAt) !== input.updatedAt) throw changed();
-      if (input.decision === 'CONFIRM') {
-        if (isToSign(row, context)) {
-          throw conflict('NOT_SIGNED', 'The legal representative has not signed it yet');
-        }
-        // It was free to be too many while this one was sent back.
-        assertProxyLimit(rows, row, settings.rules.maxProxies);
+      if (input.decision === 'CONFIRM' && isToSign(row)) {
+        throw conflict('NOT_SIGNED', 'The legal representative has not signed it yet');
       }
       await this.repo.update(tx, id, {
         status: input.decision === 'CONFIRM' ? 'CONFIRMED' : 'RETURNED',
@@ -316,7 +336,6 @@ export class DelegationsService {
   private async settings(): Promise<Settings> {
     const config = await this.repo.getConfiguration();
     return {
-      rules: parseGaRules(config.gaRules),
       roleMapping: RoleMappingSchema.safeParse(config.roleMapping).data,
       today: dayIn(config.timezone, new Date()),
     };
@@ -330,8 +349,6 @@ export class DelegationsService {
     const organisations = await this.repo.listVotingOrganisations();
     const regions =
       isTeam(actor) || actor.isBanned ? [] : await this.repo.listCoordinatedRegions(actor.id);
-    const startsOn = isoDay(event.startsOn);
-    const submitBy = startsOn && daysBefore(startsOn, settings.rules.delegationSubmitDays);
     return {
       ...settings,
       event,
@@ -347,9 +364,8 @@ export class DelegationsService {
           members.some((member) => member.code === code),
         ),
       })),
-      submitBy,
       isPractice: this.deps.rehearsal === null,
-      isOpen: !event.archivedAt && submitBy !== null && settings.today <= submitBy,
+      isOpen: takesRegistrations(event, settings.today),
       actor,
     };
   }
@@ -529,12 +545,16 @@ const registrationClosed = () =>
 const delegationNotFound = () => notFound('DELEGATION_NOT_FOUND', 'Registration not found');
 
 /** Without a letter it waits for a signature in the app, and the team cannot confirm it yet. */
-const isToSign = (row: DelegationRow, { rules }: Settings): boolean =>
-  rules.delegationDocumentRequired && row.status === 'SUBMITTED' && !row.document;
+const isToSign = (row: DelegationRow): boolean => row.status === 'SUBMITTED' && !row.document;
+
+const hasVoter = (row: DelegationRow, voter: Omit<VoterChoice, 'organisationId'>): boolean =>
+  row.votingDelegateId === voter.votingDelegateId &&
+  row.proxyOrganisationId === voter.proxyOrganisationId &&
+  row.proxyUserId === voter.proxyUserId;
 
 /** Null also when the account of the voter was deleted, because then there is nobody to name. */
 const statementToSign = (row: DelegationRow, context: Context): string | null =>
-  isToSign(row, context) && (row.votingDelegate || row.proxyOrganisation || row.proxyPerson)
+  isToSign(row) && (row.votingDelegate || row.proxyOrganisation || row.proxyPerson)
     ? statementOf(row, context.event, context.isPractice)
     : null;
 
@@ -563,18 +583,6 @@ const canAnswerProxy = (
   !row.proxyAnswer &&
   row.status !== 'RETURNED' &&
   !context.event.archivedAt;
-
-/** What was sent back does not count, so somebody else can use that proxy. */
-function assertProxyLimit(rows: readonly DelegationRow[], own: VoterChoice, max: number): void {
-  const others = rows.filter(
-    (row) => row.organisationId !== own.organisationId && row.status !== 'RETURNED',
-  );
-  const before = new Set(proxiesOverLimit(others, max));
-  const isTooMany = proxiesOverLimit([...others, own], max).some((id) => !before.has(id));
-  if (isTooMany) {
-    throw conflict('TOO_MANY_PROXIES', `One person would hold more than ${max} proxies`);
-  }
-}
 
 const isInRegion = (row: DelegationRow, { regions }: Context): boolean =>
   regions.some((region) => region.organisations.some(({ id }) => id === row.organisationId));
@@ -624,7 +632,7 @@ function toDto(row: DelegationRow, all: readonly DelegationRow[], context: Conte
             url: canOpen ? `/api/v1/media/attachments/${row.document.id}` : null,
           }
         : null,
-    isToSign: isToSign(row, context),
+    isToSign: isToSign(row),
     statement: isOwn && isOpen ? statementToSign(row, context) : null,
     signedBy: canSeeNames && row.signedBy ? toUserSummary(row.signedBy) : null,
     signedAt: canSeeNames ? iso(row.signedAt) : null,

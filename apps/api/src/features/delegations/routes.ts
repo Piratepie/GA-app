@@ -1,5 +1,6 @@
 import {
   AnswerProxySchema,
+  DelegationLetterQuerySchema,
   DelegationListSchema,
   DelegationSchema,
   ReviewDelegationSchema,
@@ -8,6 +9,7 @@ import {
   UserSummariesResponseSchema,
 } from '@ga-app/shared';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
+import { docxResponse } from '../../core/http.js';
 import { body, currentUser, errors, json } from '../../core/openapi.js';
 import { defineRoute, requireAuth, requirePermission } from '../../core/permissions/index.js';
 import type { AppDeps, AppEnv } from '../../types.js';
@@ -49,6 +51,29 @@ export function createDelegationsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       responses: { 200: json('Members to choose from', UserSummariesResponseSchema), ...errors },
     }),
     async (c) => c.json({ users: await service.findPeople(c.req.valid('query').search) }, 200),
+  );
+
+  // It only has names that they can already look up, so it can be of any organisation.
+  router.openapi(
+    defineRoute({
+      method: 'get',
+      path: '/{eventId}/letter',
+      tags,
+      policy: submitter,
+      module: 'voting',
+      request: {
+        params: z.object({ eventId: z.string().min(1) }),
+        query: DelegationLetterQuerySchema,
+      },
+      responses: { 200: { description: 'The letter to sign, as a Word document' }, ...errors },
+    }),
+    async (c) => {
+      const { name, file } = await service.letter(
+        c.req.valid('param').eventId,
+        c.req.valid('query'),
+      );
+      return docxResponse(file, `${name}.docx`);
+    },
   );
 
   // The service checks that it is their own organisation.

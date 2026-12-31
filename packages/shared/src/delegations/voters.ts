@@ -34,21 +34,3 @@ function findChosenVoter(choice: VoterChoice, all: readonly VoterChoice[]): Foun
 
 const toVoter = (userId: string | null): FoundVoter =>
   userId ? { userId } : { problem: 'NO_VOTER' };
-
-/**
- * The organisations whose proxy is one too many for its holder (Statutes 38.4). Proxies for an
- * organisation and for its Voting Delegate in person count together, because one person casts them.
- * A proxy that its holder has not accepted yet counts too, so that it stays free for them.
- */
-export function proxiesOverLimit(all: readonly VoterChoice[], max: number): string[] {
-  const byHolder = Map.groupBy(
-    all.filter((choice) => choice.proxyOrganisationId || choice.proxyUserId),
-    (choice) => {
-      const voter = findChosenVoter(choice, all);
-      return 'userId' in voter ? `user:${voter.userId}` : `no:${choice.proxyOrganisationId}`;
-    },
-  );
-  return [...byHolder.values()]
-    .filter((choices) => choices.length > max)
-    .flatMap((choices) => choices.map((choice) => choice.organisationId));
-}

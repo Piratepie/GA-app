@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findVoter, proxiesOverLimit, type VoterChoice } from './voters.js';
+import { findVoter, type VoterChoice } from './voters.js';
 
 const choice = (organisationId: string, voter: Partial<VoterChoice>): VoterChoice => ({
   organisationId,
@@ -47,23 +47,5 @@ describe('a proxy that its holder has to accept', () => {
     expect(found(null)).toEqual([{ userId: 'ann' }, waiting, waiting]);
     const declined = { problem: 'PROXY_DECLINED' };
     expect(found('DECLINED')).toEqual([{ userId: 'ann' }, declined, declined]);
-  });
-});
-
-describe('the limit on proxies', () => {
-  it('allows two and refuses the third', () => {
-    const two = [own('BE', 'ann'), toNo('NL', 'BE'), toNo('FR', 'BE')];
-    expect(proxiesOverLimit(two, 2)).toEqual([]);
-    expect(proxiesOverLimit([...two, toNo('IT', 'BE')], 2)).toEqual(['NL', 'FR', 'IT']);
-  });
-
-  it('counts proxies for an organisation and for its Voting Delegate together', () => {
-    const all = [own('BE', 'ann'), toNo('NL', 'BE'), toNo('FR', 'BE'), toPerson('IT', 'ann')];
-    expect(proxiesOverLimit(all, 2)).toEqual(['NL', 'FR', 'IT']);
-  });
-
-  it('also counts for an organisation that has not registered yet', () => {
-    const all = [toNo('NL', 'BE'), toNo('FR', 'BE'), toNo('IT', 'BE')];
-    expect(proxiesOverLimit(all, 2)).toEqual(['NL', 'FR', 'IT']);
   });
 });

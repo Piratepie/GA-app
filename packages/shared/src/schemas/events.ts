@@ -3,8 +3,12 @@ import { z } from 'zod';
 export const GaEventSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  /** First day of the assembly. The deadlines for proposals count back from it. */
+  /** First day of the assembly. Proposals and registrations come in until then. */
   startsOn: z.iso.date().nullable(),
+  /** Null when it is one day, or not known yet. */
+  endsOn: z.iso.date().nullable(),
+  /** As the letter to delegate a vote names it, such as "Amsterdam, Netherlands (online)". */
+  place: z.string().nullable(),
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -21,8 +25,10 @@ export type GaEventsListDto = z.infer<typeof GaEventsListResponseSchema>;
 
 export const CreateGaEventSchema = z.object({
   name: z.string().trim().min(1, 'Event name is required').max(140),
-  /** Left out: stays as it is. */
+  /** What is left out stays as it is. */
   startsOn: z.iso.date().nullable().optional(),
+  endsOn: z.iso.date().nullable().optional(),
+  place: z.string().trim().max(200).nullable().optional(),
 });
 
 export type CreateGaEventInput = z.infer<typeof CreateGaEventSchema>;
