@@ -6,8 +6,10 @@ import {
   expect,
   getAdminConfig,
   loginAs,
+  MANAGER_ROLES,
   PERSONAS,
   patchConfig,
+  setRoleMember,
   test,
   uniqueRunId,
   withConfigBackup,
@@ -23,8 +25,6 @@ test.describe
       expect(Array.isArray(cfg.administrators)).toBe(true);
       expect(cfg.administrators.length).toBeGreaterThanOrEqual(1);
       expect(cfg.administrators).toContain(PERSONAS.admin.id);
-      expect(Array.isArray(cfg.dashboardManagers)).toBe(true);
-      expect(Array.isArray(cfg.opportunitiesManagers)).toBe(true);
       expect(Array.isArray(cfg.bannedUsers)).toBe(true);
       expect(Array.isArray(cfg.allowedCountries)).toBe(true);
       expect(Array.isArray(cfg.allowedSections)).toBe(true);
@@ -58,37 +58,24 @@ test.describe
       });
     });
 
-    test('T1-F07-03: Admin assigns and revokes dashboardManagers and opportunitiesManagers with immediate reflection @m1', async ({
+    test('T1-F07-03: Admin assigns and revokes the managers of Home and of the calls with immediate reflection @m1', async ({
       adminClient,
       clientAs,
     }) => {
-      await withConfigBackup(adminClient, async (orig) => {
-        const delClient = await clientAs('delegateNL');
-
-        const addRes = await patchConfig(adminClient, {
-          dashboardManagers: [...orig.dashboardManagers, PERSONAS.delegateNL.id],
-          opportunitiesManagers: [...orig.opportunitiesManagers, PERSONAS.delegateNL.id],
-        });
-        expect(addRes.status).toBe(200);
-
-        const afterAdd = await delClient.get<AuthUserDto>('/api/v1/auth/me');
-        expect(afterAdd.status).toBe(200);
-        expect(afterAdd.body.isDashboardManager).toBe(true);
-        expect(afterAdd.body.isOpportunitiesManager).toBe(true);
-
-        const removeRes = await patchConfig(adminClient, {
-          dashboardManagers: orig.dashboardManagers.filter((u) => u !== PERSONAS.delegateNL.id),
-          opportunitiesManagers: orig.opportunitiesManagers.filter(
-            (u) => u !== PERSONAS.delegateNL.id,
-          ),
-        });
-        expect(removeRes.status).toBe(200);
-
-        const afterRemove = await delClient.get<AuthUserDto>('/api/v1/auth/me');
-        expect(afterRemove.status).toBe(200);
-        expect(afterRemove.body.isDashboardManager).toBe(false);
-        expect(afterRemove.body.isOpportunitiesManager).toBe(false);
-      });
+      const delClient = await clientAs('delegateNL');
+      const setManager = async (isManager: boolean) => {
+        for (const roleId of MANAGER_ROLES) {
+          await setRoleMember(adminClient, roleId, PERSONAS.delegateNL.id, isManager);
+        }
+        return (await delClient.get<AuthUserDto>('/api/v1/auth/me')).body.permissions;
+      };
+      try {
+        expect(await setManager(true)).toEqual(
+          expect.arrayContaining(['dashboard.manage', 'opportunities.manage']),
+        );
+      } finally {
+        expect(await setManager(false)).toEqual([]);
+      }
     });
 
     test('T1-F07-04: Admin adds and removes a user in bannedUsers with live /auth/me reflection @m1', async ({

@@ -11,13 +11,7 @@ import { changeOf, NO_CHANGE, withChange } from '../domain/listChange';
 import { useConfigUsers, useUpdateConfig } from '../queries';
 import { SettingGroup, SettingRow, SettingsSave } from '../SettingRows';
 
-type ListName =
-  | 'administrators'
-  | 'dashboardManagers'
-  | 'opportunitiesManagers'
-  | 'bannedUsers'
-  | 'allowedCountries'
-  | 'allowedSections';
+type ListName = 'administrators' | 'bannedUsers' | 'allowedCountries' | 'allowedSections';
 
 type ListProps = (
   name: ListName,
@@ -172,12 +166,6 @@ function Assignments({
             suggestions={suggestions}
             normalizeLowercase
           />
-          {(['dashboardManagers', 'opportunitiesManagers'] as const).map(
-            (name) =>
-              config[name].length > 0 && (
-                <ChipListEditor key={name} {...listProps(name)} removeOnly />
-              ),
-          )}
         </div>
       </SettingGroup>
     </>

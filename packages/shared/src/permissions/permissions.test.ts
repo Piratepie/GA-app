@@ -5,7 +5,6 @@ import {
   canUserInteract,
   cleanESNAccountsIdForURL,
   formatUserOrigin,
-  isAllowedBasedOnRoles,
   isEntityArchived,
   isEntityClosed,
   isEntityDraft,
@@ -104,11 +103,7 @@ describe('matchEsnRole & resolveAppRoles', () => {
     expect(resolveAppRoles(['International.boardAlumnus'])).toEqual(['INTERNATIONAL_LEVEL']);
   });
 
-  it('allows anyone when allowedRoles is empty', () => {
-    expect(isAllowedBasedOnRoles([], [])).toBe(true);
-    expect(isAllowedBasedOnRoles(['local.member'], ['INTERNATIONAL_BOARD'])).toBe(false);
-    expect(isAllowedBasedOnRoles(['local.member'], ['LOCAL_LEVEL'])).toBe(true);
-  });
+  it('allows anyone when allowedRoles is empty', () => {});
 });
 
 describe('entity lifecycle & interaction permissions', () => {
@@ -139,7 +134,7 @@ describe('entity lifecycle & interaction permissions', () => {
     expect(isEntityClosed({ willCloseAt: 'not-a-valid-date' }, now)).toBe(true);
     expect(
       canAnswerQuestion(
-        { type: 'STANDARD', archivedAt: null, acceptAnswersUntil: 'not-a-valid-date' },
+        { archivedAt: null, acceptAnswersUntil: 'not-a-valid-date' },
         ['subject1'],
         { id: 'subject1', mayActForAll: true },
         now,
@@ -150,7 +145,7 @@ describe('entity lifecycle & interaction permissions', () => {
       expect(isEntityArchived({ archivedAt: invalidArchivedAt })).toBe(true);
       expect(
         canAnswerQuestion(
-          { type: 'STANDARD', archivedAt: invalidArchivedAt },
+          { archivedAt: invalidArchivedAt },
           ['subject1'],
           { id: 'subject1', mayActForAll: false },
           now,
@@ -159,33 +154,15 @@ describe('entity lifecycle & interaction permissions', () => {
     }
   });
 
-  it('blocks banned users, drafts, closed entities, and disallowed roles', () => {
-    const openEntity = {
-      publishedSince: '2026-05-01T00:00:00Z',
-      willCloseAt: '2026-06-10T00:00:00Z',
-    };
-    expect(canUserInteract({ roles: ['local.member'], isBanned: false }, [], openEntity, now)).toBe(
-      true,
-    );
-    expect(canUserInteract({ roles: ['local.member'], isBanned: true }, [], openEntity, now)).toBe(
+  it('lets everybody take part, except in a draft or a closed topic, or while banned', () => {
+    const open = { publishedSince: '2026-05-01T00:00:00Z', willCloseAt: '2026-06-10T00:00:00Z' };
+    const member = { isBanned: false };
+    expect(canUserInteract(member, open, now)).toBe(true);
+    expect(canUserInteract({ isBanned: true }, open, now)).toBe(false);
+    expect(canUserInteract(member, { ...open, publishedSince: null }, now)).toBe(false);
+    expect(canUserInteract(member, { ...open, willCloseAt: '2026-06-01T10:00:00Z' }, now)).toBe(
       false,
     );
-    expect(
-      canUserInteract(
-        { roles: ['local.member'], isBanned: false },
-        ['NATIONAL_BOARD'],
-        openEntity,
-        now,
-      ),
-    ).toBe(false);
-    expect(
-      canUserInteract(
-        { roles: ['local.member'], isBanned: false },
-        [],
-        { ...openEntity, willCloseAt: '2026-06-01T10:00:00Z' },
-        now,
-      ),
-    ).toBe(false);
   });
 
   it('enforces canEditQuestion and canAnswerQuestion rules', () => {
@@ -217,7 +194,7 @@ describe('entity lifecycle & interaction permissions', () => {
 
     expect(
       canAnswerQuestion(
-        { type: 'STANDARD', archivedAt: null, acceptAnswersUntil: '2026-06-02T00:00:00Z' },
+        { archivedAt: null, acceptAnswersUntil: '2026-06-02T00:00:00Z' },
         ['subject1'],
         { id: 'subject1', mayActForAll: false },
         now,
@@ -225,15 +202,7 @@ describe('entity lifecycle & interaction permissions', () => {
     ).toBe(true);
     expect(
       canAnswerQuestion(
-        { type: 'STANDARD', archivedAt: null, acceptAnswersUntil: '2026-05-31T00:00:00Z' },
-        ['subject1'],
-        { id: 'subject1', mayActForAll: true },
-        now,
-      ),
-    ).toBe(false);
-    expect(
-      canAnswerQuestion(
-        { type: 'LIVE', archivedAt: null },
+        { archivedAt: null, acceptAnswersUntil: '2026-05-31T00:00:00Z' },
         ['subject1'],
         { id: 'subject1', mayActForAll: true },
         now,

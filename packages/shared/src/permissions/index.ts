@@ -51,16 +51,6 @@ export function resolveAppRoles(
   return matched;
 }
 
-export function isAllowedBasedOnRoles(
-  rawEsnRoles: readonly string[],
-  allowedRoles: readonly UserRole[],
-  roleMap: RoleMapping = ESN_DEFAULT_ROLE_MAP,
-): boolean {
-  if (allowedRoles.length === 0) return true;
-  const userAppRoles = resolveAppRoles(rawEsnRoles, roleMap);
-  return allowedRoles.some((role) => userAppRoles.includes(role));
-}
-
 export function isEntityDraft(
   entity: { publishedSince?: Date | string | null },
   now: Date = new Date(),
@@ -92,17 +82,13 @@ export function isEntityClosed(entity: ClosableEntity, now: Date = new Date()): 
   return false;
 }
 
+/** Everybody may take part in what is open, except somebody who is banned. */
 export function canUserInteract(
-  user: { roles: readonly string[]; isBanned: boolean },
-  allowedRoles: readonly UserRole[],
+  user: { isBanned: boolean },
   entity: ClosableEntity,
   now: Date = new Date(),
-  roleMap: RoleMapping = ESN_DEFAULT_ROLE_MAP,
 ): boolean {
-  if (user.isBanned) return false;
-  if (isEntityDraft(entity, now)) return false;
-  if (isEntityClosed(entity, now)) return false;
-  return isAllowedBasedOnRoles(user.roles, allowedRoles, roleMap);
+  return !user.isBanned && !isEntityDraft(entity, now) && !isEntityClosed(entity, now);
 }
 
 export function canEditQuestion(
@@ -118,7 +104,6 @@ export function canEditQuestion(
 
 export function canAnswerQuestion(
   topic: {
-    type: 'STANDARD' | 'LIVE';
     archivedAt?: Date | string | null;
     acceptAnswersUntil?: Date | string | null;
   },
@@ -126,7 +111,6 @@ export function canAnswerQuestion(
   user: { id: string; mayActForAll: boolean },
   now: Date = new Date(),
 ): boolean {
-  if (topic.type !== 'STANDARD') return false;
   if (isEntityArchived(topic)) return false;
   if (topic.acceptAnswersUntil != null) {
     const acceptUntil = toDate(topic.acceptAnswersUntil);

@@ -15,7 +15,7 @@ const NOTICE_DAYS = 30;
 const unusedSince = (cutoff: Date, now: Date): Prisma.UserWhereInput => ({
   id: { not: FORMER_MEMBER_ID },
   isAdmin: false,
-  isBanned: false,
+  bannedAt: null,
   // Without a login, the account counts from when somebody else added it
   OR: [{ lastLoginAt: { lt: cutoff } }, { lastLoginAt: null, createdAt: { lt: cutoff } }],
   // A login that is used stays valid, so somebody can be active without signing in again

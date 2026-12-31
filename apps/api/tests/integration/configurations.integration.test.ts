@@ -205,10 +205,10 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
     expect((await settings(admin)).appTitle).toBe('GA app');
 
     await expectOk(
-      admin('PATCH', '/configurations', { dashboardManagers: { add: ['future.manager'] } }),
+      admin('PATCH', '/configurations', { administrators: { add: ['future.manager'] } }),
     );
     const stub = await bundle.deps.prisma.user.findUnique({ where: { id: 'future.manager' } });
-    expect(stub?.isDashboardManager).toBe(true);
+    expect(stub?.isAdmin).toBe(true);
   });
 
   it('supports full MJML email template CRUD, preview, download, test-send, and reset', async () => {
@@ -322,12 +322,12 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
       Array.from({ length: 8 }, (_, index) =>
         expectOk(
           first('PATCH', '/configurations', {
-            dashboardManagers: { add: ['same_new_person', `new_person_${index}`] },
+            bannedUsers: { add: ['same_new_person', `new_person_${index}`] },
           }),
         ),
       ),
     );
-    expect((await settings(first)).dashboardManagers).toHaveLength(1 + 1 + 8);
+    expect((await settings(first)).bannedUsers).toHaveLength(1 + 1 + 8);
   });
 
   it('rejects whitespace/CRLF in :locale and invalid recipientEmail or malformed JSON on POST /test', async () => {

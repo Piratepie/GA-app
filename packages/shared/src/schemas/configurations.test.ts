@@ -44,13 +44,13 @@ describe('UpdateConfigurationSchema validation hardening', () => {
     const tooManyManagers = Array.from({ length: 201 }, (_, i) => `user_${i}`);
     expect(
       UpdateConfigurationSchema.safeParse({
-        dashboardManagers: { add: tooManyManagers },
+        administrators: { add: tooManyManagers },
       }).success,
     ).toBe(false);
 
     expect(
       UpdateConfigurationSchema.safeParse({
-        dashboardManagers: { add: ['a'.repeat(121)] },
+        administrators: { add: ['a'.repeat(121)] },
       }).success,
     ).toBe(false);
 

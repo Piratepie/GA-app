@@ -18,10 +18,10 @@ type TeamSettings = Pick<AppConfiguration, 'gaCtAreAdministrators' | 'roleMappin
  * Accounts still says both, the board counts.
  */
 export function isAdminThroughTeam(
-  user: Pick<User, 'roles' | 'isBanned'>,
+  user: Pick<User, 'roles' | 'bannedAt'>,
   config: TeamSettings | null,
 ): boolean {
-  if (!config?.gaCtAreAdministrators || user.isBanned) return false;
+  if (!config?.gaCtAreAdministrators || user.bannedAt) return false;
   const roles = resolveAppRoles(user.roles, RoleMappingSchema.safeParse(config.roleMapping).data);
   return roles.includes('INTERNATIONAL_GA_CT') && !roles.includes('INTERNATIONAL_BOARD');
 }
@@ -33,7 +33,7 @@ export function isLoginTooOldForTeam(user: Pick<User, 'lastLoginAt'>, now: Date)
 /** Ids of everybody who administers the app now, by name or through the team. */
 export async function findAdministrators(prisma: PrismaClient): Promise<string[]> {
   const byName = await prisma.user.findMany({
-    where: { isAdmin: true, isBanned: false },
+    where: { isAdmin: true, bannedAt: null },
     select: { id: true },
   });
   return [...byName.map(({ id }) => id), ...(await findTeamAdministrators(prisma))];
@@ -50,8 +50,8 @@ export async function findTeamAdministrators(
   if (!config?.gaCtAreAdministrators) return [];
   const now = new Date();
   const users = await prisma.user.findMany({
-    where: { isAdmin: false, isBanned: false, roles: { isEmpty: false } },
-    select: { id: true, roles: true, isBanned: true, lastLoginAt: true },
+    where: { isAdmin: false, bannedAt: null, roles: { isEmpty: false } },
+    select: { id: true, roles: true, bannedAt: true, lastLoginAt: true },
     orderBy: { id: 'asc' },
   });
   return users

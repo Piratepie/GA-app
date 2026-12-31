@@ -86,8 +86,6 @@ export const AdminConfigurationSchema = PublicConfigurationSchema.extend({
   administrators: z.array(z.string()),
   /** Through their role in the GA Chairing Team. Cannot be changed here. */
   teamAdministrators: z.array(z.string()),
-  dashboardManagers: z.array(z.string()),
-  opportunitiesManagers: z.array(z.string()),
   bannedUsers: z.array(z.string()),
   allowedCountries: z.array(z.string()),
   allowedSections: z.array(z.string()),
@@ -161,8 +159,6 @@ export const UpdateConfigurationSchema = z
       ),
     legalEntityName: z.string().trim().max(160),
     administrators: ListChangeSchema,
-    dashboardManagers: ListChangeSchema,
-    opportunitiesManagers: ListChangeSchema,
     bannedUsers: ListChangeSchema,
     allowedCountries: ListChangeSchema,
     allowedSections: ListChangeSchema,

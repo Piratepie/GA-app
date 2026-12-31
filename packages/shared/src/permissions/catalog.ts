@@ -9,8 +9,7 @@ export const PERMISSIONS = [
   'proposals.manage',
   'decisions.manage',
   'topics.manage',
-  'topics.answer',
-  'topics.moderate',
+  'topics.review',
   'organisations.manage',
   'voting.view',
   'voting.create',
@@ -56,6 +55,7 @@ const isPermission = (value: string): value is Permission =>
 /** Skips names this version does not know, and adds what a permission is useless without. */
 export function toPermissionSet(names: Iterable<string>): Set<Permission> {
   const result = new Set([...names].filter(isPermission));
+  if (result.has('topics.manage')) result.add('topics.review');
   if (result.has('voting.delete')) result.add('voting.view');
   if (result.has('agenda.manage')) result.add('agenda.propose');
   if (result.has('proposals.manage')) result.add('proposals.submit');

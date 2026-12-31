@@ -1,4 +1,5 @@
 import type { UserSummaryDto } from '@ga-app/shared';
+import { FORMER_MEMBER_ID } from '@ga-app/shared';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 /**
@@ -27,10 +28,28 @@ export async function ensureUserStubs(
 }
 
 /**
+ * For people who never signed in: the name that somebody of the team typed. ESN Accounts gives the
+ * real one at the first sign-in, and from then on nobody else can change it.
+ */
+export async function nameUserStubs(
+  db: PrismaClient | Prisma.TransactionClient,
+  names: ReadonlyMap<string, string>,
+): Promise<void> {
+  for (const [id, name] of names) {
+    const [firstName = '', ...others] = name.trim().split(/\s+/);
+    if (!firstName) continue;
+    await db.user.updateMany({
+      where: { id, lastLoginAt: null, sectionCode: '', section: '', country: '' },
+      data: { firstName, lastName: others.join(' ') },
+    });
+  }
+}
+
+/**
  * Takes over the posts of members whose data was removed, and old anonymous messages. "#" cannot occur in an ESN username, so
  * nobody can ever sign in as this account.
  */
-export const FORMER_MEMBER_ID = '#former-member';
+export { FORMER_MEMBER_ID };
 
 /** Before something is moved to the former member, because a new installation has none yet. */
 export async function ensureFormerMember(db: Pick<PrismaClient, 'user'>): Promise<void> {

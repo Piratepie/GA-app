@@ -2,8 +2,10 @@ import type { AuthUserDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   expect,
+  MANAGER_ROLES,
   PERSONAS,
   patchConfig,
+  setRoleMember,
   test,
   uniqueRunId,
   withConfigBackup,
@@ -16,8 +18,10 @@ test.describe
       clientAs,
     }) => {
       const runId = uniqueRunId('t316');
-      await withConfigBackup(adminClient, async (orig) => {
+      await withConfigBackup(adminClient, async () => {
         const targetClient = await clientAs('restrictedUser');
+        const setManager = (roleId: string, isMember: boolean) =>
+          setRoleMember(adminClient, roleId, PERSONAS.restrictedUser.id, isMember);
 
         expect(
           (
@@ -40,16 +44,10 @@ test.describe
         ).toBe(403);
 
         // Promote to Dashboard Manager
-        expect(
-          (
-            await patchConfig(adminClient, {
-              dashboardManagers: [...orig.dashboardManagers, PERSONAS.restrictedUser.id],
-            })
-          ).status,
-        ).toBe(200);
-        expect(
-          (await targetClient.get<AuthUserDto>('/api/v1/auth/me')).body.isDashboardManager,
-        ).toBe(true);
+        await setManager('role-dashboard-managers', true);
+        expect((await targetClient.get<AuthUserDto>('/api/v1/auth/me')).body.permissions).toContain(
+          'dashboard.manage',
+        );
         const comm = await targetClient.post<{ id: string }>('/api/v1/communications', {
           name: `LivePromo ${runId}`,
           brief: 'Allowed',
@@ -59,13 +57,7 @@ test.describe
         expect(comm.status).toBe(201);
 
         // Promote to Opportunities Manager
-        expect(
-          (
-            await patchConfig(adminClient, {
-              opportunitiesManagers: [...orig.opportunitiesManagers, PERSONAS.restrictedUser.id],
-            })
-          ).status,
-        ).toBe(200);
+        await setManager('role-opportunities-managers', true);
         const opp = await targetClient.post<{ id: string }>('/api/v1/opportunities', {
           name: `LiveOpp ${runId}`,
           content: '<p>OK</p>',
@@ -74,14 +66,7 @@ test.describe
         expect(opp.status).toBe(201);
 
         // Demote from both -> immediate 403
-        expect(
-          (
-            await patchConfig(adminClient, {
-              dashboardManagers: orig.dashboardManagers,
-              opportunitiesManagers: orig.opportunitiesManagers,
-            })
-          ).status,
-        ).toBe(200);
+        for (const roleId of MANAGER_ROLES) await setManager(roleId, false);
         expect(
           (
             await targetClient.post('/api/v1/communications', {

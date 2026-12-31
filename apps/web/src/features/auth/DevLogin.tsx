@@ -8,8 +8,6 @@ import { useDevAccounts } from './queries';
 
 function roleOrCountry(user: UserListItem): string {
   if (user.isAdmin) return 'Admin';
-  if (user.isDashboardManager) return 'Dash Mgr';
-  if (user.isOpportunitiesManager) return 'Opp Mgr';
   if (user.isBanned) return 'Banned';
   return user.country;
 }

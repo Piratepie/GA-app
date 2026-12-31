@@ -66,8 +66,6 @@ function renderLogin(initialEntry: string, config: PublicConfiguration) {
               country: 'Belgium',
               section: 'ESN International',
               isAdmin: true,
-              isDashboardManager: false,
-              isOpportunitiesManager: false,
               isBanned: false,
             },
           ],

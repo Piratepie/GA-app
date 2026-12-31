@@ -14,7 +14,7 @@ export async function findPeopleWith(
       select: { esnRoles: true, members: { select: { userId: true } } },
     }),
     prisma.appConfiguration.findUnique({ where: { id: 1 }, select: { roleMapping: true } }),
-    prisma.user.findMany({ where: { isBanned: false }, select: { id: true, roles: true } }),
+    prisma.user.findMany({ where: { bannedAt: null }, select: { id: true, roles: true } }),
   ]);
   const mapping = RoleMappingSchema.safeParse(config?.roleMapping).data;
   const esnRoles = new Set(roles.flatMap((role) => role.esnRoles));

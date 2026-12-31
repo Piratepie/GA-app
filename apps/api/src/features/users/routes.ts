@@ -31,7 +31,8 @@ export function createUsersRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       method: 'get',
       path: '/',
       tags,
-      policy: requirePermission('badges.manage'),
+      // For giving a badge, and for choosing who answers in a topic.
+      policy: requirePermission('badges.manage', 'topics.manage'),
       request: { query: SearchQuery },
       responses: { 200: json('Matching users', UserSummariesResponseSchema), ...errors },
     }),
