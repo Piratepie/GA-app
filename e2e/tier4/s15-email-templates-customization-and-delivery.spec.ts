@@ -99,13 +99,11 @@ test.describe
 
             // Trigger notify-new-question
             const qSentAt = new Date();
-            const qRes = await nlClient.post<{ id: string }>(
-              `/api/v1/topics/${topic.id}/questions`,
-              {
-                summary: `CustomTplQ ${runId}`,
-                text: 'Testing custom MJML template delivery',
-              },
-            );
+            const qRes = await nlClient.post<{ id: string }>(`/api/v1/topics/${topic.id}/posts`, {
+              kind: 'QUESTION',
+              summary: `CustomTplQ ${runId}`,
+              text: 'Testing custom MJML template delivery',
+            });
             expect(qRes.status).toBe(201);
 
             const qEmail = await mailpit.waitForEmail({
@@ -142,7 +140,7 @@ test.describe
 
             // Delegate verifies both surfaces on Mobile 390x844
             await loginAs(delPage, PERSONAS.delegateIT.id);
-            await delPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/standard`);
+            await delPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}`);
             await expect(delPage.getByText(`CustomTplQ ${runId}`)).toBeVisible();
             await assertWcagAA(delPage, 'S15 Standard Topic Mobile');
 

@@ -23,6 +23,8 @@ describe('mail renderer & all default MJML templates', () => {
       expect(rendered.html).toContain('<!doctype html>');
       expect(rendered.html).toContain('Ada Admin');
       expect(rendered.text.length).toBeGreaterThan(20);
+      // Opening an email must not call another company, such as for a font.
+      expect(rendered.html).not.toContain('fonts.googleapis.com');
     }
   });
 

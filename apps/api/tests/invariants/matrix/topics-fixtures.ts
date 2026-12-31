@@ -1,35 +1,18 @@
-import type {
-  AnswerDto,
-  ApplicationDto,
-  DraftDto,
-  LiveMessageDto,
-  LiveMessageReportDto,
-  OpportunityDto,
-  QuestionDto,
-  TopicDto,
-} from '@ga-app/shared';
+import type { ApplicationDto, DraftDto, OpportunityDto, PostDto, TopicDto } from '@ga-app/shared';
 import { apiAs } from '../../setup/api-client.js';
 import { expectOk } from '../../setup/expect-ok.js';
 import type { TestAppBundle } from '../../setup/test-app.js';
-import {
-  createLiveTopic,
-  createStandardTopic,
-  createTopicContext,
-  type TopicContext,
-} from '../../setup/topics.js';
+import { createStandardTopic, createTopicContext, type TopicContext } from '../../setup/topics.js';
 
-/** Everything that belongs to "member" is written by `delegate_nl`; `delegate_it` answers. */
+/** Everything that belongs to "member" is written by `delegate_nl`. */
 export interface TopicsFixtures {
   context: TopicContext;
   topic: TopicDto;
   otherTopic: TopicDto;
-  live: TopicDto;
-  question: QuestionDto;
-  answered: QuestionDto;
-  answer: AnswerDto;
-  message: LiveMessageDto;
-  /** `delegate_it` says that `message` was answered before. */
-  report: LiveMessageReportDto;
+  question: PostDto;
+  /** Another question, and one that was marked as the same. */
+  original: PostDto;
+  double: PostDto;
   draft: DraftDto;
   opportunity: OpportunityDto;
   /** An opportunity nobody applied for yet. */
@@ -45,33 +28,20 @@ export async function createTopicsFixtures(bundle: TestAppBundle): Promise<Topic
     apiAs(bundle, 'delegate_it'),
   ]);
   const context = await createTopicContext(admin);
-  const [topic, otherTopic, live] = await Promise.all([
+  const [topic, otherTopic] = await Promise.all([
     createStandardTopic(admin, context),
     createStandardTopic(admin, context),
-    createLiveTopic(admin, context),
   ]);
   const ask = (summary: string) =>
-    expectOk(member<QuestionDto>('POST', `/topics/${topic.id}/questions`, { summary }));
-  const [question, answered] = await Promise.all([ask('Open question'), ask('Answered question')]);
-  const answer = await expectOk(
-    subject<AnswerDto>('POST', `/topics/${topic.id}/questions/${answered.id}/answers`, {
-      text: 'My answer',
-    }),
-  );
-  const message = await expectOk(
-    member<LiveMessageDto>('POST', `/topics/${live.id}/messages`, {
-      type: 'QUESTION',
-      summary: 'Live question',
-    }),
-  );
+    expectOk(member<PostDto>('POST', `/topics/${topic.id}/posts`, { kind: 'QUESTION', summary }));
+  const [question, original, double] = await Promise.all([
+    ask('Open question'),
+    ask('Original question'),
+    ask('Double question'),
+  ]);
   await expectOk(
-    subject('POST', `/topics/${live.id}/messages/${message.id}/reports`, { note: 'Yesterday' }),
+    admin('POST', `/topics/${topic.id}/posts/${double.id}/duplicate`, { postId: original.id }),
   );
-  const { reports } = await expectOk(
-    admin<{ reports: LiveMessageReportDto[] }>('GET', `/topics/${live.id}/reports`),
-  );
-  const [report] = reports;
-  if (!report) throw new Error('The report was not stored');
   const draft = await expectOk(
     member<DraftDto>('POST', '/drafts', { type: 'QUESTION', refId: topic.id, text: 'Unfinished' }),
   );
@@ -100,12 +70,9 @@ export async function createTopicsFixtures(bundle: TestAppBundle): Promise<Topic
     context,
     topic,
     otherTopic,
-    live,
     question,
-    answered,
-    answer,
-    message,
-    report,
+    original,
+    double,
     draft,
     opportunity,
     emptyOpportunity,

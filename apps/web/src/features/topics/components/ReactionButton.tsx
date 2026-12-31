@@ -7,7 +7,6 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { NotLoaded } from '@/components/ui/not-loaded';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import type { ReactionTarget } from '../domain/reactions';
 import { useReactors } from '../queries';
 
 /** The icon votes, and the count opens the list of people. */
@@ -18,7 +17,8 @@ export function ReactionButton({
   active,
   disabled,
   onToggle,
-  target,
+  topicId,
+  postId,
 }: {
   icon: LucideIcon;
   label: string;
@@ -26,7 +26,8 @@ export function ReactionButton({
   active: boolean;
   disabled: boolean;
   onToggle: (active: boolean) => void;
-  target: ReactionTarget;
+  topicId: string;
+  postId: string;
 }) {
   const { t } = useTranslation();
   const [showing, setShowing] = useState(false);
@@ -44,10 +45,7 @@ export function ReactionButton({
         aria-pressed={active}
         disabled={disabled}
         onClick={() => onToggle(!active)}
-        className={cn(
-          'inline-flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors disabled:cursor-default disabled:opacity-60 sm:pointer-fine:size-9',
-          'hover:bg-workspace',
-        )}
+        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-workspace disabled:cursor-default disabled:opacity-60 sm:pointer-fine:size-9"
       >
         <Icon className={cn('size-5', active && 'fill-current')} aria-hidden="true" />
       </button>
@@ -61,7 +59,12 @@ export function ReactionButton({
         {count}
       </button>
       {showing && (
-        <ReactorsDialog title={label} target={target} onClose={() => setShowing(false)} />
+        <ReactorsDialog
+          title={label}
+          topicId={topicId}
+          postId={postId}
+          onClose={() => setShowing(false)}
+        />
       )}
     </div>
   );
@@ -69,15 +72,17 @@ export function ReactionButton({
 
 function ReactorsDialog({
   title,
-  target,
+  topicId,
+  postId,
   onClose,
 }: {
   title: string;
-  target: ReactionTarget;
+  topicId: string;
+  postId: string;
   onClose: () => void;
 }) {
   const { config } = usePublicConfig();
-  const reactors = useReactors(target);
+  const reactors = useReactors(topicId, postId);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-sm">

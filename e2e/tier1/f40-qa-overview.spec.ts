@@ -44,13 +44,17 @@ test.describe('Tier 1 — F40: Overview of the Q&A', () => {
       name: `Candidate ${runId}`,
     });
     try {
-      const asked = await delegate.post<{ id: string }>(`/api/v1/topics/${budget.id}/questions`, {
+      const asked = await delegate.post<{ id: string }>(`/api/v1/topics/${budget.id}/posts`, {
+        kind: 'QUESTION',
         summary: `Why does the ${runId} membership fee increase?`,
       });
-      await adminClient.post(`/api/v1/topics/${budget.id}/questions/${asked.body.id}/answers`, {
+      await adminClient.post(`/api/v1/topics/${budget.id}/posts`, {
+        kind: 'ANSWER',
+        parentId: asked.body.id,
         text: 'Because the costs went up.',
       });
-      await delegate.post(`/api/v1/topics/${candidate.id}/questions`, {
+      await delegate.post(`/api/v1/topics/${candidate.id}/posts`, {
+        kind: 'QUESTION',
         summary: 'What drives you?',
       });
 
@@ -100,9 +104,8 @@ test.describe('Tier 1 — F40: Overview of the Q&A', () => {
 
       // A question links to itself on its topic, past the long description
       await page.getByRole('link', { name: /membership fee increase/ }).click();
-      await expect(page.getByRole('heading', { name: 'The question you opened' })).toBeInViewport();
+      await expect(page.getByRole('heading', { name: /membership fee increase/ })).toBeInViewport();
       await expect(page.getByText('Because the costs went up.')).toBeVisible();
-      await page.getByRole('link', { name: 'Show all questions of this topic' }).click();
       await expect(page.getByRole('button', { name: 'Ask a question' })).toBeVisible();
     } finally {
       for (const { id } of [budget, candidate]) {

@@ -95,6 +95,8 @@ export async function renderEmailTemplate(
     compiled = await mjml2html(interpolatedMjml, {
       validationLevel: opts.strict ? 'strict' : 'soft',
       ignoreIncludes: true,
+      // Without this MJML loads Lato from Google, which then sees who opens an email.
+      fonts: {},
     });
   } catch (err) {
     throw badRequest(

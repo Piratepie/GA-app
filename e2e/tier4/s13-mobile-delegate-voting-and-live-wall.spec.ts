@@ -108,7 +108,7 @@ test.describe('Tier 4 — S13: Mobile Delegate Plenary Journey Across Live Wall 
       ).toBe(200);
 
       await loginAs(mobilePage, PERSONAS.delegateNL.id);
-      await mobilePage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
+      await mobilePage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}`);
       await expect(mobilePage.getByText(`MobilePlenary ${runId}`)).toBeVisible();
       await assertWcagAA(mobilePage, 'S13 Mobile Live Wall');
       expect(
@@ -117,8 +117,8 @@ test.describe('Tier 4 — S13: Mobile Delegate Plenary Journey Across Live Wall 
         ),
       ).toBe(true);
 
-      const liveQ = await itClient.post<{ id: string }>(`/api/v1/topics/${topic.id}/messages`, {
-        type: 'QUESTION',
+      const liveQ = await itClient.post<{ id: string }>(`/api/v1/topics/${topic.id}/posts`, {
+        kind: 'QUESTION',
         summary: `Point of info ${runId}`,
         text: 'Clarification on timeline',
         anonymous: false,
@@ -127,18 +127,14 @@ test.describe('Tier 4 — S13: Mobile Delegate Plenary Journey Across Live Wall 
       await expect(mobilePage.getByText(`Point of info ${runId}`)).toBeVisible({ timeout: 2_000 });
 
       expect(
-        (await nlClient.post(`/api/v1/topics/${topic.id}/messages/${liveQ.body.id}/upvotes`))
-          .status,
-      ).toBe(201);
+        (await nlClient.post(`/api/v1/topics/${topic.id}/posts/${liveQ.body.id}/reactions`)).status,
+      ).toBe(200);
 
-      const appreciation = await nlClient.post<{ id: string }>(
-        `/api/v1/topics/${topic.id}/messages`,
-        {
-          type: 'APPRECIATION',
-          text: `Great chairing ${runId}`,
-          anonymous: false,
-        },
-      );
+      const appreciation = await nlClient.post<{ id: string }>(`/api/v1/topics/${topic.id}/posts`, {
+        kind: 'APPRECIATION',
+        text: `Great chairing ${runId}`,
+        anonymous: false,
+      });
       expect(appreciation.status).toBe(201);
       await mobilePage.getByRole('tab', { name: 'Appreciations' }).click();
       await expect(mobilePage.getByText(`Great chairing ${runId}`)).toBeVisible({ timeout: 2_000 });

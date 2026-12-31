@@ -8,7 +8,7 @@ import { iso } from '../../core/dates.js';
 import { toUserSummary } from '../../core/db/users.js';
 import { tooManyRequests } from '../../core/errors.js';
 import { FixedWindowLimiter } from '../../core/rate-limit.js';
-import type { Actor } from './mappers.js';
+import { type Actor, authorOf } from './mappers.js';
 import type { TopicsRepository } from './repository.js';
 import type { TopicsService } from './service.js';
 
@@ -19,7 +19,7 @@ const MAX_LOOKUPS = 60;
 const LOOKUP_WINDOW_MS = 60_000;
 
 /**
- * Finds what was already asked and answered in writing, across topics. Drafts are left out for
+ * Finds what was already asked and answered, across topics. Drafts are left out for
  * administrators too, because they print and share the overview.
  */
 export class QuestionLookupService {
@@ -37,22 +37,27 @@ export class QuestionLookupService {
       ...(filter.eventId ? { eventId: filter.eventId } : {}),
     });
     return {
-      topics: rows.map(({ subjects, questions, category, ...topic }) => ({
+      topics: rows.map(({ subjects, posts, category, ...topic }) => ({
         ...topic,
         category: { name: category.name, color: category.color as CategoryColor },
         subjects: subjects.map((subject) => subject.name),
-        questions: questions.map(({ _count, author, createdAt, answers, ...question }) => ({
-          ...question,
-          author: toUserSummary(author),
-          createdAt: iso(createdAt),
-          numOfUpvotes: _count.upvotes,
-          answers: answers.map((answer) => ({
-            id: answer.id,
-            author: toUserSummary(answer.author),
-            text: answer.text,
-            createdAt: iso(answer.createdAt),
-          })),
-        })),
+        questions: posts.map((question) => {
+          const author = authorOf(question);
+          return {
+            id: question.id,
+            summary: question.summary ?? '',
+            text: question.text,
+            author: author && toUserSummary(author),
+            createdAt: iso(question.createdAt),
+            numOfUpvotes: question._count.reactions,
+            answers: question.answers.map((answer) => ({
+              id: answer.id,
+              author: toUserSummary(answer.author),
+              text: answer.text,
+              createdAt: iso(answer.createdAt),
+            })),
+          };
+        }),
       })),
     };
   }
@@ -76,7 +81,7 @@ export class QuestionLookupService {
       const answer = question.answers[0];
       return {
         id,
-        summary: question.summary,
+        summary: question.summary ?? '',
         topic: ofTopic,
         event,
         answer: answer ? excerpt(answer.text) : null,

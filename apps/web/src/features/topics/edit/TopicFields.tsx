@@ -1,8 +1,10 @@
-import { type TopicDto, TopicType, TopicTypeSchema, USER_ROLES } from '@ga-app/shared';
+import { type TopicDto, TopicType, TopicTypeSchema } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
+import { choiceClass } from '@/components/ui/choice';
 import { DateTimeField } from '@/components/ui/date-time-field';
-import { SelectField, TextField, toOptions, withCurrent } from '@/components/ui/fields';
+import { SelectField, TextField, withCurrent } from '@/components/ui/fields';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import { cn } from '@/lib/cn';
 import { useCategoryOptions } from '@/lib/useCategoryOptions';
 import { useEventOptions } from '@/lib/useEventOptions';
 
@@ -18,9 +20,10 @@ export function toFormState(topic: TopicDto | undefined) {
     willCloseAt: topic?.willCloseAt ?? null,
     acceptAnswersUntil: topic?.acceptAnswersUntil ?? null,
     shouldBeLiveAt: topic?.shouldBeLiveAt ?? null,
-    rolesAbleToInteract: topic?.rolesAbleToInteract ?? [],
     mustBeSigned: topic?.mustBeSigned ?? true,
     appreciations: topic?.appreciations ?? true,
+    /** Whether it stays closed until somebody opens it. */
+    opensByHand: topic?.isClosed ?? false,
     attachments: topic?.attachments.map(({ mediaFileId, label }) => ({ mediaFileId, label })) ?? [],
   };
 }
@@ -51,16 +54,13 @@ export function ContentFields({
         required
         maxLength={200}
       />
-      <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>:first-child]:col-span-2">
-        <SelectField
-          id="topic-type"
-          label={t('topics.form.type')}
-          hint={t(`topics.form.typeHint.${form.type}`)}
-          value={form.type}
-          disabled={topic !== undefined}
-          options={toOptions(TopicTypeSchema.options, (type) => t(`topics.types.${type}`))}
-          onChange={(type) => change({ type })}
-        />
+      <TypeField
+        value={form.type}
+        isFixed={topic !== undefined}
+        // The questions of a live topic mostly start when the chair says so.
+        onChange={(type) => change({ type, opensByHand: type === TopicType.LIVE })}
+      />
+      <div className="grid items-start gap-3 sm:grid-cols-2 sm:gap-4">
         <SelectField
           id="topic-category"
           label={t('topics.filters.category')}
@@ -87,34 +87,69 @@ export function ContentFields({
   );
 }
 
-/** When it opens and closes. A live wall has a moment to start, and no answers in writing. */
-export function PlannedTimes({
-  form,
-  change,
-  opensAsPlanned,
-}: FieldsProps & { opensAsPlanned: boolean }) {
+/** The kind of topic, with what each is for. It cannot change once the topic is there. */
+function TypeField({
+  value,
+  isFixed,
+  onChange,
+}: {
+  value: TopicType;
+  isFixed: boolean;
+  onChange: (type: TopicType) => void;
+}) {
   const { t } = useTranslation();
-  const isLive = form.type === TopicType.LIVE;
   return (
-    <div className="grid items-start gap-3 sm:grid-cols-3 sm:gap-4">
-      {isLive ? (
-        <DateTimeField
-          id="topic-live-at"
-          label={t('topics.form.shouldBeLiveAt')}
-          hint={t('topics.form.shouldBeLiveAtHint')}
-          value={form.shouldBeLiveAt}
-          onChange={(shouldBeLiveAt) => change({ shouldBeLiveAt })}
-          required={opensAsPlanned}
-        />
-      ) : (
-        <DateTimeField
-          id="topic-open-at"
-          label={t('topics.form.willOpenAt')}
-          hint={t('topics.form.willOpenAtHint')}
-          value={form.willOpenAt}
-          onChange={(willOpenAt) => change({ willOpenAt })}
-        />
-      )}
+    <fieldset disabled={isFixed} className="space-y-1.5">
+      <legend className="text-sm font-semibold">{t('topics.form.type')}</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {TopicTypeSchema.options
+          .filter((type) => !isFixed || type === value)
+          .map((type) => (
+            <label key={type} className={cn(choiceClass, 'items-start')}>
+              <input
+                type="radio"
+                name="topic-type"
+                className="mt-0.5"
+                aria-describedby={`topic-type-${type}`}
+                aria-label={t(`topics.types.${type}`)}
+                checked={type === value}
+                onChange={() => onChange(type)}
+              />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">{t(`topics.types.${type}`)}</span>
+                <span
+                  id={`topic-type-${type}`}
+                  className="block text-sm font-normal text-muted-foreground"
+                >
+                  {t(`topics.form.typeHint.${type}`)}
+                </span>
+              </span>
+            </label>
+          ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** When it is discussed, and between which moments people can ask and answer. */
+export function PlannedTimes({ form, change }: FieldsProps) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid items-start gap-3 sm:grid-cols-2 sm:gap-4">
+      <DateTimeField
+        id="topic-live-at"
+        label={t('topics.form.shouldBeLiveAt')}
+        hint={t('topics.form.shouldBeLiveAtHint')}
+        value={form.shouldBeLiveAt}
+        onChange={(shouldBeLiveAt) => change({ shouldBeLiveAt })}
+      />
+      <DateTimeField
+        id="topic-open-at"
+        label={t('topics.form.willOpenAt')}
+        hint={t('topics.form.willOpenAtHint')}
+        value={form.willOpenAt}
+        onChange={(willOpenAt) => change({ willOpenAt })}
+      />
       <DateTimeField
         id="topic-close-at"
         label={t('topics.form.willCloseAt')}
@@ -122,54 +157,13 @@ export function PlannedTimes({
         value={form.willCloseAt}
         onChange={(willCloseAt) => change({ willCloseAt })}
       />
-      {!isLive && (
-        <DateTimeField
-          id="topic-answers-until"
-          label={t('topics.form.acceptAnswersUntil')}
-          hint={t('topics.form.acceptAnswersUntilHint')}
-          value={form.acceptAnswersUntil}
-          onChange={(acceptAnswersUntil) => change({ acceptAnswersUntil })}
-        />
-      )}
+      <DateTimeField
+        id="topic-answers-until"
+        label={t('topics.form.acceptAnswersUntil')}
+        hint={t('topics.form.acceptAnswersUntilHint')}
+        value={form.acceptAnswersUntil}
+        onChange={(acceptAnswersUntil) => change({ acceptAnswersUntil })}
+      />
     </div>
-  );
-}
-
-type Role = (typeof USER_ROLES)[number];
-
-/** Who may ask and answer. Nobody chosen means everybody. */
-export function RolesField({
-  value,
-  onChange,
-}: {
-  value: Role[];
-  onChange: (roles: Role[]) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <fieldset className="space-y-1 pt-3">
-      <legend className="pe-3 text-sm font-semibold">{t('topics.form.roles')}</legend>
-      <p className="text-sm text-muted-foreground">{t('topics.form.rolesHint')}</p>
-      <div className="grid gap-x-4 min-[26rem]:grid-cols-2 lg:grid-cols-3">
-        {USER_ROLES.map((role) => (
-          <label
-            key={role}
-            className="flex min-h-11 cursor-pointer items-center gap-2 text-sm sm:pointer-fine:min-h-9"
-          >
-            <input
-              type="checkbox"
-              className="size-5 shrink-0 accent-primary"
-              checked={value.includes(role)}
-              onChange={(event) =>
-                onChange(
-                  event.target.checked ? [...value, role] : value.filter((item) => item !== role),
-                )
-              }
-            />
-            {t(`roles.${role}`)}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

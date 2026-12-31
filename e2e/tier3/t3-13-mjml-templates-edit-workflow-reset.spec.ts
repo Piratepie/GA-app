@@ -68,7 +68,8 @@ test.describe
 
           try {
             const t1 = new Date();
-            await nlClient.post(`/api/v1/topics/${topic.id}/questions`, {
+            await nlClient.post(`/api/v1/topics/${topic.id}/posts`, {
+              kind: 'QUESTION',
               summary: `Q1 ${runId}`,
               text: 'Body',
             });
@@ -112,7 +113,8 @@ test.describe
               '/api/v1/configurations/email-templates/notify-new-question/en/reset',
             );
             const t3 = new Date();
-            await nlClient.post(`/api/v1/topics/${topic.id}/questions`, {
+            await nlClient.post(`/api/v1/topics/${topic.id}/posts`, {
+              kind: 'QUESTION',
               summary: `Q2 ${runId}`,
               text: 'After reset',
             });

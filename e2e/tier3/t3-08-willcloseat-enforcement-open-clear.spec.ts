@@ -66,7 +66,8 @@ test.describe('Tier 3 — T3-08: willCloseAt Request-Time Enforcement × POST /o
 
       expect(
         (
-          await delClient.post(`/api/v1/topics/${s1.id}/questions`, {
+          await delClient.post(`/api/v1/topics/${s1.id}/posts`, {
+            kind: 'QUESTION',
             summary: 'Late',
             text: 'Late',
           })
@@ -74,8 +75,8 @@ test.describe('Tier 3 — T3-08: willCloseAt Request-Time Enforcement × POST /o
       ).toBe(403);
       expect(
         (
-          await delClient.post(`/api/v1/topics/${l1.id}/messages`, {
-            type: 'QUESTION',
+          await delClient.post(`/api/v1/topics/${l1.id}/posts`, {
+            kind: 'QUESTION',
             summary: 'Late',
             text: 'Late',
             anonymous: false,
@@ -84,10 +85,9 @@ test.describe('Tier 3 — T3-08: willCloseAt Request-Time Enforcement × POST /o
       ).toBe(403);
       expect(
         (
-          await delClient.post(`/api/v1/topics/${l1.id}/messages`, {
-            type: 'QUESTION',
-            summary: 'Late anon',
-            text: 'Late',
+          await delClient.post(`/api/v1/topics/${l1.id}/posts`, {
+            kind: 'APPRECIATION',
+            text: 'Late anon',
             anonymous: true,
           })
         ).status,
@@ -112,7 +112,8 @@ test.describe('Tier 3 — T3-08: willCloseAt Request-Time Enforcement × POST /o
 
       expect(
         (
-          await delClient.post(`/api/v1/topics/${s1.id}/questions`, {
+          await delClient.post(`/api/v1/topics/${s1.id}/posts`, {
+            kind: 'QUESTION',
             summary: `Open ${runId}`,
             text: 'Now open',
           })
@@ -120,8 +121,8 @@ test.describe('Tier 3 — T3-08: willCloseAt Request-Time Enforcement × POST /o
       ).toBe(201);
       expect(
         (
-          await delClient.post(`/api/v1/topics/${l1.id}/messages`, {
-            type: 'QUESTION',
+          await delClient.post(`/api/v1/topics/${l1.id}/posts`, {
+            kind: 'QUESTION',
             summary: `OpenL ${runId}`,
             text: 'Now open',
             anonymous: false,

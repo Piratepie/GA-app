@@ -74,7 +74,7 @@ test.describe('Tier 4 — S08: Pre-GA Candidate Written Q&A, Drafts, Search, Rel
         await nlPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
       ).toBe(true);
 
-      await nlPage.goto(`${e2eEnv.baseUrl}/topics/${t1.id}/standard`);
+      await nlPage.goto(`${e2eEnv.baseUrl}/topics/${t1.id}`);
       // On a phone the text and the links of a topic are one tap away.
       await nlPage.getByRole('button', { name: 'Details' }).click();
       await expect(nlPage.getByText(`Related Strategy ${runId}`)).toBeVisible();
@@ -90,7 +90,8 @@ test.describe('Tier 4 — S08: Pre-GA Candidate Written Q&A, Drafts, Search, Rel
       expect(draft.status).toBe(201);
 
       const tQ = new Date();
-      const q = await nlClient.post<{ id: string }>(`/api/v1/topics/${t1.id}/questions`, {
+      const q = await nlClient.post<{ id: string }>(`/api/v1/topics/${t1.id}/posts`, {
+        kind: 'QUESTION',
         summary: `Budget question ${runId}`,
         text: 'What are the Q3 estimates?',
       });
@@ -104,12 +105,11 @@ test.describe('Tier 4 — S08: Pre-GA Candidate Written Q&A, Drafts, Search, Rel
 
       // Candidate answers -> verify notify-new-answer
       const tA = new Date();
-      const a = await candClient.post<{ id: string }>(
-        `/api/v1/topics/${t1.id}/questions/${q.body.id}/answers`,
-        {
-          text: `Detailed budget answer ${runId}`,
-        },
-      );
+      const a = await candClient.post<{ id: string }>(`/api/v1/topics/${t1.id}/posts`, {
+        kind: 'ANSWER',
+        parentId: q.body.id,
+        text: `Detailed budget answer ${runId}`,
+      });
       expect(a.status).toBe(201);
       await mailpit.waitForEmail({
         to: PERSONAS.delegateNL.email,
@@ -117,10 +117,8 @@ test.describe('Tier 4 — S08: Pre-GA Candidate Written Q&A, Drafts, Search, Rel
         receivedAfter: tA,
       });
 
-      await nlClient.post(`/api/v1/topics/${t1.id}/questions/${q.body.id}/upvotes`);
-      await nlClient.post(
-        `/api/v1/topics/${t1.id}/questions/${q.body.id}/answers/${a.body.id}/claps`,
-      );
+      await nlClient.post(`/api/v1/topics/${t1.id}/posts/${q.body.id}/reactions`);
+      await nlClient.post(`/api/v1/topics/${t1.id}/posts/${a.body.id}/reactions`);
 
       const exp = await adminClient.downloadBinary(`/api/v1/topics/${t1.id}/export`);
       expect(exp.status).toBe(200);

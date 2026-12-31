@@ -46,14 +46,16 @@ test.describe('Tier 1 — F41: Similar questions', () => {
       ...base,
       type: 'LIVE',
       name: `Plenary ${runId}`,
-      subjects: [],
     });
     try {
       await adminClient.post(`/api/v1/topics/${live.id}/open`);
-      const asked = await delegate.post<{ id: string }>(`/api/v1/topics/${budget.id}/questions`, {
+      const asked = await delegate.post<{ id: string }>(`/api/v1/topics/${budget.id}/posts`, {
+        kind: 'QUESTION',
         summary: `Why does the ${runId} membership fee increase?`,
       });
-      await adminClient.post(`/api/v1/topics/${budget.id}/questions/${asked.body.id}/answers`, {
+      await adminClient.post(`/api/v1/topics/${budget.id}/posts`, {
+        kind: 'ANSWER',
+        parentId: asked.body.id,
         text: 'Because the costs went up.',
       });
 
@@ -64,7 +66,7 @@ test.describe('Tier 1 — F41: Similar questions', () => {
         page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
       // The same question again, in the preparatory and in the live Q&A
-      for (const path of [`${candidate.id}/standard`, `${live.id}/live`]) {
+      for (const path of [candidate.id, live.id]) {
         await page.goto(`${e2eEnv.baseUrl}/topics/${path}`);
         await page.getByRole('button', { name: 'Ask a question' }).click();
         const question = page.getByLabel('Your question in short');
@@ -79,7 +81,7 @@ test.describe('Tier 1 — F41: Similar questions', () => {
           page.getByRole('link', { name: /membership fee increase/ }).click(),
         ]);
         await expect(
-          opened.getByRole('heading', { name: 'The question you opened' }),
+          opened.getByRole('heading', { name: /membership fee increase/ }),
         ).toBeInViewport();
         await expect(opened.getByText('Because the costs went up.')).toBeVisible();
         await opened.close();

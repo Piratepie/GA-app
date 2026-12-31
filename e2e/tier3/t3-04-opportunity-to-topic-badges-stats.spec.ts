@@ -113,7 +113,8 @@ test.describe('Tier 3 — T3-04: Opportunity -> Apply -> Reject/Approve -> Promo
 
       await nlClient.get(`/api/v1/topics/${promotedTopicId}`);
       const tQ = new Date();
-      const q = await nlClient.post<{ id: string }>(`/api/v1/topics/${promotedTopicId}/questions`, {
+      const q = await nlClient.post<{ id: string }>(`/api/v1/topics/${promotedTopicId}/posts`, {
+        kind: 'QUESTION',
         summary: `First Q ${runId}`,
         text: 'Question body',
       });
@@ -125,7 +126,9 @@ test.describe('Tier 3 — T3-04: Opportunity -> Apply -> Reject/Approve -> Promo
       });
 
       const tA = new Date();
-      await candClient.post(`/api/v1/topics/${promotedTopicId}/questions/${q.body.id}/answers`, {
+      await candClient.post(`/api/v1/topics/${promotedTopicId}/posts`, {
+        kind: 'ANSWER',
+        parentId: q.body.id,
         text: `Candidate answer ${runId}`,
       });
       await mailpit.waitForEmail({

@@ -82,24 +82,25 @@ test.describe
           await sse.waitForEvent((f) => f.event === 'connected', 5_000);
 
           const anonMsg = await targetClient.post<{ id: string }>(
-            `/api/v1/topics/${live.id}/messages`,
-            { type: 'QUESTION', summary: `Anon ${runId}`, text: 'Body', anonymous: true },
+            `/api/v1/topics/${live.id}/posts`,
+            { kind: 'APPRECIATION', text: `Anon ${runId}`, anonymous: true },
           );
           expect(anonMsg.status).toBe(201);
 
-          const msgs = await nlClient.get(`/api/v1/topics/${live.id}/messages`);
+          const msgs = await nlClient.get(`/api/v1/topics/${live.id}/posts`);
           expect(msgs.rawText).not.toContain('authorUserId');
           expect(msgs.rawText).not.toContain(PERSONAS.delegateIT.id);
 
           const delBan = await adminClient.post(
-            `/api/v1/topics/${live.id}/messages/${anonMsg.body.id}/delete-and-ban`,
+            `/api/v1/topics/${live.id}/posts/${anonMsg.body.id}/delete-and-ban`,
           );
           expect([200, 204]).toContain(delBan.status);
 
           expect((await targetClient.get<AuthUserDto>('/api/v1/auth/me')).body.isBanned).toBe(true);
           expect(
             (
-              await targetClient.post(`/api/v1/topics/${std.id}/questions`, {
+              await targetClient.post(`/api/v1/topics/${std.id}/posts`, {
+                kind: 'QUESTION',
                 summary: 'Blocked',
                 text: 'Blocked',
               })
@@ -107,9 +108,8 @@ test.describe
           ).toBe(403);
           expect(
             (
-              await targetClient.post(`/api/v1/topics/${live.id}/messages`, {
-                type: 'QUESTION',
-                summary: 'Blocked',
+              await targetClient.post(`/api/v1/topics/${live.id}/posts`, {
+                kind: 'APPRECIATION',
                 text: 'Blocked',
                 anonymous: true,
               })

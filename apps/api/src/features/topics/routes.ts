@@ -1,23 +1,16 @@
 import {
-  AnswerInputSchema,
-  AnswerSchema,
   CreateDraftSchema,
-  CreateLiveMessageSchema,
   CreateTopicSchema,
-  DismissReportsSchema,
   DraftSchema,
   DraftsResponseSchema,
-  LiveMessageReportsResponseSchema,
-  LiveMessageSchema,
-  LiveMessagesResponseSchema,
+  EditPostSchema,
+  MarkDuplicateSchema,
   PaginationQuerySchema,
+  PostInputSchema,
+  PostSchema,
+  PostsListSchema,
   QaOverviewSchema,
-  QuestionInputSchema,
-  QuestionSchema,
-  QuestionSortSchema,
-  QuestionsListResponseSchema,
   RelatedTopicsResponseSchema,
-  ReportAnsweredSchema,
   SimilarQuestionsInputSchema,
   SimilarQuestionsResponseSchema,
   TopicFromApplicationSchema,
@@ -41,22 +34,17 @@ import {
 import { buildXlsx } from '../../core/spreadsheet.js';
 import type { AppDeps, AppEnv } from '../../types.js';
 import { DraftsService } from './drafts-service.js';
-import { LiveMessagesService } from './live-service.js';
 import { QuestionLookupService } from './lookup-service.js';
+import { PostsService } from './posts-service.js';
 import { PromotionService } from './promotion-service.js';
-import { QuestionsService } from './qa-service.js';
 import { TopicsRepository } from './repository.js';
 import { TopicsService } from './service.js';
 
 const TAGS = ['Topics'];
-const LIVE_TAGS = ['Live messages'];
 
 const IdParam = z.object({ id: z.string().min(1) });
 const RelatedParams = IdParam.extend({ otherId: z.string().min(1) });
-const QuestionParams = IdParam.extend({ questionId: z.string().min(1) });
-const AnswerParams = QuestionParams.extend({ answerId: z.string().min(1) });
-const MessageParams = IdParam.extend({ messageId: z.string().min(1) });
-const ReportParams = IdParam.extend({ reportId: z.string().min(1) });
+const PostParams = IdParam.extend({ postId: z.string().min(1) });
 
 const searchQuery = z.string().max(200).optional();
 const TopicsQuerySchema = PaginationQuerySchema.extend({
@@ -71,10 +59,6 @@ const TopicsQuerySchema = PaginationQuerySchema.extend({
   sort: TopicSortSchema.default('newest'),
 });
 const OverviewQuerySchema = TopicsQuerySchema.pick({ eventId: true, archived: true });
-const QuestionsQuerySchema = PaginationQuerySchema.extend({
-  search: searchQuery,
-  sort: QuestionSortSchema.default('activity'),
-});
 
 const noContent = { 204: { description: 'Done' }, ...errors };
 
@@ -83,9 +67,8 @@ function createServices(deps: AppDeps) {
   const topics = new TopicsService(repo, deps);
   return {
     topics,
-    questions: new QuestionsService(repo, topics, deps),
+    posts: new PostsService(repo, topics, deps),
     lookup: new QuestionLookupService(repo, topics),
-    live: new LiveMessagesService(repo, topics, deps),
     drafts: new DraftsService(repo, topics),
     promotion: new PromotionService(repo, topics, deps),
   };
@@ -93,7 +76,7 @@ function createServices(deps: AppDeps) {
 
 export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   const router = new OpenAPIHono<AppEnv>();
-  const { topics, questions, lookup, live, promotion } = createServices(deps);
+  const { topics, posts, lookup, promotion } = createServices(deps);
 
   // --- Topics ----------------------------------------------------------------------------------
 
@@ -148,7 +131,7 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       module: 'topics',
       request: { query: OverviewQuerySchema },
       responses: {
-        200: json('All written questions and answers of published topics', QaOverviewSchema),
+        200: json('All questions and answers of published topics', QaOverviewSchema),
         ...errors,
       },
     }),
@@ -264,9 +247,8 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
       const { id } = c.req.valid('param');
       const user = currentUser(c);
       const topic = await topics.get(id, user);
-      const service = topic.type === 'LIVE' ? live : questions;
       return xlsxResponse(
-        await buildXlsx(await service.exportSheets(id, user)),
+        await buildXlsx(await posts.exportSheets(id, user)),
         `${topic.name}.xlsx`,
       );
     },
@@ -320,341 +302,93 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     },
   );
 
-  // --- Questions -------------------------------------------------------------------------------
+  // --- Posts -----------------------------------------------------------------------------------
 
   router.openapi(
     defineRoute({
       method: 'get',
-      path: '/{id}/questions',
+      path: '/{id}/posts',
       tags: TAGS,
       policy: requireAuth,
       module: 'topics',
-      request: { params: IdParam, query: QuestionsQuerySchema },
-      responses: { 200: json('Questions with answers', QuestionsListResponseSchema), ...errors },
-    }),
-    async (c) => {
-      const { search, sort, page, pageSize } = c.req.valid('query');
-      const list = await questions.list(c.req.valid('param').id, currentUser(c), {
-        ...(search ? { search } : {}),
-        sort,
-        page: { page, pageSize },
-      });
-      return c.json(list, 200);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/questions',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: IdParam, body: body(QuestionInputSchema) },
-      responses: { 201: json('Created', QuestionSchema), ...errors },
-    }),
-    async (c) =>
-      c.json(
-        await questions.create(c.req.valid('param').id, c.req.valid('json'), currentUser(c)),
-        201,
-      ),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/questions/{questionId}',
-      tags: TAGS,
-      policy: requireAuth,
-      module: 'topics',
-      request: { params: QuestionParams },
-      responses: { 200: json('Question', QuestionSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, questionId } = c.req.valid('param');
-      return c.json(await questions.get(id, questionId, currentUser(c)), 200);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'put',
-      path: '/{id}/questions/{questionId}',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: QuestionParams, body: body(QuestionInputSchema) },
-      responses: { 200: json('Updated', QuestionSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, questionId } = c.req.valid('param');
-      return c.json(
-        await questions.update(id, questionId, c.req.valid('json'), currentUser(c)),
-        200,
-      );
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'delete',
-      path: '/{id}/questions/{questionId}',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: QuestionParams },
-      responses: noContent,
-    }),
-    async (c) => {
-      const { id, questionId } = c.req.valid('param');
-      await questions.delete(id, questionId, currentUser(c));
-      return c.body(null, 204);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/questions/{questionId}/upvotes',
-      tags: TAGS,
-      policy: requireAuth,
-      module: 'topics',
-      request: { params: QuestionParams },
-      responses: { 200: json('Who upvoted', UserSummariesResponseSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, questionId } = c.req.valid('param');
-      return c.json({ users: await questions.upvoters(id, questionId, currentUser(c)) }, 200);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/questions/{questionId}/upvotes',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: QuestionParams },
-      responses: { 201: json('Upvoted', QuestionSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, questionId } = c.req.valid('param');
-      await questions.setUpvote(id, questionId, true, currentUser(c));
-      return c.json(await questions.get(id, questionId, currentUser(c)), 201);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'delete',
-      path: '/{id}/questions/{questionId}/upvotes',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: QuestionParams },
-      responses: noContent,
-    }),
-    async (c) => {
-      const { id, questionId } = c.req.valid('param');
-      await questions.setUpvote(id, questionId, false, currentUser(c));
-      return c.body(null, 204);
-    },
-  );
-
-  // --- Answers ---------------------------------------------------------------------------------
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/questions/{questionId}/answers',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: QuestionParams, body: body(AnswerInputSchema) },
-      responses: { 201: json('Created', AnswerSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, questionId } = c.req.valid('param');
-      const { text } = c.req.valid('json');
-      return c.json(await questions.createAnswer(id, questionId, text, currentUser(c)), 201);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'put',
-      path: '/{id}/questions/{questionId}/answers/{answerId}',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: AnswerParams, body: body(AnswerInputSchema) },
-      responses: { 200: json('Updated', AnswerSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, questionId, answerId } = c.req.valid('param');
-      const { text } = c.req.valid('json');
-      return c.json(
-        await questions.updateAnswer(id, questionId, answerId, text, currentUser(c)),
-        200,
-      );
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'delete',
-      path: '/{id}/questions/{questionId}/answers/{answerId}',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: AnswerParams },
-      responses: noContent,
-    }),
-    async (c) => {
-      const { id, questionId, answerId } = c.req.valid('param');
-      await questions.deleteAnswer(id, questionId, answerId, currentUser(c));
-      return c.body(null, 204);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/questions/{questionId}/answers/{answerId}/claps',
-      tags: TAGS,
-      policy: requireAuth,
-      module: 'topics',
-      request: { params: AnswerParams },
-      responses: { 200: json('Who clapped', UserSummariesResponseSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, questionId, answerId } = c.req.valid('param');
-      return c.json(
-        { users: await questions.clappers(id, questionId, answerId, currentUser(c)) },
-        200,
-      );
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/questions/{questionId}/answers/{answerId}/claps',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: AnswerParams },
-      responses: { 201: json('Clapped', QuestionSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, questionId, answerId } = c.req.valid('param');
-      await questions.setClap(id, questionId, answerId, true, currentUser(c));
-      return c.json(await questions.get(id, questionId, currentUser(c)), 201);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'delete',
-      path: '/{id}/questions/{questionId}/answers/{answerId}/claps',
-      tags: TAGS,
-      policy: requireNotBanned,
-      module: 'topics',
-      request: { params: AnswerParams },
-      responses: noContent,
-    }),
-    async (c) => {
-      const { id, questionId, answerId } = c.req.valid('param');
-      await questions.setClap(id, questionId, answerId, false, currentUser(c));
-      return c.body(null, 204);
-    },
-  );
-
-  // --- Live messages ---------------------------------------------------------------------------
-
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/messages',
-      tags: LIVE_TAGS,
-      policy: requireAuth,
-      module: 'live',
-      request: { params: IdParam },
-      responses: { 200: json('Messages, newest first', LiveMessagesResponseSchema), ...errors },
-    }),
-    async (c) =>
-      c.json({ messages: await live.list(c.req.valid('param').id, currentUser(c)) }, 200),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/messages',
-      tags: LIVE_TAGS,
-      policy: requireNotBanned,
-      module: 'live',
-      request: { params: IdParam, body: body(CreateLiveMessageSchema) },
-      responses: { 201: json('Posted', LiveMessageSchema), ...errors },
-    }),
-    async (c) =>
-      c.json(await live.create(c.req.valid('param').id, c.req.valid('json'), currentUser(c)), 201),
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'delete',
-      path: '/{id}/messages/{messageId}',
-      tags: LIVE_TAGS,
-      policy: requireNotBanned,
-      module: 'live',
-      request: { params: MessageParams },
-      responses: noContent,
-    }),
-    async (c) => {
-      const { id, messageId } = c.req.valid('param');
-      await live.delete(id, messageId, currentUser(c));
-      return c.body(null, 204);
-    },
-  );
-
-  for (const [path, policy, completed] of [
-    ['mark-complete', requireNotBanned, true],
-    ['undo-complete', requirePermission('topics.moderate'), false],
-  ] as const) {
-    router.openapi(
-      defineRoute({
-        method: 'post',
-        path: `/{id}/messages/{messageId}/${path}`,
-        tags: LIVE_TAGS,
-        policy,
-        module: 'live',
-        request: { params: MessageParams },
-        responses: { 200: json('Updated', LiveMessageSchema), ...errors },
-      }),
-      async (c) => {
-        const { id, messageId } = c.req.valid('param');
-        return c.json(await live.setCompleted(id, messageId, completed, currentUser(c)), 200);
-      },
-    );
-  }
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/messages/{messageId}/delete-and-ban',
-      tags: LIVE_TAGS,
-      policy: requirePermission('topics.moderate'),
-      module: 'live',
-      request: { params: MessageParams },
+      request: { params: IdParam, query: z.object({ search: searchQuery }) },
       responses: {
-        200: json('Message deleted and its author banned', z.object({ ok: z.literal(true) })),
+        200: json('Questions with answers, and appreciations, newest first', PostsListSchema),
         ...errors,
       },
     }),
     async (c) => {
-      const { id, messageId } = c.req.valid('param');
-      await live.deleteAndBan(id, messageId, currentUser(c));
+      const { search } = c.req.valid('query');
+      return c.json(
+        { posts: await posts.list(c.req.valid('param').id, currentUser(c), search) },
+        200,
+      );
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/posts',
+      tags: TAGS,
+      policy: requireNotBanned,
+      module: 'topics',
+      request: { params: IdParam, body: body(PostInputSchema) },
+      responses: { 201: json('Posted', PostSchema), ...errors },
+    }),
+    async (c) =>
+      c.json(await posts.create(c.req.valid('param').id, c.req.valid('json'), currentUser(c)), 201),
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'put',
+      path: '/{id}/posts/{postId}',
+      tags: TAGS,
+      policy: requireNotBanned,
+      module: 'topics',
+      request: { params: PostParams, body: body(EditPostSchema) },
+      responses: { 200: json('Updated', PostSchema), ...errors },
+    }),
+    async (c) => {
+      const { id, postId } = c.req.valid('param');
+      return c.json(await posts.update(id, postId, c.req.valid('json'), currentUser(c)), 200);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'delete',
+      path: '/{id}/posts/{postId}',
+      tags: TAGS,
+      policy: requireNotBanned,
+      module: 'topics',
+      request: { params: PostParams },
+      responses: noContent,
+    }),
+    async (c) => {
+      const { id, postId } = c.req.valid('param');
+      await posts.delete(id, postId, currentUser(c));
+      return c.body(null, 204);
+    },
+  );
+
+  router.openapi(
+    defineRoute({
+      method: 'post',
+      path: '/{id}/posts/{postId}/delete-and-ban',
+      tags: TAGS,
+      policy: requirePermission('topics.manage'),
+      module: 'topics',
+      request: { params: PostParams },
+      responses: {
+        200: json('Deleted, and its author banned', z.object({ ok: z.literal(true) })),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { id, postId } = c.req.valid('param');
+      await posts.deleteAndBan(id, postId, currentUser(c));
       return c.json({ ok: true as const }, 200);
     },
   );
@@ -662,118 +396,94 @@ export function createTopicsRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
   router.openapi(
     defineRoute({
       method: 'get',
-      path: '/{id}/messages/{messageId}/upvotes',
-      tags: LIVE_TAGS,
+      path: '/{id}/posts/{postId}/reactions',
+      tags: TAGS,
       policy: requireAuth,
-      module: 'live',
-      request: { params: MessageParams },
-      responses: { 200: json('Who upvoted', UserSummariesResponseSchema), ...errors },
+      module: 'topics',
+      request: { params: PostParams },
+      responses: { 200: json('Who reacted', UserSummariesResponseSchema), ...errors },
     }),
     async (c) => {
-      const { id, messageId } = c.req.valid('param');
-      return c.json({ users: await live.upvoters(id, messageId, currentUser(c)) }, 200);
+      const { id, postId } = c.req.valid('param');
+      return c.json({ users: await posts.reactors(id, postId, currentUser(c)) }, 200);
     },
   );
 
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/messages/{messageId}/upvotes',
-      tags: LIVE_TAGS,
-      policy: requireNotBanned,
-      module: 'live',
-      request: { params: MessageParams },
-      responses: { 201: json('Upvoted', LiveMessageSchema), ...errors },
-    }),
-    async (c) => {
-      const { id, messageId } = c.req.valid('param');
-      return c.json(await live.setUpvote(id, messageId, true, currentUser(c)), 201);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'delete',
-      path: '/{id}/messages/{messageId}/upvotes',
-      tags: LIVE_TAGS,
-      policy: requireNotBanned,
-      module: 'live',
-      request: { params: MessageParams },
-      responses: noContent,
-    }),
-    async (c) => {
-      const { id, messageId } = c.req.valid('param');
-      await live.setUpvote(id, messageId, false, currentUser(c));
-      return c.body(null, 204);
-    },
-  );
-
-  router.openapi(
-    defineRoute({
-      method: 'post',
-      path: '/{id}/messages/{messageId}/reports',
-      tags: LIVE_TAGS,
-      policy: requireNotBanned,
-      module: 'live',
-      request: { params: MessageParams, body: body(ReportAnsweredSchema) },
-      responses: {
-        201: json('Reported to the moderators as already answered', LiveMessageSchema),
-        ...errors,
+  for (const [method, isOn] of [
+    ['post', true],
+    ['delete', false],
+  ] as const) {
+    router.openapi(
+      defineRoute({
+        method,
+        path: '/{id}/posts/{postId}/reactions',
+        tags: TAGS,
+        policy: requireNotBanned,
+        module: 'topics',
+        request: { params: PostParams },
+        responses: { 200: json('The post with its new count', PostSchema), ...errors },
+      }),
+      async (c) => {
+        const { id, postId } = c.req.valid('param');
+        return c.json(await posts.setReaction(id, postId, isOn, currentUser(c)), 200);
       },
-    }),
-    async (c) => {
-      const { id, messageId } = c.req.valid('param');
-      return c.json(await live.report(id, messageId, c.req.valid('json'), currentUser(c)), 201);
-    },
-  );
+    );
+  }
 
-  router.openapi(
-    defineRoute({
-      method: 'get',
-      path: '/{id}/reports',
-      tags: LIVE_TAGS,
-      policy: requirePermission('topics.moderate'),
-      module: 'live',
-      request: { params: IdParam },
-      responses: {
-        200: json('Open reports, oldest first', LiveMessageReportsResponseSchema),
-        ...errors,
+  const steps = [
+    ['discuss', requirePermission('topics.manage'), posts.setDiscussed, true],
+    ['stop-discussing', requirePermission('topics.manage'), posts.setDiscussed, false],
+    ['mark-complete', requireNotBanned, posts.setCompleted, true],
+    ['undo-complete', requirePermission('topics.manage'), posts.setCompleted, false],
+  ] as const;
+  for (const [path, policy, change, value] of steps) {
+    router.openapi(
+      defineRoute({
+        method: 'post',
+        path: `/{id}/posts/{postId}/${path}`,
+        tags: TAGS,
+        policy,
+        module: 'topics',
+        request: { params: PostParams },
+        responses: { 200: json('Updated', PostSchema), ...errors },
+      }),
+      async (c) => {
+        const { id, postId } = c.req.valid('param');
+        return c.json(await change.call(posts, id, postId, value, currentUser(c)), 200);
       },
-    }),
-    async (c) =>
-      c.json({ reports: await live.openReports(c.req.valid('param').id, currentUser(c)) }, 200),
-  );
+    );
+  }
 
   router.openapi(
     defineRoute({
       method: 'post',
-      path: '/{id}/reports/dismiss',
-      tags: LIVE_TAGS,
-      policy: requirePermission('topics.moderate'),
-      module: 'live',
-      request: { params: IdParam, body: body(DismissReportsSchema) },
-      responses: noContent,
+      path: '/{id}/posts/{postId}/duplicate',
+      tags: TAGS,
+      policy: requirePermission('topics.review'),
+      module: 'topics',
+      request: { params: PostParams, body: body(MarkDuplicateSchema) },
+      responses: { 200: json('Marked as double, and completed', PostSchema), ...errors },
     }),
     async (c) => {
-      const { reportIds } = c.req.valid('json');
-      await live.dismissReports(c.req.valid('param').id, reportIds, currentUser(c));
-      return c.body(null, 204);
+      const { id, postId } = c.req.valid('param');
+      const original = c.req.valid('json').postId;
+      return c.json(await posts.markDuplicate(id, postId, original, currentUser(c)), 200);
     },
   );
 
   router.openapi(
     defineRoute({
       method: 'post',
-      path: '/{id}/reports/{reportId}/confirm',
-      tags: LIVE_TAGS,
-      policy: requirePermission('topics.moderate'),
-      module: 'live',
-      request: { params: ReportParams },
-      responses: { 200: json('Question completed', LiveMessageSchema), ...errors },
+      path: '/{id}/posts/{postId}/undo-duplicate',
+      tags: TAGS,
+      policy: requirePermission('topics.review'),
+      module: 'topics',
+      request: { params: PostParams },
+      responses: { 200: json('Open again', PostSchema), ...errors },
     }),
     async (c) => {
-      const { id, reportId } = c.req.valid('param');
-      return c.json(await live.confirmReport(id, reportId, currentUser(c)), 200);
+      const { id, postId } = c.req.valid('param');
+      return c.json(await posts.unmarkDuplicate(id, postId, currentUser(c)), 200);
     },
   );
 

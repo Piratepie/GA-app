@@ -1,34 +1,20 @@
 import {
-  type AnswerDto,
   type CategoryColor,
-  canEditQuestion,
   type DraftDto,
   isEntityClosed,
   isEntityDraft,
-  type LiveMessageDto,
-  type LiveMessageEventDto,
-  type LiveMessageReportDto,
-  type QuestionDto,
+  type PostDto,
+  type PostEventDto,
   type TopicSubjectDto,
   type TopicSummaryDto,
 } from '@ga-app/shared';
 import { iso } from '../../core/dates.js';
-import { fullName, toUserSummary } from '../../core/db/users.js';
+import { fullName, toUserSummary, type UserSummaryRow } from '../../core/db/users.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
-import type { Topic, UserDraft } from '../../generated/prisma/client.js';
-import type {
-  LinkedQuestionRow,
-  MessageRow,
-  QuestionRow,
-  ReportRow,
-  SubjectRow,
-  TopicRow,
-} from './repository.js';
+import type { UserDraft } from '../../generated/prisma/client.js';
+import type { PostRow, SubjectRow, TopicRow } from './repository.js';
 
-export type Actor = Pick<
-  CurrentUser,
-  'id' | 'permissions' | 'isBanned' | 'roles' | 'section' | 'country'
->;
+export type Actor = Pick<CurrentUser, 'id' | 'permissions' | 'isBanned'>;
 
 /** Prefers the current profile over the copy that was made when the topic was saved. */
 function toSubjectDto(subject: SubjectRow, viewer: Actor): TopicSubjectDto {
@@ -62,101 +48,76 @@ export function toSummaryDto(topic: TopicRow, viewer: Actor, now: Date): TopicSu
     createdAt: iso(topic.createdAt),
     updatedAt: iso(topic.updatedAt),
     subjects: topic.subjects.map((subject) => toSubjectDto(subject, viewer)),
-    numOfQuestions: topic._count.questions + topic._count.liveMessages,
+    numOfQuestions: topic._count.posts,
     isDraft: isEntityDraft(topic, now),
     isClosed: isEntityClosed(topic, now),
   };
 }
 
-function toAnswerDto(answer: QuestionRow['answers'][number], viewer: Actor): AnswerDto {
+/** When the time in the room is over, as the chair planned it now. */
+export function topicEnd({ agendaItems: [item], willCloseAt }: TopicRow): Date | null {
+  return item?.startedAt && item.minutes
+    ? new Date(item.startedAt.getTime() + item.minutes * 60_000)
+    : willCloseAt;
+}
+
+type AnswerRow = PostRow['answers'][number];
+
+/** Who wrote it, or nobody when it is anonymous. Everything that shows an author goes through here. */
+export const authorOf = <T extends UserSummaryRow>(post: { isAnonymous: boolean; author: T }) =>
+  post.isAnonymous ? null : post.author;
+
+/** What an answer has in common with a question. */
+function toFields(post: PostRow | AnswerRow) {
+  const author = authorOf(post);
   return {
-    id: answer.id,
-    questionId: answer.questionId,
-    author: toUserSummary(answer.author),
-    text: answer.text,
-    createdAt: iso(answer.createdAt),
-    updatedAt: iso(answer.updatedAt),
-    numOfClaps: answer._count.claps,
-    hasClapped: answer.claps.length > 0,
-    isOwn: answer.authorUserId === viewer.id,
+    id: post.id,
+    topicId: post.topicId,
+    parentId: post.parentId,
+    kind: post.kind,
+    author: author && toUserSummary(author),
+    summary: post.summary,
+    text: post.text,
+    numOfReactions: post._count.reactions,
+    createdAt: iso(post.createdAt),
+    updatedAt: iso(post.updatedAt),
   };
 }
 
-export function toQuestionDto(
-  question: QuestionRow,
-  topic: Topic,
-  viewer: Actor,
-  now: Date,
-): QuestionDto {
-  const answers = question.answers.map((answer) => toAnswerDto(answer, viewer));
+/** The question that asks the same. One in a topic that went back to being a draft stays hidden. */
+function toOriginal({ topicId, sameAs }: PostRow, now: Date): PostEventDto['sameAs'] {
+  if (!sameAs || (sameAs.topic.id !== topicId && isEntityDraft(sameAs.topic, now))) return null;
+  const { id, summary, topic } = sameAs;
+  return { id, summary: summary ?? '', topic: { id: topic.id, name: topic.name } };
+}
+
+const toQuestionFields = (post: PostRow, now: Date) => ({
+  isProcedural: post.isProcedural,
+  isDiscussed: post.discussedAt !== null,
+  completedAt: iso(post.completedAt),
+  sameAs: toOriginal(post, now),
+});
+
+const ofViewer = (post: PostRow | AnswerRow, viewer: Actor) => ({
+  isOwn: post.authorUserId === viewer.id,
+  hasReacted: post.reactions.length > 0,
+});
+
+/** For every open screen, so without anything about one person. */
+export function toPostEvent(post: PostRow, now: Date): PostEventDto {
   return {
-    id: question.id,
-    topicId: question.topicId,
-    author: toUserSummary(question.author),
-    summary: question.summary,
-    text: question.text,
-    createdAt: iso(question.createdAt),
-    updatedAt: iso(question.updatedAt),
-    numOfUpvotes: question._count.upvotes,
-    hasUpvoted: question.upvotes.length > 0,
-    numOfClaps: answers.reduce((sum, answer) => sum + answer.numOfClaps, 0),
-    answers,
-    isOwn: question.authorUserId === viewer.id,
-    canEdit:
-      !viewer.isBanned &&
-      canEditQuestion(
-        { authorUserId: question.authorUserId, answerCount: answers.length },
-        topic,
-        { id: viewer.id, mayActForAll: viewer.permissions.has('topics.moderate') },
-        now,
-      ),
+    ...toFields(post),
+    ...toQuestionFields(post, now),
+    answers: post.answers.map(toFields),
   };
 }
 
-/** Leaves out a question whose topic went back to being a draft. */
-function toLinkedQuestion(
-  question: LinkedQuestionRow | null,
-  now: Date,
-): LiveMessageEventDto['answeredIn'] {
-  if (!question || isEntityDraft(question.topic, now)) return null;
-  const { id, summary, topic } = question;
-  return { id, summary, topic: { id: topic.id, name: topic.name } };
-}
-
-export function toReportDto(report: ReportRow, now: Date): LiveMessageReportDto {
+export function toPostDto(post: PostRow, viewer: Actor, now: Date): PostDto {
   return {
-    id: report.id,
-    messageId: report.messageId,
-    reporter: toUserSummary(report.reporter),
-    question: toLinkedQuestion(report.question, now),
-    note: report.note,
-    createdAt: iso(report.createdAt),
-  };
-}
-
-/** The only shape in which a live message leaves the server; it never names an anonymous author. */
-export function toMessageEvent(message: MessageRow): LiveMessageEventDto {
-  return {
-    id: message.id,
-    topicId: message.topicId,
-    type: message.type,
-    summary: message.summary,
-    text: message.text,
-    isAnonymous: message.isAnonymous,
-    author: message.isAnonymous ? null : toUserSummary(message.author),
-    completedAt: iso(message.completedAt),
-    createdAt: iso(message.createdAt),
-    numOfUpvotes: message._count.upvotes,
-    answeredIn: toLinkedQuestion(message.answeredByQuestion, new Date()),
-  };
-}
-
-export function toMessageDto(message: MessageRow, viewer: Actor): LiveMessageDto {
-  return {
-    ...toMessageEvent(message),
-    isOwn: message.authorUserId === viewer.id,
-    hasUpvoted: message.upvotes.length > 0,
-    hasReported: message.reports.length > 0,
+    ...toFields(post),
+    ...toQuestionFields(post, now),
+    ...ofViewer(post, viewer),
+    answers: post.answers.map((answer) => ({ ...toFields(answer), ...ofViewer(answer, viewer) })),
   };
 }
 

@@ -1304,12 +1304,20 @@
     "columns": {
       "topic": "Topic",
       "category": "Category",
-      "event": "Event",
       "about": "About",
-      "activity": "Activity",
+      "activity": "Questions",
+      "when": "Date",
       "status": "Status"
     },
-    "liveNow": "Live now",
+    "when": {
+      "publishes": "Publishes {{time}}",
+      "published": "Since {{time}}",
+      "opens": "Opens {{time}}",
+      "closes": "Closes {{time}}",
+      "closed": "Closed {{time}}"
+    },
+    "you": "You",
+    "join": "Join",
     "types": {
       "STANDARD": "Questions and answers",
       "LIVE": "Live"
@@ -1342,6 +1350,15 @@
       "oldest": "Oldest first",
       "name": "Name"
     },
+    "selection": {
+      "all": "Select all",
+      "select": "Select {{name}}",
+      "count": "{{count}} selected",
+      "deleteTitle_one": "Delete {{count}} topic?",
+      "deleteTitle_other": "Delete {{count}} topics?"
+    },
+    "shown_one": "{{shown}} of {{count}} topic",
+    "shown_other": "{{shown}} of {{count}} topics",
     "questionCount_one": "{{count}} question",
     "questionCount_other": "{{count}} questions",
     "opensAt": "Opens for questions on {{time}}",
@@ -1369,11 +1386,9 @@
       "export": "Export to Excel",
       "related": "Related topics",
       "deleteTitle": "Delete this topic?",
-      "deleteText": "All its questions, answers and messages are deleted too. This cannot be undone. Archive it instead to keep them."
+      "deleteText": "All its questions, answers and appreciations are deleted too. This cannot be undone. Archive it instead to keep them."
     },
     "questions": {
-      "title": "Questions",
-      "empty": "No questions yet.",
       "search": "Search questions",
       "sort": {
         "activity": "Latest activity",
@@ -1382,13 +1397,9 @@
         "upvotes": "Most upvotes"
       },
       "summary": "Your question in short",
-      "placeholder": "Ask a question",
       "text": "More details (optional)",
-      "post": "Post question",
       "posted": "Your question is posted.",
-      "deleteTitle": "Delete this question?",
-      "showAll": "Show all questions of this topic",
-      "linked": "The question you opened"
+      "edit": "Edit question"
     },
     "answers": {
       "text": "Your answer",
@@ -1396,11 +1407,9 @@
       "add": "Answer",
       "continue": "Continue your answer",
       "by": "Answer by {{name}}",
-      "none": "No answer yet",
-      "deleteTitle": "Delete this answer?"
+      "title": "Answers"
     },
     "live": {
-      "openNow": "Live now",
       "lists": {
         "QUESTION": "Questions",
         "APPRECIATION": "Appreciations"
@@ -1423,27 +1432,25 @@
       "fullScreen": "Full screen with QR code",
       "anonymous": "Post without my name",
       "anonymousHint": "Nobody can see who wrote it, not even administrators. They can delete it and block its author without learning who that is. 30 days after the topic closes, the app forgets it too.",
-      "signedHint": "Questions here show your name.",
+      "signedHint": "Everybody sees your name with it.",
       "anonymousAuthor": "Anonymous",
-      "waiting": "You can post here once the chair opens this topic.",
-      "opensByItself": "You can post here from the planned time on.",
-      "notAllowed": "You can read along, but posting is not open to you here.",
+      "notAllowed": "You can only read here.",
       "plannedFor": "Planned for {{time}}",
       "completed": "Completed",
+      "discuss": "Discuss now",
+      "stopDiscussing": "Stop discussing",
+      "discussedNow": "Being discussed now",
+      "questionOfPerson": "Question {{number}} of {{count}} by this person",
       "markComplete": "Mark as completed",
       "undoComplete": "Undo completed",
-      "deleteTitle": "Delete this message?",
       "ban": "Delete and block author",
       "banTitle": "Delete this message and block its author?",
       "banText": "The author can no longer post anything in this app. An administrator can undo this in the settings.",
-      "showAppreciations": "Show appreciations",
-      "hideAppreciations": "Hide appreciations",
       "showCompleted": "Show completed",
-      "hideCompleted": "Hide completed",
       "scan": "Scan to ask a question",
       "upvotesLabel": "upvotes",
       "notFound": "Topic not found",
-      "notLive": "This is not a live topic"
+      "now": "Now"
     },
     "form": {
       "editTitle": "Edit topic",
@@ -1451,38 +1458,43 @@
       "publishingTab": "Publishing and access",
       "peopleTab": "People and documents",
       "typeHint": {
-        "STANDARD": "Written questions about candidates or proposals, answered before the meeting.",
-        "LIVE": "A live wall for questions and appreciations during the plenary. It starts closed; open it when you are ready."
+        "STANDARD": "Questions that people ask and answer in writing, also outside an event.",
+        "LIVE": "Questions that are discussed in the room during the plenary."
       },
       "name": "Name",
       "content": "Description",
-      "subjects": "Who is this about?",
-      "subjectsHint": "They get an email for every question. Only people (not sections or countries) can answer.",
-      "subjectType": "Type of subject {{number}}",
-      "subjectUsername": "ESN username of subject {{number}}",
-      "subjectName": "Name of subject {{number}}",
-      "subjectEmail": "Email of subject {{number}}",
-      "usernamePlaceholder": "ESN username",
+      "subjects": "Answered by",
+      "subjectsHint": "They get an email for every question. Only people can answer, so a section or country also needs somebody.",
+      "subjectType": "Type of {{number}}",
+      "person": "Person {{number}}",
+      "subjectName": "Name of {{number}}",
+      "subjectEmail": "Email of {{number}}",
+      "personPlaceholder": "Search by name, section or username",
+      "personMissing": "Nobody found. The list only has people who signed in here before.",
+      "choosePerson": "Choose somebody from the list, or add a new person.",
+      "newPerson": "Not in the list? Add a new person",
+      "username": "ESN Accounts username",
+      "usernameHint": "What they sign in with on accounts.esn.org. With it they can answer here.",
+      "fullName": "First and last name",
+      "emailHint": "To get the questions by email before their first sign-in.",
       "namePlaceholder": "Name",
       "emailPlaceholder": "Email (optional)",
-      "removeSubject": "Remove subject {{number}}",
-      "addSubject": "Add subject",
+      "removeSubject": "Remove {{number}}",
+      "addSubject": "Add somebody",
       "shouldBeLiveAt": "Planned for",
       "shouldBeLiveAtHint": "Members see this time.",
-      "opensAsPlanned": "Open by itself at the planned time",
       "willOpenAt": "Opens automatically at",
-      "willOpenAtHint": "Leave empty to open it as soon as it is published.",
+      "willOpenAtHint": "Leave empty to open it when it is published, or by hand.",
       "willCloseAt": "Closes automatically at",
       "willCloseAtHint": "Leave empty to close it yourself.",
       "acceptAnswersUntil": "Accept answers until",
       "acceptAnswersUntilHint": "Leave empty for no limit.",
-      "mustBeSigned": "Questions must show the name of the author",
       "appreciations": "Allow appreciations",
-      "roles": "Who can ask questions?",
-      "rolesHint": "Leave everything empty to let every member ask."
+      "anonymousAppreciations": "Appreciations can be sent without a name",
+      "opensByHand": "Keep it closed until somebody opens it"
     },
     "link": {
-      "messageGone": "The message this link points at was deleted."
+      "messageGone": "What this link points at was deleted."
     },
     "similar": {
       "title_one": "{{count}} similar question was already asked",
@@ -1492,29 +1504,16 @@
       "unanswered": "Not answered yet",
       "newTab": "(opens in a new tab)"
     },
-    "reports": {
-      "report": "Already answered?",
-      "reported": "Reported as answered",
-      "dialogTitle": "Report as already answered",
-      "dialogIntro": "The people who moderate this topic see your report and your name. They check it and decide. Until then the question stays open.",
-      "search": "Search the written questions",
-      "matches": "Which question has the answer?",
-      "noMatches": "No similar written question found. Try other words, or describe below where it was answered.",
-      "noneOfThese": "None of these",
-      "note": "Where was it answered?",
-      "noteHint": "For example: during the budget session on Friday. You can leave this empty if you chose a question above.",
-      "send": "Send report",
-      "sent": "Thank you. The moderators will check it.",
-      "title_one": "{{count}} question reported as already answered",
-      "title_other": "{{count}} questions reported as already answered",
-      "intro": "Only moderators see this list. Check the answer first, because a confirmed question is marked as completed for everybody.",
-      "by": "Reported by {{names}}",
-      "noPlace": "The question they pointed at is no longer available.",
-      "confirm": "Confirm it was answered",
-      "confirmLabel": "Confirm it was answered: {{question}}",
-      "dismiss": "Not answered yet",
-      "dismissLabel": "Not answered yet: {{question}}",
-      "answeredIn": "This was already answered:"
+    "duplicates": {
+      "check": "Check for double questions",
+      "mark": "Double question",
+      "unmark": "Not double",
+      "title": "Which question asks the same?",
+      "search": "Search",
+      "choose": "This question is the same as",
+      "none": "No other questions found.",
+      "confirm": "Mark as double",
+      "sameAs": "Same question as:"
     },
     "overview": {
       "title": "All questions and answers",
@@ -1538,6 +1537,16 @@
       "upvotes_other": "{{count}} upvotes",
       "unanswered": "Not answered yet.",
       "markdown": "Download as Markdown"
+    },
+    "deleteTitle": {
+      "QUESTION": "Delete this question and its answers?",
+      "APPRECIATION": "Delete this appreciation?",
+      "ANSWER": "Delete this answer?"
+    },
+    "procedural": {
+      "ask": "Procedural",
+      "label": "Procedural",
+      "hint": "It comes before the other questions."
     }
   },
   "opportunities": {
