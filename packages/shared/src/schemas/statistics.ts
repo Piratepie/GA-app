@@ -106,11 +106,10 @@ export const StatisticsOverviewSchema = z.object({
   activity: z.object({
     questions: count,
     answers: count,
-    liveMessages: count,
+    appreciations: count,
     upvotes: count,
     applications: count,
     proposals: count,
-    floorRequests: count,
   }),
   /** Votes that ended in the period. `null` for somebody who cannot see votes. */
   turnout: z
@@ -128,8 +127,6 @@ export const CleanupResultSchema = z.object({
   voterAddresses: z.number().int(),
   voterEmails: z.number().int(),
   delegations: z.number().int(),
-  speakerRequests: z.number().int(),
-  motions: z.number().int(),
   agendaAmendments: z.number().int(),
   files: z.number().int(),
 });

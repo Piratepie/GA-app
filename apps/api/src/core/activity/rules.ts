@@ -1,4 +1,4 @@
-import type { ActivityAction } from '@ga-app/shared';
+import type { ActivityAction, PostKind } from '@ga-app/shared';
 import type { CurrentUser } from '../permissions/effective.js';
 import * as load from './snapshots.js';
 
@@ -12,6 +12,8 @@ export interface SkipContext {
 
 export interface ActivityRule {
   action: ActivityAction;
+  /** Instead of `action`, for these kinds of what people write in a topic */
+  byKind?: Partial<Record<PostKind, ActivityAction>>;
   /** Looks up the name and the fields, before and after, to show what changed */
   load?: load.Loader;
   /** The parameter in the address that holds the id, `answer` for something new, or empty for a whole list */
@@ -47,18 +49,15 @@ const exported = (action: ActivityAction, loader?: load.Loader, options: Options
 
 /** Finishing or deleting a message without being a moderator means that it is your own. */
 const revealsAuthor = ({ user, before }: SkipContext) =>
-  before?.isAnonymous === true && !user.permissions.has('topics.moderate');
+  before?.isAnonymous === true && !user.permissions.has('topics.manage');
 
 /** Members see only their own applications in the same place. */
 const ownApplicationsOnly = ({ user, before }: SkipContext) =>
   !user.permissions.has('opportunities.manage') && !before?.mayMention?.includes(user.id);
 
 const SESSION = '/voting-sessions/:id';
-const QUESTION = '/topics/:id/questions/:questionId';
-const MESSAGE = '/topics/:id/messages/:messageId';
-const question = { idFrom: 'questionId' };
-const answer = { idFrom: 'answerId' };
-const message = { idFrom: 'messageId' };
+const POST = '/topics/:id/posts/:postId';
+const post = { idFrom: 'postId' };
 const application = { idFrom: 'applicationId' };
 const seat = { idFrom: 'ticketId' };
 const agenda = { idFrom: 'eventId' };
@@ -120,19 +119,17 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'DELETE /useful-links/:id': on('dashboard.linkDeleted', load.usefulLink),
 
   'PUT /agenda/:eventId': on('agenda.changed', load.agenda, agenda),
+  'DELETE /agenda/:eventId': on('agenda.deleted', load.agenda, agenda),
   'POST /agenda/:eventId/publications': on('agenda.published', load.agenda, agenda),
   'POST /agenda/:eventId/items': on('agenda.itemAdded', load.agenda, agenda),
   'PUT /agenda/items/:id': on('agenda.itemChanged', load.agendaItem),
   'PUT /agenda/items/:id/context': on('agenda.itemChanged', load.agendaItem),
   'DELETE /agenda/items/:id': on('agenda.itemDeleted', load.agendaItem),
+  'PUT /agenda/items/:id/done': on('agenda.itemTicked', load.agendaItem),
+  'POST /agenda/:eventId/import': on('agenda.imported', load.agenda, agenda),
+  'POST /agenda/:eventId/versions/:id/restore': on('agenda.restored', load.agenda, agenda),
   'PUT /agenda/:eventId/order': on('agenda.reordered', load.agenda, agenda),
   'PUT /agenda/:eventId/current': on('agenda.currentChanged', load.agenda, agenda),
-  'POST /agenda/:eventId/speakers': on('agenda.floorRequested', load.agenda, agenda),
-  'POST /agenda/:eventId/speakers/finish': on('agenda.floorFinished', load.agenda, agenda),
-  'POST /agenda/:eventId/speakers/:id/call': on('agenda.floorGiven', load.speaker),
-  'DELETE /agenda/:eventId/speakers/:id': on('agenda.floorRemoved', load.speaker),
-  'POST /agenda/:eventId/speakers/:id/covered': on('agenda.questionCovered', load.speaker),
-  'POST /agenda/:eventId/speakers/:id/reject': on('agenda.questionRejected', load.speaker),
 
   'POST /proposals': created('proposals.submitted', load.proposal),
   'PUT /proposals/:id': on('proposals.changed', load.proposal),
@@ -153,26 +150,26 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'GET /topics/:id/export': exported('topics.exported', load.topic),
   'POST /topics/:id/related/:otherId': on('topics.related', load.topic),
   'DELETE /topics/:id/related/:otherId': on('topics.unrelated', load.topic),
-  'POST /topics/:id/questions': created('topics.questionAsked', load.question),
-  [`PUT ${QUESTION}`]: on('topics.questionChanged', load.question, question),
-  [`DELETE ${QUESTION}`]: on('topics.questionDeleted', load.question, question),
-  [`POST ${QUESTION}/answers`]: created('topics.answered', load.answer),
-  [`PUT ${QUESTION}/answers/:answerId`]: on('topics.answerChanged', load.answer, answer),
-  [`DELETE ${QUESTION}/answers/:answerId`]: on('topics.answerDeleted', load.answer, answer),
-  'POST /topics/:id/messages': created('topics.messagePosted', load.message, {
+  'POST /topics/:id/posts': created('topics.messagePosted', load.post, {
+    byKind: { QUESTION: 'topics.questionAsked', ANSWER: 'topics.answered' },
     // Unless it is certain that it was signed
     skip: ({ after }) => after?.isAnonymous !== false,
   }),
-  [`POST ${MESSAGE}/mark-complete`]: on('topics.messageDone', load.message, {
-    ...message,
+  [`PUT ${POST}`]: on('topics.questionChanged', load.post, {
+    ...post,
+    byKind: { ANSWER: 'topics.answerChanged' },
+  }),
+  [`DELETE ${POST}`]: on('topics.messageDeleted', load.post, {
+    ...post,
+    byKind: { QUESTION: 'topics.questionDeleted', ANSWER: 'topics.answerDeleted' },
     skip: revealsAuthor,
   }),
-  [`POST ${MESSAGE}/undo-complete`]: on('topics.messageReopened', load.message, message),
-  [`DELETE ${MESSAGE}`]: on('topics.messageDeleted', load.message, {
-    ...message,
+  [`POST ${POST}/mark-complete`]: on('topics.messageDone', load.post, {
+    ...post,
     skip: revealsAuthor,
   }),
-  [`POST ${MESSAGE}/delete-and-ban`]: on('topics.messageDeletedAndBanned', load.message, message),
+  [`POST ${POST}/undo-complete`]: on('topics.messageReopened', load.post, post),
+  [`POST ${POST}/delete-and-ban`]: on('topics.messageDeletedAndBanned', load.post, post),
 
   'POST /opportunities': created('opportunities.created', load.opportunity),
   'PUT /opportunities/:id': on('opportunities.changed', load.opportunity),
@@ -301,17 +298,14 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'POST /legal-documents/:id/swap-sort': on('legal.moved', load.legalDocument),
   'DELETE /legal-documents/:id': on('legal.deleted', load.legalDocument),
 
-  'POST /agenda/:eventId/motions': on('agenda.motionMade', load.agenda, agenda),
-  'PUT /agenda/:eventId/motions/:id': on('agenda.motionHandled', load.motion),
-  'DELETE /agenda/:eventId/motions/:id': on('agenda.motionWithdrawn', load.motion),
   'POST /agenda/:eventId/amendments': on('agenda.amendmentMade', load.agenda, agenda),
   'PUT /agenda/:eventId/amendments/:id': on('agenda.amendmentAnswered', load.agendaAmendment),
   'DELETE /agenda/:eventId/amendments/:id': on('agenda.amendmentWithdrawn', load.agendaAmendment),
 
   'PUT /badges/:id/rule': on('badges.ruleChanged', load.badge),
 
-  'POST /topics/:id/reports/dismiss': on('topics.reportsDismissed', load.topic),
-  'POST /topics/:id/reports/:reportId/confirm': on('topics.reportConfirmed', load.topic),
+  [`POST ${POST}/duplicate`]: on('topics.duplicateMarked', load.post, post),
+  [`POST ${POST}/undo-duplicate`]: on('topics.duplicateUnmarked', load.post, post),
 
   'POST /rehearsal': on('rehearsal.started', undefined, { idFrom: '' }),
   'DELETE /rehearsal': on('rehearsal.ended', undefined, { idFrom: '' }),
@@ -325,20 +319,17 @@ export const NOT_LOGGED: Record<string, string> = {
     'The voter list of the vote says who has voted. A second record could only help to break its secrecy.',
   'POST /vote/guest/:sessionId': 'The same, for guests',
   [`POST ${SESSION}/roll-call/check-in`]: 'The attendance list says who is present',
-  [`POST ${QUESTION}/upvotes`]: 'A small reaction',
-  [`DELETE ${QUESTION}/upvotes`]: 'A small reaction',
-  [`POST ${QUESTION}/answers/:answerId/claps`]: 'A small reaction',
-  [`DELETE ${QUESTION}/answers/:answerId/claps`]: 'A small reaction',
-  [`POST ${MESSAGE}/upvotes`]: 'A small reaction',
-  [`DELETE ${MESSAGE}/upvotes`]: 'A small reaction',
+  [`POST ${POST}/discuss`]: 'Only what the room looks at for a moment',
+  [`POST ${POST}/stop-discussing`]: 'The same',
+  [`POST ${POST}/reactions`]: 'A small reaction',
+  [`DELETE ${POST}/reactions`]: 'A small reaction',
   'POST /calendar/subscription': 'Somebody only shows the calendar to themselves',
   'DELETE /calendar/subscription': 'Somebody only shows the calendar to themselves',
   'POST /calendar/google/:id/refresh': 'The app does the same by itself every 15 minutes',
   'POST /drafts': 'Private until it is posted',
   'PUT /drafts/:id': 'Private until it is posted',
   'DELETE /drafts/:id': 'Private until it is posted',
-  'PUT /agenda/:eventId/motions/:id/objection': 'Only the chair may see who objects',
-  'DELETE /agenda/:eventId/motions/:id/objection': 'Only the chair may see who objects',
+  'POST /agenda/:eventId/import/preview': 'Only shows what an import would change',
   'POST /notifications/read': 'Only the reader sees it',
   'PUT /notifications/settings': 'A choice about what somebody hears themselves',
   'PUT /notifications/follows/:type/:id': 'A choice about what somebody hears themselves',
@@ -347,7 +338,6 @@ export const NOT_LOGGED: Record<string, string> = {
   'POST /notifications/push/check': 'Only looks whether this phone is still known',
   'POST /notifications/push/remove': 'A choice about what somebody hears themselves',
   'POST /topics/similar-questions': 'Only looks up questions while somebody types',
-  [`POST ${MESSAGE}/reports`]: 'Only the moderators may see who reports a question',
   'PUT /users/me/preferences': 'Only about their own account',
   'POST /media/images': 'Appears with the thing the file is used in',
   'POST /media/attachments': 'Appears with the thing the file is used in',

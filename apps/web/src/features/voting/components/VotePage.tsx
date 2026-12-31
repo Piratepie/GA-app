@@ -9,11 +9,13 @@ export function VotePage({
   session,
   actions,
   intro,
+  hasBackLink = true,
   children,
 }: {
   session: VotingSessionDto;
   actions?: ReactNode;
   intro?: ReactNode;
+  hasBackLink?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -21,7 +23,7 @@ export function VotePage({
     <div className="space-y-5">
       <PageHeader
         title={session.name}
-        back={{ to: '/voting', label: t('voting.back') }}
+        {...(hasBackLink && { back: { to: '/voting', label: t('voting.back') } })}
         badges={
           <>
             <SessionTypeBadge type={session.type} />

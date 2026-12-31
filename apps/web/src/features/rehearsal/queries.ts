@@ -36,8 +36,3 @@ export function useEnterRehearsal(returnTo: string) {
 
 /** Asks the practice people that nobody plays to do something. It can change every screen. */
 export const usePracticeAction = () => useChange([[]], (path: string) => practiceGateway.act(path));
-
-/** The address of the agenda page does not always say which event it shows. */
-export async function speakersPath(eventId: string | null): Promise<string> {
-  return `/agenda/${eventId || (await practiceGateway.currentEventId()) || 'none'}/speakers`;
-}

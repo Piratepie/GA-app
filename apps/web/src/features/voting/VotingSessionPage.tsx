@@ -16,8 +16,8 @@ import { Facts } from '@/components/ui/facts';
 import { NotLoaded } from '@/components/ui/not-loaded';
 import { LinkedDates } from '@/features/calendar';
 import { useAuth } from '@/lib/AuthContext';
-import { BallotCard } from './components/BallotCard';
 import { BallotForm } from './components/BallotForm';
+import { BallotToRead } from './components/BallotToRead';
 import { PlannedTimes } from './components/PlannedTimes';
 import { ResultsView } from './components/ResultsView';
 import { SeatLine } from './components/SeatLine';
@@ -29,6 +29,18 @@ import { useSubmitVote, useVotingResults, useVotingSession } from './queries';
 
 export function VotingSessionPage() {
   const { id = '' } = useParams();
+  return <VotingSession key={id} id={id} />;
+}
+
+/** A vote: the ballots, the receipt or the result, and beside it what there is to know. */
+export function VotingSession({
+  id,
+  isInNow = false,
+}: {
+  id: string;
+  /** On the page Now nobody runs the vote. */
+  isInNow?: boolean;
+}) {
   const { t } = useTranslation();
   const { isAdmin } = useAuth();
   const query = useVotingSession(id);
@@ -36,7 +48,7 @@ export function VotingSessionPage() {
   if (!query.data) return <PageNotLoaded error={query.error} />;
   const session = query.data;
 
-  const action = session.canManage && (
+  const action = session.canManage && !isInNow && (
     <Link to={`/voting/${session.id}/manage`} className={buttonVariants({ variant: 'outline' })}>
       {t(
         roleInVote(session, isAdmin) === VotingRole.Auditor
@@ -46,29 +58,23 @@ export function VotingSessionPage() {
     </Link>
   );
   return (
-    <VotePage session={session} actions={action}>
+    <VotePage session={session} actions={action} hasBackLink={!isInNow}>
       <BesideVoteInfo session={session}>
         <SessionBody session={session} />
-        <LinkedDates type="VOTE" id={session.id} name={session.name} />
+        <LinkedDates type="VOTE" id={session.id} name={session.name} isReadOnly={isInNow} />
       </BesideVoteInfo>
     </VotePage>
   );
 }
 
 /** What somebody can do or see in a vote now: the ballots, their receipt, the result or a notice. */
-export function SessionBody({
-  session,
-  isInPlenary = false,
-}: {
-  session: VotingSessionDto;
-  isInPlenary?: boolean;
-}) {
+function SessionBody({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   if (session.resultsPublished) return <Results id={session.id} />;
 
   const ownSeats = session.tickets.filter((ticket) => ticket.isOwn);
   if (ownSeats.length > 0 && session.status === VotingSessionStatus.OPEN) {
-    return <VotingBooth session={session} seats={ownSeats} isInPlenary={isInPlenary} />;
+    return <VotingBooth session={session} seats={ownSeats} />;
   }
   if (session.type === VotingSessionType.ROLL_CALL)
     return <RollCallNotice session={session} seats={ownSeats} />;
@@ -80,18 +86,14 @@ export function SessionBody({
         <PlannedTimes session={session} />
         <CountryVoter session={session} />
       </Alert>
-      {!isInPlenary && (
-        <>
-          {ownSeats.length > 0 && <SeatList seats={ownSeats} />}
-          <ul className="space-y-4">
-            {session.ballots.map((ballot) => (
-              <li key={ballot.id}>
-                <BallotCard ballot={ballot} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {ownSeats.length > 0 && <SeatList seats={ownSeats} />}
+      <ul className="space-y-4">
+        {session.ballots.map((ballot) => (
+          <li key={ballot.id}>
+            <BallotToRead ballot={ballot} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -158,15 +160,7 @@ function RollCallNotice({
   );
 }
 
-function VotingBooth({
-  session,
-  seats,
-  isInPlenary,
-}: {
-  session: VotingSessionDto;
-  seats: VotingTicketDto[];
-  isInPlenary: boolean;
-}) {
+function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: VotingTicketDto[] }) {
   const { t } = useTranslation();
   const submitVote = useSubmitVote(session.id);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -182,7 +176,7 @@ function VotingBooth({
   const nextSeat = seats.find((seat) => !votedAt(seat));
 
   return (
-    <div className={isInPlenary ? 'space-y-4' : 'space-y-5'}>
+    <div className="space-y-5">
       {seats.length === 1 ? (
         <SeatLine label={selected.label} weight={session.isWeighted ? selected.weight : null} />
       ) : (
@@ -251,7 +245,6 @@ function VotingBooth({
           key={selected.id}
           ballots={session.ballots}
           seatLabel={selected.label}
-          isCompact={isInPlenary}
           onSubmit={async (input) => {
             const result = await submitVote.mutateAsync({ ticketId: selected.id, ...input });
             setSelectedId(selected.id);

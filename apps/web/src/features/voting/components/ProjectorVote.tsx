@@ -29,14 +29,7 @@ export function ProjectorVote({
   const isOpen = session.status === VotingSessionStatus.OPEN;
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className={
-        isOpen
-          ? 'space-y-6 rounded-xl border border-border bg-accent-surface p-6 lg:p-8'
-          : 'space-y-4 py-5'
-      }
-    >
+    <section aria-labelledby={headingId} className={isOpen ? 'space-y-6' : 'space-y-4 py-5'}>
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
         <div className="min-w-0 space-y-3">
           <p className="text-2xl font-semibold text-accent-foreground">

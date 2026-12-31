@@ -10,7 +10,7 @@ import { Note } from '@/components/ui/note';
 import { useToast } from '@/components/ui/toast';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useNotifyError } from '@/lib/useNotifyError';
-import { BallotCard } from '../components/BallotCard';
+import { BallotToRead } from '../components/BallotToRead';
 import { canInVote, VotingAction } from '../domain/access';
 import { useReplaceBallots } from '../queries';
 import { BallotEditor } from './BallotEditor';
@@ -77,7 +77,7 @@ export function BallotsTab({ session }: { session: VotingSessionDto }) {
       <ol className="grid items-start gap-4 empty:hidden xl:grid-cols-2">
         {session.ballots.map((ballot, index) => (
           <li key={ballot.id}>
-            <BallotCard
+            <BallotToRead
               ballot={ballot}
               actions={
                 canEdit && (

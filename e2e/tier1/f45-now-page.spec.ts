@@ -39,139 +39,13 @@ async function createLinkedVote(admin: ApiClient, eventId: string): Promise<stri
   return id;
 }
 
-test.describe('Tier 1 — F45: "Now" page', () => {
-  test('T1-F45-01: One open page follows the item, the speakers and the vote, for a voter and for somebody without a seat @m6 @ui @wcag', async ({
-    adminClient,
-    browser,
-    page: observer,
-  }) => {
-    const event = await createEvent(adminClient);
-    const voteId = await createLinkedVote(adminClient, event.id);
-    const agendaPath = `/api/v1/agenda/${event.id}`;
-    const phoneContext = await browser.newContext({ viewport: PHONE });
-    let items: Agenda['items'] = [];
-    try {
-      for (const item of [{ title: 'Opening' }, { title: 'Budget', votingSessionId: voteId }]) {
-        const added = await adminClient.post<Agenda>(`${agendaPath}/items`, item);
-        items = added.body.items;
-      }
-      const setCurrent = (index: number | null) =>
-        adminClient.put(`${agendaPath}/current`, {
-          itemId: index === null ? null : items[index]?.id,
-        });
-      await adminClient.put(agendaPath, { isPublished: true });
+/** An open vote cannot be archived, and would stay on Home for the tests after this one. */
+async function endVote(admin: ApiClient, id: string): Promise<void> {
+  await admin.post(`/api/v1/voting-sessions/${id}/stop`);
+  expect((await admin.post(`/api/v1/voting-sessions/${id}/archive`)).status).toBe(200);
+}
 
-      const phone = await phoneContext.newPage();
-      await Promise.all([
-        loginViaCasUI(phone, PERSONAS.delegateNL.id),
-        loginViaCasUI(observer, PERSONAS.delegateIT.id),
-      ]);
-
-      // It is one tap away on a phone.
-      await phone
-        .getByRole('navigation', { name: 'Mobile bottom navigation' })
-        .getByRole('link', { name: 'Now' })
-        .click();
-      await expect(phone).toHaveURL(/\/now$/);
-      await expect(phone.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
-
-      // From here on nobody touches the address or reloads.
-      for (const screen of [phone, observer]) {
-        await screen.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);
-        await expect(
-          screen.getByRole('heading', { name: 'No item is being discussed now' }),
-        ).toBeVisible();
-        await expect(screen.getByText('Next: Opening')).toBeVisible();
-      }
-      await setCurrent(0);
-      await expect(phone.getByRole('heading', { name: 'Opening' })).toBeVisible();
-      await phone.getByRole('button', { name: 'Ask for the floor' }).click();
-      await phone.getByRole('radio', { name: 'Make a comment' }).check();
-      await phone.getByLabel('What do you want to speak about?').fill('The opening');
-      await phone.getByRole('button', { name: 'Join the list' }).click();
-      await expect(phone.getByText('You are number 1')).toBeVisible();
-      await expect(observer.getByText('1 request to speak')).toBeVisible();
-      await expect(phone.getByRole('heading', { name: "Speakers' list" })).toBeVisible();
-      const { body } = await adminClient.get<{ waiting: { id: string }[] }>(
-        `/api/v1/agenda?eventId=${event.id}`,
-      );
-      await adminClient.post(`${agendaPath}/speakers/${body.waiting[0]?.id}/call`);
-      await expect(phone.getByText('You have the floor.')).toBeVisible();
-      await expect(observer.getByText('You have the floor.')).toHaveCount(0);
-
-      await setCurrent(1);
-      await expect(phone.getByRole('heading', { name: 'Budget', exact: true })).toBeVisible();
-      await phone.getByRole('button', { name: 'Vote on the budget' }).click();
-      const prepared = phone.getByRole('dialog', { name: 'Vote on the budget' });
-      await expect(prepared.getByText('Voting has not started')).toBeVisible();
-
-      // Somebody is writing a request when the vote opens.
-      await observer.getByRole('button', { name: 'Ask for the floor' }).click();
-      const subject = observer.getByLabel('What do you want to speak about?');
-      await subject.fill('Half a question');
-
-      const start = await adminClient.post(`/api/v1/voting-sessions/${voteId}/start`, {
-        endsAt: futureIso(30),
-        timezone: 'Europe/Brussels',
-        sendOpenEmail: false,
-      });
-      expect(start.status).toBe(200);
-      const observerVote = observer.getByRole('region', { name: 'Vote on the budget' });
-      await expect(observer.getByText('Open for voting')).toBeVisible({ timeout: 5_000 });
-      await expect(subject).toHaveValue('Half a question');
-      await observer.getByRole('button', { name: 'Cancel' }).click();
-      await expect(observerVote.getByText('Open for voting')).toBeVisible();
-      await expect(observer.getByRole('radio')).toHaveCount(0);
-      // The vote takes the place of the speaker, so it is the first thing people see.
-      await expect(prepared).toHaveCount(0);
-      const phoneVote = phone.getByRole('region', { name: 'Vote on the budget' });
-      await expect(phoneVote.getByRole('heading', { level: 1 })).toHaveText('Vote on the budget');
-      await expect(phoneVote.getByRole('radio', { name: 'In favour' })).toBeInViewport();
-      await expect(phoneVote.getByRole('button', { name: 'Submit vote' })).toBeInViewport();
-
-      // Something else happens in the room while somebody is choosing: the choice stays.
-      await phone.getByRole('radio', { name: 'In favour' }).check();
-      await adminClient.post(`${agendaPath}/speakers`, { type: 'SPEAK', name: 'Guest speaker' });
-      await expect(phone.getByText('Guest speaker')).toBeVisible();
-      await expect(phone.getByRole('radio', { name: 'In favour' })).toBeChecked();
-      await assertWcagAA(phone, 'Now page with an open vote on a phone');
-      await assertWcagAA(observer, 'Now page on a laptop');
-
-      await phone.getByRole('button', { name: 'Submit vote' }).click();
-      await phone.getByRole('dialog').getByRole('button', { name: 'Confirm vote' }).click();
-      await expect(phone.getByRole('status').filter({ hasText: 'recorded' })).toBeVisible();
-
-      await adminClient.post(`/api/v1/voting-sessions/${voteId}/stop`);
-      await expect(observerVote.getByText('Open for voting')).toHaveCount(0);
-      await adminClient.post(`/api/v1/voting-sessions/${voteId}/publish-results`);
-      for (const screen of [phone, observer]) {
-        await expect(screen.getByText(/In favour/).first()).toBeVisible();
-        await expect(screen.getByRole('heading', { name: 'Results' })).toBeVisible();
-      }
-
-      // The result keeps its place, and whoever gets the floor meanwhile still sees that.
-      const { body: list } = await phone.request
-        .post(`${e2eEnv.baseUrl}${agendaPath}/speakers`, {
-          data: { type: 'RESPONSE' },
-          headers: { Origin: e2eEnv.baseUrl },
-        })
-        .then(async (response) => ({ body: (await response.json()) as typeof body }));
-      await adminClient.post(`${agendaPath}/speakers/${list.waiting[0]?.id}/call`);
-      await expect(
-        phone.locator('[aria-live]').getByText('You have the floor.').first(),
-      ).toBeVisible();
-
-      await setCurrent(null);
-      await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toHaveCount(0);
-      await expect(phone.getByRole('heading', { name: 'Vote on the budget' })).toHaveCount(0);
-    } finally {
-      await phoneContext.close();
-      for (const { id } of items) await adminClient.delete(`/api/v1/agenda/items/${id}`);
-      await adminClient.post(`/api/v1/voting-sessions/${voteId}/archive`);
-      await adminClient.post(`/api/v1/events/${event.id}/archive`);
-    }
-  });
-
+test.describe('Tier 1 — F45: Now and the projector', () => {
   test('T1-F45-02: The projector shows the open vote and how many voted, but not who @m6 @ui @wcag', async ({
     adminClient,
     clientAs,
@@ -235,15 +109,13 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       await expect(plain.getByText('Voting is open')).toBeVisible();
       await expect(plain.getByText(/voted$/)).toHaveCount(0);
 
-      // The vote stays open during another item, where people speak
-      const speakers = projector.getByRole('heading', { name: 'Speaking now' });
-      await expect(speakers).toHaveCount(0);
+      // The vote stays open during another item
       const { body: withNext } = await adminClient.post<Agenda>(`${agendaPath}/items`, {
         title: 'Questions',
       });
       nextId = withNext.items.find((item) => item.id !== itemId)?.id;
       await adminClient.put(`${agendaPath}/current`, { itemId: nextId });
-      await expect(speakers).toBeVisible();
+      await expect(projector.getByRole('heading', { name: '2. Questions' })).toBeVisible();
       await expect(vote).toBeVisible();
       await adminClient.put(`${agendaPath}/current`, { itemId });
 
@@ -254,12 +126,12 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       for (const id of [nextId, itemId]) {
         if (id) await adminClient.delete(`/api/v1/agenda/items/${id}`);
       }
-      await adminClient.post(`/api/v1/voting-sessions/${voteId}/archive`);
+      await endVote(adminClient, voteId);
       await adminClient.post(`/api/v1/events/${event.id}/archive`);
     }
   });
 
-  test('T1-F45-03: The chair follows, extends and stops the vote without leaving "Now" @m6 @ui @wcag', async ({
+  test('T1-F45-03: The chair follows, extends and stops the vote on the page of the vote @m6 @ui @wcag', async ({
     adminClient,
     page: chair,
   }) => {
@@ -287,11 +159,10 @@ test.describe('Tier 1 — F45: "Now" page', () => {
 
       await chair.setViewportSize(PHONE);
       await loginViaCasUI(chair, PERSONAS.admin.id);
-      await chair.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);
-      const vote = chair.getByRole('region', { name: 'Vote on the budget' });
+      await chair.goto(`${e2eEnv.baseUrl}/voting/${voteId}/manage`);
+      const vote = chair.getByRole('main');
       await expect(vote.getByText('0 of 1 voted')).toBeVisible();
-      await expect(vote.getByRole('link', { name: 'Manage this vote' })).toBeVisible();
-      await assertWcagAA(chair, 'The chair during a vote on Now');
+      await assertWcagAA(chair, 'The chair during a vote on a phone');
 
       await vote.getByRole('button', { name: '+5 min' }).click();
       await expect.poll(async () => Date.parse(await endsAt()) - before).toBe(5 * 60_000);
@@ -301,104 +172,142 @@ test.describe('Tier 1 — F45: "Now" page', () => {
       await dialog.getByRole('button', { name: 'Stop voting' }).click();
       await expect(vote.getByText('Closed', { exact: true })).toBeVisible();
       await expect(vote.getByRole('button', { name: 'Stop voting' })).toHaveCount(0);
-      await expect(chair).toHaveURL(/\/now/);
     } finally {
       if (itemId) await adminClient.delete(`/api/v1/agenda/items/${itemId}`);
-      await adminClient.post(`/api/v1/voting-sessions/${voteId}/archive`);
+      await endVote(adminClient, voteId);
       await adminClient.post(`/api/v1/events/${event.id}/archive`);
     }
   });
 
-  test('T1-F45-04: Delegates read the topic of the item and ask in it without leaving "Now" @m6 @ui @wcag', async ({
+  test('T1-F45-05: Now shows where the programme is, and below it the real page of the topic, then of the vote @m6 @ui @wcag', async ({
     adminClient,
+    clientAs,
     browser,
-    page: chair,
+    page: admin,
   }) => {
     const event = await createEvent(adminClient);
     const category = await createCategory(adminClient);
+    const voteId = await createLinkedVote(adminClient, event.id);
     const topic = await createTopic(adminClient, {
       type: 'LIVE',
       name: 'Budget questions',
-      content: '<p>Ask about the travel fund.</p>',
       categoryId: category.id,
       eventId: event.id,
       publishedSince: new Date().toISOString(),
-      mustBeSigned: false,
-      appreciations: false,
     });
     const agendaPath = `/api/v1/agenda/${event.id}`;
-    const phoneContext = await browser.newContext({ viewport: PHONE });
+    const voterContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const guestContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     let items: Agenda['items'] = [];
     try {
       await adminClient.post(`/api/v1/topics/${topic.id}/open`);
       for (const item of [
-        { title: 'Budget', topicId: topic.id, minutes: 30 },
-        { title: 'Elections' },
+        {
+          title: 'Opening',
+          startsAt: new Date(Date.now() - 60 * 60_000).toISOString(),
+          minutes: 30,
+        },
+        { title: 'Budget', topicId: topic.id, votingSessionId: voteId, minutes: 30 },
+        ...Array.from({ length: 5 }, (_, index) => ({
+          title: `Later item ${index + 1}`,
+          minutes: 10,
+        })),
       ]) {
         items = (await adminClient.post<Agenda>(`${agendaPath}/items`, item)).body.items;
       }
-      await adminClient.put(`${agendaPath}/current`, { itemId: items[0]?.id });
+      const delegate = await clientAs('delegateNL');
+      const posted = await delegate.post(`/api/v1/topics/${topic.id}/posts`, {
+        kind: 'QUESTION',
+        summary: 'Who pays for the trains?',
+      });
+      expect(posted.status).toBe(201);
+      for (const { id } of items.slice(0, 2)) {
+        await adminClient.put(`${agendaPath}/current`, { itemId: id });
+      }
       await adminClient.put(agendaPath, { isPublished: true });
-      const phone = await phoneContext.newPage();
+
+      const [voter, guest] = await Promise.all([voterContext.newPage(), guestContext.newPage()]);
       await Promise.all([
-        loginViaCasUI(phone, PERSONAS.delegateNL.id),
-        loginViaCasUI(chair, PERSONAS.admin.id),
+        loginViaCasUI(voter, PERSONAS.delegateNL.id),
+        loginViaCasUI(guest, PERSONAS.delegateIT.id),
+        loginViaCasUI(admin, PERSONAS.admin.id),
       ]);
-      for (const screen of [phone, chair]) {
+      for (const screen of [voter, guest, admin]) {
         await screen.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);
-        await screen.getByRole('button', { name: 'Ask a question' }).waitFor();
-      }
-      // On a phone the text is one tap away, so that the questions are in sight.
-      await expect(chair.getByText('Ask about the travel fund.')).toBeVisible();
-      await phone.getByRole('button', { name: 'Details' }).click();
-      await expect(phone.getByText('Ask about the travel fund.')).toBeVisible();
-      await phone.getByRole('button', { name: 'Ask a question' }).click();
-      await phone.getByLabel('Your question in short').fill('Who pays for the trains?');
-      await phone.getByRole('button', { name: 'Post question' }).click();
-      for (const screen of [phone, chair]) {
+        const main = screen.getByRole('main');
         await expect(
-          screen.getByRole('heading', { name: 'Who pays for the trains?' }),
+          main.getByRole('heading', { name: 'Budget questions', level: 1 }),
         ).toBeVisible();
+        await expect(main.getByText('Who pays for the trains?')).toBeVisible();
+        await expect(main.getByRole('button', { name: 'Ask a question' })).toBeVisible();
+        await expect(main.getByText('+30 min', { exact: true })).toBeVisible();
+        const programme = main.getByRole('region', { name: 'Programme' });
+        await expect(programme.locator('[aria-current="step"]')).toContainText(/Budget.*since/);
+        await expect(programme.getByText('Later item 1')).toBeVisible();
+        await assertWcagAA(screen, 'A topic on Now');
       }
-      await expect(phone.getByRole('tab', { name: 'Appreciations' })).toHaveCount(0);
-      await assertWcagAA(phone, 'The questions of an item on Now');
+      // The item before and the next three, and on a phone only the next one.
+      const steps = (screen: typeof guest) =>
+        screen.getByRole('region', { name: 'Programme' }).getByRole('listitem');
+      await expect(steps(guest)).toHaveCount(5);
+      await expect(steps(guest).first()).toContainText('Opening');
+      await expect(steps(guest).last()).toContainText(/Later item 3.*about/);
+      await expect(steps(voter)).toHaveCount(2);
 
-      // More time for the item is planned time, so everybody gets it.
-      const itemClock = chair.getByTestId('item-clock');
-      await expect(itemClock).toContainText(/(30:00|29:\d\d) left/);
-      await itemClock.getByRole('button', { name: '1 minute more for this item' }).click();
-      await expect(phone.getByTestId('item-clock')).toContainText(/(31:00|30:\d\d) left/);
-      await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toBeVisible();
+      // Nobody leads the assembly from here: closing the topic is on its own page.
+      const manageTopic = admin.getByRole('button', { name: 'More actions: Manage topic' });
+      const discuss = admin.getByRole('button', { name: 'Discuss now' });
+      await expect(manageTopic).toHaveCount(0);
+      await expect(discuss).toHaveCount(0);
+      // Only who runs the topic has the way to it, and only the author can do more with a question.
+      await expect(admin.getByRole('link', { name: 'Manage topic' })).toBeVisible();
+      await expect(guest.getByRole('link', { name: 'Manage topic' })).toHaveCount(0);
+      const menu = { name: 'More actions: Who pays for the trains?' };
+      await expect(voter.getByRole('button', menu)).toBeVisible();
+      for (const screen of [guest, admin]) {
+        await expect(screen.getByRole('button', menu)).toHaveCount(0);
+      }
 
-      // Whoever is late scans the code of a neighbour, or the one on the big screen.
-      await phone.getByRole('button', { name: 'More actions', exact: true }).click();
-      await phone.getByRole('button', { name: 'QR code of this page' }).click();
-      const share = phone.getByRole('dialog', { name: 'QR code of this page' });
-      await expect(share.getByTestId('join-qr').locator('svg')).toBeVisible();
-      await phone.keyboard.press('Escape');
-      const screen = await chair.context().newPage();
-      await screen.goto(`${e2eEnv.baseUrl}/agenda/projector?event=${event.id}`);
-      await expect(screen.getByText('Scan to follow along')).toBeVisible();
-      await assertWcagAA(screen, 'The agenda on a projector');
-      await screen.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live/projector`);
-      await expect(screen.getByText('Scan to ask a question')).toBeVisible();
-      await expect(screen.getByText('Who pays for the trains?')).toBeVisible();
-      await assertWcagAA(screen, 'The questions on a projector');
-      await screen.close();
+      // The vote opens, and its page takes the place of the topic.
+      await adminClient.post(`/api/v1/voting-sessions/${voteId}/start`, {
+        endsAt: futureIso(30),
+        timezone: 'Europe/Brussels',
+        sendOpenEmail: false,
+      });
+      for (const screen of [voter, guest, admin]) {
+        await expect(
+          screen.getByRole('heading', { name: 'Vote on the budget', level: 1 }),
+        ).toBeVisible();
+        await expect(screen.getByRole('button', { name: 'Ask a question' })).toHaveCount(0);
+        await expect(
+          screen.getByRole('main').getByRole('link', { name: 'Manage', exact: true }),
+        ).toHaveCount(0);
+      }
+      await expect(guest.getByRole('radio')).toHaveCount(0);
+      await assertWcagAA(voter, 'A vote on Now');
+      await voter.getByRole('radio', { name: 'In favour' }).check();
+      await voter.getByRole('button', { name: 'Submit vote' }).click();
+      await voter.getByRole('dialog').getByRole('button', { name: 'Confirm vote' }).click();
+      await expect(voter.getByRole('status').filter({ hasText: 'recorded' })).toBeVisible();
 
-      // The next item has no topic. What the chair has open stays open.
-      await chair.getByRole('button', { name: 'List settings' }).click();
-      await adminClient.put(`${agendaPath}/current`, { itemId: items[1]?.id });
-      await expect(phone.getByRole('heading', { name: 'Elections' })).toBeVisible();
-      await expect(phone.getByRole('tab')).toHaveCount(0);
-      await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toBeVisible();
-      await expect(chair.getByRole('dialog', { name: 'List settings' })).toBeVisible();
+      await admin.goto(`${e2eEnv.baseUrl}/topics/${topic.id}`);
+      await expect(manageTopic).toBeVisible();
+      await expect(discuss).toBeVisible();
+      await admin.goto(`${e2eEnv.baseUrl}/voting/${voteId}`);
+      await expect(admin.getByRole('link', { name: 'Manage', exact: true })).toBeVisible();
+
+      // It follows by itself.
+      await adminClient.put(`${agendaPath}/current`, { itemId: items[2]?.id });
+      await expect(voter.getByRole('heading', { name: 'Later item 1', level: 1 })).toBeVisible();
+      await expect(voter.getByRole('link', { name: 'Vote on the budget' })).toBeVisible();
     } finally {
-      await phoneContext.close();
+      await voterContext.close();
+      await guestContext.close();
       for (const { id } of items) await adminClient.delete(`/api/v1/agenda/items/${id}`);
+      await endVote(adminClient, voteId);
       await adminClient.delete(`/api/v1/topics/${topic.id}`);
       await adminClient.delete(`/api/v1/categories/${category.id}`);
-      await adminClient.delete(`/api/v1/events/${event.id}`);
+      await adminClient.post(`/api/v1/events/${event.id}/archive`);
     }
   });
 });

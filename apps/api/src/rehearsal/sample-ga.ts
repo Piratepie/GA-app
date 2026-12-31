@@ -93,7 +93,7 @@ async function copySettings(real: PrismaClient, practice: PrismaClient): Promise
   await practice.permissionRole.create({
     data: {
       name: 'Practice scrutineer',
-      description: 'Lets the other practice delegates vote, check in and ask to speak.',
+      description: 'Lets the other practice delegates vote, check in and ask questions.',
       permissions: ['rehearsal.manage'],
       members: { create: { userId: SCRUTINEER_ID } },
     },
@@ -216,8 +216,10 @@ async function prepareGa(call: PracticeCall): Promise<void> {
     categoryId: category.id,
     eventId: event.id,
     publishedSince: published,
+    opensByHand: true,
     mustBeSigned: false,
     appreciations: true,
+    subjects: [{ type: 'USER', userId: CHAIR_ID }],
   } satisfies CreateTopicPayload);
 
   const proposal = await call<ProposalDto>('POST', '/proposals', {
@@ -261,5 +263,5 @@ async function prepareGa(call: PracticeCall): Promise<void> {
     { title: 'Closing', minutes: 5 },
   ];
   for (const item of items) await call<AgendaDto>('POST', `/agenda/${event.id}/items`, item);
-  await call('PUT', `/agenda/${event.id}`, { isPublished: true, speakingSeconds: 120 });
+  await call('PUT', `/agenda/${event.id}`, { isPublished: true });
 }

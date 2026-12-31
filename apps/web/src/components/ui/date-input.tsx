@@ -3,6 +3,7 @@ import { CalendarDays } from 'lucide-react';
 import { type ComponentProps, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
+import { formatDate, formatDateTime } from '@/lib/dates';
 import { Button } from './button';
 import { DayGrid } from './day-grid';
 import { Select } from './select';
@@ -13,19 +14,30 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => twoDigits(hour));
 const MINUTES = Array.from({ length: 12 }, (_, step) => twoDigits(step * 5));
 
 /**
- * A date, or a date with a time. People can type it, and the button opens a calendar. The value is
- * that of the field itself, so it works in every form.
+ * A date, or a date with a time, which looks the same in every browser. A click opens our calendar,
+ * and with the keyboard people type in the field itself. That has the value, so it works in every
+ * form. Until it has the focus, the date stands there in words.
  */
 export function DateInput({
   type,
   className,
+  onChosen,
+  emptyText,
   ...props
-}: Omit<ComponentProps<'input'>, 'type' | 'ref'> & { type: 'date' | 'datetime-local' }) {
+}: Omit<ComponentProps<'input'>, 'type' | 'ref'> & {
+  type: 'date' | 'datetime-local';
+  /** The calendar closed. Nobody left the field then, because it did not have the focus. */
+  onChosen?: () => void;
+  /** What no date means here. */
+  emptyText?: string;
+}) {
   const { t } = useTranslation();
   const field = useRef<HTMLInputElement>(null);
   /** What the field had when the calendar opened, and what was chosen since. */
   const [value, setValue] = useState('');
   const [isOpen, setIsOpen] = useState(false);
+  /** For a form that does not keep the value itself. */
+  const [filledIn, setFilledIn] = useState(String(props.defaultValue ?? ''));
   const hasTime = type === 'datetime-local';
   const [day = '', time = ''] = value.split('T');
   const [hour = '', minute = ''] = (time || DEFAULT_TIME).split(':');
@@ -42,26 +54,48 @@ export function DateInput({
     if (day) change(`${day}T${chosen}`);
   };
 
+  const shown = String(props.value ?? filledIn);
   return (
     <div className="relative">
       <input
+        {...props}
         ref={field}
         type={type}
-        className={cn('field-control date-control pe-11', className)}
-        {...props}
+        onChange={(event) => {
+          setFilledIn(event.target.value);
+          props.onChange?.(event);
+        }}
+        className={cn(
+          'peer field-control pe-11 not-focus:text-transparent [&::-webkit-calendar-picker-indicator]:hidden',
+          className,
+        )}
       />
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-y-0 start-0 end-11 flex items-center truncate ps-3 text-sm peer-focus:hidden pointer-coarse:text-[1rem]',
+          !shown && 'text-muted-foreground',
+        )}
+      >
+        {shown
+          ? hasTime
+            ? formatDateTime(shown)
+            : formatDate(`${shown}T00:00`)
+          : (emptyText ?? t('common.date.choose'))}
+      </span>
       <Popover.Root
         open={isOpen}
         onOpenChange={(open) => {
           if (open) setValue(field.current?.value ?? '');
           setIsOpen(open);
+          if (!open) onChosen?.();
         }}
       >
         <Popover.Trigger
           aria-label={t('common.date.open')}
           title={t('common.date.open')}
           disabled={props.disabled}
-          className="absolute inset-y-0 end-0 grid w-11 cursor-pointer place-items-center rounded-control text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-50"
+          className="absolute inset-0 flex cursor-pointer items-center justify-end rounded-control pe-3.5 text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-50"
         >
           <CalendarDays className="size-4" aria-hidden="true" />
         </Popover.Trigger>
@@ -69,7 +103,7 @@ export function DateInput({
           <Popover.Positioner className="z-60" sideOffset={4} align="end">
             <Popover.Popup
               aria-label={t('common.date.open')}
-              className="w-76 max-w-[calc(100vw-1rem)] space-y-3 rounded-control bg-background p-3 text-foreground shadow-lg ring-1 ring-border"
+              className="w-76 max-w-[calc(100vw-1rem)] space-y-3 rounded-xl bg-background p-4 text-foreground shadow-xl ring-1 ring-border"
             >
               <DayGrid
                 value={day}

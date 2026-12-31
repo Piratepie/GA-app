@@ -12,6 +12,7 @@ export function FormDialog({
   className,
   submitLabel,
   submitVariant = 'default',
+  extraAction,
   disabled = false,
   onSubmit,
   onClose,
@@ -24,6 +25,8 @@ export function FormDialog({
   className?: string;
   submitLabel: ReactNode;
   submitVariant?: ButtonProps['variant'];
+  /** Another button beside the one that sends the form. */
+  extraAction?: ReactNode;
   /** While something still has to be filled in that the browser does not check. */
   disabled?: boolean;
   onSubmit: (event: FormEvent<HTMLFormElement>) => unknown;
@@ -46,13 +49,14 @@ export function FormDialog({
       <DialogContent {...(className && { className })}>
         <DialogTitle>{title}</DialogTitle>
         {description && <DialogDescription>{description}</DialogDescription>}
-        <form className="mt-4 space-y-4" onSubmit={(event) => void submit(event)}>
+        <form className="mt-5 space-y-5" onSubmit={(event) => void submit(event)}>
           {children}
           <ErrorAlert error={error} />
           <DialogActions>
             <Button variant="outline" onClick={onCancel}>
               {t('common.cancel')}
             </Button>
+            {extraAction}
             <Button type="submit" variant={submitVariant} disabled={isBusy || disabled}>
               {submitLabel}
             </Button>

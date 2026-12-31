@@ -17,22 +17,22 @@ What each of these parts does and why we chose it is in [tech-stack.md](./tech-s
 
 Some things have another name in the code than on the screen:
 
-| In the code      | On the screen and in the Statutes                                    |
-| ---------------- | -------------------------------------------------------------------- |
-| `VotingSession`  | A vote, with one or more questions. A roll call is one too           |
-| `VotingBallot`   | One question in a vote, with its options                             |
-| `VotingTicket`   | A seat: the right to vote once, with a weight. Its holder can change |
-| `Session`        | Being signed in. In the voting code, `session` is the vote           |
-| `Motion`         | A procedural proposal, or point of order                             |
-| `Proposal`       | A proposal or amendment that was sent in before a deadline           |
-| `SpeakerRequest` | A place on the speakers' list                                        |
-| `Communication`  | A news article                                                       |
-| `LiveMessage`    | A question or an appreciation on the live wall                       |
-| `GaEvent`        | An event, such as an assembly                                        |
-| `Opportunity`    | A call: something that members can apply for                         |
-| configurations   | Settings                                                             |
-| dashboard        | The page Home                                                        |
-| module           | A part of the app that administrators can switch off                 |
+| In the code       | On the screen and in the Statutes                                    |
+| ----------------- | -------------------------------------------------------------------- |
+| `VotingSession`   | A vote, with one or more questions. A roll call is one too           |
+| `VotingBallot`    | One question in a vote, with its options                             |
+| `VotingTicket`    | A seat: the right to vote once, with a weight. Its holder can change |
+| `Session`         | Being signed in. In the voting code, `session` is the vote           |
+| `Proposal`        | A proposal or amendment that was sent in before a deadline           |
+| `Communication`   | A news article                                                       |
+| `Post`            | A question, an answer or an appreciation in a topic                  |
+| `isProcedural`    | On a question: a procedural question, or point of order              |
+| `AgendaAmendment` | A procedural question on the agenda                                  |
+| `GaEvent`         | An event, such as an assembly                                        |
+| `Opportunity`     | A call: something that members can apply for                         |
+| configurations    | Settings                                                             |
+| dashboard         | The page Home                                                        |
+| module            | A part of the app that administrators can switch off                 |
 
 ## A request
 
@@ -101,7 +101,7 @@ A **permission** is one thing somebody may do, such as `voting.run`. The list is
 
 ## Settings
 
-- `PATCH /api/v1/configurations` changes only what was sent, also inside the rules and the role mapping. The people who may do something, the blocked members and the countries and sections that may sign in are changed by name: `{ add, remove }`. So two administrators who save at the same time do not undo each other's work. Whoever takes the last country and section away has to confirm that everybody may sign in (`openLoginConfirmed`).
+- `PATCH /api/v1/configurations` changes only what was sent, also inside the rules and the role mapping. The people who may do something, the blocked members and the countries and sections that may sign in are changed by name: `{ add, remove }`. So two administrators who save at the same time do not undo each other's work. An agenda item works the same way: the screen also sends the item as it was, the server saves only what differs, and it refuses a change of something that somebody else changed in the meantime (`AGENDA_ITEM_CHANGED`). Whoever takes the last country and section away has to confirm that everybody may sign in (`openLoginConfirmed`).
 - A form keeps only what somebody changed and shows it over the saved settings. Do not copy the settings into the state of a form: the copy gets old, and saving it would undo what somebody else did.
 
 Under **Settings > App > Emails**, **View** shows the saved template with sample data. **Edit** changes the subject, the text and the button labels. Save it to see the result with **View**. Parts of a custom template that cannot be edited visually stay as they are. **Send test** sends the saved version to the address you confirm.
@@ -143,34 +143,35 @@ Under **Settings > App > Emails**, **View** shows the saved template with sample
 
 ## Agenda
 
-- An event has one agenda with items. At most one item is the current one, and each item has its own speakers' list.
+- An event has one agenda with items. At most one item is the current one. There is no speakers' list: people ask in the topic of the item.
 - Every change locks the row of the agenda first (`withLockedAgenda`), so two taps or two chairs cannot get in each other's way. The answer is always the whole agenda.
-- The order of the speakers' list is worked out when it is read: responses first, then the others, each in the order of asking.
-- Whoever asks for the floor chooses a question, a comment or a discussion (`kind`, which does not change the order), and gives a title, and context if they want. A named action in the list opens that context. The projector shows the current speaker’s context directly so that the presenter can read along. A response, or somebody the chair adds by name, needs neither.
-- Somebody can wait with several requests, one for each question. Each has its own place in the order of asking, so requests that follow each other also get the floor after each other. The same title twice is refused, because it is a second tap, and so is a second response. One person can have 10 requests for an item that wait or were covered (`MAX_REQUESTS`), and can still respond when named.
-- A question that somebody covered already leaves the list without getting the floor (`covered_by`). The chair and whoever asked it can say so, and have to fill in who covered it. Everybody can see that, and it goes into the draft minutes.
-- The chair can reject a question that is in bad faith or not relevant, and has to give a reason (`rejection_reason`). Only whoever asked it and people with `agenda.manage` get to see it, and it stays out of the draft minutes. The chair can reject a covered question too, but cannot just remove a question of somebody else.
-- The speaking time counts from the clock of the server, so every screen shows the same.
 - The projector shows an open vote with the time left. The number of people who voted appears only when somebody who manages the vote runs the projector, because the server sends all seats only to them. It never shows who voted.
-- A **procedural proposal** (point of order) is a `Motion` in the code, because "proposal" already means something else. It goes `WAITING`, `OPEN` (people can object), `VOTING` if needed, then `ADOPTED` or `REJECTED`. The chair can also dismiss it, and its author can withdraw it. The rules are in `features/agenda/motions.ts`.
-- Who may make one or object depends on the event: its confirmed delegates (`isConfirmedDelegate` in `core/delegations.ts`) and whoever has `agenda.propose`. The route cannot know that, so `AgendaMotions` checks it.
-- The agenda goes out **twice**: first the provisional one, so that people can react, and then the final one. `features/agenda/publications.ts` keeps a copy of each publication with its date, and sends everybody a notification. `agendas.is_published` only says whether members can see the agenda. They always see the agenda as it is now, and `/agenda/changes` compares it with the copies. So an agenda that is visible without a publication has no stage, such as that of a rehearsal.
-- While the last publication is the provisional one, people can propose **amendments** (`features/agenda/amendments.ts`), about one item or the whole agenda. These are not the amendments to a proposal. Whoever may make procedural proposals can do it, and also the national boards (`delegations.submit`), because most of them did not register their delegates yet 30 days ahead. Everybody who sees the agenda can read the amendments and the answers. Accepting one does not change the agenda: the team edits the items. An amendment without an answer does not block the final agenda. Without a final agenda, they close when the assembly begins.
-- How many days before the assembly each one has to go out is a setting (`gaRules`, with the 30 and 7 days of Statutes 37.5). An organisation without a provisional agenda leaves the first one empty. A deadline only warns the chair, on the agenda and with a notification a week and a day ahead (`features/agenda/jobs.ts`). It never blocks, because a late agenda is better than none.
-- Changing the agenda keeps the previous one. When the chair takes up such a motion, `agenda_changes` gets a copy of the items. Adopting it adds the text and the date to that copy; any other end deletes the copy. The new agenda is not stored: it is the copy of the next change, or else the agenda as it is now. So what the chair changes later without a vote also shows under the last change. The other routes keep no versions, and the activity log has every small step.
-- One motion is open at a time. It suspends the speakers' list, and whoever was speaking gets that time back.
-- A proposal to exclude somebody names a person. Until the chair takes it up only the chair and its author see it. The projector never shows the name.
+- A **procedural question** (point of order) is an ordinary question in a topic with a mark, `posts.is_procedural`. It comes before the other questions, and people answer it, discuss it and complete it like any other. It can be asked while the topic is closed too, until the topic is archived. The app keeps no vote or outcome for it, and everybody can read it. For an item without a topic, people ask on the agenda page.
+- Who may ask one depends on the event: its confirmed delegates and whoever has `agenda.propose` (`mayAskProcedural` in `core/delegations.ts`). The route cannot know that, so the service checks it.
+- **Not every event has an agenda.** The row in `agendas` says that there is one (`exists` in the answer). The team creates it, or adds the first item, and it starts as a draft that only they see. `DELETE /agenda/{eventId}` is for a draft that nobody has seen or used; any other agenda can only be hidden, which makes it a draft again.
+- The agenda goes out **twice**: first the provisional one, so that people can react, and then the final one. `features/agenda/publications.ts` keeps a copy of each publication with its date, and sends everybody a notification, unless the team switches that off (`notify`). `agendas.is_published` only says whether members can see the agenda. They always see the agenda as it is now, and **History** (`/agenda/history`) shows every version with only what changed, before and after, or the whole agenda with the changes marked (`versions.ts`, `changedItems.ts`). So an agenda that is visible without a publication has no stage, such as that of a rehearsal.
+- Procedural questions can also be asked **on the agenda page** (`features/agenda/amendments.ts`, in the code `AgendaAmendment`): about changing the agenda, which is what the form starts with, or about one item, also one without a topic. That is always possible while people can see the agenda and its event is not archived. Whoever may ask procedural questions can do it. Until the assembly begins the national boards can too (`delegations.submit`), because most of them did not register their delegates yet 30 days ahead. Everybody who sees the agenda can read the questions and the answers. Accepting one does not change the agenda: the team edits the items. One without an answer does not block the final agenda. The tab **Procedural questions** also lists those from the topics of the event, which are handled in their topic. From the agenda, a question about an item with a topic goes to that topic (`askInTopicIds`), as long as it is not archived. These are not the amendments to a proposal.
+- How many days before the assembly each one has to go out is a setting (`gaRules`, with the 30 and 7 days of Statutes 37.5). An organisation without a provisional agenda leaves the first one empty. A deadline only warns the chair of an event with an agenda, on that page and with a notification a week and a day ahead (`features/agenda/jobs.ts`). It never blocks, because a late agenda is better than none.
+- When the team accepts a question to change the agenda during the assembly, `agenda_versions` gets a copy of the items, with the text of the question and the date. Declining it after all deletes the copy. So accept it first and change the items after that. The new agenda is not stored: it is the copy of the next change, or else the agenda as it is now.
+- Every edit of the items by the team keeps a version too, with who made it (`EDITED`, written by `AgendaService.edit`). Edits of the same person within ten minutes of each other are one version. Only the team sees these. They can restore one, or what was sent out, and that is an edit again, so it can be undone. An item that was discussed never goes away by a restore or an import.
+- The agenda can go to **Excel** and back (`features/agenda/spreadsheet.ts`). The file is always the whole agenda. A row finds its item by the ID, or else by the title, so links and materials stay. The export also fills in the times that follow from the item before; an import leaves those free to move along when they are still the same. The team sees what a file changes before it is imported.
+- For everybody but the team the agenda **only shows** (`useItemTarget`): an item opens its topic, or else its text, and there are no buttons for actions. The pages of the history and the procedural questions still open with a link.
+- **Edit** turns the table into fields (`EditableItems.tsx`), which save when somebody leaves one. The team does not edit a copy, so a published agenda changes for everybody at once.
+- The team ticks an item off in the list (`PUT /agenda/items/{id}/done`). For the current item that is the same as finishing it for a break. Taking it back clears its real times.
 - The clock times are worked out in the web app (`itemTimes` in `features/agenda/times.ts`). An item starts when it really did (`started_at`), else at the time the chair filled in, else when the item before it ends. So a late agenda moves along by itself, until the next time that was filled in. Once a break has started, its end does not move, because people count on it.
-- An agenda of several days has a tab for each day, and opens on the day of the current item, else on today (`agendaDays`). An item without a time belongs to the day of the item before it. The order and the numbers go through all days. A new item with a time goes before the first one that starts later, and so does an item whose new time is out of order.
-- Each item shows when it is expected and how much that differs from the plan (`agendaTimes`, `agendaDelay`). The plan is what the chair filled in, as if every item takes its planned minutes. More than 12 hours is no delay: then the item was taken up on another day, and it says which. `?view=calendar` shows the same items at their time (`AgendaCalendar`), with the days beside each other where there is room. A linked topic, proposal or vote and the explanation of an item are one tap away from its row.
-- An item has a short plain `description`, which also goes into the minutes, and a `context`: rich text with an explanation and links. The chair writes it, and so can whoever submitted the proposal of the item. It has its own route, because the agenda itself is sent to everybody after every change.
+- An agenda of several days shows one day at a time, and opens on the day of the current item, else on today (`agendaDays`). An item without a time belongs to the day of the item before it. The order and the numbers go through all days. A new item with a time goes before the first one that starts later, and so does an item whose new time is out of order.
+- Each item shows when it starts, as far as anybody knows now, and how long it takes: time taken / time planned (difference), the same as on the projector of its topic (`TimeTaken`). Before it starts, that is only the planned minutes. How late the whole assembly is stands on Now (`agendaTimes`, `agendaDelay`). The plan is what the chair filled in, as if every item takes its planned minutes. More than 12 hours is no delay: then the item was taken up on another day, and the agenda keeps showing its planned time. `?view=calendar` shows the same items at their time (`AgendaCalendar`), with the days beside each other where there is room. A linked topic, proposal or vote and the explanation of an item are one tap away from its row.
+- An item has a short plain `description`, which also goes into the minutes, and a `context`: rich text with an explanation and links. Only the chair writes it. It has its own route, because the agenda itself is sent to everybody after every change.
 - The **live stream** is made elsewhere; the app only shows it. The chair pastes its address (`agendas.stream_url`). `packages/shared/src/stream/player.ts` turns a YouTube or Vimeo address into its player, and any other address becomes a button that opens it. To allow another player, add it there; the content policy follows.
 
-The **Now** page (`/now`, `features/agenda/NowPage.tsx`) is the page to keep open during a plenary. It is one view for everybody: rights add buttons, but not another page. The **Agenda** page is only the programme: read an item, or prepare it. Now only has what goes on and the item that comes next.
+Two pages show the assembly:
 
-On Now the top names the item, the one after it and the time the item takes. An item with a linked topic has the view of that topic (`TopicPanel`, the same `TopicView` as on the page of the topic): the topic and the buttons to ask or appreciate at one side, the questions at the other. The page puts an open vote (until the chair goes on), else an open procedural proposal, above the topic; the explanation and the linked proposal in its details; and who speaks and the speakers’ list below the buttons. An item without a topic has the same parts beside each other. A linked topic adds its own stream of updates to that of the agenda. To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
+- The **Now** page (`/now`, `features/agenda/NowPage.tsx`) has no content of its own. At the top it says how late the assembly is and where it is in its `Programme`: the item before, the current one and the next three, with the time each is expected to start. On a phone that is the current item and the next one. Below it are the live stream, if there is one, and the real page of what the room deals with: `VotingSession` during a vote, else `Topic`, else the title, the explanation and the proposal of the item. `domain/nowVote.ts` chooses the vote. `isInNow` leaves out the way back and the buttons to run the vote or edit the topic, because the assembly is led from the agenda. It also leaves out what somebody who manages topics or marks double questions does with a question, and gives them a link to the page of the topic instead. To change what people see of a vote or a topic, change that page; Now follows.
+- The **Agenda** page is the programme. The team also leads the assembly there: **Start** on the next item, the box to tick one off, and **5 minutes more** in the menu of the current one. A vote is run on its own page, and questions are handled in their topic.
 
-The item and whoever speaks have a clock (`ItemClock`, `SpeakingClock`). The one of the item counts from `started_at`. The chair can give it more or less time, which changes the planned minutes, so the items after it move along.
+To save connections, changes of a vote also arrive on the stream of the agenda of its event, as `voting.updated`. That event has no name or status of the vote, because everybody can listen to the stream.
+
+On the projector the item has a clock (`ItemClock`), which counts from `started_at` against the planned minutes. More planned minutes move the items after it along.
 
 ## Proposals
 
@@ -193,7 +194,7 @@ A rehearsal is a practice GA with made-up people, to train on. It is the same ap
 
 ## Draft minutes
 
-- `GET /api/v1/minutes/:eventId` makes a document from the agenda, the speakers' lists, the proposals and the votes of one event. Nothing is stored: a new download has what is known at that moment.
+- `GET /api/v1/minutes/:eventId` makes a document from the agenda, the questions, the proposals and the votes of one event. The questions of an item are those of its topic that the room dealt with: discussed or completed, and not marked as double. Nothing is stored: a new download has what is known at that moment.
 - It is for whoever may lead the agenda. Everything in it is on record already: only votes with published results, and names of voters only for public votes and shows of hands.
 - `features/minutes/document.ts` decides what is in it, in blocks such as headings and tables. `core/markdown.ts` writes them as Markdown (the default) and `core/word.ts` as a .docx file (`?format=docx`). For another format, add a writer next to them.
 - API features do not import each other, so `app.ts` passes the votes to it (`features/voting/vote-records.ts`).
@@ -225,7 +226,7 @@ A rehearsal is a practice GA with made-up people, to train on. It is the same ap
 
 ## Installing the app
 
-People can put the app on their home screen, dock or desktop (`apps/web/public/manifest.webmanifest`). It then opens in its own window. It does not work without internet, because an old copy of a vote or a speakers' list would mislead people.
+People can put the app on their home screen, dock or desktop (`apps/web/public/manifest.webmanifest`). It then opens in its own window. It does not work without internet, because an old copy of a vote or an agenda would mislead people.
 
 - `lib/install.ts` knows how this browser installs. Chrome, Edge and Samsung Internet have a window of their own, which they offer after some use. Safari and Firefox on Android need steps, which we show. Other browsers get no hint.
 - To install the app, go to the profile or **Notification settings** on the page of the bell. Home does not prompt people to install it.
@@ -264,7 +265,7 @@ Short edits to the calendar, delegates, older decisions and legal documents open
 ## Calendar
 
 - `calendar_entries` holds what the team writes: events, deadlines and tasks. `calendar_links` connects an entry to calls, topics, proposals, votes and articles, and those pages show it.
-- Dates that the app already knows are **not** stored. `apps/api/src/features/calendar/automatic.ts` works them out on each request: the first day of an assembly, the last days for proposals, when calls and topics open and close, and when live topics start. Drafts, archived things and hidden modules stay out.
+- Dates that the app already knows are **not** stored. `apps/api/src/features/calendar/automatic.ts` works them out on each request: the first day of an assembly, the last days for proposals, when calls and topics open and close, and when a topic is planned. Drafts, archived things and hidden modules stay out.
 - An entry for whole days has 00:00 UTC of its first and last day, so it is the same day in every time zone. Everything else is shown in the time zone of the app.
 - Members do not get the name of a linked draft. Only people with `calendar.manage` see that it is linked.
 - `calendar.manage` is enough to change entries. `dashboard.manage` includes it.
@@ -334,7 +335,7 @@ Fetching again can fail, for example while the app restarts. What is on the scre
 ## Drafts and planned moments
 
 - **Draft or published:** `publishedSince` is empty for a draft, and in the future for something that publishes itself. Until then only people who manage it can see it.
-- **Opening:** a topic or call can be visible before people can ask or apply. `willOpenAt` is the moment it opens by itself, and it counts as closed until then. Opening, closing or archiving by hand forgets the plan. For a live topic it is a choice in the form; otherwise the chair opens it.
+- **Opening:** a topic or call can be visible before people can ask or apply. `willOpenAt` is the moment it opens by itself, and it counts as closed until then. Opening, closing or archiving by hand forgets the plan. Without a plan it opens when it is published, or stays closed until somebody opens it (`opensByHand`).
 - **Closing:** `willCloseAt`.
 - **Votes** have the same `publishedSince`. A draft with a planned opening becomes public when it opens. See [Voting](#voting) for opening and closing.
 - For topics and calls all of these are checked on each request (`isEntityDraft` and `isEntityClosed` in `packages/shared`), so nothing depends on a job. The job only writes down what happened, once, and tells open screens and followers. After a pause it catches up.
@@ -358,9 +359,18 @@ The clean-up deletes an uploaded file after a week when its id is in no other ta
 - **For new personal data:** add it to `findOld`, `TEXTS`, `countOld` and `deleteOld`, unless it has to stay. If it belongs to a person, also add it to `features/users/own-data.ts`, which fills the file behind "Download my data".
 - **Accounts nobody uses** go after three years without a login (`features/users/unused-accounts.ts`), 30 days after an e-mail. Their posts move to "Former member", as when an administrator removes a member. Administrators, banned members and people with a seat in a vote that is not over stay.
 
+## Questions in a topic
+
+- A topic has a type, live or questions and answers. It only says what the topic is for: a label, a filter, the order of the list, and what the form suggests for the opening. What people can do in it is the same, so the server has no rule that depends on `Topic.type`.
+- Everything people write is a `Post` with a `kind`: a question, an answer (with the question as `parentId`) or an appreciation. A `Reaction` belongs to a post, so whether it is an upvote or a clap follows from that post.
+- A moderator puts one question at a time in front of the room (`discussedAt`). Another question takes its place, and completing it takes it away. The projector, which every topic has, then opens that question large, in front of the questions that still wait and the appreciations. While the topic is the current item of the agenda, `TopicItemClock` says how long the item takes, how long it was planned and the difference. For any other topic there is only the time of day. Completed questions are never on the projector.
+- `endsAt` of a topic is the end of its agenda item while that item is discussed, or else when the topic closes by itself. The page counts down with the clock of the server (`now`), not the one of the device.
+
 ## Anonymous messages
 
-The app stores who wrote an anonymous live message, so that a moderator can block the author, but never shows it. Every night, `forgetAnonymousAuthors` in `features/topics/jobs.ts` moves the anonymous messages of topics that closed more than 30 days ago to "Former member". After that nobody can find out who wrote them, and the author can no longer be blocked or delete the message. Backups from before that night still have the name.
+A question always shows who asked it, together with how many questions that person asked in the topic. Only an appreciation can be anonymous, unless the topic asks for a name (`mustBeSigned`). Questions from before this rule stay anonymous, and do not count for anybody.
+
+The app stores who wrote an anonymous appreciation, so that a moderator can block the author, but never shows it. Every night, `forgetAnonymousAuthors` in `features/topics/jobs.ts` moves the anonymous messages of topics that closed more than 30 days ago to "Former member". After that nobody can find out who wrote them, and the author can no longer be blocked or delete the message. Backups from before that night still have the name.
 
 ## Statistics
 
@@ -381,3 +391,5 @@ Visits are stored with a keyed hash instead of a user id. Without `STATS_HMAC_SE
 | Invariants  | `apps/api/tests/invariants`             | every route has a policy and a line for the activity log; every role gets the right answer |
 | Browser     | `e2e`                                   | complete flows, accessibility, no third-party requests                                     |
 | Load        | `load-tests`                            | 500 people with the Now page open, 100 of them voting                                      |
+
+The tests of topics in `apps/api/tests/integration/topics` show how to write one that survives a change of the code. They only do what people can do, through the API, and look at what others then see. They never read the database. Only `tests/setup/topic-room.ts` knows the addresses, and time passes by moving the clock (`room.wait(30)`). A rule belongs in such a test; a browser test shows that the screens work together.

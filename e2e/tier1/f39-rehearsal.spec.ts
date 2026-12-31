@@ -81,19 +81,6 @@ test.describe('Tier 1 — F39: Rehearsal', () => {
       await page.getByRole('button', { name: 'Let the others vote' }).click();
       await expect(page.getByText(/\d+ votes cast\./)).toBeVisible();
 
-      // The others ask for the floor, and the phone follows live.
-      await page.goto(`${HOME}now`);
-      await phone.goto(`${HOME}now`);
-      await page.getByRole('button', { name: /^Start with/ }).click();
-      await page.getByRole('button', { name: 'Let others ask to speak' }).click();
-      await expect(page.getByText(/joined the speakers' list/)).toBeVisible();
-      await expect(phone.getByText(/\d+ requests to speak/)).toBeVisible();
-      await assertFitsWidth(phone);
-      await assertWcagAA(page, 'Practice plenary');
-
-      await page.goto(`${HOME}agenda`);
-      await expect(page.getByRole('button', { name: 'Let others ask to speak' })).toBeVisible();
-
       // Another person, and back to the real app, which knows nothing about the vote.
       await phone.getByRole('link', { name: 'Choose another person' }).click();
       await play(phone, /observer/i);

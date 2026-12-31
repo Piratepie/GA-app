@@ -67,7 +67,7 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     module: 'topics',
     request: { params: z.object({ id: z.string().min(1) }) },
     responses: {
-      200: { description: 'New and changed questions, answers and live messages of one topic' },
+      200: { description: 'New and changed questions, answers and appreciations of one topic' },
       404: {
         description: 'Topic not found',
         content: { 'application/json': { schema: ApiErrorSchema } },
@@ -96,7 +96,7 @@ export function createRealtimeRoutes(deps: AppDeps): OpenAPIHono<AppEnv> {
     request: { params: z.object({ eventId: z.string().min(1) }) },
     responses: {
       200: {
-        description: 'Says when the agenda, the speakers list or a vote of the event changed',
+        description: 'Says when the agenda or a vote of the event changed',
       },
       404: {
         description: 'Event not found',

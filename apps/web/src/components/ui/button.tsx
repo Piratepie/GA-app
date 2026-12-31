@@ -23,6 +23,8 @@ const variants = cva(
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive-hover',
         // To say thank you, in the pink of ESN.
         appreciation: 'bg-esn-pink-fill text-white hover:brightness-90',
+        // About the procedure, in the orange of the badge that such a question gets.
+        procedural: 'bg-esn-orange text-black hover:brightness-90',
         link: 'text-esn-cyan-text underline-offset-4 hover:underline hover:text-esn-cyan-hover',
       },
       size: {
@@ -32,6 +34,8 @@ const variants = cva(
         // The main thing to do on a page, such as asking a question.
         lg: 'min-h-12 px-5 py-2.5 text-base font-bold',
         icon: 'size-11 shrink-0 p-0 sm:pointer-fine:size-9',
+        // Floats in the corner of the page, for the one thing people look for all the time.
+        floating: 'size-13 shrink-0 rounded-full p-0 shadow-lg',
         // In the header of a page: on a phone there is only room for the icon.
         header:
           'min-h-11 px-3.5 py-2 max-sm:w-11 max-sm:px-0 sm:pointer-fine:min-h-9 sm:pointer-fine:py-1.5',

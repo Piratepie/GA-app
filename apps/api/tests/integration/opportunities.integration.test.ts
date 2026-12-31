@@ -474,7 +474,7 @@ describe('Opportunities and applications (PostgreSQL 18)', () => {
 
     await bundle.prismaHandle.prisma.user.update({
       where: { id: 'scrutineer' },
-      data: { isBanned: true },
+      data: { bannedAt: new Date() },
     });
 
     // Draft hidden from list and detail

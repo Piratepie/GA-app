@@ -1,14 +1,19 @@
 import type { VotingBallotDto } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
 import { BallotQuestion, MajorityHint, useBallotOptions } from './BallotOption';
 
 /** A ballot to read: the question, when an option wins and what can be chosen. */
-export function BallotCard({ ballot, actions }: { ballot: VotingBallotDto; actions?: ReactNode }) {
+export function BallotToRead({
+  ballot,
+  actions,
+}: {
+  ballot: VotingBallotDto;
+  actions?: ReactNode;
+}) {
   const optionsOf = useBallotOptions();
   return (
-    <Card>
+    <section>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-sans">
@@ -28,6 +33,6 @@ export function BallotCard({ ballot, actions }: { ballot: VotingBallotDto; actio
           </li>
         ))}
       </ol>
-    </Card>
+    </section>
   );
 }

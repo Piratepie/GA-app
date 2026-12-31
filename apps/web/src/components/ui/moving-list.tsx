@@ -27,8 +27,9 @@ export function MovingList({
       if (!before || isStill) continue;
       const old = before.get(row.dataset.row);
       if (old === undefined) {
-        row.animate(
-          [{ backgroundColor: 'var(--accent-surface)' }, { backgroundColor: 'transparent' }],
+        // A block has a fill of its own, which would hide that of the row.
+        (row.querySelector('article') ?? row).animate(
+          [{ backgroundColor: 'var(--accent-surface)' }, {}],
           { duration: 1600, easing: 'ease-out' },
         );
       } else if (old !== top) {

@@ -195,16 +195,11 @@ describe('Proposals (PostgreSQL 18)', () => {
     expect(await codeOf(admin('DELETE', `/events/${eventId}`))).toBe('EVENT_IN_USE');
   });
 
-  it('can be put on the agenda, which starts with the speaking time of the settings', async () => {
+  it('can be put on the agenda, with a name only for who may see it', async () => {
     const { id } = await submitProposal(nl, { eventId });
-    await bundle.prismaHandle.prisma.appConfiguration.update({
-      where: { id: 1 },
-      data: { gaRules: { speakingSeconds: 120 } },
-    });
     const agenda = await expectOk(
       admin<AgendaDto>('POST', `/agenda/${eventId}/items`, { title: 'P1', proposalId: id }),
     );
-    expect(agenda.speakingSeconds).toBe(120);
     expect(agenda.items[0]?.proposal).toEqual({ id, name: PROPOSAL.title });
     await expectOk(admin('PUT', `/agenda/${eventId}`, { isPublished: true }));
     const seen = await expectOk(other<AgendaDto>('GET', `/agenda?eventId=${eventId}`));

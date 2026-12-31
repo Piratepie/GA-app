@@ -1,50 +1,53 @@
 import type { AgendaDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
-import { Section } from '@/components/layout/Section';
-import { buttonVariants } from '@/components/ui/button';
 import { Steps } from '@/components/ui/steps';
+import { formatDate, formatPeriod, formatWeekday } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { programmePosition } from './domain/position';
-import { useAgenda } from './queries';
+import { agendaTimes, ItemState, itemState } from './times';
 
-const SHOWN = 5;
+const AFTER = 3;
 
-/** The part of the programme around the current item, for the home page. */
-export function Programme() {
-  const { config } = usePublicConfig();
-  return config.hideAgenda ? null : <CurrentProgramme />;
-}
-
-function CurrentProgramme() {
-  const { data: agenda } = useAgenda('');
-  return agenda ? <ProgrammeSteps agenda={agenda} /> : null;
-}
-
-/** Where the assembly is in its programme, and the way to all of it. */
-export function ProgrammeSteps({ agenda }: { agenda: AgendaDto }) {
+/** Where the assembly is: the item before, the current one and the next three, and when they start. */
+export function Programme({ agenda }: { agenda: AgendaDto }) {
   const { t } = useTranslation();
+  const { config } = usePublicConfig();
   const { items, currentItemId } = agenda;
   if (items.length === 0) return null;
+  const times = agendaTimes(agenda);
   const { current, next } = programmePosition(agenda);
-  const at = items.findIndex((item) => item === (current ?? next));
-  // The one before it as well, so that people recognise where they are
-  const start = Math.max(0, Math.min(at - 1, items.length - SHOWN));
+  const here = items.findIndex((item) => item === (current ?? next));
+  // After the last item there is only what was done.
+  const at = here === -1 ? items.length : here;
+  const start = Math.max(0, at - 1);
+
+  const today = formatDate(agenda.now, config.timezone);
+  // The day in short, because five items stand beside each other.
+  const clock = (from: string, until: string | null = null) => {
+    const time = formatPeriod(from, until, config.timezone);
+    const isToday = formatDate(from, config.timezone) === today;
+    return isToday ? time : `${formatWeekday(from, config.timezone)}, ${time}`;
+  };
+  const steps = items.slice(start, at + AFTER + 1).map((item, index) => {
+    const position = start + index;
+    const startsAt = times[position]?.startsAt;
+    const state = itemState(item, item.id === currentItemId);
+    const isDone = state === ItemState.Done;
+    return {
+      id: item.id,
+      title: item.title,
+      isDone,
+      isExtra: item !== current && item !== next,
+      detail:
+        startsAt &&
+        (isDone
+          ? item.startedAt && clock(item.startedAt, item.doneAt)
+          : t(`agenda.times.${state}`, { time: clock(startsAt) })),
+    };
+  });
   return (
-    <Section
-      title={t('agenda.programme')}
-      actions={
-        <Link to="/agenda" className={buttonVariants({ variant: 'link' })}>
-          {t('dashboard.fullProgramme')}
-        </Link>
-      }
-    >
-      <Steps
-        steps={items.slice(start, start + SHOWN)}
-        currentId={currentItemId}
-        start={start + 1}
-        className="max-sm:[&>li:nth-child(n+4)]:hidden"
-      />
-    </Section>
+    <section aria-label={t('agenda.programme')}>
+      <Steps steps={steps} currentId={currentItemId} start={start + 1} isRow />
+    </section>
   );
 }

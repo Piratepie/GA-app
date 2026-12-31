@@ -2,7 +2,6 @@ import type { VotingSessionDto } from '@ga-app/shared';
 import { CalendarClock, CalendarDays, Flag, Play, Scale, Square, Ticket } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui/card';
 import { IconFacts } from '@/components/ui/icon-facts';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -10,7 +9,7 @@ import { useEventOptions } from '@/lib/useEventOptions';
 import { isOnForm, isOver } from '../domain/session';
 import { countTurnout } from '../domain/turnout';
 
-/** What there is to know about a vote at the left, and the rest beside it. */
+/** What somebody does in a vote, and beside it what there is to know. On a phone the ballots come first. */
 export function BesideVoteInfo({
   session,
   children,
@@ -19,9 +18,8 @@ export function BesideVoteInfo({
   children: ReactNode;
 }) {
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
-      {/* On a phone the ballots come first. */}
-      <div className="min-w-0 space-y-5 lg:order-last">{children}</div>
+    <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="min-w-0 space-y-5">{children}</div>
       <VoteInfo session={session} />
     </div>
   );
@@ -35,7 +33,7 @@ function VoteInfo({ session }: { session: VotingSessionDto }) {
   // Only who manages the vote gets every seat.
   const turnout = session.canManage ? countTurnout(session) : null;
   return (
-    <Card className="space-y-5">
+    <aside className="space-y-5">
       <IconFacts
         facts={[
           [CalendarDays, t('voting.form.event'), event?.name],
@@ -67,6 +65,6 @@ function VoteInfo({ session }: { session: VotingSessionDto }) {
       />
       <p className="text-sm text-muted-foreground">{t(`voting.typeHints.${type}`)}</p>
       {description && <p className="wrap-anywhere whitespace-pre-wrap">{description}</p>}
-    </Card>
+    </aside>
   );
 }

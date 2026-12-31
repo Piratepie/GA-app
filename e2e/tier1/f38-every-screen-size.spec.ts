@@ -37,11 +37,10 @@ const LONG_NAME = 'Erasmus Student Network Universidad Politécnica de Valencia'
 const LONG_WORD =
   'https://example.org/a-very-long-address-without-any-space-in-it-at-all/document.pdf';
 
-/** Screens with a dialog to look at as well, and the button that opens it. */
+/** Screens with a dialog to look at as well, the button that opens it, and the one to press first. */
 const DIALOGS = [
-  ['/agenda?', 'New item'],
+  ['/agenda?', 'New item', 'Edit'],
   ['/agenda?', 'Live stream'],
-  ['/agenda/changes?', 'Compare the previous and the new agenda'],
   ['/voting', 'New vote'],
   ['/notifications', 'Notification settings'],
   ['/configurations?tab=events', 'New event'],
@@ -211,11 +210,14 @@ async function createContent(admin: ApiClient) {
     proposedText: LONG_WORD,
   });
   expect(proposal.status).toBe(201);
-  const question = await admin.post<{ id: string }>(`/api/v1/topics/${standard.id}/questions`, {
+  const question = await admin.post<{ id: string }>(`/api/v1/topics/${standard.id}/posts`, {
+    kind: 'QUESTION',
     summary: LONG_NAME,
     text: LONG_WORD,
   });
-  await admin.post(`/api/v1/topics/${standard.id}/questions/${question.body.id}/answers`, {
+  await admin.post(`/api/v1/topics/${standard.id}/posts`, {
+    kind: 'ANSWER',
+    parentId: question.body.id,
     text: `${LONG_NAME} ${LONG_WORD}`,
   });
   const article = await admin.post<{ id: string }>('/api/v1/communications', {
@@ -261,14 +263,16 @@ async function createContent(admin: ApiClient) {
     votingSessionId: votes[0],
   });
   await admin.put(`${agenda}/current`, { itemId: item.body.items[0]?.id });
-  for (const status of ['ADOPTED', 'OPEN', null]) {
-    const { body } = await admin.post<{ motions: { waiting: { id: string }[] } }>(
-      `${agenda}/motions`,
-      { kind: 'CHANGE_AGENDA', name: LONG_NAME, text: `${LONG_NAME} ${LONG_WORD}` },
+  await admin.put(agenda, { isPublished: true });
+  for (const status of ['ACCEPTED', 'DECLINED', null]) {
+    const text = `${LONG_NAME} ${LONG_WORD} ${status}`;
+    const { body } = await admin.post<{ amendments: { id: string; text: string }[] }>(
+      `${agenda}/amendments`,
+      { itemId: item.body.items[0]?.id, text },
     );
-    const motion = `${agenda}/motions/${body.motions.waiting[0]?.id}`;
-    if (status) await admin.put(motion, { status: 'OPEN' });
-    if (status === 'ADOPTED') await admin.put(motion, { status });
+    const id = body.amendments.find((amendment) => amendment.text === text)?.id;
+    const answer = { status, answer: LONG_WORD, previousAnsweredAt: null };
+    if (status) expect((await admin.put(`${agenda}/amendments/${id}`, answer)).status).toBe(200);
   }
   await admin.put(`/api/v1/agenda/${event.id}`, { streamUrl: 'https://youtu.be/aB3_-xyz789' });
 
@@ -308,7 +312,8 @@ async function createContent(admin: ApiClient) {
       `/legal/${legal.body.id}/edit`,
       `/agenda?event=${event.id}`,
       `/agenda?event=${event.id}&view=calendar`,
-      `/agenda/changes?event=${event.id}`,
+      `/agenda?event=${event.id}&tab=questions`,
+      `/agenda/history?event=${event.id}`,
       `/agenda/projector?event=${event.id}`,
       `/voting/starting-country?event=${event.id}`,
       `/voting/starting-country/projector?event=${event.id}`,
@@ -325,10 +330,10 @@ async function createContent(admin: ApiClient) {
       '/topics/new',
       `/topics/overview?eventId=${event.id}`,
       `/topics/${standard.id}`,
-      `/topics/${standard.id}/standard?question=${question.body.id}`,
+      `/topics/${standard.id}?post=${question.body.id}`,
       `/topics/${standard.id}/edit`,
-      `/topics/${live.id}/live`,
-      `/topics/${live.id}/live/projector`,
+      `/topics/${live.id}`,
+      `/topics/${live.id}/projector`,
       '/opportunities',
       '/opportunities/search',
       '/opportunities/new',
@@ -432,9 +437,14 @@ async function checkAll(
           await check(`${path}, tab "${await tab.textContent()}"`);
         }
       }
-      const dialogButton = DIALOGS.find(
-        ([start]) => path === start || (start.includes('?') && path.startsWith(start)),
-      )?.[1];
+      const [, dialogButton, firstButton] =
+        DIALOGS.find(
+          ([start]) => path === start || (start.includes('?') && path.startsWith(start)),
+        ) ?? [];
+      if (firstButton) {
+        await page.getByRole('button', { name: firstButton, exact: true }).click();
+        await check(`${path}, "${firstButton}"`);
+      }
       if (dialogButton) {
         await page.getByRole('button', { name: dialogButton }).first().click();
         await expect(page.getByRole('dialog')).toBeVisible();

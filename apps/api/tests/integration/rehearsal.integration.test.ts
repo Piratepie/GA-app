@@ -2,7 +2,7 @@ import {
   type AgendaDto,
   DEFAULT_MAJORITIES,
   type DelegationListDto,
-  type LiveMessagesResponseSchema,
+  type PostsListSchema,
   type PracticePersonDto,
   type RehearsalStatusDto,
   type TopicsListDto,
@@ -279,22 +279,18 @@ describe('Rehearsal (PostgreSQL 18)', () => {
     expect(file.status).toBe(200);
     expect(file.headers.get('content-disposition')).toContain('filename="REHEARSAL-');
 
-    // Speakers and the live wall
+    // The questions of the others
     const agenda = await expectOk(chair<AgendaDto>('GET', '/agenda'));
     const eventId = agenda.event?.id;
     await expectOk(chair('PUT', `/agenda/${eventId}/current`, { itemId: agenda.items[2]?.id }));
-    expect((await chair('POST', `/practice/agenda/${eventId}/speakers`)).body).toEqual({
-      count: 3,
-    });
-    expect((await expectOk(chair<AgendaDto>('GET', '/agenda'))).waiting).toHaveLength(3);
     const { topics } = await expectOk(chair<TopicsListDto>('GET', '/topics'));
     const topicId = topics[0]?.id;
     await expectOk(chair('POST', `/topics/${topicId}/open`));
-    await expectOk(chair('POST', `/practice/topics/${topicId}/messages`));
+    await expectOk(chair('POST', `/practice/topics/${topicId}/posts`));
     const wall = await expectOk(
-      chair<z.infer<typeof LiveMessagesResponseSchema>>('GET', `/topics/${topicId}/messages`),
+      chair<z.infer<typeof PostsListSchema>>('GET', `/topics/${topicId}/posts`),
     );
-    expect(wall.messages).toHaveLength(3);
+    expect(wall.posts).toHaveLength(3);
 
     const minutes = await chair.raw('GET', `/minutes/${eventId}?format=md`);
     expect(minutes.headers.get('content-disposition')).toContain('filename="REHEARSAL-');

@@ -13,8 +13,7 @@ const DEV_SEED_USERS = [
     section: 'ESN International',
     country: 'Belgium',
     isAdmin: true,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -27,8 +26,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Amsterdam',
     country: 'Netherlands',
     isAdmin: false,
-    isDashboardManager: true,
-    isOpportunitiesManager: false,
+    roleIds: ['role-dashboard-managers'],
     isBanned: false,
   },
   {
@@ -41,8 +39,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Milano',
     country: 'Italy',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: true,
+    roleIds: ['role-opportunities-managers'],
     isBanned: false,
   },
   {
@@ -55,8 +52,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Utrecht',
     country: 'Netherlands',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -69,8 +65,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Leiden',
     country: 'Netherlands',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -83,8 +78,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Roma',
     country: 'Italy',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -97,8 +91,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Madrid',
     country: 'Spain',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: true,
   },
   {
@@ -111,8 +104,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Berlin',
     country: 'Germany',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -125,8 +117,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Groningen',
     country: 'Netherlands',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -139,8 +130,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Maastricht',
     country: 'Netherlands',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -153,8 +143,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Bologna',
     country: 'Italy',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -167,8 +156,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Torino',
     country: 'Italy',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -181,8 +169,7 @@ const DEV_SEED_USERS = [
     section: 'ESN International',
     country: 'Belgium',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -195,8 +182,7 @@ const DEV_SEED_USERS = [
     section: 'ESN International',
     country: 'Belgium',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -209,8 +195,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Valencia',
     country: 'Spain',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -223,8 +208,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Sevilla',
     country: 'Spain',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -237,8 +221,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Hamburg',
     country: 'Germany',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -251,8 +234,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Köln',
     country: 'Germany',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -265,8 +247,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Lyon',
     country: 'France',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
   {
@@ -279,8 +260,7 @@ const DEV_SEED_USERS = [
     section: 'ESN Kraków',
     country: 'Poland',
     isAdmin: false,
-    isDashboardManager: false,
-    isOpportunitiesManager: false,
+    roleIds: [],
     isBanned: false,
   },
 ] as const;
@@ -319,9 +299,7 @@ export async function runSeed(databaseUrl: string): Promise<void> {
             section: u.section,
             country: u.country,
             isAdmin: u.isAdmin,
-            isDashboardManager: u.isDashboardManager,
-            isOpportunitiesManager: u.isOpportunitiesManager,
-            isBanned: u.isBanned,
+            permissionRoles: { create: u.roleIds.map((roleId) => ({ roleId })) },
             bannedAt: u.isBanned ? new Date() : null,
           },
         });

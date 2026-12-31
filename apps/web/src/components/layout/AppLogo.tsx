@@ -11,7 +11,7 @@ export function AppLogo({
 }: {
   className: string;
   starClassName: string;
-  /** For a page that is always dark, or always light, whatever the device says. */
+  /** For a page that is always dark, whatever the device says. */
   isOnDark?: boolean;
 }) {
   const { config, getLogoUrl } = usePublicConfig();

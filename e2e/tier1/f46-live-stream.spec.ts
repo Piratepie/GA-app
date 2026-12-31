@@ -64,15 +64,14 @@ test.describe('Tier 1 — F46: Live stream', () => {
       await expect(video).toBeVisible();
 
       // The chair goes on with the agenda, and the video does not start again.
-      await page.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);
       await page.getByRole('button', { name: 'Start with: Opening' }).click();
-      await expect(phone.getByRole('button', { name: 'Ask for the floor' })).toBeVisible();
+      await expect(phone.getByRole('heading', { name: 'Opening', level: 1 })).toBeVisible();
       await expect(video).toBeVisible();
       expect(loads).toBe(1);
 
       // Who chose to watch does not have to choose again after a visit to another page.
       await phone.goto(url);
-      await phone.getByRole('link', { name: 'Go to Now' }).click();
+      await phone.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`);
       await expect(video).toBeVisible();
       await phone.getByRole('button', { name: 'Hide the stream' }).click();
       await expect(phone.locator('iframe')).toHaveCount(0);

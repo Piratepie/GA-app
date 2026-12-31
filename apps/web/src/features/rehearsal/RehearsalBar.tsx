@@ -1,12 +1,12 @@
 import { VotingSessionStatus, VotingSessionType } from '@ga-app/shared';
 import { Drama, Users, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useMatch, useSearchParams } from 'react-router';
+import { Link, useMatch } from 'react-router';
 import { useToast } from '@/components/ui/toast';
 import { useVotingSession } from '@/features/voting';
 import { useAuth } from '@/lib/AuthContext';
 import { useNotifyError } from '@/lib/useNotifyError';
-import { speakersPath, usePracticeAction } from './queries';
+import { usePracticeAction } from './queries';
 
 const CONTROL =
   'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-control px-2 text-sm font-semibold focus-visible:-outline-offset-2 focus-visible:outline-warning-text sm:px-3';
@@ -53,20 +53,11 @@ export function RehearsalBar() {
 function PageAction() {
   const vote = useMatch('/voting/:id/*');
   const weights = useMatch('/voting/starting-country/*');
-  const agenda = useMatch('/agenda/*');
-  const now = useMatch('/now');
-  const wall = useMatch('/topics/:id/live/*');
-  const [params] = useSearchParams();
+  const topic = useMatch('/topics/:id/*');
 
   if (vote?.params.id && !weights) return <VoteAction id={vote.params.id} />;
-  if (agenda || now) {
-    const eventId = params.get('event');
-    return <ActionButton action="speak" findPath={() => speakersPath(eventId)} />;
-  }
-  if (wall) {
-    return (
-      <ActionButton action="write" findPath={async () => `/topics/${wall.params.id}/messages`} />
-    );
+  if (topic?.params.id && !['search', 'overview', 'new'].includes(topic.params.id)) {
+    return <ActionButton action="write" path={`/topics/${topic.params.id}/posts`} />;
   }
   return null;
 }
@@ -75,21 +66,15 @@ function VoteAction({ id }: { id: string }) {
   const { data: session } = useVotingSession(id);
   const path = `/voting-sessions/${id}`;
   if (session?.type === VotingSessionType.ROLL_CALL && !session.resultsPublished) {
-    return <ActionButton action="checkIn" findPath={async () => `${path}/check-in`} />;
+    return <ActionButton action="checkIn" path={`${path}/check-in`} />;
   }
   if (session?.status === VotingSessionStatus.OPEN) {
-    return <ActionButton action="vote" findPath={async () => `${path}/vote`} />;
+    return <ActionButton action="vote" path={`${path}/vote`} />;
   }
   return null;
 }
 
-function ActionButton({
-  action,
-  findPath,
-}: {
-  action: 'vote' | 'checkIn' | 'speak' | 'write';
-  findPath: () => Promise<string>;
-}) {
+function ActionButton({ action, path }: { action: 'vote' | 'checkIn' | 'write'; path: string }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const notifyError = useNotifyError();
@@ -97,7 +82,7 @@ function ActionButton({
 
   const run = async () => {
     try {
-      const { count } = await practice.mutateAsync(await findPath());
+      const { count } = await practice.mutateAsync(path);
       notify(t(`rehearsal.done.${action}`, { count }), 'success');
     } catch (err) {
       notifyError(err);

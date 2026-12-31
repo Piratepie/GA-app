@@ -15,6 +15,4 @@ export const practiceGateway = {
   enter: (personId: string) => apiPost<void>('/practice/enter', { personId }),
   /** `path` says what the practice people do, and where. */
   act: (path: string) => apiPost<PracticeActionDto>(`/practice${path}`),
-  currentEventId: async () =>
-    (await apiGet<{ event: { id: string } | null }>('/agenda')).event?.id ?? null,
 };

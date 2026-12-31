@@ -38,7 +38,7 @@ export function LatestNews() {
         />
       )}
       {data && latest.length === 0 && (
-        <p className="py-2 text-sm text-muted-foreground">{t('news.empty')}</p>
+        <p className="text-sm text-muted-foreground">{t('news.empty')}</p>
       )}
     </Section>
   );

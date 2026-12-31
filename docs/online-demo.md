@@ -21,7 +21,7 @@ Leave the tab with the technical panels open while you look around.
 | -------------------- | ------------------------------------------------------------- |
 | Ada Admin            | Is in the GA Chairing Team and can do everything              |
 | Ivo International    | Is in the International Board: own calls and the calendar     |
-| Vera Voter           | Vote for the Netherlands, ask questions and ask for the floor |
+| Vera Voter           | Vote for the Netherlands and ask questions                    |
 | Ruben Representative | Also represents the Netherlands, but without the vote         |
 | Vito Voter           | Vote for Italy                                                |
 | Paula Proxy          | Vote for Spain, and as a proxy for Portugal and Estonia       |
@@ -36,8 +36,8 @@ To become somebody else, choose **Sign out** in the menu behind your initials (t
 1. As Vera, open **Now** and vote on the budget. As Ruben, see what the other people of the same country see.
 2. As Paula, open **Voting > Budget for next year**. Portugal and Estonia sent nobody and gave Spain a proxy, so Paula chooses a country and votes three times. Each vote can be different.
 3. As Ada, open **Voting**, choose **Manage** next to **Budget for next year** and look at the turnout. You cannot see who chose what. Stop the vote and publish the result. **Voting > Delegates and proxies** shows who gave a proxy to whom.
-4. As Ada, open **Now** and give the floor to somebody who is waiting. Under **More actions**, choose **Show on projector** to see what the room sees.
-5. Open **Topics > Questions about the budget** and ask a question, with or without your name.
+4. As Ada, open **Agenda** and tick off the current item, or start the next one. Under **More actions**, choose **Show on projector** to see what the room sees.
+5. Open **Topics > Questions about the budget** and ask a question. You can also thank somebody, with or without your name.
 6. Open **Calls > Organising committee of the General Assembly, autumn 2027**. As Nora, apply. As Ada, open an application on the same page and make a topic of it, so that everybody can ask the candidates questions.
 7. As Ada, open **More > Proposals**, choose the autumn assembly, and publish the proposal of Daan.
 8. As Ada, open **Settings > Assembly > Events > Rehearsal** and start a practice assembly, where the app plays the other delegates.

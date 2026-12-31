@@ -199,12 +199,12 @@ describe('Regions and their coordinators (PostgreSQL 18)', () => {
 
     await bundle.deps.prisma.user.update({
       where: { id: 'restricted_user' },
-      data: { isBanned: true },
+      data: { bannedAt: new Date() },
     });
     expect(await seenBy(coordinator)).toMatchObject({ regions: [], delegations: [] });
     await bundle.deps.prisma.user.update({
       where: { id: 'restricted_user' },
-      data: { isBanned: false },
+      data: { bannedAt: null },
     });
     await change(north, region('North', ['NL']));
     expect(await seenBy(coordinator)).toMatchObject({ regions: [], delegations: [] });

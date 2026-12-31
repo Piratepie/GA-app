@@ -1,4 +1,4 @@
-import { ChevronDown, Ellipsis } from 'lucide-react';
+import { ChevronDown, Ellipsis, type LucideIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -7,11 +7,14 @@ import { cn } from '@/lib/cn';
 import { useMenu } from '@/lib/useMenu';
 import { Button } from './button';
 
-type MenuAction = { label: string; isDestructive?: boolean; disabled?: boolean } & (
-  | { onSelect: () => void }
-  | { to: string; editor?: boolean }
-  | { downloadHref: string }
-);
+type MenuAction = {
+  label: string;
+  icon?: LucideIcon;
+  isDestructive?: boolean;
+  disabled?: boolean;
+  /** The heading above it, which actions after each other share. For a long menu. */
+  group?: string;
+} & ({ onSelect: () => void } | { to: string; editor?: boolean } | { downloadHref: string });
 
 /**
  * The buttons to manage something. Pass the one or two that people use most as children, and the
@@ -55,7 +58,10 @@ export function ActionBar({
 
   return (
     <fieldset
-      className={cn('relative flex min-w-0 flex-wrap gap-2', isInRow && 'ms-auto shrink-0')}
+      className={cn(
+        'relative flex min-w-0 flex-wrap gap-2',
+        isInRow && 'ms-auto max-w-full shrink-0',
+      )}
       aria-label={label}
     >
       {children}
@@ -87,13 +93,34 @@ export function ActionBar({
             hidden={!isOpen}
             className={cn(
               'absolute top-full z-40 mt-2 scroll-mb-20 rounded-xl bg-background p-1.5 shadow-lg ring-1 ring-border',
+              // On a short page, room to scroll the last action above the bar at the bottom.
+              'after:absolute after:top-full after:h-20 after:w-px xl:after:hidden',
               isEndAligned
-                ? 'end-0 w-56 max-w-[calc(100vw-2rem)]'
-                : 'start-0 w-56 max-w-[calc(100vw-2rem)]',
+                ? 'end-0 w-64 max-w-[calc(100vw-2rem)]'
+                : 'start-0 w-64 max-w-[calc(100vw-2rem)]',
             )}
           >
-            {actions.map((action) => (
-              <li key={action.label}>
+            {actions.map((action, index) => (
+              <li
+                key={action.label}
+                className={cn(
+                  // Away from the rest, so that nobody hits it by accident.
+                  action.isDestructive &&
+                    index > 0 &&
+                    !actions[index - 1]?.isDestructive &&
+                    'mt-1.5 border-t border-border pt-1.5',
+                )}
+              >
+                {action.group && action.group !== actions[index - 1]?.group && (
+                  <p
+                    className={cn(
+                      'px-2.5 pb-1 text-sm text-muted-foreground',
+                      index > 0 && 'mt-1.5 border-t border-border pt-2.5',
+                    )}
+                  >
+                    {action.group}
+                  </p>
+                )}
                 <MenuItem action={action} onChoose={close} />
               </li>
             ))}
@@ -106,21 +133,28 @@ export function ActionBar({
 
 function MenuItem({ action, onChoose }: { action: MenuAction; onChoose: () => void }) {
   const className = cn(
-    'flex min-h-11 w-full cursor-pointer items-center rounded-control px-2.5 py-1.5 sm:pointer-fine:min-h-9 text-start text-sm font-medium hover:bg-workspace disabled:cursor-default disabled:opacity-50',
+    'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-2.5 py-1.5 sm:pointer-fine:min-h-9 text-start text-sm font-medium hover:bg-workspace disabled:cursor-default disabled:opacity-50',
     action.isDestructive ? 'text-danger' : 'text-foreground',
+  );
+  const Icon = action.icon;
+  const content = (
+    <>
+      {Icon && <Icon className="size-4 shrink-0 opacity-75" aria-hidden="true" />}
+      <span className="min-w-0">{action.label}</span>
+    </>
   );
   if ('to' in action) {
     const ActionLink = action.editor ? EditorLink : Link;
     return (
       <ActionLink to={action.to} className={className} onClick={onChoose}>
-        {action.label}
+        {content}
       </ActionLink>
     );
   }
   if ('downloadHref' in action) {
     return (
       <a href={action.downloadHref} className={className} onClick={onChoose}>
-        {action.label}
+        {content}
       </a>
     );
   }
@@ -134,7 +168,7 @@ function MenuItem({ action, onChoose }: { action: MenuAction; onChoose: () => vo
         action.onSelect();
       }}
     >
-      {action.label}
+      {content}
     </button>
   );
 }

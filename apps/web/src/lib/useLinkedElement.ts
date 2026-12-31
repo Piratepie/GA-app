@@ -8,8 +8,8 @@ export function goToElement(element: HTMLElement | null): void {
 }
 
 /**
- * For links to one item of a list, such as `?message=abc`: goes to the element with the id
- * `message-abc` once the list is there. Returns the id from the address, or `null`.
+ * For links to one item of a list, such as `?post=abc`: goes to the element with the id
+ * `post-abc` once the list is there. Returns the id from the address, or `null`.
  */
 export function useLinkedElement(name: string, isLoaded: boolean): string | null {
   const linkedId = useSearchParams()[0].get(name);

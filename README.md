@@ -1,6 +1,6 @@
 # GA app
 
-An app for the General Assemblies of the Erasmus Student Network (ESN). Delegates use it on their phone or laptop to follow the agenda, ask for the floor and vote. The people who run the assembly prepare and lead it with the same app.
+An app for the General Assemblies of the Erasmus Student Network (ESN). Delegates use it on their phone or laptop to follow the agenda, ask questions and vote. The people who run the assembly prepare and lead it with the same app.
 
 It is a community project by volunteers, **not an official ESN website**. The code is open, and every organisation can run its own copy.
 
@@ -19,10 +19,10 @@ Signing in with the real ESN Accounts works in a first test, on one computer. No
 
 ## What it can do
 
-- **Follow the assembly:** a live agenda with speakers' list, points of order and live stream. The **Now** page shows what is happening and what you can vote on, and the projector shows the same to the room.
+- **Follow the assembly:** a live agenda with questions, points of order and live stream. The **Now** page shows what is happening and what you can vote on, and the projector shows the same to the room.
 - **Vote:** secret and public votes, a show of hands, and a roll call with QR codes that checks the quorum. The chair follows and stops a vote on the **Now** page, and the result says whether the proposal was adopted. Weighted votes, proxies and guests are possible.
 - **Prepare decisions:** proposals and amendments with their deadlines, registration of delegates and proxies, and voting weights for each National Organisation.
-- **Ask questions:** written questions and answers before the assembly, and a live wall during it, also without your name.
+- **Ask questions:** written questions and answers before the assembly, and a live wall during it, where you can also thank somebody without your name.
 - **Look back:** a register of decisions and draft minutes to download.
 - **Everything around it:** news, a calendar that can also show Google Calendars, open calls to apply for, notifications, badges and statistics.
 - **Plan ahead:** prepare something as a draft, and let it appear, open and close by itself.

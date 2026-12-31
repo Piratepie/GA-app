@@ -18,8 +18,8 @@ export interface SeedUserFixture {
   section: string;
   country: string;
   isAdmin?: boolean;
-  isDashboardManager?: boolean;
-  isOpportunitiesManager?: boolean;
+  /** Ready-made permission roles */
+  roleIds?: string[];
   isBanned?: boolean;
 }
 
@@ -44,7 +44,7 @@ export const STANDARD_TEST_USERS: readonly SeedUserFixture[] = [
     sectionCode: 'NL-AMST-ESN',
     section: 'ESN Amsterdam',
     country: 'Netherlands',
-    isDashboardManager: true,
+    roleIds: ['role-dashboard-managers'],
   },
   {
     id: 'opp_mgr',
@@ -55,7 +55,7 @@ export const STANDARD_TEST_USERS: readonly SeedUserFixture[] = [
     sectionCode: 'IT-MILA-ESN',
     section: 'ESN Milano',
     country: 'Italy',
-    isOpportunitiesManager: true,
+    roleIds: ['role-opportunities-managers'],
   },
   {
     id: 'scrutineer',
@@ -201,32 +201,30 @@ export const STANDARD_TEST_USERS: readonly SeedUserFixture[] = [
 ];
 
 export async function createUserRow(
-  pool: pg.Pool,
+  db: Pick<pg.Pool | pg.PoolClient, 'query'>,
   overrides: Partial<SeedUserFixture> = {},
 ): Promise<SeedUserFixture> {
   const id = (overrides.id ?? `user_${createId().slice(0, 8)}`).toLowerCase();
-  const user: SeedUserFixture = {
+  const user = {
+    email: `${id}@esn.org`,
+    firstName: 'Test',
+    lastName: 'User',
+    roles: ['local.member'],
+    sectionCode: 'NL-TEST-ESN',
+    section: 'ESN Test',
+    country: 'Netherlands',
+    isAdmin: false,
+    roleIds: [],
+    isBanned: false,
+    ...overrides,
     id,
-    email: overrides.email ?? `${id}@esn.org`,
-    firstName: overrides.firstName ?? 'Test',
-    lastName: overrides.lastName ?? 'User',
-    roles: overrides.roles ?? ['local.member'],
-    sectionCode: overrides.sectionCode ?? 'NL-TEST-ESN',
-    section: overrides.section ?? 'ESN Test',
-    country: overrides.country ?? 'Netherlands',
-    isAdmin: overrides.isAdmin ?? false,
-    isDashboardManager: overrides.isDashboardManager ?? false,
-    isOpportunitiesManager: overrides.isOpportunitiesManager ?? false,
-    isBanned: overrides.isBanned ?? false,
   };
 
-  await pool.query(
+  await db.query(
     `INSERT INTO "users" (
       "id", "email", "first_name", "last_name", "roles",
-      "section_code", "section", "country",
-      "is_admin", "is_dashboard_manager", "is_opportunities_manager",
-      "is_banned", "banned_at", "updated_at"
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())
+      "section_code", "section", "country", "is_admin", "banned_at", "updated_at"
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
     ON CONFLICT ("id") DO UPDATE SET
       "email" = EXCLUDED."email",
       "first_name" = EXCLUDED."first_name",
@@ -236,9 +234,6 @@ export async function createUserRow(
       "section" = EXCLUDED."section",
       "country" = EXCLUDED."country",
       "is_admin" = EXCLUDED."is_admin",
-      "is_dashboard_manager" = EXCLUDED."is_dashboard_manager",
-      "is_opportunities_manager" = EXCLUDED."is_opportunities_manager",
-      "is_banned" = EXCLUDED."is_banned",
       "banned_at" = EXCLUDED."banned_at",
       "updated_at" = NOW()`,
     [
@@ -251,11 +246,13 @@ export async function createUserRow(
       user.section,
       user.country,
       user.isAdmin,
-      user.isDashboardManager,
-      user.isOpportunitiesManager,
-      user.isBanned,
       user.isBanned ? new Date() : null,
     ],
+  );
+  await db.query(
+    `INSERT INTO "permission_role_members" ("role_id", "user_id")
+     SELECT unnest($1::text[]), $2 ON CONFLICT DO NOTHING`,
+    [user.roleIds, user.id],
   );
 
   return user;
@@ -348,45 +345,7 @@ export async function seedBaseFixtures(pool: pg.Pool): Promise<void> {
       );
     }
 
-    for (const user of STANDARD_TEST_USERS) {
-      await client.query(
-        `INSERT INTO "users" (
-          "id", "email", "first_name", "last_name", "roles",
-          "section_code", "section", "country",
-          "is_admin", "is_dashboard_manager", "is_opportunities_manager",
-          "is_banned", "banned_at", "updated_at"
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())
-        ON CONFLICT ("id") DO UPDATE SET
-          "email" = EXCLUDED."email",
-          "first_name" = EXCLUDED."first_name",
-          "last_name" = EXCLUDED."last_name",
-          "roles" = EXCLUDED."roles",
-          "section_code" = EXCLUDED."section_code",
-          "section" = EXCLUDED."section",
-          "country" = EXCLUDED."country",
-          "is_admin" = EXCLUDED."is_admin",
-          "is_dashboard_manager" = EXCLUDED."is_dashboard_manager",
-          "is_opportunities_manager" = EXCLUDED."is_opportunities_manager",
-          "is_banned" = EXCLUDED."is_banned",
-          "banned_at" = EXCLUDED."banned_at",
-          "updated_at" = NOW()`,
-        [
-          user.id,
-          user.email,
-          user.firstName,
-          user.lastName,
-          user.roles,
-          user.sectionCode,
-          user.section,
-          user.country,
-          user.isAdmin ?? false,
-          user.isDashboardManager ?? false,
-          user.isOpportunitiesManager ?? false,
-          user.isBanned ?? false,
-          user.isBanned ? new Date() : null,
-        ],
-      );
-    }
+    for (const user of STANDARD_TEST_USERS) await createUserRow(client, user);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

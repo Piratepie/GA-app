@@ -12,7 +12,7 @@ import {
 } from '../fixtures/index.js';
 
 test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', () => {
-  test('T2-F24-01: Non-LIVE (STANDARD) topic returns 400/404 on messages API and clean 404 in Projector UI @m3 @ui', async ({
+  test('T2-F24-01: A topic with written questions has the same projector @m3 @ui', async ({
     adminClient,
     browser,
   }) => {
@@ -21,7 +21,7 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
     const evt = await createEvent(adminClient);
     const std = await createTopic(adminClient, {
       type: 'STANDARD',
-      name: `StdNotLive ${runId}`,
+      name: `Written ${runId}`,
       content: '<p>Standard</p>',
       categoryId: cat.id,
       eventId: evt.id,
@@ -34,13 +34,12 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
     const pageErrors: Error[] = [];
     page.on('pageerror', (e) => pageErrors.push(e));
     try {
-      const apiRes = await adminClient.get(`/api/v1/topics/${std.id}/messages`);
-      expect([400, 404]).toContain(apiRes.status);
-      assertCanonicalError(apiRes);
+      const question = { kind: 'QUESTION', summary: `Written question ${runId}` };
+      expect((await adminClient.post(`/api/v1/topics/${std.id}/posts`, question)).status).toBe(201);
 
       await loginAs(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics/${std.id}/live/projector`);
-      await expect(page.getByText(/not found|not a live/i)).toBeVisible();
+      await page.goto(`${e2eEnv.baseUrl}/topics/${std.id}/projector`);
+      await expect(page.getByText(`Written question ${runId}`)).toBeVisible();
       expect(pageErrors).toHaveLength(0);
     } finally {
       await ctx.close();
@@ -71,7 +70,7 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
     });
     try {
       await loginAs(page, PERSONAS.delegateNL.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics/nonexistent-live-topic-999/live/projector`);
+      await page.goto(`${e2eEnv.baseUrl}/topics/nonexistent-live-topic-999/projector`);
       await expect(page.getByText(/not found/i)).toBeVisible();
       expect(pageErrors).toHaveLength(0);
       expect(serverErrors).toHaveLength(0);
@@ -101,7 +100,7 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     try {
-      await page.goto(`${e2eEnv.baseUrl}/topics/${live.id}/live/projector`);
+      await page.goto(`${e2eEnv.baseUrl}/topics/${live.id}/projector`);
       await page.waitForURL(/\/auth/);
       expect(await page.content()).not.toContain(`SecretPlenary ${runId}`);
     } finally {
@@ -138,7 +137,7 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
     try {
       expect([403, 404]).toContain((await delClient.get(`/api/v1/topics/${draft.id}`)).status);
       await loginAs(page, PERSONAS.delegateNL.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics/${draft.id}/live/projector`);
+      await page.goto(`${e2eEnv.baseUrl}/topics/${draft.id}/projector`);
       expect(await page.content()).not.toContain(`Internal Draft Plenary ${runId}`);
     } finally {
       await ctx.close();
@@ -174,12 +173,12 @@ test.describe('Tier 2 — F24: Live Wall Projector Mode Negative & Resilience', 
     const page = await ctx.newPage();
     try {
       await loginAs(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/topics/${live.id}/live/projector`);
+      await page.goto(`${e2eEnv.baseUrl}/topics/${live.id}/projector`);
       await expect(page.getByRole('button', { name: /appreciations/i })).toHaveCount(0);
 
       await ctx.setOffline(true);
-      await nlClient.post(`/api/v1/topics/${live.id}/messages`, {
-        type: 'QUESTION',
+      await nlClient.post(`/api/v1/topics/${live.id}/posts`, {
+        kind: 'QUESTION',
         summary: `OfflineMissed ${runId}`,
         text: 'Posted while projector offline',
         anonymous: false,

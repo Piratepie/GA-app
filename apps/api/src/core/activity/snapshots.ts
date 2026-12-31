@@ -1,6 +1,7 @@
 import {
   type Majority,
   MajoritySchema,
+  type PostKind,
   parseGaRules,
   parseMajorities,
   VotingWeightRowSchema,
@@ -19,6 +20,8 @@ export interface Snapshot {
   values?: Values;
   /** Somebody wrote this without their name. The log must never help to find out who. */
   isAnonymous?: boolean;
+  /** What somebody wrote in a topic */
+  kind?: PostKind;
 }
 export type Loader = (prisma: PrismaClient, id: string) => Promise<Snapshot | null>;
 
@@ -37,30 +40,13 @@ const quote = (text: string): string => (text.length > 100 ? `${text.slice(0, 10
 
 const loadAccess = async (prisma: PrismaClient) => {
   const users = await prisma.user.findMany({
-    where: {
-      OR: [
-        { isAdmin: true },
-        { isDashboardManager: true },
-        { isOpportunitiesManager: true },
-        { isBanned: true },
-      ],
-    },
+    where: { OR: [{ isAdmin: true }, { bannedAt: { not: null } }] },
     orderBy: { id: 'asc' },
-    select: {
-      id: true,
-      isAdmin: true,
-      isDashboardManager: true,
-      isOpportunitiesManager: true,
-      isBanned: true,
-    },
+    select: { id: true, isAdmin: true, bannedAt: true },
   });
-  const having = (flag: Exclude<keyof (typeof users)[number], 'id'>) =>
-    users.filter((user) => user[flag]).map((user) => user.id);
   return {
-    administrators: having('isAdmin'),
-    dashboardManagers: having('isDashboardManager'),
-    opportunitiesManagers: having('isOpportunitiesManager'),
-    bannedUsers: having('isBanned'),
+    administrators: users.filter((user) => user.isAdmin).map((user) => user.id),
+    bannedUsers: users.filter((user) => user.bannedAt).map((user) => user.id),
   };
 };
 
@@ -159,12 +145,14 @@ export const agenda: Loader = async (prisma, eventId) => {
     select: {
       name: true,
       agendaItems: { orderBy: { sortOrder: 'asc' }, select: { title: true } },
-      agendaPublications: { orderBy: { publishedAt: 'asc' }, select: { stage: true } },
+      agendaVersions: {
+        where: { kind: { in: ['PROVISIONAL', 'FINAL'] } },
+        orderBy: { validFrom: 'asc' },
+        select: { kind: true },
+      },
       agenda: {
         select: {
           isPublished: true,
-          isListOpen: true,
-          speakingSeconds: true,
           streamUrl: true,
           currentItem: { select: { title: true } },
         },
@@ -179,7 +167,7 @@ export const agenda: Loader = async (prisma, eventId) => {
       ...state,
       currentItem: currentItem?.title,
       items: row.agendaItems.map((item) => item.title),
-      publications: row.agendaPublications.map((publication) => publication.stage),
+      publications: row.agendaVersions.map((version) => version.kind),
     },
   };
 };
@@ -193,33 +181,23 @@ export const agendaItem: Loader = async (prisma, id) => {
       context: true,
       startsAt: true,
       minutes: true,
+      doneAt: true,
       proposal: { select: { title: true } },
       topic: { select: { name: true } },
       votingSession: { select: { name: true } },
     },
   });
   if (!row) return null;
-  const { proposal, topic: linkedTopic, votingSession, ...values } = row;
+  const { proposal, topic: linkedTopic, votingSession, doneAt, ...values } = row;
   return {
     label: row.title,
     values: {
       ...values,
+      isDone: doneAt !== null,
       proposal: proposal?.title,
       topic: linkedTopic?.name,
       votingSession: votingSession?.name,
     },
-  };
-};
-
-export const speaker: Loader = async (prisma, id) => {
-  const row = await prisma.speakerRequest.findUnique({
-    where: { id },
-    select: { userId: true, guestName: true, item: { select: { title: true } } },
-  });
-  if (!row) return null;
-  return {
-    label: row.guestName ? `${row.item.title}: ${row.guestName}` : row.item.title,
-    people: row.userId ? [row.userId] : [],
   };
 };
 
@@ -258,7 +236,6 @@ export const topic: Loader = async (prisma, id) => {
       publishedSince: true,
       willOpenAt: true,
       willCloseAt: true,
-      rolesAbleToInteract: true,
       acceptAnswersUntil: true,
       mustBeSigned: true,
       appreciations: true,
@@ -283,42 +260,30 @@ export const topic: Loader = async (prisma, id) => {
   );
 };
 
-export const question: Loader = async (prisma, id) => {
-  const row = await prisma.question.findUnique({
+/** An anonymous appreciation only says in which topic it was. */
+export const post: Loader = async (prisma, id) => {
+  const row = await prisma.post.findUnique({
     where: { id },
-    select: { summary: true, text: true, authorUserId: true },
+    select: {
+      kind: true,
+      summary: true,
+      text: true,
+      isAnonymous: true,
+      authorUserId: true,
+      parent: { select: { summary: true } },
+      topic: { select: { name: true } },
+    },
   });
   if (!row) return null;
-  const { authorUserId, ...values } = row;
-  return { label: row.summary, people: [authorUserId], values };
-};
-
-export const answer: Loader = async (prisma, id) => {
-  const row = await prisma.answer.findUnique({
-    where: { id },
-    select: { text: true, authorUserId: true, question: { select: { summary: true } } },
-  });
-  return (
-    row && {
-      label: row.question.summary,
-      people: [row.authorUserId],
-      values: { text: row.text },
-    }
-  );
-};
-
-export const message: Loader = async (prisma, id) => {
-  const row = await prisma.liveMessage.findUnique({
-    where: { id },
-    select: { isAnonymous: true, authorUserId: true, topic: { select: { name: true } } },
-  });
-  return (
-    row && {
-      label: row.topic.name,
-      people: row.isAnonymous ? [] : [row.authorUserId],
-      isAnonymous: row.isAnonymous,
-    }
-  );
+  const { kind, summary, text, isAnonymous, authorUserId } = row;
+  return {
+    kind,
+    label: (kind === 'ANSWER' ? row.parent?.summary : summary) ?? row.topic.name,
+    people: isAnonymous ? [] : [authorUserId],
+    isAnonymous,
+    ...(kind === 'QUESTION' && { values: { summary, text } }),
+    ...(kind === 'ANSWER' && { values: { text } }),
+  };
 };
 
 export const opportunity: Loader = async (prisma, id) => {
@@ -668,20 +633,6 @@ export const legalDocument: Loader = async (prisma, id) => {
     select: { title: true, content: true, url: true, isPublished: true },
   });
   return row && { label: row.title, values: row };
-};
-
-/** Only the chair may know who proposes to exclude somebody, so the log does not name that kind. */
-export const motion: Loader = async (prisma, id) => {
-  const row = await prisma.motion.findUnique({
-    where: { id },
-    select: { kind: true, status: true, item: { select: { title: true } } },
-  });
-  if (!row) return null;
-  const { item, kind, status } = row;
-  return {
-    label: item?.title ?? '',
-    values: { status, ...(kind === 'EXCLUDE' ? {} : { kind }) },
-  };
 };
 
 export const agendaAmendment: Loader = async (prisma, id) => {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Figures } from '@/components/ui/figures';
+import { useToast } from '@/components/ui/toast';
 import { formatTime, formatWeekday } from '@/lib/dates';
 import { useNotifyError } from '@/lib/useNotifyError';
 import { canInVote, VotingAction } from '../domain/access';
@@ -28,6 +29,7 @@ export function RunningVote({
 }) {
   const { t } = useTranslation();
   const onError = useNotifyError();
+  const { notify } = useToast();
   const extendSession = useExtendSession(session.id);
   const action = useSessionAction(session.id);
   const [stopping, setStopping] = useState(false);
@@ -40,10 +42,21 @@ export function RunningVote({
       iso && formatTime(iso, session.timezone),
       iso && formatWeekday(iso, session.timezone),
     ] as const;
+  const extend = (minutes: number) => {
+    const endsAt = minutesLater(session.endsAt ?? '', minutes);
+    extendSession.mutate(endsAt, {
+      onError,
+      onSuccess: () =>
+        notify(
+          t('voting.control.extended', { time: formatTime(endsAt, session.timezone) }),
+          'success',
+        ),
+    });
+  };
   const opened = session.tickets.filter((ticket) => ticket.signedInAt).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-x-12 gap-y-4">
         <Turnout voted={voted} total={total} />
         {isOnManagePage && (
@@ -66,9 +79,7 @@ export function RunningVote({
                   key={minutes}
                   variant="outline"
                   disabled={extendSession.isPending}
-                  onClick={() =>
-                    extendSession.mutate(minutesLater(session.endsAt ?? '', minutes), { onError })
-                  }
+                  onClick={() => extend(minutes)}
                 >
                   {t('voting.control.extendBy', { count: minutes })}
                 </Button>

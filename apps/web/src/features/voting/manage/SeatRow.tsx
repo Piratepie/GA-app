@@ -37,7 +37,7 @@ export function SeatRow({
     canInVote(session, VotingAction.ChangeSeats) && !ticket.votedAt && !isFinished;
 
   return (
-    <tr className="*:px-2 *:py-1.5 hover:bg-workspace sm:*:px-3">
+    <tr className="transition-colors *:px-3 *:py-1.5 hover:bg-surface sm:*:px-4">
       <th
         scope="row"
         className="text-start hyphens-auto break-words max-sm:w-2/5 max-sm:wrap-anywhere"
@@ -130,7 +130,7 @@ function SeatHolder({
             <span className="sr-only">: {ticket.label}</span>
           </Button>
         ) : (
-          <Badge className="bg-esn-orange text-black">{t('voting.voters.noHolder')}</Badge>
+          <Badge variant="warning">{t('voting.voters.noHolder')}</Badge>
         ))}
     </div>
   );

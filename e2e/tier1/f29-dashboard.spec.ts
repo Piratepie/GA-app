@@ -321,7 +321,70 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     }
   });
 
-  test('T1-F29-08: The assembly overview follows the agenda live @ui @sse', async ({
+  test('T1-F29-09: Who runs a vote sees it on Home while it goes on, with the turnout @ui', async ({
+    adminClient,
+    browser,
+  }) => {
+    const runId = uniqueRunId('running');
+    const session = await createVotingSession(adminClient, {
+      type: 'FORM_SECRET',
+      name: `Running ${runId}`,
+      isWeighted: false,
+      publishedSince: new Date().toISOString(),
+    });
+    await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+      ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
+    });
+    await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      voters: [
+        {
+          voterIdentifier: `R1-${runId}`,
+          label: `R1 ${runId}`,
+          weight: 1,
+          holderUserId: PERSONAS.delegateNL.id,
+        },
+      ],
+    });
+    const adminContext = await browser.newContext();
+    const delegateContext = await browser.newContext();
+    try {
+      const adminPage = await adminContext.newPage();
+      await loginAs(adminPage, PERSONAS.admin.id);
+      await adminPage.goto(`${e2eEnv.baseUrl}/dashboard`);
+      await expect(adminPage.getByRole('heading', { name: 'Next dates' })).toBeVisible();
+      await expect(adminPage.getByRole('link', { name: session.name })).toHaveCount(0);
+
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+        endsAt: futureIso(20),
+        timezone: 'Europe/Brussels',
+        sendOpenEmail: false,
+      });
+      await adminPage.reload();
+      const running = adminPage.getByRole('region', { name: 'Votes going on' });
+      await expect(running.getByRole('listitem').filter({ hasText: session.name })).toContainText(
+        '0 of 1 voted',
+      );
+
+      const delegatePage = await delegateContext.newPage();
+      await loginAs(delegatePage, PERSONAS.delegateNL.id);
+      await delegatePage.goto(`${e2eEnv.baseUrl}/dashboard`);
+      await expect(
+        delegatePage.getByRole('link', { name: `Vote now: ${session.name}` }),
+      ).toBeVisible();
+      await expect(delegatePage.getByRole('region', { name: 'Votes going on' })).toHaveCount(0);
+
+      await running.getByRole('link', { name: session.name }).click();
+      await expect(adminPage).toHaveURL(new RegExp(`/voting/${session.id}/manage`));
+      await adminPage.getByRole('button', { name: '+5 min' }).click();
+      await expect(adminPage.getByText(/Voting now closes at/)).toBeVisible();
+    } finally {
+      await adminContext.close();
+      await delegateContext.close();
+      await deleteVotingSession(adminClient, session.id);
+    }
+  });
+
+  test('T1-F29-08: Home says when the assembly goes live and leads to Now, without the details of the agenda @ui @sse', async ({
     adminClient,
     page,
   }) => {
@@ -343,7 +406,9 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
 
       await adminClient.put(`${agendaPath}/current`, { itemId });
       const summary = page.getByRole('region', { name: event.name });
-      await expect(summary.getByText(`Budget ${runId}`, { exact: true })).toBeVisible();
+      await expect(summary.getByText('Live now')).toBeVisible();
+      await expect(page.getByRole('main').getByText(`Budget ${runId}`)).toHaveCount(0);
+      await expect(page.getByTestId('item-clock')).toHaveCount(0);
       await page.getByRole('link', { name: 'Follow it live' }).click();
       await expect(page).toHaveURL(/\/now$/);
       await expect(page.getByRole('heading', { name: `Budget ${runId}`, level: 1 })).toBeVisible();

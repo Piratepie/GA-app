@@ -1,18 +1,18 @@
 import { type VotingSessionSummaryDto, VotingSessionTypeSchema } from '@ga-app/shared';
-import { Plus, Scale, Search, Users } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { HeaderLink } from '@/components/layout/HeaderLink';
 import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { Input } from '@/components/ui/input';
-import { FilterBar } from '@/components/ui/rows';
+import { FilterBar, RowsSkeleton } from '@/components/ui/rows';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
 import { SessionRows } from './components/SessionRows';
@@ -51,25 +51,31 @@ export function VotingListPage() {
         title={t('voting.title')}
         intro={event?.name}
         actions={
-          <>
-            {[
-              { to: '/voting/delegates', icon: Users, label: t('delegations.title') },
-              { to: '/voting/weights', icon: Scale, label: t('voting.weights.title') },
-              { to: '/voting/search', icon: Search, label: t('voting.searchAll') },
-            ].map((link) => (
-              <HeaderLink key={link.to} {...link} variant="outline" />
-            ))}
+          <ActionBar
+            label={t('voting.title')}
+            align="end"
+            more={[
+              { label: t('delegations.title'), to: '/voting/delegates' },
+              { label: t('voting.weights.title'), to: '/voting/weights' },
+            ]}
+          >
             {can('voting.create') && (
               <Button onClick={() => setCreating(true)}>
                 <Plus className="size-4" aria-hidden="true" />
                 {t('voting.newSession')}
               </Button>
             )}
-          </>
+            <HeaderLink
+              to="/voting/search"
+              icon={Search}
+              label={t('voting.searchAll')}
+              variant="outline"
+            />
+          </ActionBar>
         }
       />
 
-      {!sessions && !all.error && <Skeleton className="h-48 w-full" />}
+      {!sessions && !all.error && <RowsSkeleton />}
       <ErrorAlert error={problem} />
       {sessions?.length === 0 && <EmptyState>{t('voting.empty')}</EmptyState>}
       {sessions && sessions.length > 0 && <Votes sessions={sessions} />}

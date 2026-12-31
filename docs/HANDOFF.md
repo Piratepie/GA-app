@@ -63,7 +63,7 @@ When you build something, add it to [the list of what is built](#what-is-built-a
   11. `notify-data-deletion` _(warns administrators)_
   12. `notify-account-removal`
   13. `notify-proxy-asked`
-- **Anonymous live messages**: Store internal `author_user_id` on anonymous `LIVE` messages so admins can execute atomic `delete-and-ban`; **strictly strip** `authorUserId` from all REST responses, SSE payloads, and DOM output for non-admin attendees (and never leak identity to attendees).
+- **Anonymous appreciations**: Store internal `author_user_id` on anonymous appreciations so admins can execute atomic `delete-and-ban`; **strictly strip** `authorUserId` from all REST responses, SSE payloads, and DOM output for non-admin attendees (and never leak identity to attendees).
 
 ### Decision 6 — UI/UX & Accessibility
 
@@ -83,8 +83,8 @@ Tests check them on every pull request, and changing those tests needs a review 
 4. **Secret Means Secret**: `voting_results` contains strictly 4 columns (`session_id`, `ballot_id`, `option_id`, `total_weight`, composite PK `("ballot_id", "option_id")`) with **zero** `user_id`, `ticket_id`, or timestamp columns; `0` rows in `voting_public_choices` for `FORM_SECRET` sessions; application/HTTP logs emit zero ballot choices on vote submission.
 5. **Weights Add Up**: `fast-check` property tests prove exact BigInt fraction arithmetic in `packages/shared/src/voting/` across arbitrary weights, ties, zero valid votes (`W_valid = 0`), and all rule presets.
 6. **Ticket Reassignment Safe**: Used tickets cannot be reassigned (`409`); reassigned tickets are immediately unusable by the old holder (`403`); an immutable `ticket_holder_changes` audit row is recorded; secret tokens are never exposed.
-7. **Closed Means Closed**: Request-time `willCloseAt` checks block new questions, live messages (signed & anonymous), and applications immediately past deadline even before the 1-minute `pg-boss` sweep; `POST .../open` clears a past `willCloseAt`. `willOpenAt` works the same way for a planned opening.
-8. **Banned & Roles Enforced + Zero Anonymous Leak**: Banned users cannot post questions, live messages (signed or anonymous), upvotes, or claps — while retaining read access and statutory voting seat access. Role-restricted topics block non-matching ESN roles. Anonymous live messages never expose `authorUserId` to non-admins.
+7. **Closed Means Closed**: Request-time `willCloseAt` checks block new questions, appreciations (signed & anonymous), and applications immediately past deadline even before the 1-minute `pg-boss` sweep; `POST .../open` clears a past `willCloseAt`. `willOpenAt` works the same way for a planned opening.
+8. **Banned & Roles Enforced + Zero Anonymous Leak**: Banned users cannot post questions, appreciations (signed or anonymous), upvotes, or claps — while retaining read access and statutory voting seat access. Anonymous appreciations never expose `authorUserId` to non-admins.
 
 ### Working agreements
 
@@ -112,7 +112,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Guest codes are stored as a hash and shown once. Only wrong codes count towards the rate limit, so guests who share the venue's network do not lock each other out.
   - Results are shown as bars, not as Recharts diagrams. The Excel file has the same numbers.
 - [x] **M3 — Live Wall & Projector Mode** and **M4 — Standard Q&A Topics & Opportunities**
-  - API in `features/topics` and `features/opportunities`, tests in `topics.integration.test.ts` and `opportunities.integration.test.ts`.
+  - API in `features/topics` and `features/opportunities`, tests in `tests/integration/topics` and `opportunities.integration.test.ts`.
   - Choices worth knowing:
     - A deadline is checked on each request. The job that closes topics and calls only updates what is stored.
     - Search is PostgreSQL full-text search with English word forms (migration `0002_english_search`).
@@ -155,25 +155,23 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Rules per vote, from the ESN Statutes of July 2026: more than half of the votes (33.6 with 38.5, the default), more than half of the members to amend the Statutes or Internal Rules (70.3, 71.1), four fifths of the members to dissolve (73.2), or none for a second meeting.
   - A proxy counts as present, because a check-in marks every seat somebody holds.
 - [x] **Live agenda**
-  - Everybody sees the current item and the speakers' list, delegates ask for the floor on their phone, and `/agenda/projector` shows it all on the big screen, with an open vote and its published result. See [architecture.md](./architecture.md#agenda).
-  - Every day of the assembly has its own tab, and the agenda opens on today.
-  - The team first publishes the provisional agenda and later the final one. Everybody gets a notification, sees which of the two it is, and can compare it with what was published before. The app warns the team when one is due, by default 30 and 7 days before the assembly. In between, representatives of the National Organisations propose amendments, and the team accepts or declines each one with a reason. See [architecture.md](./architecture.md#agenda).
+  - Everybody sees the current item, delegates ask questions in its topic on their phone, and `/agenda/projector` shows it all on the big screen, with an open vote and its published result. See [architecture.md](./architecture.md#agenda).
+  - Not every event has an agenda: the team creates it as a draft, publishes it, and can hide it again.
+  - The agenda shows one day at a time, and opens on today.
+  - The team first publishes the provisional agenda and later the final one. Everybody gets a notification, sees which of the two it is, and finds what changed under **History**. The app warns the team when one is due, by default 30 and 7 days before the assembly. In between, National Organisations ask for changes with a procedural question, and the team accepts or declines each one with a reason. See [architecture.md](./architecture.md#agenda).
   - Every item shows from when until when, in the time zone of the app. When an item takes longer, the next ones move along. A time that the chair filled in, such as lunch, stays until the chair changes it. Somebody whose own clock is different also reads the zone. During a break, Now and the big screen say when the next item starts.
-  - An item can have an explanation with links to documents, which everybody can open. The chair writes it, or whoever submitted the proposal that the item is about.
-  - Rules, from the ESN Statutes of July 2026 and the Internal Rules: first come, first served, and the chair can close the list (38.12); procedural proposals suspend it (38.11), and somebody who was named may respond first (art. 3.6). The chair can set a speaking time (art. 3.5).
-  - The app orders the list, but the chair can give the floor to anybody on it.
-- [x] **Procedural proposals (points of order)**
-  - Delegates make them on their phone, others object, and the chair takes them up one by one. See [architecture.md](./architecture.md#agenda).
+  - An item can have an explanation with links to documents, which everybody can open. Only the chair writes it.
+- [x] **Procedural questions (points of order)**
+  - Delegates ask them in the topic, and the chair handles them like any other question. On the agenda page people ask to change the agenda, or about one item. Both are always possible. See [architecture.md](./architecture.md#agenda).
   - Choices worth knowing:
-    - The confirmed delegates of the event can make one and object (Statutes 34.4), without a role. Others of the same national board cannot. The ready-made role **Right to propose** gives it to the International Board and the chairing team. The chair can also enter a proposal for somebody.
+    - The confirmed delegates of the event can ask one (Statutes 34.4), without a role. Others of the same national board cannot. The ready-made role **Right to propose** gives it to the International Board and the chairing team.
     - Two groups cannot be registered as delegates, so add them to that role by name: everybody when voting is switched off, and the people of a National Organisation without the right to vote.
-    - Without objections the chair can adopt it at once. The Statutes say so for closing the list (38.12) and for a secret vote (38.6); the app does the same for holding a vote and changing the agenda.
-    - Excluding somebody always takes a secret vote with two thirds (34.5, 38.6). Only National Organisations may propose it; the app does not check that, the chair does.
-    - The majorities are settings under **Settings > Assembly Rules**.
-    - Adopting "close the speakers' list" closes it. For the other kinds the chair does what was decided.
-    - After the assembly changed the agenda, the Agenda page has a link to the previous and the new one, with the reason and what differs. The chair takes the proposal up before changing any item, because the copy is made at that moment.
+    - The app keeps no objections, vote or outcome for one. The chair does what the Statutes say, and creates a vote by hand when one is needed.
+    - A question to exclude somebody (34.5) would be visible to everybody. Bring that to the chair in person.
+    - After the assembly changed the agenda, **History** has the reason and what differs. Accept the question before changing any item, because the copy is made at that moment.
 - [x] **"Now" page**
-  - `/now` is the page to keep open during a plenary: it shows one thing at a time (an open vote, a procedural proposal, or who speaks), with the rest in rows that open. The chair leads from it too, and also extends and stops an open vote there. People vote on the page itself, and see the result there when it is published. Switching off the agenda in Settings hides it. See [architecture.md](./architecture.md#agenda).
+  - `/now` is only to look at, on one screen: the current item, whether there is a vote, the questions and what comes next. Nobody can change anything there; who still has to vote gets a link to the ballot.
+  - The team leads the assembly from the agenda, and runs a vote on the page of that vote. Now shows the live stream. Switching off the agenda in Settings hides both. See [architecture.md](./architecture.md#agenda).
   - It follows the event whose agenda changed last, or the one in `?event=`.
 - [x] **Proposals and amendments**
   - National Organisations and the International Board submit them before the deadline, the GA team checks and publishes them, and everybody sees which words change. A published proposal can go on the agenda and to a vote with the right majority and quorum. See [architecture.md](./architecture.md#proposals).
@@ -188,7 +186,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Choices worth knowing:
     - Nothing is given for taking part in a vote, for anonymous messages or for applying, because the team can see who has a badge.
     - Seats ticked off by hand in a roll call count once the list is published. Checking in with the QR code counts at once.
-    - Questions on the live wall do not count for Question Master, so that nobody fills the wall for a badge.
+    - Questions count the same in every topic, so also those in the room.
     - Who enters a proposal for somebody else gets Lawmaker and Change maker for it, because the app only knows who submitted it.
     - Ten badges are for the teams that run the assembly. Who is in a team comes from ESN Accounts at login, or from the members of the ready-made permission role. ESN Accounts has no role for the Organising Committee, so an administrator adds its members to that role.
     - The badges for GA Chair, Administrator and Secretary depend on the names `international.agmchair`, `cnradmin` and `cnrsecretary` in ESN Accounts. The real login gives `International.agmchair`, with a capital, so capitals make no difference. The other two names were never checked against it.
@@ -219,11 +217,11 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Style of the Visual Identity Manual**
   - Colours, fonts, star and section bands follow ESN's manual; [visual-style.md](./visual-style.md) lists where we depart from it and why.
   - The new look of the e-mails only reaches new installations by itself, because the app never overwrites stored templates. In an existing one, reset them under **Settings > E-mail Texts**.
-- [x] **Links to questions, answers and live messages**
-  - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/domain/links.ts`, and `qa-service.ts` uses the same in e-mails.
+- [x] **Links to questions, answers and appreciations**
+  - `/topics/{id}?post={id}` opens a topic at a question, an answer or an appreciation. The address is in `features/topics/domain/links.ts`, and `posts-service.ts` uses the same in e-mails. The old addresses with `/standard` and `/live` still work.
   - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.
 - [x] **Overview of the Q&A**
-  - `/topics/overview` shows every written question with its answers on one page, for everybody. People filter it, download it as Markdown, and print it or save it as PDF with their own browser, so the server makes no files.
+  - `/topics/overview` shows every question with its answers on one page, for everybody. People filter it, download it as Markdown, and print it or save it as PDF with their own browser, so the server makes no files.
   - Drafts are left out for administrators too, because the page is meant to be shared.
   - The Markdown file is made in the browser too (`overviewMarkdown.ts`). It opens in Google Docs. Text of members is escaped, so that it stays text.
 - [x] **Simple screens**
@@ -241,29 +239,28 @@ Tests check them on every pull request, and changing those tests needs a review 
   - An [online demo](./online-demo.md) in GitHub Codespaces, [the whole app on your own computer](./try-locally.md), and a guide for [a group of testers](./test-group.md) and [whoever leads them](./test-session.md). The made-up assembly for all of them is in `.devcontainer/demo/sample-data.mjs`; your own computer starts empty until you ask for it.
   - CI starts the demo and the local version with every new image, so that they keep working.
 - [x] **Similar questions**
-  - While somebody writes a question, in a topic or on the live wall, the app shows up to five written questions like it, answered ones first.
-  - It compares the stems of English words (`findSimilarQuestionIds`), so it does not find synonyms or spelling mistakes. It looks at questions, also of archived topics, but not at drafts, messages on the live wall or the text of answers.
-- [x] **Reports that a live question was already answered**
-  - Anybody who may react on the live wall can report a question, and point at a written question or describe where it was answered. Only people with `topics.moderate` see the reports, above the live wall. A report changes nothing by itself.
-  - A moderator confirms (the question is completed, and everybody gets a link to the written question) or dismisses. "Undo completed" brings the reports back.
-  - Reports are never in the event stream, because everybody can listen to it. The moderators' screen asks for them every 10 seconds.
+  - While somebody writes a question, the app shows up to five questions like it, from every topic, answered ones first.
+  - It compares the stems of English words (`findSimilarQuestionIds`), so it does not find synonyms or spelling mistakes. It looks at questions, also of archived topics, but not at drafts, appreciations or the text of answers.
+- [x] **Double questions**
+  - Who has `topics.review` (the role Scrutineer) marks a question as double, and points at the one that asks the same: a question of the same topic or of another one. That completes it, and everybody sees which question it is. The same person can undo it.
+  - A topic knows three kinds of people. Everybody takes part, scrutineers mark double questions, and administrators and the GA CT have `topics.manage`. A topic cannot be limited to some ESN roles.
 - [x] **Links to agenda items, applications and voting tabs**
   - `/agenda?event=…&item=…`, `/opportunities/{id}?application=…` and `/voting/{id}/manage?tab=ballots|voters`. A new list uses `useLinkedElement` and `CopyLinkButton`.
 - [x] **A hint to install the app**
   - In the profile and under notifications, with the steps for each device. See [architecture.md](./architecture.md#installing-the-app).
   - The tests imitate the browsers. **Install it on a real iPhone and a real Android phone** once the app runs on its own domain with HTTPS.
 - [x] **Follow and notify**
-  - People follow a published proposal or topic and see at the bell when it changes. People with a seat hear when voting opens, and speakers when they are next or have the floor. See [architecture.md](./architecture.md#following-and-notifications).
+  - People follow a published proposal or topic and see at the bell when it changes. People with a seat hear when voting opens. See [architecture.md](./architecture.md#following-and-notifications).
   - Choices worth knowing:
     - Following sends no e-mails, because e-mail was a bottleneck at earlier assemblies.
-    - On a live topic only opening and closing are reported, not the messages.
+    - Appreciations are not reported.
   - Notifications while the app is closed are off until somebody switches them on for a device.
     - The tests use a fake push service. **Try it on a real iPhone and a real Android phone** once the app runs on its own domain with HTTPS.
 - [x] **Useful links and the menu**
   - Useful links have their own page (`/links`). People with `dashboard.manage` change them there.
   - What does not fit in the menu is under **More**, on phones and on laptops. See [architecture.md](./architecture.md#navigation).
 - [x] **Live stream**
-  - The chair pastes the address of the stream on the agenda, and people watch it on the Now page. See [architecture.md](./architecture.md#agenda).
+  - The chair pastes the address of the stream on the agenda, and people watch it on Now. See [architecture.md](./architecture.md#agenda).
   - A stream alone does not make a semi-virtual assembly. Statutes 37.3(c) also asks for speaking to each other and checking who takes part, which needs a meeting tool. Problems that disturbed the participation belong in the minutes (37.3(d)).
 - [x] **Privacy and legal**
   - `/legal` shows the privacy policy, data protection information and other legal texts, also without signing in. Administrators write them there or link to another website.

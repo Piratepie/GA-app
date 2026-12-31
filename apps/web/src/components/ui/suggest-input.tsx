@@ -38,9 +38,14 @@ export function SuggestInput({
       onOpenChange={setIsOpen}
       items={suggestions}
       itemToStringValue={(suggestion) => suggestion.value}
-      filter={({ value, label = '' }, query) =>
-        `${label} ${value}`.toLowerCase().includes(query.trim().toLowerCase())
-      }
+      // In any order, such as a name and then a section.
+      filter={({ value, label = '' }, query) => {
+        const text = `${label} ${value}`.toLowerCase();
+        return query
+          .toLowerCase()
+          .split(/\s+/)
+          .every((word) => text.includes(word));
+      }}
       value={value ?? typed}
       onValueChange={change}
     >

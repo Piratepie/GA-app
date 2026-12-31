@@ -13,17 +13,23 @@ export function useMenu<Container extends HTMLElement>() {
         setIsOpen(false);
       }
     };
+    // Closing can make the page shorter. That has to wait until the click has landed, or the
+    // button under the finger moves away and nothing happens.
+    const closeAfterClick = (event: Event) => setTimeout(() => closeOutside(event));
+    const closeOnTab = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') closeOutside(event);
+    };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setIsOpen(false);
       button.current?.focus();
     };
-    document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('pointerup', closeAfterClick);
+    document.addEventListener('keyup', closeOnTab);
     document.addEventListener('keydown', closeOnEscape);
     return () => {
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('focusin', closeOutside);
+      document.removeEventListener('pointerup', closeAfterClick);
+      document.removeEventListener('keyup', closeOnTab);
       document.removeEventListener('keydown', closeOnEscape);
     };
   }, [isOpen]);

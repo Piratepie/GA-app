@@ -6,8 +6,14 @@ import { loadWithRetry } from '@/lib/lazyPage';
 export { PendingVotesBanner } from './components/PendingVotesBanner';
 
 /** Loaded on demand, because the home page only needs the banner. */
-export const CurrentVote = lazy(async () => {
-  const { CurrentVote: component } = await loadWithRetry(() => import('./components/CurrentVote'));
+export const VotingSession = lazy(async () => {
+  const { VotingSession: component } = await loadWithRetry(() => import('./VotingSessionPage'));
+  return { default: component };
+});
+export const RunningVotes = lazy(async () => {
+  const { RunningVotes: component } = await loadWithRetry(
+    () => import('./components/RunningVotes'),
+  );
   return { default: component };
 });
 export const ProjectorVote = lazy(async () => {
@@ -17,4 +23,3 @@ export const ProjectorVote = lazy(async () => {
   return { default: component };
 });
 export { BallotResult } from './components/ResultsView';
-export { statusKey } from './components/SessionBadges';

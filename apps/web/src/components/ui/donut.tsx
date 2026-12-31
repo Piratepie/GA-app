@@ -12,7 +12,7 @@ interface DonutPart {
 /** The part of the ring that stays open between two parts, in percent. */
 const GAP = 0.8;
 /** For the whole ring, so that a length is a percentage. */
-const RING = { cx: 60, cy: 60, r: 48, fill: 'none', pathLength: 100 } as const;
+const RING = { cx: 60, cy: 60, r: 52, fill: 'none', pathLength: 100 } as const;
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 2 });
 
@@ -45,7 +45,7 @@ export function Donut({
   return (
     <div aria-hidden="true" className={cn('relative aspect-square shrink-0', className)}>
       <svg aria-hidden="true" viewBox="0 0 120 120" className="size-full -rotate-90">
-        {!isFull && <circle {...RING} strokeWidth={20} className="stroke-track" />}
+        {!isFull && <circle {...RING} strokeWidth={12} className="stroke-track" />}
         {shown.map((part) => {
           const start = end;
           const length = (part.value / total) * 100;
@@ -55,7 +55,7 @@ export function Donut({
             <circle
               key={part.id}
               {...RING}
-              strokeWidth={20}
+              strokeWidth={12}
               strokeDasharray={`${length - gap} 100`}
               strokeDashoffset={-start}
               className={cn(
@@ -70,7 +70,7 @@ export function Donut({
         })}
         {mark && (
           <line
-            x1={92}
+            x1={100}
             x2={120}
             y1={60}
             y2={60}

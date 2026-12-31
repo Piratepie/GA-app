@@ -14,20 +14,9 @@ export function useBallotOptions() {
 }
 
 /** The question of a ballot. */
-export function BallotQuestion({
-  ballot,
-  isSmall = false,
-}: {
-  ballot: VotingBallotDto;
-  isSmall?: boolean;
-}) {
+export function BallotQuestion({ ballot }: { ballot: VotingBallotDto }) {
   return (
-    <span
-      className={cn(
-        'block font-bold wrap-anywhere whitespace-pre-wrap',
-        isSmall ? 'text-lg' : 'text-xl leading-7',
-      )}
-    >
+    <span className={cn('block font-bold wrap-anywhere whitespace-pre-wrap', 'text-xl leading-7')}>
       {ballot.text}
     </span>
   );

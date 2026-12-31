@@ -5,7 +5,6 @@ import {
   ListOrdered,
   type LucideIcon,
   MessageSquareText,
-  Mic,
   Users,
   Vote,
 } from 'lucide-react';
@@ -129,7 +128,6 @@ function NotificationPreferences() {
 const ICONS = {
   agenda: ListOrdered,
   voting: Vote,
-  speaking: Mic,
   proposal: FilePenLine,
   topic: MessageSquareText,
   delegation: Users,

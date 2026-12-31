@@ -5,7 +5,7 @@ import { useToast } from '@/components/ui/toast';
 import { BASE_PATH } from '@/lib/basePath';
 
 /** Copies the address of one item on a screen. `path` is an address in this app. */
-export function useCopyLink() {
+function useCopyLink() {
   const { t } = useTranslation();
   const { notify } = useToast();
 
