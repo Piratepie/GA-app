@@ -28,12 +28,11 @@ test.describe('Tier 4 — S03: Mid-Plenary Delegate Swap & Live Ticket Reassignm
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
-    await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+    await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
       ballots: [{ text: `SwapMotion ${runId}`, majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+    await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
       voters: [
         {
           voterIdentifier: `UT-${runId}`,
@@ -43,7 +42,7 @@ test.describe('Tier 4 — S03: Mid-Plenary Delegate Swap & Live Ticket Reassignm
         },
       ],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+    await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
       endsAt: futureIso(20),
       timezone: 'Europe/Brussels',
       sendOpenEmail: false,
@@ -83,13 +82,10 @@ test.describe('Tier 4 — S03: Mid-Plenary Delegate Swap & Live Ticket Reassignm
 
       expect(
         (
-          await scrutClient.post(
-            `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/reassign`,
-            {
-              newHolderUserId: PERSONAS.restrictedUser.id,
-              reason: `Delegate left hall ${runId}`,
-            },
-          )
+          await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${ticketId}/holder`, {
+            newHolderUserId: PERSONAS.restrictedUser.id,
+            reason: `Delegate left hall ${runId}`,
+          })
         ).status,
       ).toBe(200);
 
@@ -114,7 +110,7 @@ test.describe('Tier 4 — S03: Mid-Plenary Delegate Swap & Live Ticket Reassignm
       });
       expect(stale.status).toBe(403);
 
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/stop`);
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`);
       const aud = await scrutClient.downloadBinary(
         `/api/v1/voting-sessions/${session.id}/voters/export`,
       );

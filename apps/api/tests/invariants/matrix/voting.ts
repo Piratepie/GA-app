@@ -3,6 +3,7 @@ import { adminOnly, everyone, jsonRequest, type MatrixEntry, signedIn } from './
 import type { VotingFixtures } from './voting-fixtures.js';
 
 const BASE = '/api/v1/voting-sessions';
+const LISTS = '/api/v1/seat-lists';
 
 /** One entry for a route under /voting-sessions/:id, called on the given fixture session. */
 function onSession(
@@ -20,6 +21,24 @@ function onSession(
       const session = voting[fixture];
       const seat = path.endsWith('/guest-code') ? 'GUEST' : 'NL';
       const url = `${BASE}/${session.id}${path.replace(':ticketId', seatOf(session, seat))}`;
+      return body ? jsonRequest(method, url, body(voting)) : { method, path: url };
+    },
+  };
+}
+
+/** The same for a route under /seat-lists/:listId, called on the list of the prepared vote. */
+function onList(
+  route: `${'GET' | 'POST' | 'PUT' | 'DELETE'} ${string}`,
+  expected: MatrixEntry['expected'],
+  body?: (voting: VotingFixtures) => unknown,
+): MatrixEntry {
+  const [method = '', path = ''] = route.split(' ');
+  return {
+    routeKey: `${method} ${LISTS}/:listId${path}`,
+    expected,
+    buildRequest: async (ctx) => {
+      const voting = await ctx.voting();
+      const url = `${LISTS}/${voting.ready.id}${path.replace(':seatId', seatOf(voting.ready, 'NL'))}`;
       return body ? jsonRequest(method, url, body(voting)) : { method, path: url };
     },
   };
@@ -54,36 +73,40 @@ export const VOTING_MATRIX: MatrixEntry[] = [
   onSession('PUT /ballots', 'ready', adminOnly(200), () => ({
     ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['A', 'B'] }],
   })),
-  onSession('GET /voters', 'ready', adminOnly(200)),
-  onSession('POST /voters', 'ready', adminOnly(201), () => ({
+  onList('GET ', adminOnly(200)),
+  onList('POST /seats', adminOnly(201), () => ({
     voters: [{ voterIdentifier: 'IT', label: 'ESN Italy' }],
   })),
-  onSession('GET /voters/template', 'ready', adminOnly(200)),
   onSession('GET /voters/export', 'ready', adminOnly(200)),
   {
-    routeKey: `POST ${BASE}/:id/voters/import`,
+    routeKey: `GET ${LISTS}/template`,
+    expected: adminOnly(200),
+    buildRequest: async () => ({ method: 'GET', path: `${LISTS}/template` }),
+  },
+  {
+    routeKey: `GET ${LISTS}/holder-candidates`,
+    expected: adminOnly(200),
+    buildRequest: async () => ({ method: 'GET', path: `${LISTS}/holder-candidates` }),
+  },
+  onList('GET /export', adminOnly(200)),
+  {
+    routeKey: `POST ${LISTS}/:listId/import`,
     expected: adminOnly(201),
     buildRequest: async (ctx) => {
       const form = new FormData();
       form.append('file', new File(['voterIdentifier,label\nIT,ESN Italy\n'], 'roll.csv'));
       const { ready } = await ctx.voting();
-      return { method: 'POST', path: `${BASE}/${ready.id}/voters/import`, body: form };
+      return { method: 'POST', path: `${LISTS}/${ready.id}/import`, body: form };
     },
   },
-  {
-    routeKey: `POST ${BASE}/:id/voters/import-from-session`,
-    expected: adminOnly(201),
-    buildRequest: async (ctx) => {
-      const { ready, other } = await ctx.voting();
-      return jsonRequest('POST', `${BASE}/${ready.id}/voters/import-from-session`, {
-        sourceSessionId: other.id,
-      });
-    },
-  },
+  onList('POST /copy', adminOnly(201), ({ other }) => ({ fromListId: other.id })),
   // The session has no event, which is only checked after the permission.
-  onSession('POST /voters/from-weights', 'ready', adminOnly(400)),
-  onSession('DELETE /voters/:ticketId', 'ready', adminOnly(200)),
-  onSession('GET /holder-candidates', 'ready', adminOnly(200)),
+  onList('POST /from-organisations', adminOnly(400)),
+  onList('DELETE /seats/:seatId', adminOnly(200)),
+  onList('PUT /seats/:seatId/holder', adminOnly(200), () => ({ newHolderUserId: 'delegate_it' })),
+  onList('GET /seats/:seatId/history', adminOnly(200)),
+  onList('GET /registered-voters', adminOnly(200)),
+  onList('POST /registered-voters', adminOnly(200)),
   onSession('PUT /plan', 'ready', adminOnly(200), () => ({
     startsAt: inMinutes(10),
     endsAt: inMinutes(30),
@@ -98,12 +121,6 @@ export const VOTING_MATRIX: MatrixEntry[] = [
     idempotencyKey: 'matrix',
     choices: choicesFor(open, 0),
   })),
-  onSession('POST /tickets/:ticketId/reassign', 'open', adminOnly(200), () => ({
-    newHolderUserId: 'delegate_it',
-  })),
-  onSession('GET /registered-voters', 'open', adminOnly(200)),
-  onSession('POST /registered-voters', 'open', adminOnly(200)),
-  onSession('GET /tickets/:ticketId/history', 'open', adminOnly(200)),
   onSession('POST /tickets/:ticketId/guest-code', 'open', adminOnly(201), () => ({})),
   onSession('GET /quorum', 'open', adminOnly(200)),
   onSession('GET /results', 'published', signedIn(200)),

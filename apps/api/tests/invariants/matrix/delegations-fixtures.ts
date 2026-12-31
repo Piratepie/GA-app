@@ -21,10 +21,6 @@ export async function createDelegationsFixtures(
   await expectOk(
     admin('PUT', `/events/${eventId}`, { name: 'Matrix Event', startsOn: dayFromNow(90) }),
   );
-  await bundle.deps.prisma.appConfiguration.update({
-    where: { id: 1 },
-    data: { gaRules: { delegationDocumentRequired: false } },
-  });
   const registered = await expectOk(
     admin<DelegationDto>('PUT', `/delegations/${eventId}/${ids.IT}`, votingDelegate('delegate_it')),
   );

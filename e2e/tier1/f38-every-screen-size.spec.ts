@@ -170,7 +170,7 @@ async function createContent(admin: ApiClient) {
     await admin.put(`/api/v1/voting-sessions/${vote.id}/ballots`, {
       ballots: [{ text: LONG_NAME, majorityType: 'SIMPLE', options: ['In favour', LONG_NAME] }],
     });
-    await admin.post(`/api/v1/voting-sessions/${vote.id}/voters`, {
+    await admin.post(`/api/v1/seat-lists/${vote.id}/seats`, {
       voters: ['A', 'B'].map((letter) => ({
         voterIdentifier: `${letter}-${run}-a-long-identifier`,
         label: `${LONG_NAME} ${letter}`,
@@ -192,13 +192,6 @@ async function createContent(admin: ApiClient) {
     name: event.name,
     startsOn: futureIso(90 * 24 * 60).slice(0, 10),
   });
-  const published = await admin.get<{ organisations: object[] }>('/api/v1/national-organisations');
-  const weights = await admin.put(`/api/v1/voting-weights/${event.id}`, {
-    hasOnlineVoting: false,
-    equalShare: { numerator: 1, denominator: 2 },
-    basis: published.body.organisations,
-  });
-  expect(weights.status).toBe(200);
   const proposal = await admin.post<{ id: string; updatedAt: string }>('/api/v1/proposals', {
     eventId: event.id,
     kind: 'STATUTES',
@@ -253,7 +246,7 @@ async function createContent(admin: ApiClient) {
   );
   expect(delegation.status).toBe(200);
   // A seat that does not follow the registrations yet, so that the voter list says so.
-  await admin.post(`/api/v1/voting-sessions/${votes[0]}/voters`, {
+  await admin.post(`/api/v1/seat-lists/${votes[0]}/seats`, {
     voters: [{ voterIdentifier: 'QX', label: `${LONG_NAME} QX`, weight: 50 }],
   });
   const agenda = `/api/v1/agenda/${event.id}`;
@@ -354,7 +347,6 @@ async function createContent(admin: ApiClient) {
       '/voting/search',
       `/voting/delegates?event=${event.id}`,
       `/voting/delegates/edit?event=${event.id}&organisation=${organisation.body.id}`,
-      `/voting/weights?event=${event.id}`,
       `/voting/${votes[0]}/manage`,
       `/voting/${votes[0]}/manage?tab=voters`,
       `/voting/${votes[1]}/manage`,
@@ -367,7 +359,6 @@ async function createContent(admin: ApiClient) {
       ...[
         'general',
         'modules',
-        'assembly',
         'access',
         'roles',
         'emails',

@@ -58,7 +58,7 @@ test.describe
         await adminClient.put(`/api/v1/voting-sessions/${vote.id}/ballots`, {
           ballots: [{ text: 'Statutory', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
         });
-        await adminClient.post(`/api/v1/voting-sessions/${vote.id}/voters`, {
+        await adminClient.post(`/api/v1/seat-lists/${vote.id}/seats`, {
           voters: [
             {
               voterIdentifier: `IT-${runId}`,

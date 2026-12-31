@@ -115,7 +115,7 @@ test.describe
           ).toBe(200);
           expect(
             (
-              await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+              await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
                 voters: [
                   {
                     voterIdentifier: `IT-STAT-${runId}`,

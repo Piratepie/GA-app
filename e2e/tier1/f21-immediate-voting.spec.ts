@@ -1,17 +1,16 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
-  AT_LEAST_TWO_THIRDS,
   assertWcagAA,
   createVotingSession,
   deleteVotingSession,
   e2eEnv,
   expect,
   loginAs,
+  openInRoom,
   PERSONAS,
   parseXlsxBuffer,
   test,
   uniqueRunId,
-  withMajority,
 } from '../fixtures/index.js';
 
 async function setupImmediateSession(
@@ -25,20 +24,17 @@ async function setupImmediateSession(
     type: 'IMMEDIATE',
     isWeighted: true,
     publishedSince: new Date().toISOString(),
-    scrutineers: [PERSONAS.scrutineer.id],
   });
   expect(
     (
-      await withMajority(adminClient, AT_LEAST_TWO_THIRDS, () =>
-        adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-          ballots: [{ text: `Show of Hands ${runId}`, majorityType, options: ['Yes', 'No'] }],
-        }),
-      )
+      await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+        ballots: [{ text: `Show of Hands ${runId}`, majorityType, options: ['Yes', 'No'] }],
+      })
     ).status,
   ).toBe(200);
   expect(
     (
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `I1-${runId}`,
@@ -63,6 +59,7 @@ async function setupImmediateSession(
     ).status,
   ).toBe(201);
 
+  await openInRoom(adminClient, session.id);
   const d = await adminClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${session.id}`);
   const b = d.body.ballots?.[0];
   return {
@@ -88,7 +85,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     );
 
     try {
-      const saveDraft = await scrutClient.post(
+      const saveDraft = await adminClient.post(
         `/api/v1/voting-sessions/${session.id}/immediate-results`,
         {
           publish: false,
@@ -119,7 +116,6 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     clientAs,
   }) => {
     const runId = uniqueRunId('imm2');
-    const scrutClient = await clientAs('scrutineer');
     const delClient = await clientAs('delegateNL');
     const { session, ballotId, yesId, noId, ticketIds } = await setupImmediateSession(
       adminClient,
@@ -129,7 +125,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     try {
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/immediate-results`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/immediate-results`, {
             publish: true,
             participantSeatIds: ticketIds,
             ballotCounts: [
@@ -157,14 +153,14 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     }
   });
 
-  test('T1-F21-03: Admin publishes IMMEDIATE results with exact-fraction threshold of at least two thirds (66/99) @m2', async ({
+  test('T1-F21-03: Admin publishes IMMEDIATE results with exact-fraction threshold of two thirds (67/99) @m2', async ({
     adminClient,
   }) => {
     const runId = uniqueRunId('imm3');
     const { session, ballotId, yesId, noId, ticketIds } = await setupImmediateSession(
       adminClient,
       runId,
-      AT_LEAST_TWO_THIRDS.id,
+      'TWO_THIRDS',
       [33, 33, 33],
     );
 
@@ -177,7 +173,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
           ballotCounts: [
             {
               ballotId,
-              optionWeights: { [yesId]: 66, [noId]: 33 },
+              optionWeights: { [yesId]: 67, [noId]: 32 },
               abstainWeight: 0,
             },
           ],
@@ -209,7 +205,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     try {
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/immediate-results`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/immediate-results`, {
             publish: true,
             participantSeatIds: ticketIds,
             ballotCounts: [
@@ -240,7 +236,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginAs(page, PERSONAS.scrutineer.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
       await expect(page.getByText(`Show of Hands ${runId}`)).toBeVisible();
       await page.getByRole('button', { name: /save & publish|publish/i }).click();
@@ -261,7 +257,7 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginAs(page, PERSONAS.scrutineer.id);
+      await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
       await page.getByRole('switch', { name: 'Write down how each seat votes' }).click();
       const seat = (number: number) =>

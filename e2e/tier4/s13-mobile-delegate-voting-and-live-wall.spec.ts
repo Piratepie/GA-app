@@ -60,7 +60,6 @@ test.describe('Tier 4 — S13: Mobile Delegate Plenary Journey Across Live Wall 
         isWeighted: false,
         eventId: evt.id,
         publishedSince: new Date().toISOString(),
-        scrutineers: [PERSONAS.scrutineer.id],
       });
       sessionId = session.id;
 
@@ -79,7 +78,7 @@ test.describe('Tier 4 — S13: Mobile Delegate Plenary Journey Across Live Wall 
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `NL-${runId}`,

@@ -1,10 +1,4 @@
-import {
-  type AdminConfiguration,
-  type ApiErrorResponse,
-  DEFAULT_MAJORITIES,
-  type Majority,
-  type UpdateConfigurationInput,
-} from '@ga-app/shared';
+import type { AdminConfiguration, ApiErrorResponse } from '@ga-app/shared';
 import { createSessionCookie, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ensureDefaults } from '../../src/core/db/defaults.js';
@@ -82,12 +76,11 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
   const settings = async (client: ApiClient) =>
     expectOk(client<AdminConfiguration>('GET', '/configurations'));
 
-  it('changes only what was sent, also inside the rules and the role mapping', async () => {
+  it('changes only what was sent, also inside the role mapping', async () => {
     const admin = await apiAs(bundle, 'admin');
     const before = await settings(admin);
     const change = {
       openLoginConfirmed: true,
-      gaRules: { maxProxies: 7 },
       roleMapping: { LOCAL_LEVEL: ['local.other'] },
     };
     await expectOk(admin('PATCH', '/configurations', change));
@@ -97,42 +90,9 @@ describe('Configurations & Email Templates Integration (PostgreSQL 18)', () => {
       ...before,
       appTitle: 'GA 2027',
       openLoginConfirmed: true,
-      gaRules: { ...before.gaRules, ...change.gaRules },
       roleMapping: { ...before.roleMapping, ...change.roleMapping },
       updatedAt: expect.any(String),
     });
-  });
-
-  it('keeps a majority as long as one of the assembly rules needs it', async () => {
-    const admin = await apiAs(bundle, 'admin');
-    const threeQuarters: Majority = {
-      id: 'three-quarters',
-      name: 'Three quarters',
-      needed: { numerator: 3, denominator: 4 },
-      isInclusive: true,
-      countedOver: 'ALL_VOTES',
-    };
-    const save = (change: UpdateConfigurationInput) =>
-      admin<ApiErrorResponse>('PATCH', '/configurations', change);
-    const refused = { status: 400, body: { error: { code: 'MAJORITY_IN_USE' } } };
-
-    expect(await save({ gaRules: { statutesMajority: threeQuarters.id } })).toMatchObject(refused);
-    // Added and used at the same time.
-    const majorities = [...DEFAULT_MAJORITIES, threeQuarters];
-    const add = { from: DEFAULT_MAJORITIES, to: majorities };
-    const remove = { from: majorities, to: DEFAULT_MAJORITIES };
-    await expectOk(save({ majorities: add, gaRules: { statutesMajority: threeQuarters.id } }));
-    expect(await settings(admin)).toMatchObject({
-      majorities,
-      gaRules: { statutesMajority: threeQuarters.id },
-    });
-    expect(await save({ majorities: remove })).toMatchObject(refused);
-    // Somebody who still sees the old list does not undo the new one.
-    expect(await save({ majorities: add })).toMatchObject({
-      status: 409,
-      body: { error: { code: 'MAJORITIES_CHANGED' } },
-    });
-    await expectOk(save({ majorities: remove, gaRules: { statutesMajority: 'TWO_THIRDS' } }));
   });
 
   it('does not undo a ban or a new administrator when two people save at the same time', async () => {

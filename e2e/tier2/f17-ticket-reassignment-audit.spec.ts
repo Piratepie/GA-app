@@ -19,12 +19,11 @@ async function setupActiveReassignSession(
     type: 'FORM_SECRET',
     isWeighted: false,
     publishedSince: new Date().toISOString(),
-    scrutineers: [PERSONAS.scrutineer.id],
   });
   await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
     ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
   });
-  await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+  await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
     voters: [
       {
         voterIdentifier: `T1-${runId}`,
@@ -55,7 +54,6 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
     clientAs,
   }) => {
     const runId = uniqueRunId('rn1');
-    const scrutClient = await clientAs('scrutineer');
     const nlClient = await clientAs('delegateNL');
     const { session, ballotId, yesId, ticketId } = await setupActiveReassignSession(
       adminClient,
@@ -65,10 +63,10 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
     try {
       expect(
         (
-          await scrutClient.post(
-            `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/reassign`,
-            { newHolderUserId: PERSONAS.delegateIT.id, reason: 'Handover' },
-          )
+          await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${ticketId}/holder`, {
+            newHolderUserId: PERSONAS.delegateIT.id,
+            reason: 'Handover',
+          })
         ).status,
       ).toBe(200);
 
@@ -89,7 +87,6 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
     clientAs,
   }) => {
     const runId = uniqueRunId('rn2');
-    const scrutClient = await clientAs('scrutineer');
     const nlClient = await clientAs('delegateNL');
     const { session, ballotId, yesId, ticketId } = await setupActiveReassignSession(
       adminClient,
@@ -107,15 +104,15 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
         ).status,
       ).toBe(200);
 
-      const reassignScrut = await scrutClient.post(
-        `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/reassign`,
+      const reassignScrut = await adminClient.put(
+        `/api/v1/seat-lists/${session.id}/seats/${ticketId}/holder`,
         { newHolderUserId: PERSONAS.delegateIT.id, reason: 'Too late' },
       );
       expect(reassignScrut.status).toBe(409);
       assertCanonicalError(reassignScrut);
 
-      const reassignAdmin = await adminClient.post(
-        `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/reassign`,
+      const reassignAdmin = await adminClient.put(
+        `/api/v1/seat-lists/${session.id}/seats/${ticketId}/holder`,
         { newHolderUserId: PERSONAS.delegateIT.id, reason: 'Admin too late' },
       );
       expect(reassignAdmin.status).toBe(409);
@@ -135,10 +132,10 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
     try {
       for (const role of ['delegateNL', 'delegateIT', 'restrictedUser'] as const) {
         const client = await clientAs(role);
-        const res = await client.post(
-          `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/reassign`,
-          { newHolderUserId: PERSONAS.delegateIT.id, reason: 'Unauthorized' },
-        );
+        const res = await client.put(`/api/v1/seat-lists/${session.id}/seats/${ticketId}/holder`, {
+          newHolderUserId: PERSONAS.delegateIT.id,
+          reason: 'Unauthorized',
+        });
         expect(res.status).toBe(403);
         assertCanonicalError(res);
       }
@@ -159,7 +156,7 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
     );
 
     try {
-      const votersRes = await scrutClient.get(`/api/v1/voting-sessions/${session.id}/voters`);
+      const votersRes = await scrutClient.get(`/api/v1/voting-sessions/${session.id}`);
       expect(votersRes.status).toBe(200);
       expect(votersRes.rawText).not.toContain('guestCodeHash');
       expect(votersRes.rawText).not.toContain('"token"');
@@ -169,7 +166,7 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
       );
       expect(tokenRoute.status).toBe(404);
 
-      const proxyCheat = await scrutClient.post(`/api/v1/voting-sessions/${session.id}/vote`, {
+      const proxyCheat = await adminClient.post(`/api/v1/voting-sessions/${session.id}/vote`, {
         ticketId,
         idempotencyKey: `cheat-${runId}`,
         choices: [{ ballotId, optionId: yesId }],
@@ -182,32 +179,30 @@ test.describe('Tier 2 — F17: Ticket Reassignment Security & Core Invariant #6'
 
   test('T2-F17-05: Reassigning after session ends or with invalid/empty newHolderUserId is rejected @m2', async ({
     adminClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('rn5');
-    const scrutClient = await clientAs('scrutineer');
     const { session, ticketId } = await setupActiveReassignSession(adminClient, runId);
 
     try {
-      const emptyUser = await scrutClient.post(
-        `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/reassign`,
+      const emptyUser = await adminClient.put(
+        `/api/v1/seat-lists/${session.id}/seats/${ticketId}/holder`,
         { newHolderUserId: '', reason: 'Blank' },
       );
       expect([400, 404]).toContain(emptyUser.status);
       assertCanonicalError(emptyUser);
 
-      const ghostUser = await scrutClient.post(
-        `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/reassign`,
+      const ghostUser = await adminClient.put(
+        `/api/v1/seat-lists/${session.id}/seats/${ticketId}/holder`,
         { newHolderUserId: 'ghost_user_xyz', reason: 'Ghost' },
       );
       expect([400, 404]).toContain(ghostUser.status);
       assertCanonicalError(ghostUser);
 
-      expect((await scrutClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
+      expect((await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
         200,
       );
-      const afterEnd = await scrutClient.post(
-        `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/reassign`,
+      const afterEnd = await adminClient.put(
+        `/api/v1/seat-lists/${session.id}/seats/${ticketId}/holder`,
         { newHolderUserId: PERSONAS.delegateIT.id, reason: 'Ended' },
       );
       expect([400, 409]).toContain(afterEnd.status);

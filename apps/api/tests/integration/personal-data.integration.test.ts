@@ -111,7 +111,7 @@ describe('Personal data (PostgreSQL 18)', () => {
       seats: [{ voterIdentifier: 'NL', label: 'ESN Netherlands', holderUserId: 'delegate_nl' }],
     });
     const reassign = (newHolderUserId: string) =>
-      admin('POST', `/voting-sessions/${session.id}/tickets/${seatOf(session, 'NL')}/reassign`, {
+      admin('PUT', `/seat-lists/${session.id}/seats/${seatOf(session, 'NL')}/holder`, {
         newHolderUserId,
         reason: 'Fell ill',
       });
@@ -133,7 +133,7 @@ describe('Personal data (PostgreSQL 18)', () => {
     const history = await expectOk(
       admin<{ changes: TicketHistoryDto[] }>(
         'GET',
-        `/voting-sessions/${session.id}/tickets/${seatOf(session, 'NL')}/history`,
+        `/seat-lists/${session.id}/seats/${seatOf(session, 'NL')}/history`,
       ),
     );
     expect(history.changes).toHaveLength(2);

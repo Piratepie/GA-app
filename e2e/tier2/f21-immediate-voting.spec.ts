@@ -4,6 +4,7 @@ import {
   createVotingSession,
   deleteVotingSession,
   expect,
+  openInRoom,
   PERSONAS,
   test,
   uniqueRunId,
@@ -15,12 +16,11 @@ async function setupImmNeg(adminClient: Parameters<typeof createVotingSession>[0
     type: 'IMMEDIATE',
     isWeighted: true,
     publishedSince: new Date().toISOString(),
-    scrutineers: [PERSONAS.scrutineer.id],
   });
   await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
     ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
   });
-  await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+  await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
     voters: [
       {
         voterIdentifier: `I1-${runId}`,
@@ -36,6 +36,7 @@ async function setupImmNeg(adminClient: Parameters<typeof createVotingSession>[0
       },
     ],
   });
+  await openInRoom(adminClient, session.id);
   const d = await adminClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${session.id}`);
   const b = d.body.ballots?.[0];
   return {
@@ -106,10 +107,8 @@ test.describe('Tier 2 — F21: IMMEDIATE Voting Security & Bug #1 Regression', (
 
   test('T2-F21-03: Counts exceeding totalSessionWeight, negative counts, or floats are rejected with 400 @m2', async ({
     adminClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('immbnd');
-    const scrutClient = await clientAs('scrutineer');
     const { session, ballotId, yesId, noId, ticketIds } = await setupImmNeg(adminClient, runId);
 
     try {
@@ -120,7 +119,7 @@ test.describe('Tier 2 — F21: IMMEDIATE Voting Security & Bug #1 Regression', (
       ];
 
       for (const optionWeights of invalidCases) {
-        const res = await scrutClient.post(
+        const res = await adminClient.post(
           `/api/v1/voting-sessions/${session.id}/immediate-results`,
           {
             publish: false,
@@ -138,16 +137,14 @@ test.describe('Tier 2 — F21: IMMEDIATE Voting Security & Bug #1 Regression', (
 
   test('T2-F21-04: Published IMMEDIATE results are immutable (409 on overwrite attempt) @m2 @security', async ({
     adminClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('immimmut');
-    const scrutClient = await clientAs('scrutineer');
     const { session, ballotId, yesId, noId, ticketIds } = await setupImmNeg(adminClient, runId);
 
     try {
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/immediate-results`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/immediate-results`, {
             publish: true,
             participantSeatIds: ticketIds,
             ballotCounts: [

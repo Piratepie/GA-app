@@ -7,6 +7,7 @@ import {
   e2eEnv,
   expect,
   loginAs,
+  openInRoom,
   PERSONAS,
   readCheckInCode,
   test,
@@ -28,9 +29,8 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
       type: 'ROLL_CALL',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${rc.id}/voters`, {
+    await adminClient.post(`/api/v1/seat-lists/${rc.id}/seats`, {
       voters: [
         {
           voterIdentifier: `NL-${runId}`,
@@ -52,12 +52,11 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
       type: 'IMMEDIATE',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
-    await scrutClient.put(`/api/v1/voting-sessions/${imm.id}/ballots`, {
+    await adminClient.put(`/api/v1/voting-sessions/${imm.id}/ballots`, {
       ballots: [{ text: `HandsMotion ${runId}`, majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${imm.id}/voters`, {
+    await adminClient.post(`/api/v1/seat-lists/${imm.id}/seats`, {
       voters: [
         {
           voterIdentifier: `NL-${runId}`,
@@ -74,6 +73,8 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
       ],
     });
 
+    for (const { id } of [rc, imm]) await openInRoom(adminClient, id);
+
     const scrutCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const scrutPage = await scrutCtx.newPage();
     const scrutGuard = attachZeroThirdPartyGuard(scrutPage);
@@ -87,9 +88,9 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
     const nlGuard = attachZeroThirdPartyGuard(nlPage);
 
     try {
-      await loginAs(scrutPage, PERSONAS.scrutineer.id);
+      await loginAs(scrutPage, PERSONAS.admin.id);
       await scrutPage.goto(`${e2eEnv.baseUrl}/voting/${rc.id}/manage`);
-      await expect(scrutPage.getByText('Check-in open')).toBeVisible();
+      await expect(scrutPage.getByText('Open', { exact: true })).toBeVisible();
       await assertWcagAA(scrutPage, 'S05 Roll Call QR');
 
       await scrutPage.getByRole('button', { name: 'Check-in code' }).click();
@@ -101,7 +102,7 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
       await scrutPage.getByRole('link', { name: 'Close projector' }).click();
       await expect(scrutPage).toHaveURL(/\/manage$/);
 
-      const code = await readCheckInCode(scrutClient, rc.id);
+      const code = await readCheckInCode(adminClient, rc.id);
       expect(
         (await nlClient.post(`/api/v1/voting-sessions/${rc.id}/roll-call/check-in`, code)).status,
       ).toBe(200);
@@ -110,7 +111,7 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
       const allSeats = (rcDetail.body.tickets ?? []).map((t) => t.id);
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${rc.id}/roll-call/results`, {
+          await adminClient.post(`/api/v1/voting-sessions/${rc.id}/roll-call/results`, {
             presentSeatIds: allSeats,
             publish: true,
           })
@@ -136,7 +137,7 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
 
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${imm.id}/immediate-results`, {
+          await adminClient.post(`/api/v1/voting-sessions/${imm.id}/immediate-results`, {
             publish: true,
             participantSeatIds: immSeats,
             ballotCounts: [

@@ -71,7 +71,7 @@ test.describe('Tier 1 — F41: Follow and notify', () => {
       await adminClient.put(`/api/v1/voting-sessions/${vote.id}/ballots`, {
         ballots: [{ text: 'Approve?', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${vote.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${vote.id}/seats`, {
         voters: [{ voterIdentifier: 'NL', label: 'NL', holderUserId: PERSONAS.delegateNL.id }],
       });
       const start = await adminClient.post(`/api/v1/voting-sessions/${vote.id}/start`, {

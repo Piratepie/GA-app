@@ -26,17 +26,15 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       name: `Weighted ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: true,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
     const sU = await createVotingSession(adminClient, {
       name: `Unweighted ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: false,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
-      const addW = await scrutClient.post(`/api/v1/voting-sessions/${sW.id}/voters`, {
+      const addW = await adminClient.post(`/api/v1/seat-lists/${sW.id}/seats`, {
         voters: [
           {
             voterIdentifier: `NL-${runId}`,
@@ -60,7 +58,7 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       });
       expect([200, 201]).toContain(addW.status);
 
-      const addU = await scrutClient.post(`/api/v1/voting-sessions/${sU.id}/voters`, {
+      const addU = await adminClient.post(`/api/v1/seat-lists/${sU.id}/seats`, {
         voters: [
           {
             voterIdentifier: `U1-${runId}`,
@@ -79,14 +77,14 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       expect([200, 201]).toContain(addU.status);
 
       const listW = await scrutClient.get<{ tickets: VotingTicketDto[]; totalWeight?: number }>(
-        `/api/v1/voting-sessions/${sW.id}/voters`,
+        `/api/v1/voting-sessions/${sW.id}`,
       );
       expect(listW.status).toBe(200);
       const sumW = listW.body.tickets.reduce((acc, t) => acc + t.weight, 0);
       expect(sumW).toBe(1_000_042);
 
       const listU = await scrutClient.get<{ tickets: VotingTicketDto[] }>(
-        `/api/v1/voting-sessions/${sU.id}/voters`,
+        `/api/v1/voting-sessions/${sU.id}`,
       );
       expect(listU.status).toBe(200);
       expect(listU.body.tickets.reduce((acc, t) => acc + t.weight, 0)).toBe(2);
@@ -120,7 +118,7 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
 
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `SEAT-NL-${runId}`,
@@ -175,7 +173,7 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
     try {
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `AUTO-${runId}`,
@@ -198,7 +196,7 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       }
 
       const roll = await adminClient.get<{ tickets: VotingTicketDto[] }>(
-        `/api/v1/voting-sessions/${session.id}/voters`,
+        `/api/v1/voting-sessions/${session.id}`,
       );
       expect(roll.status).toBe(200);
       const seat = roll.body.tickets.find((t) => t.voterIdentifier === `AUTO-${runId}`);
@@ -218,19 +216,15 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       name: `Excel1 ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: true,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
     const s2 = await createVotingSession(adminClient, {
       name: `Csv2 ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: true,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
-      const tplDl = await scrutClient.downloadBinary(
-        `/api/v1/voting-sessions/${s1.id}/voters/template`,
-      );
+      const tplDl = await adminClient.downloadBinary(`/api/v1/seat-lists/template`);
       expect(tplDl.status).toBe(200);
       const parsedTpl = await parseXlsxBuffer(tplDl.buffer);
       expect(parsedTpl.sheetNames.length).toBeGreaterThanOrEqual(1);
@@ -257,29 +251,23 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       ];
 
       const xlsxBuf = await buildVoterRollXlsx(rows);
-      const importXlsx = await scrutClient.uploadMultipart(
-        `/api/v1/voting-sessions/${s1.id}/voters/import`,
-        {
-          file: {
-            name: 'voters.xlsx',
-            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            buffer: xlsxBuf,
-          },
+      const importXlsx = await adminClient.uploadMultipart(`/api/v1/seat-lists/${s1.id}/import`, {
+        file: {
+          name: 'voters.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          buffer: xlsxBuf,
         },
-      );
+      });
       expect([200, 201]).toContain(importXlsx.status);
 
       const csvBuf = buildVoterRollCsv(rows);
-      const importCsv = await scrutClient.uploadMultipart(
-        `/api/v1/voting-sessions/${s2.id}/voters/import`,
-        {
-          file: {
-            name: 'voters.csv',
-            mimeType: 'text/csv',
-            buffer: csvBuf,
-          },
+      const importCsv = await adminClient.uploadMultipart(`/api/v1/seat-lists/${s2.id}/import`, {
+        file: {
+          name: 'voters.csv',
+          mimeType: 'text/csv',
+          buffer: csvBuf,
         },
-      );
+      });
       expect([200, 201]).toContain(importCsv.status);
 
       const expDl = await scrutClient.downloadBinary(
@@ -306,19 +294,17 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
       name: `Old ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: true,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
     const sNew = await createVotingSession(adminClient, {
       name: `New ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: true,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${sOld.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${sOld.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `C1-${runId}`,
@@ -337,14 +323,13 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
         ).status,
       ).toBe(201);
 
-      const copyRes = await scrutClient.post(
-        `/api/v1/voting-sessions/${sNew.id}/voters/import-from-session`,
-        { sourceSessionId: sOld.id },
-      );
+      const copyRes = await adminClient.post(`/api/v1/seat-lists/${sNew.id}/copy`, {
+        fromListId: sOld.id,
+      });
       expect([200, 201]).toContain(copyRes.status);
 
       const newRoll = await scrutClient.get<{ tickets: VotingTicketDto[] }>(
-        `/api/v1/voting-sessions/${sNew.id}/voters`,
+        `/api/v1/voting-sessions/${sNew.id}`,
       );
       expect(newRoll.status).toBe(200);
       expect(newRoll.body.tickets).toHaveLength(2);
@@ -369,10 +354,10 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
 
     try {
       const addRes = await adminClient.post<{
-        tickets: VotingTicketDto[];
+        seats: VotingTicketDto[];
         warnings?: unknown[];
         missingHolderCount?: number;
-      }>(`/api/v1/voting-sessions/${session.id}/voters`, {
+      }>(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `GUEST-${runId}`,
@@ -389,7 +374,7 @@ test.describe('Tier 1 — F15: Voter Roll, Integer Weights, Proxies & ExcelJS Im
         tickets: VotingTicketDto[];
         warnings?: unknown[];
         missingHolderCount?: number;
-      }>(`/api/v1/voting-sessions/${session.id}/voters`);
+      }>(`/api/v1/voting-sessions/${session.id}`);
       expect(roll.status).toBe(200);
       expect(roll.body.tickets).toHaveLength(1);
     } finally {

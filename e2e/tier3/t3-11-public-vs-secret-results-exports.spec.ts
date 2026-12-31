@@ -27,24 +27,22 @@ test.describe('Tier 3 — T3-11: FORM_PUBLIC vs FORM_SECRET Side-by-Side × DB S
       type: 'FORM_PUBLIC',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
     const sec = await createVotingSession(adminClient, {
       name: `SEC ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
       for (const s of [pub, sec]) {
-        await scrutClient.put(`/api/v1/voting-sessions/${s.id}/ballots`, {
+        await adminClient.put(`/api/v1/voting-sessions/${s.id}/ballots`, {
           ballots: [
             { text: `Motion ${runId}`, majorityType: 'SIMPLE', options: ['For', 'Against'] },
           ],
         });
-        await scrutClient.post(`/api/v1/voting-sessions/${s.id}/voters`, {
+        await adminClient.post(`/api/v1/seat-lists/${s.id}/seats`, {
           voters: [
             {
               voterIdentifier: `NL-${s.id}`,
@@ -66,7 +64,7 @@ test.describe('Tier 3 — T3-11: FORM_PUBLIC vs FORM_SECRET Side-by-Side × DB S
             },
           ],
         });
-        await scrutClient.post(`/api/v1/voting-sessions/${s.id}/start`, {
+        await adminClient.post(`/api/v1/voting-sessions/${s.id}/start`, {
           endsAt: futureIso(20),
           timezone: 'Europe/Brussels',
           sendOpenEmail: false,
@@ -96,9 +94,9 @@ test.describe('Tier 3 — T3-11: FORM_PUBLIC vs FORM_SECRET Side-by-Side × DB S
           choices: [{ ballotId: b?.id, optionId: agId }],
         });
 
-        await scrutClient.post(`/api/v1/voting-sessions/${s.id}/stop`);
+        await adminClient.post(`/api/v1/voting-sessions/${s.id}/stop`);
         expect((await nlClient.get(`/api/v1/voting-sessions/${s.id}/results`)).status).toBe(403);
-        await scrutClient.post(`/api/v1/voting-sessions/${s.id}/publish-results`);
+        await adminClient.post(`/api/v1/voting-sessions/${s.id}/publish-results`);
       }
 
       const pubRes = await nlClient.get(`/api/v1/voting-sessions/${pub.id}/results`);

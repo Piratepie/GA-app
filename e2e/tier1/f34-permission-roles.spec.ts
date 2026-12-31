@@ -9,7 +9,6 @@ import {
   expect,
   loginAs,
   PERSONAS,
-  pastIso,
   test,
   uniqueRunId,
 } from '../fixtures/index.js';
@@ -119,12 +118,12 @@ test.describe('Tier 1 — F34: Permission roles', () => {
         await expect(page.getByRole('button', { name: 'New vote' })).toHaveCount(0);
         await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
         await expect(page.getByRole('heading', { name: session.name })).toBeVisible();
-        await expect(page.getByText('Audit, read only')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Publish vote' })).toHaveCount(0);
-        for (const name of ['Edit details', 'More actions']) {
+        await expect(page.getByText('You are checking this vote.')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Show to members' })).toHaveCount(0);
+        for (const name of ['Edit details', 'More actions', 'Open voting']) {
           await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
         }
-        await page.getByRole('tab', { name: 'Ballots' }).click();
+        await page.getByRole('tab', { name: 'Questions' }).click();
         await expect(page.getByText('Approve the budget?')).toBeVisible();
         await expect(page.getByRole('button', { name: /edit|add/i })).toHaveCount(0);
         await page.getByRole('tab', { name: 'Voters' }).click();
@@ -134,64 +133,6 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       });
     } finally {
       await deleteVotingSession(adminClient, session.id);
-    }
-  });
-
-  test('T1-F34-03: A check-in helper of one roll call can tick people there and nowhere else @ui', async ({
-    adminClient,
-    clientAs,
-    page,
-  }) => {
-    const rollCall = { type: 'ROLL_CALL', isWeighted: false, publishedSince: pastIso(60) };
-    const mine = await createVotingSession(adminClient, {
-      ...rollCall,
-      name: uniqueRunId('Plenary'),
-    });
-    const other = await createVotingSession(adminClient, {
-      ...rollCall,
-      name: uniqueRunId('Other'),
-    });
-    try {
-      const seats = await adminClient.post(`/api/v1/voting-sessions/${mine.id}/voters`, {
-        voters: [
-          {
-            voterIdentifier: 'ROMA',
-            label: 'ESN Roma',
-            weight: 1,
-            holderUserId: PERSONAS.delegateIT.id,
-          },
-        ],
-      });
-      expect(seats.status, seats.rawText).toBeLessThan(300);
-
-      await loginAs(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/voting/${mine.id}/manage`);
-      await page.getByRole('button', { name: 'Edit details' }).click();
-      const editor = page.getByRole('dialog', { name: 'Edit vote' });
-      await editor.getByRole('tab', { name: 'Team' }).click();
-      await editor.getByRole('button', { name: 'Add helper' }).click();
-      await page.getByLabel('ESN username of helper 1').fill(PERSONAS.delegateNL.id);
-      await page.getByLabel('Role of helper 1').selectOption({ label: 'Check-in helper' });
-      await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-
-      const helper = await clientAs('delegateNL');
-      const publish = await helper.post(`/api/v1/voting-sessions/${mine.id}/publish-results`);
-      expect(publish.status).toBe(403);
-      const elsewhere = await helper.put(`/api/v1/voting-sessions/${other.id}`, { name: 'x' });
-      expect(elsewhere.status).toBe(403);
-
-      await page.context().clearCookies();
-      await loginAs(page, PERSONAS.delegateNL.id);
-      await page.goto(`${e2eEnv.baseUrl}/voting/${mine.id}/manage`);
-      const seat = page.getByRole('checkbox', { name: /ESN Roma/ });
-      await seat.click();
-      await expect(seat).toBeChecked();
-      await expect(page.getByRole('button', { name: 'Edit details' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /publish/i })).toHaveCount(0);
-    } finally {
-      await deleteVotingSession(adminClient, mine.id);
-      await deleteVotingSession(adminClient, other.id);
     }
   });
 

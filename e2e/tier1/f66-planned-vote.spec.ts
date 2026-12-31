@@ -37,13 +37,13 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
       await expect(page.getByRole('dialog')).toHaveCount(0);
       const summary = /Voting opens on .+12:00.+ and closes on .+1:00/;
       await expect(page.getByText(summary)).toBeVisible();
-      await expect(page.getByText(/at least one ballot and one voter/)).toBeVisible();
+      await expect(page.getByText(/only open with a question and a voter/)).toBeVisible();
 
       const prepared = [
         await adminClient.put(`${path}/ballots`, {
           ballots: [{ text: 'The budget', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
         }),
-        await adminClient.post(`${path}/voters`, {
+        await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
           voters: [
             { voterIdentifier: 'NL', label: 'Netherlands', holderUserId: PERSONAS.delegateNL.id },
           ],
@@ -59,9 +59,9 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
       await expect(nl.getByRole('link', { name })).toHaveCount(0);
 
       await page.reload();
-      await expect(page.getByText(/at least one ballot and one voter/)).toHaveCount(0);
-      await page.getByRole('button', { name: 'Publish vote' }).click();
-      await expect(page.getByRole('button', { name: 'Start voting' })).toBeVisible();
+      await expect(page.getByText(/only open with a question and a voter/)).toHaveCount(0);
+      await page.getByRole('button', { name: 'Show to members' }).click();
+      await expect(page.getByRole('button', { name: 'Open voting' })).toBeVisible();
       await nl.reload();
       await expect(nl.getByText(/Opens .+12:00/)).toBeVisible();
       await nl.getByRole('link', { name, exact: true }).click();
@@ -92,26 +92,25 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
     const dialog = page.getByRole('dialog', { name: 'New vote' });
     const create = dialog.getByRole('button', { name: 'Create' });
     const voteName = dialog.getByLabel('Name', { exact: true });
-    const rulesTab = dialog.getByRole('tab', { name: 'Rules' });
+    const setupTab = dialog.getByRole('tab', { name: 'Setup' });
     const advancedTab = dialog.getByRole('tab', { name: 'Advanced' });
     await expect(dialog.getByLabel('Description')).toBeHidden();
-    await rulesTab.click();
+    await advancedTab.click();
     await create.click();
     await expect(voteName).toBeFocused();
     await voteName.fill(name);
     await advancedTab.click();
     await expect(dialog.getByLabel('Visibility')).toHaveValue('draft');
     await dialog.getByLabel('Description').fill('A vote to publish later');
-    await dialog.getByRole('switch', { name: 'Seats have different numbers of votes' }).check();
     await dialog.getByLabel('Visibility').selectOption('date');
     const publishAt = dialog.getByLabel('Publish at');
     await publishAt.clear();
-    await rulesTab.click();
+    await setupTab.click();
     await create.click();
     await expect(publishAt).toBeFocused();
     await publishAt.fill(`${TOMORROW}T09:00`);
     await assertWcagAA(page, 'Form of a vote with a publication time');
-    await rulesTab.click();
+    await setupTab.click();
     await create.click();
     await expect(page).toHaveURL(/\/manage$/);
     await expect(page.getByText(/Members will see this vote from .+9:00/)).toBeVisible();

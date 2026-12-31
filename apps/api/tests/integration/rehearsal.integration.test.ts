@@ -1,14 +1,13 @@
-import {
-  type AgendaDto,
-  DEFAULT_MAJORITIES,
-  type DelegationListDto,
-  type PostsListSchema,
-  type PracticePersonDto,
-  type RehearsalStatusDto,
-  type TopicsListDto,
-  type VotingResultsDto,
-  type VotingSessionDto,
-  type VotingSessionSummaryDto,
+import type {
+  AgendaDto,
+  DelegationListDto,
+  PostsListSchema,
+  PracticePersonDto,
+  RehearsalStatusDto,
+  TopicsListDto,
+  VotingResultsDto,
+  VotingSessionDto,
+  VotingSessionSummaryDto,
 } from '@ga-app/shared';
 import { createSessionCookie, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import pg from 'pg';
@@ -129,7 +128,6 @@ describe('Rehearsal (PostgreSQL 18)', () => {
       data: {
         votingEntityLabel: 'Member section',
         allowedCountries: ['Belgium'],
-        majorities: DEFAULT_MAJORITIES.toReversed(),
       },
     });
     expect(await start()).toMatchObject({ isRunning: true });
@@ -139,7 +137,6 @@ describe('Rehearsal (PostgreSQL 18)', () => {
     expect(config).toMatchObject({
       votingEntityLabel: 'Member section',
       allowedCountries: [],
-      majorities: DEFAULT_MAJORITIES.toReversed(),
       administrators: ['practice_chair'],
     });
     const agenda = await expectOk(chair<AgendaDto>('GET', '/agenda'));
@@ -237,19 +234,27 @@ describe('Rehearsal (PostgreSQL 18)', () => {
 
     // Roll call: the others check in, the trainee has to do it
     const rollCall = await findVote(chair, 'Roll call');
+    await expectOk(chair('POST', `/voting-sessions/${rollCall.id}/start`, {}));
     const others = PRACTICE_SEATS.length - 2;
     expect((await chair('POST', `/practice/voting-sessions/${rollCall.id}/check-in`)).body).toEqual(
       { count: others },
     );
+    const { tickets: missing } = await expectOk(
+      trainee<VotingSessionDto>('GET', `/voting-sessions/${rollCall.id}`),
+    );
+    for (const seat of missing) {
+      const url = `/voting-sessions/${rollCall.id}/tickets/${seat.id}/presence`;
+      await expectOk(chair('PUT', url, { present: true }));
+    }
 
     // Secret vote, with an e-mail to everybody and one to a real address
     const vote = await findVote(chair, 'Practice budget');
     const path = `/voting-sessions/${vote.id}`;
-    const guest = vote.tickets.find((seat) => seat.isGuest);
     expect((await chair('POST', `/practice${path}/vote`)).body).toMatchObject({
       error: { code: 'VOTING_NOT_STARTED' },
     });
     await expectOk(chair('POST', `${path}/start`, { endsAt: inMinutes(30), sendOpenEmail: true }));
+    const guest = (await findVote(chair, 'Practice budget')).tickets.find((seat) => seat.isGuest);
     const code = await expectOk(
       chair<{ voteUrl: string }>('POST', `${path}/tickets/${guest?.id}/guest-code`, {
         sendEmail: true,

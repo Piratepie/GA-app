@@ -1,4 +1,10 @@
-import type { AgendaDto, PostDto, SaveAgendaItemInput, VotingSessionDto } from '@ga-app/shared';
+import type {
+  AgendaDto,
+  PostDto,
+  SaveAgendaItemInput,
+  SeatListDto,
+  VotingSessionDto,
+} from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
@@ -58,21 +64,27 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     const agenda = await expectOk(admin<AgendaDto>('POST', `/agenda/${eventId}/items`, input));
     return agenda.items.at(-1)?.id ?? '';
   };
-  const inEvent = (session: VotingSessionDto) =>
-    expectOk(admin('PUT', `/voting-sessions/${session.id}`, { eventId }));
+  /** The first one brings the seats, and the others use them. */
+  const create = async (type: VotingSessionDto['type']) => {
+    const { seats } = await expectOk(admin<SeatListDto>('GET', `/seat-lists/${eventId}`));
+    return createVote(admin, {
+      type,
+      eventId,
+      isWeighted: true,
+      ...(seats.length === 0 ? { seats: SEATS } : {}),
+    });
+  };
   /** Everybody who is there votes: 7 for, 2 against. */
-  const hold = async (type: 'FORM_SECRET' | 'FORM_PUBLIC', publish = true) => {
-    const session = await createVote(admin, { type, seats: SEATS, isWeighted: true, start: false });
-    await inEvent(session);
-    await expectOk(
-      admin('POST', `/voting-sessions/${session.id}/start`, {
-        endsAt: new Date(Date.now() + 600_000).toISOString(),
-      }),
-    );
+  const hold = async (
+    type: 'FORM_SECRET' | 'FORM_PUBLIC',
+    { publish = true, present = ['NL', 'IT'] } = {},
+  ) => {
+    const session = await create(type);
     for (const [client, seat, choice] of [
       [nl, 'NL', 0],
       [italy, 'IT', 1],
     ] as const) {
+      if (!present.includes(seat)) continue;
       await expectOk(
         client('POST', `/voting-sessions/${session.id}/vote`, {
           ticketId: seatOf(session, seat),
@@ -86,13 +98,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     return session.id;
   };
   const rollCall = async () => {
-    const session = await createVote(admin, {
-      type: 'ROLL_CALL',
-      seats: SEATS,
-      isWeighted: true,
-      start: false,
-    });
-    await inEvent(session);
+    const session = await create('ROLL_CALL');
     await expectOk(
       admin('POST', `/voting-sessions/${session.id}/roll-call/results`, {
         presentSeatIds: [seatOf(session, 'NL'), seatOf(session, 'IT')],
@@ -165,7 +171,6 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     expect(text).toContain('Absent\n1\n10.00%\n');
     expect(text).toContain('Adopted: “Approve” had 77.78%.');
     // 30 days after the last day on the agenda.
-    expect(text).toContain('by Tuesday, 15 June 2027');
   });
 
   it('names voters for a public vote only', async () => {
@@ -184,7 +189,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     expect(text).toContain('The results of “Budget 2027” are under “First amendment”.');
 
     await bundle.prismaHandle.prisma.votingSession.deleteMany({});
-    await hold('FORM_SECRET', false);
+    await hold('FORM_SECRET', { publish: false });
     const draft = await minutes();
     expect(draft).toContain('their results are not published: “Budget 2027”');
     expect(draft).not.toContain('77.78%');
@@ -223,22 +228,8 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     expect(text).toContain('**Outcome:** Adopted: “Approve” had 77.78%.');
   });
 
-  it('uses the number of days from the settings', async () => {
-    await bundle.prismaHandle.prisma.appConfiguration.update({
-      where: { id: 1 },
-      data: { gaRules: { minutesDays: 14 } },
-    });
-    expect(await minutes()).toContain('by Thursday, 27 May 2027');
-  });
-
   it('reports no valid decision when quorum was not reached', async () => {
-    const rc = await createVote(admin, {
-      type: 'ROLL_CALL',
-      seats: SEATS,
-      isWeighted: true,
-      start: false,
-    });
-    await inEvent(rc);
+    const rc = await create('ROLL_CALL');
     // Only IT (weight 2 of 10) is present -> HALF_OF_VOTES quorum is not reached.
     await expectOk(
       admin('POST', `/voting-sessions/${rc.id}/roll-call/results`, {
@@ -246,7 +237,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
         publish: true,
       }),
     );
-    await hold('FORM_SECRET');
+    await hold('FORM_SECRET', { present: ['IT'] });
 
     const response = await bundle.app.request(`/api/v1/minutes/${eventId}`, {
       headers: { cookie: admin.cookie ?? '' },

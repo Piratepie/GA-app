@@ -1,6 +1,5 @@
 import type { AuthUserDto } from '../fixtures/index.js';
 import {
-  AT_LEAST_TWO_THIRDS,
   assertWcagAA,
   e2eEnv,
   expect,
@@ -17,7 +16,7 @@ import {
 
 test.describe
   .serial('Tier 1 — F07: Admin Configuration & Global Role Assignment', () => {
-    test('T1-F07-01: Admin GET /api/v1/configurations returns complete config including roles, bans, filters, roleMapping, and majorities @m1', async ({
+    test('T1-F07-01: Admin GET /api/v1/configurations returns complete config including roles, bans, filters, and roleMapping @m1', async ({
       adminClient,
     }) => {
       const cfg = await getAdminConfig(adminClient);
@@ -29,32 +28,27 @@ test.describe
       expect(Array.isArray(cfg.allowedCountries)).toBe(true);
       expect(Array.isArray(cfg.allowedSections)).toBe(true);
       expect(Object.keys(cfg.roleMapping).length).toBe(10);
-      expect(cfg.majorities.map(({ id }) => id)).toEqual(['RELATIVE', 'SIMPLE', 'TWO_THIRDS']);
     });
 
-    test('T1-F07-02: Admin updates branding, timezone, usersOriginDisplay, and majorities via PUT /api/v1/configurations @m1', async ({
+    test('T1-F07-02: Admin updates branding, timezone, and usersOriginDisplay via PUT /api/v1/configurations @m1', async ({
       adminClient,
     }) => {
       const runId = uniqueRunId('cfg');
-      await withConfigBackup(adminClient, async (before) => {
-        const majorities = [...before.majorities, AT_LEAST_TWO_THIRDS];
+      await withConfigBackup(adminClient, async () => {
         const update = await patchConfig(adminClient, {
           appTitle: `GA Test ${runId}`,
           timezone: 'Europe/Amsterdam',
           usersOriginDisplay: 'both',
-          majorities,
         });
         expect(update.status).toBe(200);
         expect(update.body.appTitle).toBe(`GA Test ${runId}`);
         expect(update.body.timezone).toBe('Europe/Amsterdam');
         expect(update.body.usersOriginDisplay).toBe('both');
-        expect(update.body.majorities).toEqual(majorities);
 
         const persisted = await getAdminConfig(adminClient);
         expect(persisted.appTitle).toBe(`GA Test ${runId}`);
         expect(persisted.timezone).toBe('Europe/Amsterdam');
         expect(persisted.usersOriginDisplay).toBe('both');
-        expect(persisted.majorities).toEqual(majorities);
       });
     });
 
@@ -129,10 +123,8 @@ test.describe
             await section.tap();
             await page.getByRole('option', { name, exact: true }).tap();
           };
-          await open('Assembly: Rules');
-          await expect(
-            page.getByRole('heading', { name: 'Assembly Rules', level: 1 }),
-          ).toBeVisible();
+          await open('Assembly: Regions');
+          await expect(page.getByRole('heading', { name: 'Regions', level: 1 })).toBeVisible();
           await open('App: Basics');
           const timezone = page.getByLabel('Time zone', { exact: true });
           await timezone.fill('Lisbon');

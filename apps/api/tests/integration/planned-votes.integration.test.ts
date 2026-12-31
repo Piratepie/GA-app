@@ -105,7 +105,7 @@ describe('Votes that open and close by themselves (PostgreSQL 18)', () => {
 
     await expectOk(plan(vote.id));
     await expectOk(
-      admin('POST', `${path(vote.id)}/tickets/${seatOf(vote, 'IT')}/reassign`, {
+      admin('PUT', `/seat-lists/${vote.id}/seats/${seatOf(vote, 'IT')}/holder`, {
         newHolderUserId: 'delegate_nl',
       }),
     );
@@ -129,23 +129,22 @@ describe('Votes that open and close by themselves (PostgreSQL 18)', () => {
     async (_, seats, endsAt, late) => {
       const vote = await createVote(admin, {
         seats,
-        scrutineers: ['scrutineer'],
         start: false,
       });
       await letTimePass(vote.id, endsAt, late);
       await openPlannedVotes(bundle.deps);
       await openPlannedVotes(bundle.deps);
       expect(await get(admin, vote.id)).toMatchObject({ status: 'READY', plannedOpening: null });
-      expect(await notified('voting.notOpened')).toEqual(['admin', 'scrutineer']);
+      expect(await notified('voting.notOpened')).toEqual(['admin']);
       expect(await notified('voting.opened')).toEqual([]);
     },
   );
 
-  it('needs the right to publish for a draft, and tells whoever planned it that it did not open', async () => {
+  it('tells whoever planned it that it did not open', async () => {
     const role = await expectOk(
       admin<{ id: string }>('POST', '/permission-roles', {
         name: 'Runs votes',
-        permissions: ['voting.run'],
+        permissions: ['voting.manage'],
         esnRoles: [],
         members: ['delegate_nl'],
       }),
@@ -155,8 +154,6 @@ describe('Votes that open and close by themselves (PostgreSQL 18)', () => {
     const times = { startsAt: inMinutes(60), endsAt: inMinutes(90) };
     const planAs = () => nl('PUT', `${path(vote.id)}/plan`, times);
     await expectOk(admin('PUT', path(vote.id), { publishedSince: null }));
-    expect((await planAs()).status).toBe(403);
-    await expectOk(admin('PUT', path(vote.id), { publishedSince: inMinutes(30) }));
     await expectOk(planAs());
 
     await letTimePass(vote.id);

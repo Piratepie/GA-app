@@ -1,6 +1,5 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
-  AT_LEAST_TWO_THIRDS,
   assertWcagAA,
   attachZeroThirdPartyGuard,
   createVotingSession,
@@ -12,11 +11,10 @@ import {
   PERSONAS,
   test,
   uniqueRunId,
-  withMajority,
 } from '../fixtures/index.js';
 
 test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fraction Edge Cases & Ties', () => {
-  test('S06: RELATIVE tie, SIMPLE 50% tie, TWO_THIRDS 4/6 exact win, and public voter breakdown on mobile @m2 @a11y @zero-3p @bug-fix', async ({
+  test('S06: RELATIVE tie, SIMPLE 50% tie, TWO_THIRDS 4/6 not enough, and public voter breakdown on mobile @m2 @a11y @zero-3p @bug-fix', async ({
     adminClient,
     browser,
     clientAs,
@@ -32,22 +30,19 @@ test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fracti
       type: 'FORM_PUBLIC',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
-    await withMajority(adminClient, AT_LEAST_TWO_THIRDS, () =>
-      scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-        ballots: [
-          { text: `B1 RelTie ${runId}`, majorityType: 'RELATIVE', options: ['A', 'B'] },
-          { text: `B2 Simple50 ${runId}`, majorityType: 'SIMPLE', options: ['A', 'B'] },
-          {
-            text: `B3 TwoThirds ${runId}`,
-            majorityType: AT_LEAST_TWO_THIRDS.id,
-            options: ['A', 'B'],
-          },
-        ],
-      }),
-    );
-    await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+    await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+      ballots: [
+        { text: `B1 RelTie ${runId}`, majorityType: 'RELATIVE', options: ['A', 'B'] },
+        { text: `B2 Simple50 ${runId}`, majorityType: 'SIMPLE', options: ['A', 'B'] },
+        {
+          text: `B3 TwoThirds ${runId}`,
+          majorityType: 'TWO_THIRDS',
+          options: ['A', 'B'],
+        },
+      ],
+    });
+    await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
       voters: [
         {
           voterIdentifier: `NL-${runId}`,
@@ -69,7 +64,7 @@ test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fracti
         },
       ],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+    await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
       endsAt: futureIso(20),
       timezone: 'Europe/Brussels',
       sendOpenEmail: false,
@@ -109,8 +104,8 @@ test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fracti
       ],
     });
 
-    await scrutClient.post(`/api/v1/voting-sessions/${session.id}/stop`);
-    await scrutClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`);
+    await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`);
+    await adminClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`);
 
     const nlCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -135,7 +130,8 @@ test.describe('Tier 4 — S06: Statutory FORM_PUBLIC Open Vote with Exact-Fracti
       );
       expect(res.body.ballots[0]?.winnerOptionId).toBeNull();
       expect(res.body.ballots[1]?.winnerOptionId).toBeNull();
-      expect(res.body.ballots[2]?.winnerOptionId).toBe(b3?.options[0]?.id);
+      // Exactly 2/3 is not more than 2/3
+      expect(res.body.ballots[2]?.winnerOptionId).toBeNull();
       expect(res.rawText).toContain(`ESN Netherlands ${runId}`);
 
       nlGuard.assertNoThirdPartyRequests();

@@ -1,5 +1,5 @@
 import type { Permission } from '@ga-app/shared';
-import { adminOnly, jsonRequest, type MatrixEntry, signedIn } from './types.js';
+import { adminOnly, jsonRequest, type MatrixEntry } from './types.js';
 
 const ROLES = '/api/v1/permission-roles';
 const ROLE = { name: 'New role', permissions: ['topics.manage'] };
@@ -11,11 +11,6 @@ export const ROLES_MATRIX: MatrixEntry[] = [
     buildRequest: async () => ({ method: 'GET', path: ROLES }),
   },
   {
-    routeKey: `GET ${ROLES}/voting`,
-    expected: signedIn(200),
-    buildRequest: async () => ({ method: 'GET', path: `${ROLES}/voting` }),
-  },
-  {
     routeKey: `POST ${ROLES}`,
     expected: adminOnly(201),
     buildRequest: async () => jsonRequest('POST', ROLES, ROLE),
@@ -24,9 +19,9 @@ export const ROLES_MATRIX: MatrixEntry[] = [
     routeKey: `PUT ${ROLES}/:id`,
     expected: adminOnly(200),
     buildRequest: async () =>
-      jsonRequest('PUT', `${ROLES}/role-check-in`, {
-        name: 'Check-in helper',
-        permissions: ['voting.checkin'],
+      jsonRequest('PUT', `${ROLES}/role-scrutineer`, {
+        name: 'Scrutineer',
+        permissions: ['voting.view'],
       }),
   },
   {
@@ -62,14 +57,17 @@ const POST = '/topics/:id/posts/:postId';
 
 const PROPOSE_AMENDMENT = 'POST /agenda/:eventId/amendments';
 
-/** Reading the voter list and the history of a seat comes with every permission in a vote. */
-const ANY_IN_SESSION = [
+const LIST = '/seat-lists/:listId';
+
+/** Checking a vote: read everything, change nothing. */
+const CHECK_VOTES = [
   `GET ${SESSION}/quorum`,
-  `GET ${SESSION}/voters`,
-  // Not the download: that has IP addresses too
-  `GET ${SESSION}/tickets/:ticketId/history`,
+  `GET ${SESSION}/voters/export`,
+  `GET ${LIST}`,
+  `GET ${LIST}/export`,
+  `GET ${LIST}/seats/:seatId/history`,
+  `GET ${LIST}/registered-voters`,
 ];
-const VOTER_EXPORT = `GET ${SESSION}/voters/export`;
 
 /**
  * What each permission opens for somebody who has nothing else. A route that is missing here can
@@ -145,29 +143,17 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'PUT /national-organisations/values',
     'PUT /national-organisations/:id',
     'DELETE /national-organisations/:id',
-    'PUT /voting-weights/:eventId',
-    'DELETE /voting-weights/:eventId',
   ],
-  'voting.view': [...ANY_IN_SESSION, VOTER_EXPORT],
-  'voting.create': ['POST /voting-sessions'],
-  'voting.setup': [
-    ...ANY_IN_SESSION,
-    VOTER_EXPORT,
+  'voting.view': CHECK_VOTES,
+  'voting.manage': [
+    ...CHECK_VOTES,
+    'POST /voting-sessions',
     `PUT ${SESSION}`,
+    `DELETE ${SESSION}`,
     `POST ${SESSION}/archive`,
     `POST ${SESSION}/unarchive`,
     `POST ${SESSION}/duplicate`,
     `PUT ${SESSION}/ballots`,
-    `POST ${SESSION}/voters`,
-    `GET ${SESSION}/voters/template`,
-    `POST ${SESSION}/voters/import`,
-    `POST ${SESSION}/voters/import-from-session`,
-    `POST ${SESSION}/voters/from-weights`,
-    `DELETE ${SESSION}/voters/:ticketId`,
-    `GET ${SESSION}/holder-candidates`,
-  ],
-  'voting.run': [
-    ...ANY_IN_SESSION,
     `PUT ${SESSION}/plan`,
     `DELETE ${SESSION}/plan`,
     `POST ${SESSION}/start`,
@@ -175,30 +161,30 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     `POST ${SESSION}/stop`,
     `POST ${SESSION}/check-early-end`,
     `POST ${SESSION}/immediate-results`,
+    `POST ${SESSION}/publish-results`,
+    `GET ${SESSION}/roll-call/qr-token`,
+    `POST ${SESSION}/roll-call/results`,
+    `PUT ${SESSION}/tickets/:ticketId/presence`,
+    `POST ${SESSION}/tickets/:ticketId/guest-code`,
+    'GET /seat-lists/template',
+    'GET /seat-lists/holder-candidates',
+    `POST ${LIST}/seats`,
+    `POST ${LIST}/import`,
+    `POST ${LIST}/copy`,
+    `POST ${LIST}/from-organisations`,
+    `DELETE ${LIST}/seats/:seatId`,
+    `PUT ${LIST}/seats/:seatId/holder`,
+    `POST ${LIST}/registered-voters`,
     'POST /starting-organisation/:eventId',
   ],
-  'voting.checkin': [
-    ...ANY_IN_SESSION,
-    `GET ${SESSION}/roll-call/qr-token`,
-    `PUT ${SESSION}/tickets/:ticketId/presence`,
-  ],
-  'voting.seats': [
-    ...ANY_IN_SESSION,
-    `GET ${SESSION}/holder-candidates`,
-    `POST ${SESSION}/tickets/:ticketId/reassign`,
-    `POST ${SESSION}/tickets/:ticketId/guest-code`,
-    `GET ${SESSION}/registered-voters`,
-    `POST ${SESSION}/registered-voters`,
-  ],
-  'voting.publish': [
-    ...ANY_IN_SESSION,
-    `POST ${SESSION}/publish-results`,
-    `POST ${SESSION}/roll-call/results`,
-  ],
-  'voting.delete': [...ANY_IN_SESSION, VOTER_EXPORT, `DELETE ${SESSION}`],
   // These can ask to change the agenda too, but only before the assembly, which meets in this test
-  'delegations.submit': ['GET /delegations/people', 'PUT /delegations/:eventId/:organisationId'],
+  'delegations.submit': [
+    'GET /delegations/:eventId/letter',
+    'GET /delegations/people',
+    'PUT /delegations/:eventId/:organisationId',
+  ],
   'delegations.manage': [
+    'GET /delegations/:eventId/letter',
     'GET /delegations/people',
     'PUT /delegations/:eventId/:organisationId',
     'POST /delegations/:id/review',

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { BUILT_IN_BADGES, MajoritiesSchema, MajoritySchema } from '@ga-app/shared';
+import { BUILT_IN_BADGES, MajoritySchema } from '@ga-app/shared';
 import { resetDatabase } from '@ga-app/test-utils';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -20,24 +20,27 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
     await pool.end();
   });
 
-  it('contains all normalized tables and upholds voting_results strict secrecy schema', async () => {
+  it('contains all normalized tables and has nothing but totals for a secret vote', async () => {
     const tablesRes = await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables
        WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name != '_prisma_migrations'
        ORDER BY table_name`,
     );
-    expect(tablesRes.rows).toHaveLength(61);
+    expect(tablesRes.rows).toHaveLength(56);
 
     const votingResultsCols = await pool.query<{ column_name: string }>(
       `SELECT column_name FROM information_schema.columns
-       WHERE table_schema = 'public' AND table_name = 'voting_results'
+       WHERE table_schema = 'public' AND table_name = 'votes'
        ORDER BY column_name`,
     );
     expect(votingResultsCols.rows.map((r) => r.column_name)).toEqual([
       'ballot_id',
-      'option_id',
+      'choice',
+      'id',
       'session_id',
-      'total_weight',
+      // Only for a public vote, which the tests of voting check
+      'ticket_id',
+      'weight',
     ]);
   });
 
@@ -48,8 +51,8 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
     // 1. Singleton CHECK (id = 1) rejects id = 2
     await expect(
       pool.query(
-        `INSERT INTO "app_configurations" ("id", "role_mapping", "majorities", "updated_at")
-         VALUES (2, '{}'::jsonb, '[]'::jsonb, NOW())`,
+        `INSERT INTO "app_configurations" ("id", "role_mapping", "updated_at")
+         VALUES (2, '{}'::jsonb, NOW())`,
       ),
     ).rejects.toThrow(/app_configurations_singleton_check/);
 
@@ -116,26 +119,20 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
       ),
     ).rejects.toThrow(/voting_tickets_session_id_label_lower_key/);
 
-    // 5. Voting results CHECK (total_weight >= 0)
+    // 5. A total cannot be negative, and there is one for each choice, also for the abstentions
     await pool.query(
-      `INSERT INTO "voting_ballots" ("id", "session_id", "text", "majority", "sort_order")
-       VALUES ('bal_1', 'sess_1', 'Motion 1', '{}'::jsonb, 0)`,
+      `INSERT INTO "voting_ballots" ("id", "session_id", "text", "majority", "sort_order", "options")
+       VALUES ('bal_1', 'sess_1', 'Motion 1', '{}'::jsonb, 0, '{Yes,No}')`,
     );
-    await pool.query(
-      `INSERT INTO "voting_options" ("id", "ballot_id", "label", "sort_order")
-       VALUES ('opt_1', 'bal_1', 'Yes', 0)`,
-    );
-    await expect(
+    const addTotal = (id: string, weight: number) =>
       pool.query(
-        `INSERT INTO "voting_results" ("session_id", "ballot_id", "option_id", "total_weight")
-         VALUES ('sess_1', 'bal_1', 'opt_1', -5)`,
-      ),
-    ).rejects.toThrow(/voting_results_total_weight_nonneg_check/);
-
-    await pool.query(
-      `INSERT INTO "voting_results" ("session_id", "ballot_id", "option_id", "total_weight")
-       VALUES ('sess_1', 'bal_1', 'opt_1', 0)`,
-    );
+        `INSERT INTO "votes" ("id", "session_id", "ballot_id", "choice", "weight")
+         VALUES ($1, 'sess_1', 'bal_1', NULL, $2)`,
+        [id, weight],
+      );
+    await expect(addTotal('negative', -5)).rejects.toThrow(/votes_weight_check/);
+    await addTotal('abstained', 0);
+    await expect(addTotal('again', 1)).rejects.toThrow(/votes_total_key/);
   });
 
   it('runs seed.ts twice idempotently with exact expected counts', async () => {
@@ -224,14 +221,6 @@ describe('Schema Introspection, Voting Secrecy, DB Constraints & Idempotent Seed
           isInclusive: false,
           countedOver: 'VOTES_FOR_OPTIONS',
         },
-      ]);
-      const settings = await client.query<{ majorities: unknown }>(
-        'SELECT majorities FROM app_configurations',
-      );
-      expect(MajoritiesSchema.parse(settings.rows[0]?.majorities)).toMatchObject([
-        { id: 'RELATIVE' },
-        { id: 'SIMPLE', isInclusive: false, countedOver: 'VOTES_CAST' },
-        { id: 'TWO_THIRDS', isInclusive: true, countedOver: 'VOTES_CAST' },
       ]);
     } finally {
       await client.query('ROLLBACK');

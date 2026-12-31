@@ -138,15 +138,12 @@ describe('Calendar (PostgreSQL 18)', () => {
         item.links.length,
       ]);
     expect(await summary()).toEqual([
-      ['PROPOSALS_BOARD', '2027-03-15', 0],
-      ['PROPOSALS_GENERAL', '2027-04-14', 0],
       ['OPPORTUNITY', '2027-04-20', 2],
-      ['PROPOSALS_AMENDMENT', '2027-04-29', 0],
       ['ASSEMBLY', '2027-05-15', 0],
     ]);
     await bundle.prismaHandle.prisma.appConfiguration.update({
       where: { id: 1 },
-      data: { hideProposals: true, hideOpportunities: true },
+      data: { hideOpportunities: true },
     });
     expect(await summary()).toEqual([['ASSEMBLY', '2027-05-15', 0]]);
   });

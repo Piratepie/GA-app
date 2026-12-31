@@ -8,6 +8,7 @@ import {
   expect,
   futureIso,
   loginAs,
+  openInRoom,
   PERSONAS,
   readCheckInCode,
   SseClient,
@@ -26,11 +27,10 @@ async function setupRollCall(
     isWeighted: false,
     eventId,
     publishedSince: new Date().toISOString(),
-    scrutineers: [PERSONAS.scrutineer.id],
   });
   expect(
     (
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${eventId ?? session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `RC1-${runId}`,
@@ -54,6 +54,7 @@ async function setupRollCall(
       })
     ).status,
   ).toBe(201);
+  await openInRoom(adminClient, session.id);
   const d = await adminClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${session.id}`);
   return {
     session: d.body,
@@ -75,7 +76,7 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
     const screen = await laptop.newPage();
 
     try {
-      await loginAs(screen, PERSONAS.scrutineer.id);
+      await loginAs(screen, PERSONAS.admin.id);
       const qrRequest = '**/roll-call/qr-token';
       const firstCode = screen.waitForResponse(qrRequest);
       await screen.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
@@ -124,7 +125,7 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
       expect(sse.status).toBe(200);
       await sse.waitForEvent((f) => f.event === 'connected', 5_000);
 
-      const code = await readCheckInCode(scrutClient, session.id);
+      const code = await readCheckInCode(adminClient, session.id);
 
       const { frame } = await sse.measureLatency(
         async () => {
@@ -157,13 +158,12 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
       type: 'ROLL_CALL',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `P1-${runId}`,
@@ -181,8 +181,9 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
           })
         ).status,
       ).toBe(201);
+      await openInRoom(adminClient, session.id);
 
-      const code = await readCheckInCode(scrutClient, session.id);
+      const code = await readCheckInCode(adminClient, session.id);
 
       expect(
         (await nlClient.post(`/api/v1/voting-sessions/${session.id}/roll-call/check-in`, code))
@@ -190,7 +191,7 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
       ).toBe(200);
 
       const roll = await scrutClient.get<{ tickets: Array<{ presentAt: string | null }> }>(
-        `/api/v1/voting-sessions/${session.id}/voters`,
+        `/api/v1/voting-sessions/${session.id}`,
       );
       expect(roll.status).toBe(200);
       expect(roll.body.tickets.every((t) => t.presentAt !== null)).toBe(true);
@@ -204,12 +205,11 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
     clientAs,
   }) => {
     const runId = uniqueRunId('rc4');
-    const scrutClient = await clientAs('scrutineer');
     const nlClient = await clientAs('delegateNL');
     const { session, t1, t2 } = await setupRollCall(adminClient, runId);
 
     try {
-      const pubRes = await scrutClient.post(
+      const pubRes = await adminClient.post(
         `/api/v1/voting-sessions/${session.id}/roll-call/results`,
         {
           presentSeatIds: [t1, t2],
@@ -227,9 +227,10 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
     }
   });
 
-  test('T1-F22-05: Non-gating requirement — delegate ABSENT in ROLL_CALL can still vote in FORM_SECRET session @m2', async ({
+  test('T1-F22-05: A delegate who missed the roll call can only vote after being marked present @ui @m2', async ({
     adminClient,
     clientAs,
+    page,
   }) => {
     const runId = uniqueRunId('rc5');
     const itClient = await clientAs('delegateIT');
@@ -245,6 +246,13 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
     });
 
     try {
+      const rollCall = await adminClient.get<VotingSessionDto>(
+        `/api/v1/voting-sessions/${rcSession.id}`,
+      );
+      const nl = rollCall.body.tickets?.find((t) => t.holderUserId === PERSONAS.delegateNL.id);
+      await adminClient.put(`/api/v1/voting-sessions/${rcSession.id}/tickets/${nl?.id}/presence`, {
+        present: true,
+      });
       expect(
         (
           await adminClient.put(`/api/v1/voting-sessions/${voteSession.id}/ballots`, {
@@ -252,20 +260,6 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
           })
         ).status,
       ).toBe(200);
-      expect(
-        (
-          await adminClient.post(`/api/v1/voting-sessions/${voteSession.id}/voters`, {
-            voters: [
-              {
-                voterIdentifier: `IT-${runId}`,
-                label: `ESN IT ${runId}`,
-                weight: 1,
-                holderUserId: PERSONAS.delegateIT.id,
-              },
-            ],
-          })
-        ).status,
-      ).toBe(201);
       expect(
         (
           await adminClient.post(`/api/v1/voting-sessions/${voteSession.id}/start`, {
@@ -280,17 +274,26 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
         `/api/v1/voting-sessions/${voteSession.id}`,
       );
       const b = d.body.ballots?.[0];
-      const ticketId = d.body.tickets?.[0]?.id ?? '';
+      const seat = d.body.tickets?.find((t) => t.holderUserId === PERSONAS.delegateIT.id);
+      const ticketId = seat?.id ?? '';
 
-      // delegateIT never checked in to rcSession, yet statutory vote MUST succeed
-      const voteRes = await itClient.post<{ recorded: boolean }>(
-        `/api/v1/voting-sessions/${voteSession.id}/vote`,
-        {
+      const castVote = () =>
+        itClient.post<{ recorded: boolean }>(`/api/v1/voting-sessions/${voteSession.id}/vote`, {
           ticketId,
-          idempotencyKey: `nongate-${runId}`,
+          idempotencyKey: `late-${runId}`,
           choices: [{ ballotId: b?.id, optionId: b?.options[0]?.id }],
-        },
-      );
+        });
+      expect((await castVote()).status).toBe(403);
+      await loginAs(page, PERSONAS.delegateIT.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting/${voteSession.id}`);
+      await expect(page.getByText(/cannot vote: not present at the last roll call/)).toBeVisible();
+
+      await loginAs(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting/${voteSession.id}/manage`);
+      const letIn = page.getByRole('button', { name: new RegExp(`^Mark present.*${seat?.label}`) });
+      await letIn.click();
+      await expect(letIn).toHaveCount(0);
+      const voteRes = await castVote();
       expect(voteRes.status).toBe(200);
       expect(voteRes.body.recorded).toBe(true);
     } finally {

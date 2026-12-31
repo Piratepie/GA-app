@@ -28,19 +28,18 @@ test.describe('Tier 4 — S04: External Guest Voter 128-Bit One-Time Code & QR F
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
-    await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+    await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
       ballots: [
         { text: `Partner Motion ${runId}`, majorityType: 'SIMPLE', options: ['Support', 'Oppose'] },
       ],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+    await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
       voters: [
         { voterIdentifier: `G-${runId}`, label: `Partner Org ${runId}`, weight: 1, isGuest: true },
       ],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+    await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
       endsAt: futureIso(20),
       timezone: 'Europe/Brussels',
       sendOpenEmail: false,
@@ -50,7 +49,7 @@ test.describe('Tier 4 — S04: External Guest Voter 128-Bit One-Time Code & QR F
     const guestTicketId = d.body.tickets?.[0]?.id ?? '';
     const guestEmail = `guest.partner.${runId}@esn.test`;
     const sentAt = new Date();
-    const gen = await scrutClient.post<{ code: string }>(
+    const gen = await adminClient.post<{ code: string }>(
       `/api/v1/voting-sessions/${session.id}/tickets/${guestTicketId}/guest-code`,
       { sendEmail: true, email: guestEmail },
     );

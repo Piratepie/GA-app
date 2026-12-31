@@ -62,17 +62,19 @@ describe('Register of decisions (PostgreSQL 18)', () => {
     type: 'FORM_SECRET' | 'FORM_PUBLIC',
     isWeighted = true,
     eventId?: string,
+    present = ['NL', 'IT'],
   ) {
     const session = await createVote(admin, {
       type,
-      seats: SEATS,
       isWeighted,
-      ...(eventId ? { eventId } : {}),
+      // The event already has its list
+      ...(eventId ? { eventId } : { seats: SEATS }),
     });
     for (const [client, seat, option] of [
       [nl, 'NL', 0],
       [it_, 'IT', 1],
     ] as const) {
+      if (!present.includes(seat)) continue;
       await expectOk(
         client('POST', `/voting-sessions/${session.id}/vote`, {
           ticketId: seatOf(session, seat),
@@ -127,7 +129,6 @@ describe('Register of decisions (PostgreSQL 18)', () => {
       type: 'IMMEDIATE',
       seats: SEATS,
       isWeighted: true,
-      start: false,
     });
     const [ballot] = vote.ballots;
     const [approve, reject] = ballot?.options ?? [];
@@ -225,6 +226,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
       }),
     );
     const [ballot] = ballots;
+    await expectOk(admin('POST', `/voting-sessions/${vote.id}/start`, {}));
     await expectOk(
       admin('POST', `/voting-sessions/${vote.id}/immediate-results`, {
         publish: true,
@@ -262,7 +264,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
       admin,
       await submitProposal(admin, { eventId, title: 'Second' }),
     );
-    const session = await createVote(admin, { type: 'IMMEDIATE', start: false });
+    const session = await createVote(admin, { type: 'IMMEDIATE', seats: SEATS, start: false });
     await expectOk(
       admin('PUT', `/voting-sessions/${session.id}/ballots`, {
         ballots: ['P2: Second', 'Something else'].map((text) => ({
@@ -280,6 +282,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
         }),
       );
     }
+    await expectOk(admin('POST', `/voting-sessions/${session.id}/start`, {}));
     await expectOk(
       admin('POST', `/voting-sessions/${session.id}/immediate-results`, {
         publish: true,
@@ -421,7 +424,6 @@ describe('Register of decisions (PostgreSQL 18)', () => {
       type: 'ROLL_CALL',
       seats: SEATS,
       isWeighted: true,
-      start: false,
     });
     // Only IT (weight 1 of 4) is present -> HALF_OF_VOTES quorum is not met.
     await expectOk(
@@ -429,7 +431,7 @@ describe('Register of decisions (PostgreSQL 18)', () => {
         present: true,
       }),
     );
-    const session = await holdVote('FORM_SECRET', true, event.id);
+    const session = await holdVote('FORM_SECRET', true, event.id, ['IT']);
     await publishResults(session);
 
     const { decisions } = await list(nl);

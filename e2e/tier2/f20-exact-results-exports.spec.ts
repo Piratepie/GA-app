@@ -1,4 +1,4 @@
-import type { MajorityDto, VotingSessionDto } from '../fixtures/index.js';
+import type { VotingSessionDto } from '../fixtures/index.js';
 import {
   assertCanonicalError,
   createVotingSession,
@@ -8,7 +8,6 @@ import {
   PERSONAS,
   test,
   uniqueRunId,
-  withMajority,
 } from '../fixtures/index.js';
 
 interface ResBallot {
@@ -27,203 +26,7 @@ interface ResBody {
   ballots: ResBallot[];
 }
 
-const HALF_OF_VOTES_CAST: MajorityDto = {
-  id: 'HALF_OF_VOTES_CAST',
-  name: 'More than half of the votes cast',
-  needed: { numerator: 1, denominator: 2 },
-  isInclusive: false,
-  countedOver: 'VOTES_CAST',
-};
-const AT_LEAST_HALF: MajorityDto = {
-  id: 'AT_LEAST_HALF',
-  name: 'At least half',
-  needed: { numerator: 1, denominator: 2 },
-  isInclusive: true,
-  countedOver: 'VOTES_FOR_OPTIONS',
-};
-
 test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Access Control', () => {
-  test('T2-F20-01: A majority counted over all votes cast includes abstentions, blocking a 40/20/40 win @m2 @invariant @bug-fix', async ({
-    adminClient,
-    clientAs,
-  }) => {
-    const runId = uniqueRunId('excl');
-    const nlClient = await clientAs('delegateNL');
-    const itClient = await clientAs('delegateIT');
-    const deClient = await clientAs('restrictedUser');
-
-    const session = await createVotingSession(adminClient, {
-      name: `InclAbst ${runId}`,
-      type: 'FORM_SECRET',
-      isWeighted: true,
-      publishedSince: new Date().toISOString(),
-    });
-
-    try {
-      await withMajority(adminClient, HALF_OF_VOTES_CAST, () =>
-        adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-          ballots: [{ text: 'Q', majorityType: HALF_OF_VOTES_CAST.id, options: ['Yes', 'No'] }],
-        }),
-      );
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
-        voters: [
-          {
-            voterIdentifier: `A-${runId}`,
-            label: `A ${runId}`,
-            weight: 40,
-            holderUserId: PERSONAS.delegateNL.id,
-          },
-          {
-            voterIdentifier: `B-${runId}`,
-            label: `B ${runId}`,
-            weight: 20,
-            holderUserId: PERSONAS.delegateIT.id,
-          },
-          {
-            voterIdentifier: `C-${runId}`,
-            label: `C ${runId}`,
-            weight: 40,
-            holderUserId: PERSONAS.restrictedUser.id,
-          },
-        ],
-      });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
-        endsAt: futureIso(20),
-        timezone: 'Europe/Brussels',
-        sendOpenEmail: false,
-      });
-
-      const d = await adminClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${session.id}`);
-      const b = d.body.ballots?.[0];
-      const [t1, t2, t3] = d.body.tickets ?? [];
-
-      await nlClient.post(`/api/v1/voting-sessions/${session.id}/vote`, {
-        ticketId: t1?.id,
-        idempotencyKey: `a-${runId}`,
-        choices: [{ ballotId: b?.id, optionId: b?.options[0]?.id }],
-      });
-      await itClient.post(`/api/v1/voting-sessions/${session.id}/vote`, {
-        ticketId: t2?.id,
-        idempotencyKey: `b-${runId}`,
-        choices: [{ ballotId: b?.id, optionId: b?.options[1]?.id }],
-      });
-      await deClient.post(`/api/v1/voting-sessions/${session.id}/vote`, {
-        ticketId: t3?.id,
-        idempotencyKey: `c-${runId}`,
-        choices: [{ ballotId: b?.id, optionId: null }],
-      });
-
-      expect((await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
-        200,
-      );
-      const res = await adminClient.get<ResBody>(`/api/v1/voting-sessions/${session.id}/results`);
-      expect(res.status).toBe(200);
-      expect(res.body.ballots[0]).toMatchObject({ validWeight: 60, abstainWeight: 40 });
-      expect(res.body.ballots[0]?.options[0]?.validPercent).toBe(40);
-      expect(res.body.ballots[0]?.winnerOptionId).toBeNull();
-    } finally {
-      await deleteVotingSession(adminClient, session.id);
-    }
-  });
-
-  test('T2-F20-02: The default two thirds beside an own majority of at least half, which accepts exact 50% unique max @m2 @invariant @bug-fix', async ({
-    adminClient,
-    clientAs,
-  }) => {
-    const runId = uniqueRunId('ovr');
-    const nlClient = await clientAs('delegateNL');
-    const itClient = await clientAs('delegateIT');
-    const deClient = await clientAs('restrictedUser');
-
-    const session = await createVotingSession(adminClient, {
-      name: `StrictOvr ${runId}`,
-      type: 'FORM_SECRET',
-      isWeighted: true,
-      publishedSince: new Date().toISOString(),
-    });
-
-    try {
-      await withMajority(adminClient, AT_LEAST_HALF, () =>
-        adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-          ballots: [
-            { text: 'B_23', majorityType: 'TWO_THIRDS', options: ['Yes', 'No'] },
-            { text: 'B_50', majorityType: AT_LEAST_HALF.id, options: ['OptA', 'OptB', 'OptC'] },
-          ],
-        }),
-      );
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
-        voters: [
-          {
-            voterIdentifier: `A-${runId}`,
-            label: `A ${runId}`,
-            weight: 50,
-            holderUserId: PERSONAS.delegateNL.id,
-          },
-          {
-            voterIdentifier: `B-${runId}`,
-            label: `B ${runId}`,
-            weight: 30,
-            holderUserId: PERSONAS.delegateIT.id,
-          },
-          {
-            voterIdentifier: `C-${runId}`,
-            label: `C ${runId}`,
-            weight: 20,
-            holderUserId: PERSONAS.restrictedUser.id,
-          },
-        ],
-      });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
-        endsAt: futureIso(20),
-        timezone: 'Europe/Brussels',
-        sendOpenEmail: false,
-      });
-
-      const d = await adminClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${session.id}`);
-      const b23 = d.body.ballots?.[0];
-      const b50 = d.body.ballots?.[1];
-      const [t1, t2, t3] = d.body.tickets ?? [];
-
-      // B_23: Abstain(50), Yes(20 -> wait: 20 vs 10 -> use 50 Abstain + 30? Wait: 20/30 is exact 2/3 only if 50+30+20 -> 50 Abstain, 30? No, 20/(20+10). Let's make B_23: A(50)=Abstain, B(30)=Yes? No, 30/50. Actually let's use weights 20, 10, 10? Wait: for 50/30/20: 50+20? 66.6%? No: 30+20=50. Let's use B(30)+C(20)=50 vs A(50)=50. For exact 2/3 on 50/30/20 -> wait 50+30=80/100. Better: give weights 50, 30, 20 for SIMPLE (50 vs 30 vs 20) and create exact 20 vs 10? We can test B_23 with A(50)=Yes, B(30)=Abstain, C(20)=No -> 50/70. To hit EXACT 2/3 with 3 seats, use weights 40, 20, 20 -> 40/60 = 2/3 AND for SIMPLE: 40 vs 20 vs 20 -> 40/80 = 50% exact!)
-      await nlClient.post(`/api/v1/voting-sessions/${session.id}/vote`, {
-        ticketId: t1?.id,
-        idempotencyKey: `o1-${runId}`,
-        choices: [
-          { ballotId: b23?.id, optionId: b23?.options[0]?.id },
-          { ballotId: b50?.id, optionId: b50?.options[0]?.id },
-        ],
-      });
-      await itClient.post(`/api/v1/voting-sessions/${session.id}/vote`, {
-        ticketId: t2?.id,
-        idempotencyKey: `o2-${runId}`,
-        choices: [
-          { ballotId: b23?.id, optionId: b23?.options[1]?.id },
-          { ballotId: b50?.id, optionId: b50?.options[1]?.id },
-        ],
-      });
-      await deClient.post(`/api/v1/voting-sessions/${session.id}/vote`, {
-        ticketId: t3?.id,
-        idempotencyKey: `o3-${runId}`,
-        choices: [
-          { ballotId: b23?.id, optionId: b23?.options[0]?.id },
-          { ballotId: b50?.id, optionId: b50?.options[2]?.id },
-        ],
-      });
-
-      expect((await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
-        200,
-      );
-      const res = await adminClient.get<ResBody>(`/api/v1/voting-sessions/${session.id}/results`);
-      expect(res.status).toBe(200);
-      // B_50: 50 / 30 / 20 with at least half -> 2*50 >= 100 -> OptA wins!
-      expect(res.body.ballots.find((b) => b.ballotId === b50?.id)?.winnerOptionId).toBe(
-        b50?.options[0]?.id,
-      );
-    } finally {
-      await deleteVotingSession(adminClient, session.id);
-    }
-  });
-
   test('T2-F20-03: All voters abstain (W_valid=0) and zero votes cast (W_cast=0) yield zero NaN and winner=null @m2 @invariant', async ({
     adminClient,
     clientAs,
@@ -249,7 +52,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
         await adminClient.put(`/api/v1/voting-sessions/${s.id}/ballots`, {
           ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
         });
-        await adminClient.post(`/api/v1/voting-sessions/${s.id}/voters`, {
+        await adminClient.post(`/api/v1/seat-lists/${s.id}/seats`, {
           voters: [
             {
               voterIdentifier: `Z-${s.id}`,
@@ -313,7 +116,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Q', majorityType: 'RELATIVE', options: ['A', 'B', 'C'] }],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `1-${runId}`,
@@ -389,7 +192,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Big', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: Array.from({ length: 5 }, (_, i) => ({
           voterIdentifier: `BW${i}-${runId}`,
           label: `BW ${i} ${runId}`,
@@ -445,14 +248,13 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
-      await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+      await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `A-${runId}`,
@@ -462,7 +264,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
           },
         ],
       });
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
         endsAt: futureIso(20),
         timezone: 'Europe/Brussels',
         sendOpenEmail: false,
@@ -473,14 +275,14 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       expect([400, 409]).toContain(activePreview.status);
       assertCanonicalError(activePreview);
 
-      const activePublish = await scrutClient.post(
+      const activePublish = await adminClient.post(
         `/api/v1/voting-sessions/${session.id}/publish-results`,
       );
       expect([400, 409]).toContain(activePublish.status);
       assertCanonicalError(activePublish);
 
       // Ended but unpublished: delegate cannot read results or download voters audit
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/stop`);
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`);
       const unpubRes = await delClient.get(`/api/v1/voting-sessions/${session.id}/results`);
       expect(unpubRes.status).toBe(403);
       assertCanonicalError(unpubRes);
@@ -492,7 +294,7 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
       assertCanonicalError(auditBefore);
 
       // Even after publication, delegate still cannot download Voters Audit
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`);
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`);
       const auditAfter = await delClient.get(`/api/v1/voting-sessions/${session.id}/voters/export`);
       expect(auditAfter.status).toBe(403);
       assertCanonicalError(auditAfter);
@@ -503,23 +305,20 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
 
   test('T2-F20-07: Double-publish guard handles repeated publish-results cleanly without 500 @m2', async ({
     adminClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('dblpub');
-    const scrutClient = await clientAs('scrutineer');
     const session = await createVotingSession(adminClient, {
       name: `DblPub ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
-      await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+      await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `A-${runId}`,
@@ -529,17 +328,17 @@ test.describe('Tier 2 — F20: Exact-Fraction Results Edge Cases, Overrides & Ac
           },
         ],
       });
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
         endsAt: futureIso(20),
         timezone: 'Europe/Brussels',
         sendOpenEmail: false,
       });
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/stop`);
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`);
 
-      const first = await scrutClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`);
+      const first = await adminClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`);
       expect(first.status).toBe(200);
 
-      const second = await scrutClient.post(
+      const second = await adminClient.post(
         `/api/v1/voting-sessions/${session.id}/publish-results`,
       );
       expect([200, 409]).toContain(second.status);

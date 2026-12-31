@@ -2,7 +2,7 @@ import {
   type BallotChoice,
   type CreateVotingSessionPayload,
   ROLL_CALL_QR_WINDOW_SECONDS,
-  type VoterRollDto,
+  type SeatListDto,
   type VotingSessionDto,
 } from '@ga-app/shared';
 import { issueQrCode } from '../../src/features/voting/roll-call-qr.js';
@@ -21,14 +21,16 @@ interface SeatInput {
   isGuest?: boolean;
 }
 
-/** A published session with one approve/reject ballot and the given seats, optionally started. */
+/**
+ * A published session with one approve/reject ballot, open unless `start` is false. The seats go on
+ * the list of the event if there is one, which has to be empty then.
+ */
 export async function createVote(
   admin: ApiClient,
   options: {
     type?: CreateVotingSessionPayload['type'];
     seats?: SeatInput[];
     isWeighted?: boolean;
-    scrutineers?: string[];
     eventId?: string;
     start?: boolean;
   } = {},
@@ -39,7 +41,6 @@ export async function createVote(
       name: 'Budget 2027',
       type,
       isWeighted: options.isWeighted ?? false,
-      scrutineers: options.scrutineers ?? [],
       eventId: options.eventId ?? null,
       publishedSince: new Date(Date.now() - 1000).toISOString(),
     }),
@@ -59,10 +60,12 @@ export async function createVote(
     );
   }
   if (seats.length > 0) {
-    await expectOk(admin<VoterRollDto>('POST', `/voting-sessions/${id}/voters`, { voters: seats }));
+    const list = options.eventId ?? id;
+    await expectOk(admin<SeatListDto>('POST', `/seat-lists/${list}/seats`, { voters: seats }));
   }
   if (start) {
-    await expectOk(admin('POST', `/voting-sessions/${id}/start`, { endsAt: inMinutes(30) }));
+    const end = type.startsWith('FORM_') ? { endsAt: inMinutes(30) } : {};
+    await expectOk(admin('POST', `/voting-sessions/${id}/start`, end));
   }
   return expectOk(admin<VotingSessionDto>('GET', `/voting-sessions/${id}`));
 }

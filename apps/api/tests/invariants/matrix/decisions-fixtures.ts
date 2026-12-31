@@ -13,7 +13,10 @@ export interface DecisionsFixtures {
 export async function createDecisionsFixtures(bundle: TestAppBundle): Promise<DecisionsFixtures> {
   const admin = await apiAs(bundle, 'admin');
   const past = await expectOk(admin<DecisionDto>('POST', '/decisions', PAST_DECISION));
-  const vote = await createVote(admin, { type: 'IMMEDIATE', start: false });
+  const vote = await createVote(admin, {
+    type: 'IMMEDIATE',
+    seats: [{ voterIdentifier: 'NL', label: 'ESN Netherlands' }],
+  });
   await expectOk(
     admin('POST', `/voting-sessions/${vote.id}/immediate-results`, {
       publish: true,

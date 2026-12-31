@@ -192,7 +192,7 @@ describe('Following and notifications', () => {
 
     const seat = seatOf(session, 'NL-2');
     await expectOk(
-      admin('POST', `/voting-sessions/${session.id}/tickets/${seat}/reassign`, {
+      admin('PUT', `/seat-lists/${session.id}/seats/${seat}/holder`, {
         newHolderUserId: 'delegate_it',
         reason: 'Had to leave',
       }),

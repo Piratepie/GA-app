@@ -38,7 +38,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `R-${runId}`,
@@ -110,7 +110,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `DV-${runId}`,
@@ -174,7 +174,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
           { text: 'B2', majorityType: 'SIMPLE', options: ['O2A', 'O2B'] },
         ],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `B21-${runId}`,
@@ -244,7 +244,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
           { text: 'B2', majorityType: 'SIMPLE', options: ['Yes', 'No'] },
         ],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `IC-${runId}`,
@@ -312,7 +312,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
           },
         ],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `NL-${runId}`,
@@ -391,7 +391,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Secret', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `NL-${runId}`,
@@ -455,7 +455,7 @@ test.describe('Tier 2 — F19: Ballot Submission Concurrency, Secrecy & Core Inv
       await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `NL-${runId}`,

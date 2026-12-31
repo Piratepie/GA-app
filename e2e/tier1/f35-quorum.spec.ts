@@ -34,10 +34,8 @@ test.describe('Tier 1 — F35: Quorum', () => {
         { voterIdentifier: 'NL', label: 'ESN Netherlands', weight: 60 },
         { voterIdentifier: 'IT', label: 'ESN Italy', weight: 40 },
       ];
-      for (const { id } of [rollCall, vote]) {
-        const added = await adminClient.post(`/api/v1/voting-sessions/${id}/voters`, { voters });
-        expect(added.status, added.rawText).toBeLessThan(300);
-      }
+      const added = await adminClient.post(`/api/v1/seat-lists/${event.id}/seats`, { voters });
+      expect(added.status, added.rawText).toBeLessThan(300);
       await adminClient.put(`/api/v1/voting-sessions/${vote.id}/ballots`, {
         ballots: [{ text: 'Approve?', options: ['Yes', 'No'], majorityType: 'SIMPLE' }],
       });
@@ -46,15 +44,18 @@ test.describe('Tier 1 — F35: Quorum', () => {
       const voteUrl = `${e2eEnv.baseUrl}/voting/${vote.id}/manage`;
       await adminClient.put(`/api/v1/voting-sessions/${vote.id}`, { eventId: null });
       await page.goto(voteUrl);
-      await expect(page.getByText('because this vote has no event')).toBeVisible();
-      await page.getByRole('button', { name: 'Start voting' }).click();
+      await expect(
+        page.getByText('Without an event, the app cannot check the quorum'),
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Open voting' }).click();
       await expect(page.getByText('The app could not check the quorum')).toBeVisible();
       await page.getByRole('button', { name: 'Cancel' }).click();
       await adminClient.put(`/api/v1/voting-sessions/${vote.id}`, { eventId: event.id });
       await page.goto(voteUrl);
-      await expect(page.getByText('The app cannot check the quorum yet')).toBeVisible();
+      await expect(page.getByText('the quorum is not known')).toBeVisible();
 
       await page.goto(`${e2eEnv.baseUrl}/voting/${rollCall.id}/manage`);
+      await page.getByRole('button', { name: 'Open the roll call' }).click();
       await page.getByRole('checkbox', { name: 'ESN Italy' }).click();
       await expect(page.getByText('40 of 100 votes are present (40%).')).toBeVisible();
       // Only who is still missing, to call them out.
@@ -66,8 +67,8 @@ test.describe('Tier 1 — F35: Quorum', () => {
       await expect(page.getByText('Quorum not reached')).toBeVisible();
       await expect(page.getByText(`Counted from the roll call "${rollCall.name}".`)).toBeVisible();
       await assertWcagAA(page, 'Starting a vote without a quorum');
-      await page.getByRole('button', { name: 'Start voting' }).click();
-      await expect(page.getByText('Do you want to start anyway?')).toBeVisible();
+      await page.getByRole('button', { name: 'Open voting' }).click();
+      await expect(page.getByText('Open voting anyway?')).toBeVisible();
       await page.getByRole('button', { name: 'Cancel' }).click();
 
       const seats = await adminClient.get<{ tickets: { id: string; label: string }[] }>(
@@ -79,10 +80,10 @@ test.describe('Tier 1 — F35: Quorum', () => {
       });
       // The open screen follows by itself.
       await expect(page.getByText('Quorum reached')).toBeVisible({ timeout: 40_000 });
-      await page.getByRole('button', { name: 'Start voting' }).click();
-      await expect(page.getByText('Do you want to start anyway?')).toHaveCount(0);
-      await page.getByRole('dialog').getByRole('button', { name: 'Start voting' }).click();
-      await expect(page.getByText('Voting is open')).toBeVisible();
+      await page.getByRole('button', { name: 'Open voting' }).click();
+      await expect(page.getByText('Open voting anyway?')).toHaveCount(0);
+      await page.getByRole('dialog').getByRole('button', { name: 'Open voting' }).click();
+      await expect(page.getByText('Open', { exact: true })).toBeVisible();
 
       await adminClient.post(`/api/v1/voting-sessions/${vote.id}/stop`);
       await expect(page.getByText('100 of 100 votes are present (100%).')).toBeVisible();

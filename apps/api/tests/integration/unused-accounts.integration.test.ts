@@ -206,9 +206,7 @@ describe('Accounts and own data (PostgreSQL 18)', () => {
       topic_subjects: 'topicSubjects',
       user_badges: 'userBadges',
       user_drafts: 'userDrafts',
-      voting_helpers: 'helperSessions',
       voting_sessions: 'plannedVotes',
-      voting_scrutineers: 'scrutineerSessions',
       voting_tickets: 'heldTickets',
     };
     const missing = rows

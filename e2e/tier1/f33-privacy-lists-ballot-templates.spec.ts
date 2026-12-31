@@ -10,6 +10,7 @@ import {
   expect,
   loginAs,
   loginViaCasUI,
+  openInRoom,
   PERSONAS,
   test,
   uniqueRunId,
@@ -30,7 +31,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     const page = await context.newPage();
     try {
       const voters = [{ voterIdentifier: 'S1', label: 'Seat 1', holderUserId: runId }];
-      const added = await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      const added = await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters,
       });
       expect(added.status).toBe(201);
@@ -147,17 +148,16 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
     const page = await context.newPage();
     try {
       await loginAs(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
-      await page.getByRole('tab', { name: 'Ballots' }).click();
-      await page.getByRole('button', { name: 'Add ballot' }).click();
-      await page.getByLabel('Ballot question').fill(`President ${runId}`);
+      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage?tab=questions`);
+      await page.getByRole('button', { name: 'Add question' }).click();
+      await page.getByLabel('Question', { exact: true }).fill(`President ${runId}`);
       await page.getByRole('button', { name: 'Election' }).click();
       await page.getByRole('button', { name: 'Add option' }).click();
       for (const [index, name] of ['Ada', 'Grace', 'Joan'].entries()) {
         await page.getByLabel(`Option ${index + 1}`, { exact: true }).fill(name);
       }
-      await page.getByRole('button', { name: 'Save ballot' }).click();
-      await expect(page.getByText('Ballots saved.')).toBeVisible();
+      await page.getByRole('button', { name: 'Save question' }).click();
+      await expect(page.getByText('Questions saved.')).toBeVisible();
       const saved = await adminClient.get<VotingSessionDto>(
         `/api/v1/voting-sessions/${session.id}`,
       );
@@ -237,6 +237,10 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
         ballots,
       });
       expect(saved.status).toBe(200);
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
+        voters: [{ voterIdentifier: 'NL', label: 'ESN Netherlands' }],
+      });
+      await openInRoom(adminClient, session.id);
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting`);
       await page
@@ -247,7 +251,7 @@ test.describe('Tier 1 — F33: Personal data, list filters and ballot templates'
       const approve = page.getByLabel('Approve');
       await approve.fill('12');
       await page.getByRole('tab', { name: 'Voters' }).click();
-      await page.getByRole('tab', { name: 'Count' }).click();
+      await page.getByRole('tab', { name: 'In progress' }).click();
       await expect(approve).toHaveValue('12');
 
       const topics = page.getByRole('navigation').getByRole('link', { name: 'Topics' }).first();

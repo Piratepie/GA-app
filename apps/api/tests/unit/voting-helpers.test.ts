@@ -95,9 +95,9 @@ describe('voter roll file', () => {
   it('reads a filled-in template', async () => {
     const [header = []] = await parseXlsx(await buildVoterRollTemplate());
     const file = await buildXlsx([
-      { name: 'Voters', header, rows: [['NL', 'ESN Netherlands', 5, 'Nora.D', '', 'no']] },
+      { name: 'Voters', header, rows: [['NL', 'ESN Netherlands', 5, '', 'Nora.D', '', 'no']] },
     ]);
-    expect(await parseVoterRollFile(file, 'roll.xlsx')).toEqual([
+    expect((await parseVoterRollFile(file, 'roll.xlsx')).voters).toEqual([
       {
         voterIdentifier: 'NL',
         label: 'ESN Netherlands',
@@ -109,7 +109,57 @@ describe('voter roll file', () => {
     ]);
   });
 
+  const weightsIn = async (content: string) =>
+    (await parseVoterRollFile(Buffer.from(content), 'roll.csv')).voters.map((seat) => seat.weight);
+
   it.each([
+    ['percentages', 'Voter Identifier;Name;Weight %\nA;A;50%\nB;B;37,5%\nC;C;12,5%\n', [4, 3, 1]],
+    ['numbers without a sign', 'voterIdentifier,label,weightPercentage\nA,A,60\nB,B,40\n', [3, 2]],
+    ['parts of one', 'voterIdentifier,label,weightPercentage\nA,A,0.6\nB,B,0.4\n', [3, 2]],
+    [
+      'rounded percentages',
+      'voterIdentifier,label,weightPercentage\nA,A,33.333\nB,B,33.333\nC,C,33.333\n',
+      [1, 1, 1],
+    ],
+    [
+      'both columns when they agree',
+      'voterIdentifier,label,weight,weightPercentage\nA,A,20,66.667%\nB,B,10,33.333%\n',
+      [20, 10],
+    ],
+  ])('takes the weights from %s', async (_case, content, weights) => {
+    expect(await weightsIn(content)).toEqual(weights);
+  });
+
+  it('reads cells that Excel shows as a percentage', async () => {
+    const share = (result: number) => ({ formula: '1', result });
+    const header = ['voterIdentifier', 'label', 'weightPercentage'];
+    const rows = [
+      ['A', 'A', share(0.07)],
+      ['B', 'B', share(0.93)],
+    ];
+    const { voters } = await parseVoterRollFile(
+      await buildXlsx([{ name: 'Voters', header, rows }]),
+      'roll.xlsx',
+    );
+    expect(voters.map((seat) => seat.weight)).toEqual([7, 93]);
+  });
+
+  it.each([
+    [
+      'percentages that are not 100% together',
+      'voterIdentifier,label,weightPercentage\nA,A,50%\nB,B,40%\n',
+      'roll.csv',
+    ],
+    [
+      'a seat without a percentage',
+      'voterIdentifier,label,weightPercentage\nA,A,100%\nB,B,\n',
+      'roll.csv',
+    ],
+    [
+      'a percentage that says something else',
+      'voterIdentifier,label,weight,weightPercentage\nA,A,1,90%\nB,B,1,10%\n',
+      'roll.csv',
+    ],
     ['an empty file', '', 'roll.csv'],
     ['a missing column', 'label\nX\n', 'roll.csv'],
     ['only a header', 'voterIdentifier,label\n', 'roll.csv'],

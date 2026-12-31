@@ -1,15 +1,12 @@
-import {
-  type AgendaChangesDto,
-  type AgendaDto,
-  type AgendaImportPreviewDto,
-  type AgendaStage,
-  daysBefore,
-  type NotificationListDto,
+import type {
+  AgendaChangesDto,
+  AgendaDto,
+  AgendaImportPreviewDto,
+  AgendaStage,
+  NotificationListDto,
 } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AgendaRepository } from '../../src/features/agenda/repository.js';
-import { AgendaService } from '../../src/features/agenda/service.js';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { dayFromNow } from '../setup/proposals.js';
@@ -84,7 +81,6 @@ describe('Provisional and final agenda', () => {
     const agenda = await get(member);
     expect(agenda.items).toHaveLength(2);
     expect(agenda.publication?.stage).toBe('PROVISIONAL');
-    expect(agenda.nextPublication).toBeNull();
     expect(await events(member)).toEqual(['agenda.provisional']);
 
     await expectOk(
@@ -121,7 +117,7 @@ describe('Provisional and final agenda', () => {
 
   it('is only there once the team creates it, and can go away until somebody has seen it', async () => {
     await setFirstDay(dayFromNow(37));
-    expect(await get(chair)).toMatchObject({ exists: false, nextPublication: null });
+    expect(await get(chair)).toMatchObject({ exists: false });
     await expectOk(chair('PUT', path, { isPublished: false }));
     expect(await get(chair)).toMatchObject({ exists: true, isPublished: false });
     await addItem('Opening');
@@ -244,7 +240,6 @@ describe('Provisional and final agenda', () => {
     expect((await publish('PROVISIONAL')).body.error.code).toBe('FINAL_AGENDA_PUBLISHED');
     // A correction is always possible.
     await expectOk(publish('FINAL'));
-    expect((await get(chair)).nextPublication).toBeNull();
   });
 
   it('hides the publications together with the agenda, and does not lose them with the event', async () => {
@@ -258,54 +253,5 @@ describe('Provisional and final agenda', () => {
     await expectOk(chair<ErrorBody>('DELETE', `/agenda/items/${opening}`));
     const refused = await chair<ErrorBody>('DELETE', `/events/${eventId}`);
     expect(refused.body.error.code).toBe('EVENT_IN_USE');
-  });
-
-  it('tells only the team until when the next agenda can go out, and never blocks', async () => {
-    await addItem('Opening');
-    await setFirstDay(dayFromNow(20));
-    expect((await get(chair)).nextPublication).toEqual({
-      stage: 'PROVISIONAL',
-      deadline: { day: dayFromNow(-10), status: 'PAST' },
-      isProvisionalMissed: false,
-    });
-    await expectOk(publish('PROVISIONAL'));
-    expect((await get(chair)).nextPublication).toEqual({
-      stage: 'FINAL',
-      deadline: { day: dayFromNow(13), status: 'FAR' },
-      isProvisionalMissed: false,
-    });
-
-    await expectOk(chair('PATCH', '/configurations', { gaRules: { agendaFinalDays: 15 } }));
-    expect((await get(chair)).nextPublication?.deadline).toEqual({
-      day: dayFromNow(5),
-      status: 'NEAR',
-    });
-    // The assembly goes on, and everybody can see the agenda.
-    await setFirstDay(dayFromNow(0));
-    expect((await get(chair)).nextPublication).toBeNull();
-  });
-
-  it('reminds the team a week and a day ahead, and nobody after it was published', async () => {
-    const { prisma } = bundle.prismaHandle;
-    const { publications } = new AgendaService(new AgendaRepository(prisma), bundle.deps);
-    const remindWhenDueIn = async (days: number) => {
-      await prisma.notification.deleteMany();
-      await setFirstDay(daysBefore(dayFromNow(days), -30));
-      await publications.remindTeam();
-      return events(chair);
-    };
-    // Not every event has an agenda
-    expect(await remindWhenDueIn(7)).toEqual([]);
-    await addItem('Opening');
-    expect(await remindWhenDueIn(7)).toEqual(['agenda.deadline']);
-    expect(await events(member)).toEqual([]);
-    expect(await remindWhenDueIn(4)).toEqual([]);
-    expect(await remindWhenDueIn(1)).toEqual(['agenda.deadline']);
-
-    // Without a provisional agenda, the team still hears about the final one: 7 days before.
-    expect(await remindWhenDueIn(-16)).toEqual(['agenda.deadline']);
-
-    await expectOk(publish('FINAL'));
-    expect(await remindWhenDueIn(1)).toEqual([]);
   });
 });

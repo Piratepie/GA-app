@@ -14,29 +14,26 @@ import {
 test.describe('Tier 2 — F16: Voting Start, Extend, Stop & Early End Negative & Security', () => {
   test('T2-F16-01: Start rejects endsAt < now + 10 min and past endsAt with 400 @m2', async ({
     adminClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('stneg1');
-    const scrutClient = await clientAs('scrutineer');
     const session = await createVotingSession(adminClient, {
       name: `MinDur ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
       expect(
         (
-          await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
             ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
           })
         ).status,
       ).toBe(200);
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `A-${runId}`,
@@ -49,7 +46,7 @@ test.describe('Tier 2 — F16: Voting Start, Extend, Stop & Early End Negative &
         ).status,
       ).toBe(201);
 
-      const tooShort = await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+      const tooShort = await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
         endsAt: futureIso(5),
         timezone: 'Europe/Brussels',
         sendOpenEmail: false,
@@ -57,7 +54,7 @@ test.describe('Tier 2 — F16: Voting Start, Extend, Stop & Early End Negative &
       expect(tooShort.status).toBe(400);
       assertCanonicalError(tooShort);
 
-      const inPast = await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+      const inPast = await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
         endsAt: pastIso(300),
         timezone: 'Europe/Brussels',
         sendOpenEmail: false,
@@ -134,7 +131,7 @@ test.describe('Tier 2 — F16: Voting Start, Extend, Stop & Early End Negative &
       await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `D-${runId}`,
@@ -181,7 +178,7 @@ test.describe('Tier 2 — F16: Voting Start, Extend, Stop & Early End Negative &
       await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `E-${runId}`,
@@ -228,7 +225,7 @@ test.describe('Tier 2 — F16: Voting Start, Extend, Stop & Early End Negative &
       await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `P1-${runId}`,
@@ -297,7 +294,6 @@ test.describe('Tier 2 — F16: Voting Start, Extend, Stop & Early End Negative &
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {

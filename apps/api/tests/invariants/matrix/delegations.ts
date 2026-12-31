@@ -8,6 +8,7 @@ const registered = (f: DelegationsFixtures) => [f.registered.id];
 export const DELEGATIONS_MATRIX: MatrixEntry[] = [
   entry('GET /delegations', signedIn(200)),
   entry('GET /delegations/people', adminOnly(200), () => [], undefined, '?search=nora'),
+  entry('GET /delegations/:eventId/letter', adminOnly(200), (f) => [f.eventId]),
   entry(
     'PUT /delegations/:eventId/:organisationId',
     adminOnly(200),

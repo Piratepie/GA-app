@@ -1,23 +1,6 @@
 import crypto from 'node:crypto';
 import type { ApiClient, ApiResult } from './api-client.js';
 
-export interface MajorityDto {
-  id: string;
-  name: string;
-  needed: { numerator: number; denominator: number } | null;
-  isInclusive: boolean;
-  countedOver: 'VOTES_FOR_OPTIONS' | 'VOTES_CAST' | 'ALL_VOTES';
-}
-
-/** Not one of the defaults, where exactly two thirds is not enough. */
-export const AT_LEAST_TWO_THIRDS: MajorityDto = {
-  id: 'AT_LEAST_TWO_THIRDS',
-  name: 'At least two thirds',
-  needed: { numerator: 2, denominator: 3 },
-  isInclusive: true,
-  countedOver: 'VOTES_FOR_OPTIONS',
-};
-
 export interface AdminConfigurationDto {
   appTitle: string;
   appSubtitle: string;
@@ -33,7 +16,6 @@ export interface AdminConfigurationDto {
   hideVoting: boolean;
   hideAgenda: boolean;
   hideProposals: boolean;
-  gaRules: Record<string, unknown>;
   hideBadges: boolean;
   hidePush: boolean;
   enabledLanguages: string[];
@@ -48,7 +30,6 @@ export interface AdminConfigurationDto {
   allowedSections: string[];
   openLoginConfirmed?: boolean;
   roleMapping: Record<string, string[]>;
-  majorities: MajorityDto[];
   personalDataRetentionMonths?: number;
   voterAddressMonths?: number;
   unusedAccountMonths?: number | null;
@@ -116,9 +97,6 @@ export async function patchConfig(
       changes[key] = { add: names, remove: current[key].filter((name) => !names.includes(name)) };
     }
   }
-  if (wanted.majorities) {
-    changes.majorities = { from: current.majorities, to: wanted.majorities };
-  }
   // Taking away the last country or section has to be confirmed
   const limits = (config: Partial<AdminConfigurationDto>) =>
     (config.allowedCountries ?? current.allowedCountries).length +
@@ -165,19 +143,6 @@ export async function withConfigBackup<T>(
     );
   }
   return result as T;
-}
-
-/** The settings have this majority during `fn`. A ballot that `fn` saves keeps its own copy. */
-export async function withMajority<T>(
-  adminClient: ApiClient,
-  majority: MajorityDto,
-  fn: () => Promise<T>,
-): Promise<T> {
-  return withConfigBackup(adminClient, async ({ majorities }) => {
-    const res = await patchConfig(adminClient, { majorities: [...majorities, majority] });
-    if (res.status !== 200) throw new Error(`Failed to add a majority: ${res.rawText}`);
-    return fn();
-  });
 }
 
 /**

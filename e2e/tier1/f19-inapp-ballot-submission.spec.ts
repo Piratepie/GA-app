@@ -50,7 +50,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
 
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `NL-${runId}`,
@@ -137,7 +137,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `NL-${runId}`,
@@ -221,7 +221,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `NL-${runId}`,
@@ -319,7 +319,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `S1-${runId}`,
@@ -414,7 +414,7 @@ test.describe('Tier 1 — F19: Atomic, Secret, Idempotent In-App Ballot Submissi
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `BAN-${runId}`,

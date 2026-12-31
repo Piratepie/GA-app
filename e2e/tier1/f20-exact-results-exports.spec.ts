@@ -1,6 +1,5 @@
 import type { VotingSessionDto } from '../fixtures/index.js';
 import {
-  AT_LEAST_TWO_THIRDS,
   createVotingSession,
   deleteVotingSession,
   e2eEnv,
@@ -11,7 +10,6 @@ import {
   parseXlsxBuffer,
   test,
   uniqueRunId,
-  withMajority,
 } from '../fixtures/index.js';
 
 interface ComputedBallotDto {
@@ -59,7 +57,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `A-${runId}`,
@@ -162,7 +160,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
     }
   });
 
-  test('T1-F20-02: Exact BigInt for at least two thirds — 666666/999999 wins, 666665/999999 fails (Bug #12) @m2 @invariant @bug-fix', async ({
+  test('T1-F20-02: Exact BigInt for two thirds — 666666/999998 wins, 666665/999998 fails (Bug #12) @m2 @invariant @bug-fix', async ({
     adminClient,
     clientAs,
   }) => {
@@ -181,20 +179,18 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
     try {
       expect(
         (
-          await withMajority(adminClient, AT_LEAST_TWO_THIRDS, () =>
-            adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
-              ballots: ['B_EXACT', 'B_SHORT'].map((text) => ({
-                text,
-                majorityType: AT_LEAST_TWO_THIRDS.id,
-                options: ['Yes', 'No'],
-              })),
-            }),
-          )
+          await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+            ballots: ['B_EXACT', 'B_SHORT'].map((text) => ({
+              text,
+              majorityType: 'TWO_THIRDS',
+              options: ['Yes', 'No'],
+            })),
+          })
         ).status,
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `S1-${runId}`,
@@ -211,7 +207,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
               {
                 voterIdentifier: `S3-${runId}`,
                 label: `S3 ${runId}`,
-                weight: 333_333,
+                weight: 333_332,
                 holderUserId: PERSONAS.restrictedUser.id,
               },
             ],
@@ -304,7 +300,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `V1-${runId}`,
@@ -386,20 +382,19 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       type: 'FORM_PUBLIC',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
       expect(
         (
-          await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
             ballots: [{ text: `Motion ${runId}`, majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
           })
         ).status,
       ).toBe(200);
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `NL-${runId}`,
@@ -419,7 +414,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       ).toBe(201);
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
             endsAt: futureIso(20),
             timezone: 'Europe/Brussels',
             sendOpenEmail: false,
@@ -436,13 +431,13 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
         idempotencyKey: `ui-${runId}`,
         choices: [{ ballotId: b?.id, optionId: b?.options[0]?.id }],
       });
-      expect((await scrutClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
+      expect((await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
         200,
       );
       expect((await scrutClient.get(`/api/v1/voting-sessions/${session.id}/results`)).status).toBe(
         200,
       );
-      const pubRes = await scrutClient.post<VotingSessionDto>(
+      const pubRes = await adminClient.post<VotingSessionDto>(
         `/api/v1/voting-sessions/${session.id}/publish-results`,
       );
       expect(pubRes.status).toBe(200);
@@ -476,13 +471,12 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       type: 'FORM_SECRET',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
       expect(
         (
-          await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
             ballots: [
               { text: `Budget ${runId}`, majorityType: 'SIMPLE', options: ['Approve', 'Reject'] },
             ],
@@ -491,7 +485,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       ).toBe(200);
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `NL-${runId}`,
@@ -511,7 +505,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
       ).toBe(201);
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
             endsAt: futureIso(20),
             timezone: 'Europe/Brussels',
             sendOpenEmail: false,
@@ -528,11 +522,11 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
         idempotencyKey: `exp-${runId}`,
         choices: [{ ballotId: b?.id, optionId: b?.options[0]?.id }],
       });
-      expect((await scrutClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
+      expect((await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
         200,
       );
       expect(
-        (await scrutClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`)).status,
+        (await adminClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`)).status,
       ).toBe(200);
 
       const resDl = await nlClient.downloadBinary(

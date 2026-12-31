@@ -100,7 +100,7 @@ export function setup() {
   for (let n = 1; n <= VOTERS; n += 1) {
     voters.push({ voterIdentifier: `LOAD-${n}`, label: `Seat ${n}`, holderUserId: `load_${n}` });
   }
-  admin('POST', `/voting-sessions/${session.id}/voters`, { voters });
+  admin('POST', `/seat-lists/${session.id}/seats`, { voters });
 
   const page = http.get(`${BASE_URL}/now`, params(0, 'chair')).body;
   const files = [...page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]);

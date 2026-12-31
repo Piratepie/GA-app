@@ -146,6 +146,20 @@ describe('Categories & Events CRUD, Archiving, and 409 Conflict Guards (PG 18)',
     expect(delFree.status).toBe(204);
   });
 
+  it('keeps the last day of an event after its first day', async () => {
+    const admin = await apiAs(bundle, 'admin');
+    const days = { startsOn: '2027-01-12', endsOn: '2027-01-14' };
+    const { id } = await expectOk(admin<GaEventDto>('POST', '/events', { name: 'GA', ...days }));
+    const change = (input: object) =>
+      admin<GaEventDto>('PUT', `/events/${id}`, { name: 'GA', ...input });
+    expect(await expectOk(change({ place: 'Amsterdam' }))).toMatchObject({
+      ...days,
+      place: 'Amsterdam',
+    });
+    expect((await change({ endsOn: '2027-01-11' })).status).toBe(400);
+    expect((await change({ startsOn: '2027-01-15' })).status).toBe(400);
+  });
+
   it('shows the same event everywhere when nobody chose one', async () => {
     const admin = await apiAs(bundle, 'admin');
     const inDays = (days: number) =>

@@ -1,11 +1,4 @@
-import type {
-  AdminConfiguration,
-  AgendaDto,
-  PermissionRoleDto,
-  ProposalDto,
-  ProposalListDto,
-} from '@ga-app/shared';
-import { DEFAULT_GA_RULES } from '@ga-app/shared';
+import type { AgendaDto, PermissionRoleDto, ProposalDto, ProposalListDto } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
@@ -76,47 +69,33 @@ describe('Proposals (PostgreSQL 18)', () => {
     const published = await publishProposal(admin, mine);
     expect(published).toMatchObject({
       reference: 'P1',
-      majority: { id: 'TWO_THIRDS' },
-      quorumRule: 'HALF_OF_SEATS',
     });
     expect((await list(other)).proposals.map((entry) => entry.reference)).toEqual(['P1']);
     expect(await codeOf(nl('PUT', `/proposals/${mine.id}`, PROPOSAL))).toBe('PROPOSAL_CHANGED');
   });
 
-  it('keeps the deadlines of the settings, for submitters but not for the team', async () => {
-    expect((await list(nl)).deadlines[1]).toEqual({
-      type: 'GENERAL',
-      submitBy: dayFromNow(90 - 31),
-      publishBy: dayFromNow(90 - 30),
-      isOpen: true,
-    });
+  it('is open until the assembly begins, and for the team also after that', async () => {
+    expect((await list(nl)).isOpen).toBe(true);
     const proposal = await publishProposal(admin, await submitProposal(nl, { eventId }));
-
-    await startIn(20);
-    expect((await trySubmit(nl)).body.error.code).toBe('PROPOSAL_DEADLINE_PASSED');
-    expect((await trySubmit(admin, { proposerName: 'ESN Spain' })).status).toBe(201);
-    // An amendment still can
-    expect((await trySubmit(other, { parentId: proposal.id })).status).toBe(400);
+    await startIn(1);
+    expect((await trySubmit(nl)).status).toBe(201);
     const amendment = { parentId: proposal.id, proposedText: 'Documents are sent 35 days before.' };
+    expect((await trySubmit(other, { parentId: proposal.id })).status).toBe(400);
     expect((await trySubmit(other, amendment)).status).toBe(201);
 
-    const config = await expectOk(admin<AdminConfiguration>('GET', '/configurations'));
-    expect(config.gaRules).toEqual(DEFAULT_GA_RULES);
-    await expectOk(admin('PATCH', '/configurations', { gaRules: { submitDays: 10 } }));
-    expect((await trySubmit(nl)).status).toBe(201);
-    // Another rule, or another setting, leaves this one alone
-    await expectOk(admin('PATCH', '/configurations', { gaRules: { maxProxies: 1 } }));
-    await expectOk(admin('PATCH', '/configurations', { appSubtitle: 'Spring' }));
-    expect((await trySubmit(nl)).status).toBe(201);
+    await startIn(0);
+    expect((await list(nl)).isOpen).toBe(false);
+    expect((await trySubmit(nl)).body.error.code).toBe('PROPOSALS_CLOSED');
+    expect((await trySubmit(other, amendment)).body.error.code).toBe('PROPOSALS_CLOSED');
+    expect((await trySubmit(admin, { proposerName: 'ESN Spain' })).status).toBe(201);
   });
 
-  it('takes nothing while the first day is not known', async () => {
+  it('is also open while the first day is not known', async () => {
     await expectOk(admin('PUT', `/events/${eventId}`, { name: 'GA', startsOn: null }));
-    expect((await list(nl)).deadlines).toEqual([]);
-    expect((await trySubmit(nl)).body.error.code).toBe('PROPOSAL_DEADLINE_PASSED');
+    expect((await trySubmit(nl)).status).toBe(201);
   });
 
-  it('sends a proposal back, which can then be changed after the deadline', async () => {
+  it('sends a proposal back, which can then be changed after the assembly began', async () => {
     const mine = await submitProposal(nl, { eventId });
     const review = `/proposals/${mine.id}/review`;
     const { updatedAt } = mine;
@@ -124,7 +103,7 @@ describe('Proposals (PostgreSQL 18)', () => {
     await expectOk(
       admin('POST', review, { decision: 'RETURN', note: 'Name the article', updatedAt }),
     );
-    await startIn(1);
+    await startIn(0);
     const returned = await expectOk(nl<ProposalDto>('GET', `/proposals/${mine.id}`));
     expect(returned).toMatchObject({
       status: 'RETURNED',
@@ -134,7 +113,7 @@ describe('Proposals (PostgreSQL 18)', () => {
     const again = await expectOk(
       nl<ProposalDto>('PUT', `/proposals/${mine.id}`, { ...PROPOSAL, title: 'Article 37.5' }),
     );
-    // Sent in again, and the deadline has passed
+    // Sent in again, and the assembly has begun
     expect(again).toMatchObject({ status: 'SUBMITTED', canEdit: false });
   });
 
@@ -167,7 +146,6 @@ describe('Proposals (PostgreSQL 18)', () => {
       reference: 'P2-A1',
       currentText: PROPOSAL.proposedText,
       canAmend: false,
-      majority: { id: 'SIMPLE' },
     });
     expect((await trySubmit(nl, { parentId: amendment.id })).body.error.code).toBe(
       'PROPOSAL_NOT_AMENDABLE',

@@ -3,7 +3,6 @@ import {
   createVotingSession,
   deleteVotingSession,
   expect,
-  PERSONAS,
   SseClient,
   test,
   uniqueRunId,
@@ -19,7 +18,6 @@ test.describe('Tier 2 — F12: Realtime SSE Hub & Route Policy Security', () => 
       description: 'Scrutineer SSE guard',
       type: 'FORM_SECRET',
       isWeighted: false,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {

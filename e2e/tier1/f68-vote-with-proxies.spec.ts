@@ -76,7 +76,7 @@ test.describe('Tier 1 — F68: Voting with proxies', () => {
         await adminClient.put(`${path}/ballots`, {
           ballots: [{ text: 'The budget', majorityType: 'SIMPLE', options: ['Approve', 'Reject'] }],
         }),
-        await adminClient.post(`${path}/voters`, {
+        await adminClient.post(`/api/v1/seat-lists/${vote.id}/seats`, {
           voters: Object.entries(COUNTRIES).map(([code, name]) => ({
             voterIdentifier: code,
             label: name,
@@ -87,8 +87,7 @@ test.describe('Tier 1 — F68: Voting with proxies', () => {
 
       // The team gives the seats to who was registered
       await loginViaCasUI(page, PERSONAS.admin.id);
-      await page.goto(`${e2eEnv.baseUrl}/voting/${vote.id}/manage`);
-      await page.getByRole('tab', { name: 'Voters' }).click();
+      await page.goto(`${e2eEnv.baseUrl}/voting/voters?event=${event.id}`);
       const registered = 'Registered delegates and proxies';
       await page.getByRole('button', { name: registered }).click();
       await page
@@ -108,16 +107,17 @@ test.describe('Tier 1 — F68: Voting with proxies', () => {
       await loginViaCasUI(phone, PERSONAS.proxyES.id);
       await phone.goto(`${e2eEnv.baseUrl}/voting/${vote.id}`);
       await assertWcagAA(phone, 'Ballot of somebody with three seats');
+      const seats = phone.getByRole('group', { name: 'Choose the seat you are voting for' });
       for (const [country, choice] of [
         ['Spain', 'Approve'],
         ['Portugal', 'Reject'],
         ['Estonia', 'Approve'],
       ] as const) {
-        await phone.getByRole('button', { name: country }).click();
+        await seats.getByRole('button', { name: country }).click();
         await phone.getByRole('radio', { name: choice }).check();
         await phone.getByRole('button', { name: 'Submit vote' }).click();
         await phone.getByRole('button', { name: 'Confirm vote' }).click();
-        await expect(phone.getByRole('button', { name: `${country} Voted` })).toBeVisible();
+        await expect(seats.getByRole('button', { name: `${country} Voted` })).toBeVisible();
       }
 
       expect((await adminClient.post(`${path}/stop`)).status).toBe(200);

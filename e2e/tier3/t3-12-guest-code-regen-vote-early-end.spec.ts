@@ -24,14 +24,13 @@ test.describe('Tier 3 — T3-12: Guest Code Regen × Old Code Invalidation × Gu
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
-      await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+      await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `NL-${runId}`,
@@ -42,7 +41,7 @@ test.describe('Tier 3 — T3-12: Guest Code Regen × Old Code Invalidation × Gu
           { voterIdentifier: `G-${runId}`, label: `Guest ${runId}`, weight: 1, isGuest: true },
         ],
       });
-      await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+      await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
         endsAt: futureIso(20),
         timezone: 'Europe/Brussels',
         sendOpenEmail: false,
@@ -53,17 +52,17 @@ test.describe('Tier 3 — T3-12: Guest Code Regen × Old Code Invalidation × Gu
       const nlSeat = d.body.tickets?.find((t) => !t.isGuest)?.id ?? '';
       const guestSeat = d.body.tickets?.find((t) => t.isGuest)?.id ?? '';
 
-      const c1Res = await scrutClient.post<{ code: string }>(
+      const c1Res = await adminClient.post<{ code: string }>(
         `/api/v1/voting-sessions/${session.id}/tickets/${guestSeat}/guest-code`,
         { sendEmail: false },
       );
       expect([200, 201]).toContain(c1Res.status);
       expect(c1Res.body.code.length).toBeGreaterThanOrEqual(22);
 
-      const roll = await scrutClient.get(`/api/v1/voting-sessions/${session.id}/voters`);
+      const roll = await scrutClient.get(`/api/v1/voting-sessions/${session.id}`);
       expect(roll.rawText).not.toContain(c1Res.body.code);
 
-      const c2Res = await scrutClient.post<{ code: string }>(
+      const c2Res = await adminClient.post<{ code: string }>(
         `/api/v1/voting-sessions/${session.id}/tickets/${guestSeat}/guest-code`,
         { sendEmail: false },
       );
@@ -99,7 +98,7 @@ test.describe('Tier 3 — T3-12: Guest Code Regen × Old Code Invalidation × Gu
 
       expect(
         (
-          await scrutClient.post(
+          await adminClient.post(
             `/api/v1/voting-sessions/${session.id}/tickets/${guestSeat}/guest-code`,
             { sendEmail: false },
           )
@@ -117,7 +116,7 @@ test.describe('Tier 3 — T3-12: Guest Code Regen × Old Code Invalidation × Gu
       ).toBe(200);
 
       expect(
-        (await scrutClient.post(`/api/v1/voting-sessions/${session.id}/check-early-end`)).status,
+        (await adminClient.post(`/api/v1/voting-sessions/${session.id}/check-early-end`)).status,
       ).toBe(200);
     } finally {
       await deleteVotingSession(adminClient, session.id);

@@ -47,7 +47,6 @@ test.describe('Tier 1 — F59: The way around the app', () => {
         ['/topics/search', 'Topics', '/topics'],
         [`/voting/${vote.id}`, 'Voting', '/voting'],
         [`/voting/${vote.id}/manage`, 'Voting', '/voting'],
-        [`/voting/weights?event=${event.id}`, 'Voting', '/voting'],
         [`/voting/delegates?event=${event.id}`, 'Voting', '/voting'],
       ] as const) {
         await page.goto(`${e2eEnv.baseUrl}${path}`);

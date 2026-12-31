@@ -8,7 +8,7 @@ export interface StatisticEntrySample {
 
 /**
  * Strictly read-only PostgreSQL inspector scoped to:
- * 1. Core Invariant #4 ("Secret means secret"): voting_results schema & voting_public_choices 0-row check.
+ * 1. Core Invariant #4 ("Secret means secret"): no seat, person or moment next to a secret vote.
  * 2. Pseudonymised engagement statistics HMAC user_hash inspection (T1-F31-04).
  *
  * Never mutates database state; never used to bypass API creation or auth.
@@ -39,19 +39,11 @@ export class DbSecrecyInspector {
   }
 
   async assertVotingResultsSecrecySchema(): Promise<string[]> {
-    const cols = await this.getTableColumns('voting_results');
-    const forbidden = ['user_id', 'ticket_id', 'voter_id', 'created_at', 'updated_at', 'voted_at'];
-    for (const col of forbidden) {
-      if (cols.includes(col)) {
-        throw new Error(
-          `INVARIANT #4 VIOLATION: voting_results contains forbidden column "${col}" (columns: ${cols.join(', ')})`,
-        );
-      }
-    }
-    const expected = ['session_id', 'ballot_id', 'option_id', 'total_weight'];
+    const cols = await this.getTableColumns('votes');
+    const expected = ['id', 'session_id', 'ballot_id', 'choice', 'ticket_id', 'weight'];
     if (cols.length !== expected.length || !expected.every((c) => cols.includes(c))) {
       throw new Error(
-        `INVARIANT #4 VIOLATION: voting_results expected strictly [${expected.join(', ')}], got [${cols.join(', ')}]`,
+        `INVARIANT #4 VIOLATION: votes expected strictly [${expected.join(', ')}], got [${cols.join(', ')}]`,
       );
     }
     return cols;
@@ -60,8 +52,8 @@ export class DbSecrecyInspector {
   async countPublicChoicesForSession(sessionId: string): Promise<number> {
     const res = await this.pool.query<{ count: number }>(
       `SELECT COUNT(*)::int AS count
-         FROM voting_public_choices
-        WHERE session_id = $1`,
+         FROM votes
+        WHERE session_id = $1 AND ticket_id IS NOT NULL`,
       [sessionId],
     );
     return res.rows[0]?.count ?? 0;

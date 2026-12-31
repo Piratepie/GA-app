@@ -60,7 +60,7 @@ test.describe('Tier 1 — F32: Packaging, Self-Host Deploy, CI/CD, Docs & Runtim
         await page.goto(`${e2eEnv.baseUrl}${route}`);
       }
       const fontFamily = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
-      expect(fontFamily.toLowerCase()).toContain('lato');
+      expect(fontFamily.toLowerCase()).toContain('poppins');
       guard.assertNoThirdPartyRequests();
     } finally {
       guard.detach();

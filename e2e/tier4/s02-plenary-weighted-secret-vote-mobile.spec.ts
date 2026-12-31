@@ -30,10 +30,9 @@ test.describe('Tier 4 — S02: Plenary Weighted Secret Vote on Mobile Phones', (
       type: 'FORM_SECRET',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
-    await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+    await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
       ballots: [
         {
           text: `Budget Approval ${runId}`,
@@ -65,7 +64,7 @@ test.describe('Tier 4 — S02: Plenary Weighted Secret Vote on Mobile Phones', (
     ]);
     expect(
       (
-        await scrutClient.uploadMultipart(`/api/v1/voting-sessions/${session.id}/voters/import`, {
+        await adminClient.uploadMultipart(`/api/v1/seat-lists/${session.id}/import`, {
           file: {
             name: 'roll.xlsx',
             mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -103,7 +102,7 @@ test.describe('Tier 4 — S02: Plenary Weighted Secret Vote on Mobile Phones', (
       const startedAt = new Date();
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
             endsAt: futureIso(20),
             timezone: 'Europe/Brussels',
             sendOpenEmail: true,
@@ -152,11 +151,11 @@ test.describe('Tier 4 — S02: Plenary Weighted Secret Vote on Mobile Phones', (
       await expect(itPage.getByText(/your vote was recorded/i)).toBeVisible();
 
       // Scrutineer stops & publishes results
-      expect((await scrutClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
+      expect((await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
         200,
       );
       expect(
-        (await scrutClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`)).status,
+        (await adminClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`)).status,
       ).toBe(200);
 
       await scrutPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);

@@ -5,7 +5,6 @@ import {
   deleteVotingSession,
   expect,
   futureIso,
-  PERSONAS,
   test,
   uniqueRunId,
 } from '../fixtures/index.js';
@@ -19,7 +18,6 @@ async function setupGuestNegSession(
     type: 'FORM_SECRET',
     isWeighted: false,
     publishedSince: new Date().toISOString(),
-    scrutineers: [PERSONAS.scrutineer.id],
   });
   expect(
     (
@@ -30,7 +28,7 @@ async function setupGuestNegSession(
   ).toBe(200);
   expect(
     (
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           { voterIdentifier: `G-${runId}`, label: `Guest ${runId}`, weight: 1, isGuest: true },
         ],
@@ -60,16 +58,14 @@ async function setupGuestNegSession(
 test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
   test('T2-F18-01: 10 generated guest codes are all unique with >= 128-bit entropy (Bug #3) @m2 @security @bug-fix', async ({
     adminClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('gn1');
-    const scrutClient = await clientAs('scrutineer');
     const { session, ticketId } = await setupGuestNegSession(adminClient, runId);
 
     try {
       const codes = new Set<string>();
       for (let i = 0; i < 10; i += 1) {
-        const res = await scrutClient.post<{ code: string }>(
+        const res = await adminClient.post<{ code: string }>(
           `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/guest-code`,
           { sendEmail: false },
         );
@@ -86,14 +82,12 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
   test('T2-F18-02: Reusing a guest code after voting returns 409/401 and never double-counts @m2 @security', async ({
     adminClient,
     anonClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('gn2');
-    const scrutClient = await clientAs('scrutineer');
     const { session, ballotId, yesId, ticketId } = await setupGuestNegSession(adminClient, runId);
 
     try {
-      const gen = await scrutClient.post<{ code: string }>(
+      const gen = await adminClient.post<{ code: string }>(
         `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/guest-code`,
         { sendEmail: false },
       );
@@ -124,14 +118,12 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
   test('T2-F18-03: Regenerating a guest code for an already-voted seat is rejected with 409 @m2 @security', async ({
     adminClient,
     anonClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('gn3');
-    const scrutClient = await clientAs('scrutineer');
     const { session, ballotId, yesId, ticketId } = await setupGuestNegSession(adminClient, runId);
 
     try {
-      const gen = await scrutClient.post<{ code: string }>(
+      const gen = await adminClient.post<{ code: string }>(
         `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/guest-code`,
         { sendEmail: false },
       );
@@ -146,7 +138,7 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
         ).status,
       ).toBe(200);
 
-      const regen = await scrutClient.post(
+      const regen = await adminClient.post(
         `/api/v1/voting-sessions/${session.id}/tickets/${ticketId}/guest-code`,
         { sendEmail: false },
       );
@@ -186,15 +178,13 @@ test.describe('Tier 2 — F18: Guest Voting Code Security & Bug #3', () => {
   test('T2-F18-05: Cross-session guest code isolation rejects valid code from Session 1 on Session 2 @m2 @security', async ({
     adminClient,
     anonClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('gn5');
-    const scrutClient = await clientAs('scrutineer');
     const s1 = await setupGuestNegSession(adminClient, `${runId}a`);
     const s2 = await setupGuestNegSession(adminClient, `${runId}b`);
 
     try {
-      const gen = await scrutClient.post<{ code: string }>(
+      const gen = await adminClient.post<{ code: string }>(
         `/api/v1/voting-sessions/${s1.session.id}/tickets/${s1.ticketId}/guest-code`,
         { sendEmail: false },
       );

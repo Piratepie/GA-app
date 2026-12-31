@@ -54,7 +54,7 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       eventId: event.id,
       publishedSince: new Date().toISOString(),
     });
-    await adminClient.post(`/api/v1/voting-sessions/${vote.id}/voters`, {
+    await adminClient.post(`/api/v1/seat-lists/${vote.id}/seats`, {
       voters: [
         { voterIdentifier: 'NL', label: 'Netherlands' },
         { voterIdentifier: 'IT', label: 'Italy' },
@@ -76,15 +76,16 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       await phone.getByRole('link', { name: 'Register', exact: true }).click();
       await phone.getByLabel('Add a delegate').fill('nora');
       await phone.getByRole('button', { name: /Nora Delegate/ }).click();
-      await expect(phone.getByLabel('Voting Delegate', { exact: true })).toHaveValue(
-        PERSONAS.delegateNL.id,
-      );
       const letterTab = phone.getByRole('tab', { name: 'Signed letter' });
       if (await letterTab.isVisible()) await letterTab.click();
+      const download = phone.waitForEvent('download');
+      await phone.getByRole('link', { name: 'Download template' }).last().click();
+      expect((await download).suggestedFilename()).toContain('Vote Delegation - Netherlands.docx');
       await phone.getByLabel('Signed letter').setInputFiles(LETTER);
+      await expect(phone.getByText('letter.pdf')).toBeVisible();
       await assertWcagAA(phone, 'Registering delegates on a phone');
       await phone.getByRole('button', { name: 'Send to the GA team' }).click();
-      await expect(phone.getByText('Waiting for a check')).toBeVisible();
+      await expect(phone.getByText('To check')).toBeVisible();
       await assertWcagAA(phone, 'Own registration on a phone');
 
       // The team sends it back once, then confirms it.
@@ -98,19 +99,13 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       await page.getByLabel('What has to change').fill('The signature is missing.');
       await assertWcagAA(page, 'Sending a registration back');
       await page.getByRole('dialog').getByRole('button', { name: 'Send back' }).click();
-      await expect(page.getByRole('listitem').filter({ hasText: /^\d+Sent back$/ })).toHaveText(
-        '1Sent back',
-      );
+      await expect(page.getByRole('button', { name: 'Sent back 1' })).toBeVisible();
       await phone.reload();
       await expect(phone.getByText('The signature is missing.')).toBeVisible();
-      await phone.getByRole('button', { name: 'Netherlands', exact: true }).click();
-      await phone
-        .getByRole('dialog', { name: 'Netherlands' })
-        .getByRole('link', { name: 'Edit: Netherlands' })
-        .click();
+      await phone.getByRole('link', { name: 'Edit: Netherlands' }).click();
       await phone.getByLabel('Signed letter').setInputFiles(LETTER);
       await phone.getByRole('button', { name: 'Send to the GA team' }).click();
-      await expect(phone.getByText('Waiting for a check')).toBeVisible();
+      await expect(phone.getByText('To check')).toBeVisible();
       await page.reload();
       await netherlands.click();
       await expect(page.getByRole('link', { name: 'letter.pdf' })).toBeVisible();
@@ -119,7 +114,7 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
 
       // Italy sent its proxy on paper, and the team enters it.
       await page.getByRole('link', { name: 'Enter: Italy' }).click();
-      await page.getByLabel('Who casts your vote?').selectOption('ORGANISATION');
+      await page.getByText('Another National Organisation, by proxy').click();
       await page.getByLabel('National Organisation that votes for you').selectOption('Netherlands');
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByText('Proxy: Netherlands')).toBeVisible();
@@ -139,8 +134,7 @@ test.describe('Tier 1 — F47: Delegates and proxies', () => {
       await expect(page.getByText('To be accepted')).toHaveCount(0);
 
       // One person now holds both seats of the vote.
-      await page.goto(`${e2eEnv.baseUrl}/voting/${vote.id}/manage`);
-      await page.getByRole('tab', { name: 'Voters' }).click();
+      await page.goto(`${e2eEnv.baseUrl}/voting/voters?event=${event.id}`);
       const registered = 'Registered delegates and proxies';
       await page.getByRole('button', { name: registered }).click();
       const seats = page.getByRole('dialog', { name: registered });

@@ -27,7 +27,6 @@ async function setupPublishedVotingSession(
     type: 'FORM_SECRET',
     isWeighted: false,
     publishedSince: new Date().toISOString(),
-    scrutineers: [PERSONAS.scrutineer.id],
   });
 
   expect(
@@ -40,7 +39,7 @@ async function setupPublishedVotingSession(
 
   expect(
     (
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `NL-${runId}`,
@@ -82,7 +81,6 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
     mailpit,
   }) => {
     const runId = uniqueRunId('vst1');
-    const scrutClient = await clientAs('scrutineer');
     const delClient = await clientAs('delegateNL');
     const { session } = await setupPublishedVotingSession(adminClient, runId);
 
@@ -92,7 +90,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       expect(userSse.status).toBe(200);
       await userSse.waitForEvent((f) => f.event === 'connected', 5_000);
 
-      const startRes = await scrutClient.post<VotingSessionDto>(
+      const startRes = await adminClient.post<VotingSessionDto>(
         `/api/v1/voting-sessions/${session.id}/start`,
         {
           endsAt: futureIso(20),
@@ -120,16 +118,14 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
 
   test('T1-F16-02: Start session with sendOpenEmail=true delivers plain notify-voting-open email with zero secret tokens @m2 @mailpit', async ({
     adminClient,
-    clientAs,
     mailpit,
   }) => {
     const runId = uniqueRunId('vst2');
-    const scrutClient = await clientAs('scrutineer');
     const { session } = await setupPublishedVotingSession(adminClient, runId);
     const since = new Date();
 
     try {
-      const startRes = await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+      const startRes = await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
         endsAt: futureIso(20),
         timezone: 'Europe/Brussels',
         sendOpenEmail: true,
@@ -167,7 +163,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
 
     expect(
       (
-        await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+        await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
           endsAt: futureIso(20),
           timezone: 'Europe/Brussels',
           sendOpenEmail: false,
@@ -203,19 +199,15 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
     }
   });
 
-  test('T1-F16-04: Scrutineer extends active session endsAt @m2', async ({
-    adminClient,
-    clientAs,
-  }) => {
+  test('T1-F16-04: Scrutineer extends active session endsAt @m2', async ({ adminClient }) => {
     const runId = uniqueRunId('vst4');
-    const scrutClient = await clientAs('scrutineer');
     const { session } = await setupPublishedVotingSession(adminClient, runId);
 
     try {
       const initialEnd = futureIso(20);
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
             endsAt: initialEnd,
             timezone: 'Europe/Brussels',
             sendOpenEmail: false,
@@ -224,7 +216,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       ).toBe(200);
 
       const extendedEnd = futureIso(40);
-      const extRes = await scrutClient.post<VotingSessionDto>(
+      const extRes = await adminClient.post<VotingSessionDto>(
         `/api/v1/voting-sessions/${session.id}/extend`,
         { endsAt: extendedEnd },
       );
@@ -251,15 +243,15 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
       await loginAs(page, PERSONAS.admin.id);
       await page.clock.install({ time: Date.now() - 60 * 60_000 });
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
-      const publish = page.getByRole('button', { name: 'Publish vote' });
+      const publish = page.getByRole('button', { name: 'Show to members' });
       await publish.click();
       await expect(publish).toBeHidden();
       const { body } = await adminClient.get<VotingSessionDto>(path);
       expect(Math.abs(Date.parse(body.publishedSince ?? '') - Date.now())).toBeLessThan(60_000);
 
-      await page.getByLabel('Keep voting open for').selectOption('15');
-      await page.getByRole('button', { name: 'Start voting' }).click();
-      await page.getByRole('dialog').getByRole('button', { name: 'Start voting' }).click();
+      await page.getByLabel('Keep it open for').selectOption('15');
+      await page.getByRole('button', { name: 'Open voting' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Open voting' }).click();
       await expect.poll(minutesOpen).toBe(15);
 
       await page.getByRole('button', { name: '+5 min' }).click();
@@ -275,7 +267,6 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
     clientAs,
   }) => {
     const runId = uniqueRunId('vst5');
-    const scrutClient = await clientAs('scrutineer');
     const delClient = await clientAs('delegateNL');
     const { session, ballotId, yesOptionId, nlTicketId } = await setupPublishedVotingSession(
       adminClient,
@@ -285,7 +276,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
     try {
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
             endsAt: futureIso(20),
             timezone: 'Europe/Brussels',
             sendOpenEmail: false,
@@ -293,7 +284,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
         ).status,
       ).toBe(200);
 
-      const stopRes = await scrutClient.post<VotingSessionDto>(
+      const stopRes = await adminClient.post<VotingSessionDto>(
         `/api/v1/voting-sessions/${session.id}/stop`,
       );
       expect(stopRes.status).toBe(200);
@@ -324,7 +315,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
     try {
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
             endsAt: futureIso(20),
             timezone: 'Europe/Brussels',
             sendOpenEmail: false,
@@ -351,7 +342,7 @@ test.describe('Tier 1 — F16: Start, Scrutineer SSE, Extend, Stop, Early End & 
         ).status,
       ).toBe(200);
 
-      const early = await scrutClient.post(`/api/v1/voting-sessions/${session.id}/check-early-end`);
+      const early = await adminClient.post(`/api/v1/voting-sessions/${session.id}/check-early-end`);
       expect(early.status).toBe(200);
 
       const preview = await scrutClient.get(`/api/v1/voting-sessions/${session.id}/results`);

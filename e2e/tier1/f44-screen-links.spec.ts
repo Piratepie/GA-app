@@ -111,7 +111,10 @@ test.describe('Tier 1 — F44: Links to agenda items, applications and voting ta
         'true',
       );
       await admin.goto(`${e2eEnv.baseUrl}/voting/${vote.id}/manage?tab=nothing`);
-      await expect(admin.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true');
+      await expect(admin.getByRole('tab', { name: 'Start' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
     } finally {
       await Promise.all([chair.close(), member.close()]);
       for (const id of itemIds) await adminClient.delete(`/api/v1/agenda/items/${id}`);

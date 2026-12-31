@@ -33,7 +33,6 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
           description: `Session ${spec.type}`,
           type: spec.type,
           isWeighted: spec.isWeighted,
-          scrutineers: [PERSONAS.scrutineer.id],
         });
         expect(res.status).toBe(201);
         expect(res.body.type).toBe(spec.type);
@@ -41,7 +40,6 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
         expect(res.body.resultsPublished).toBe(false);
         expect(res.body.startsAt).toBeNull();
         expect(res.body.archivedAt).toBeNull();
-        expect(res.body.scrutineers).toContain(PERSONAS.scrutineer.id);
         createdIds.push(res.body.id);
 
         const getRes = await adminClient.get<VotingSessionDto>(
@@ -71,7 +69,6 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: null,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
@@ -93,7 +90,7 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       expect(delDraftList.status).toBe(200);
       expect(delDraftList.body.sessions.some((s) => s.id === session.id)).toBe(false);
 
-      const pubRes = await scrutClient.put<VotingSessionDto>(
+      const pubRes = await adminClient.put<VotingSessionDto>(
         `/api/v1/voting-sessions/${session.id}`,
         {
           name: session.name,
@@ -116,20 +113,17 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
 
   test('T1-F13-03: Assigned Scrutineer edits unstarted session metadata @m2', async ({
     adminClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('vedit');
-    const scrutClient = await clientAs('scrutineer');
     const session = await createVotingSession(adminClient, {
       name: `Edit ${runId}`,
       description: 'Initial',
       type: 'FORM_SECRET',
       isWeighted: true,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
-      const updateRes = await scrutClient.put<VotingSessionDto>(
+      const updateRes = await adminClient.put<VotingSessionDto>(
         `/api/v1/voting-sessions/${session.id}`,
         {
           name: `Updated ${runId}`,
@@ -152,7 +146,6 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       description: 'Clone source',
       type: 'FORM_SECRET',
       isWeighted: true,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     let cloneId: string | undefined;
@@ -170,7 +163,7 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
 
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `NL-${runId}`,
@@ -221,7 +214,6 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       description: 'Lifecycle',
       type: 'FORM_SECRET',
       isWeighted: false,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     const archRes = await adminClient.post<VotingSessionDto>(
@@ -303,7 +295,7 @@ test.describe('Tier 1 — F13: Voting Session Lifecycle & Types', () => {
       await adminClient.put(`${path}/ballots`, {
         ballots: [{ text: 'Approve?', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
       });
-      await adminClient.post(`${path}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${id}/seats`, {
         voters: [{ voterIdentifier: 'NL', label: 'ESN Netherlands', weight: 1 }],
       });
       const started = await adminClient.post(`${path}/start`, { endsAt: futureIso(30) });

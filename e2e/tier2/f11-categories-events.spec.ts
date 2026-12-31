@@ -86,7 +86,6 @@ test.describe('Tier 2 — F11: Categories & Events Negative & Security', () => {
       type: 'FORM_SECRET',
       isWeighted: false,
       eventId: evt.id,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {

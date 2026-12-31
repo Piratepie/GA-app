@@ -5,7 +5,6 @@ import {
   e2eEnv,
   expect,
   futureIso,
-  PERSONAS,
   test,
   uniqueRunId,
 } from '../fixtures/index.js';
@@ -19,7 +18,6 @@ async function setupGuestSession(
     type: 'FORM_SECRET',
     isWeighted: false,
     publishedSince: new Date().toISOString(),
-    scrutineers: [PERSONAS.scrutineer.id],
   });
   expect(
     (
@@ -32,7 +30,7 @@ async function setupGuestSession(
   ).toBe(200);
   expect(
     (
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `GUEST-${runId}`,
@@ -76,7 +74,7 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
     const { session, guestTicketId } = await setupGuestSession(adminClient, runId);
 
     try {
-      const genRes = await scrutClient.post<{ code: string; voteUrl: string }>(
+      const genRes = await adminClient.post<{ code: string; voteUrl: string }>(
         `/api/v1/voting-sessions/${session.id}/tickets/${guestTicketId}/guest-code`,
         { sendEmail: false },
       );
@@ -85,7 +83,7 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
       expect(genRes.body.voteUrl).toContain(`/vote/${session.id}`);
       expect(genRes.body.voteUrl).toContain(genRes.body.code);
 
-      const statusRes = await scrutClient.get(`/api/v1/voting-sessions/${session.id}/voters`);
+      const statusRes = await scrutClient.get(`/api/v1/voting-sessions/${session.id}`);
       expect(statusRes.status).toBe(200);
       expect(statusRes.rawText).not.toContain(genRes.body.code);
       expect(statusRes.rawText).not.toContain('guestCodeHash');
@@ -97,17 +95,15 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
   test('T1-F18-02: Unauthenticated guest loads ballot and submits vote via 128-bit code @m2', async ({
     adminClient,
     anonClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('gst2');
-    const scrutClient = await clientAs('scrutineer');
     const { session, ballotId, yesOptionId, guestTicketId } = await setupGuestSession(
       adminClient,
       runId,
     );
 
     try {
-      const genRes = await scrutClient.post<{ code: string }>(
+      const genRes = await adminClient.post<{ code: string }>(
         `/api/v1/voting-sessions/${session.id}/tickets/${guestTicketId}/guest-code`,
         { sendEmail: false },
       );
@@ -139,13 +135,11 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
   test('T1-F18-03: Guest voting UI (/vote/:sessionId?code=...) completes mobile ballot submission unauthenticated @m2 @ui', async ({
     adminClient,
     browser,
-    clientAs,
   }) => {
     const runId = uniqueRunId('gst3');
-    const scrutClient = await clientAs('scrutineer');
     const { session, guestTicketId } = await setupGuestSession(adminClient, runId);
 
-    const genRes = await scrutClient.post<{ code: string }>(
+    const genRes = await adminClient.post<{ code: string }>(
       `/api/v1/voting-sessions/${session.id}/tickets/${guestTicketId}/guest-code`,
       { sendEmail: false },
     );
@@ -179,23 +173,21 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
   test('T1-F18-04: Regenerating a guest code invalidates previous code and enables new code @m2', async ({
     adminClient,
     anonClient,
-    clientAs,
   }) => {
     const runId = uniqueRunId('gst4');
-    const scrutClient = await clientAs('scrutineer');
     const { session, ballotId, yesOptionId, guestTicketId } = await setupGuestSession(
       adminClient,
       runId,
     );
 
     try {
-      const gen1 = await scrutClient.post<{ code: string }>(
+      const gen1 = await adminClient.post<{ code: string }>(
         `/api/v1/voting-sessions/${session.id}/tickets/${guestTicketId}/guest-code`,
         { sendEmail: false },
       );
       expect([200, 201]).toContain(gen1.status);
 
-      const gen2 = await scrutClient.post<{ code: string }>(
+      const gen2 = await adminClient.post<{ code: string }>(
         `/api/v1/voting-sessions/${session.id}/tickets/${guestTicketId}/guest-code`,
         { sendEmail: false },
       );
@@ -221,11 +213,9 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
   test('T1-F18-05: Guest code email delivery sends notify-guest-voting-code via Mailpit @m2 @mailpit', async ({
     adminClient,
     anonClient,
-    clientAs,
     mailpit,
   }) => {
     const runId = uniqueRunId('gst5');
-    const scrutClient = await clientAs('scrutineer');
     const { session, ballotId, yesOptionId, guestTicketId } = await setupGuestSession(
       adminClient,
       runId,
@@ -234,7 +224,7 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
     const since = new Date();
 
     try {
-      const genRes = await scrutClient.post<{ code: string }>(
+      const genRes = await adminClient.post<{ code: string }>(
         `/api/v1/voting-sessions/${session.id}/tickets/${guestTicketId}/guest-code`,
         { sendEmail: true, email: guestEmail },
       );

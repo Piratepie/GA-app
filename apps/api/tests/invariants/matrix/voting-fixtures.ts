@@ -32,8 +32,8 @@ export async function createVotingFixtures(bundle: TestAppBundle): Promise<Votin
     createVote(admin, { seats: SEATS }),
     createVote(admin, { seats: SEATS }),
     createVote(admin, { seats: SEATS }),
-    createVote(admin, { type: 'IMMEDIATE', seats: SEATS, start: false }),
-    createVote(admin, { type: 'ROLL_CALL', seats: SEATS, start: false }),
+    createVote(admin, { type: 'IMMEDIATE', seats: SEATS }),
+    createVote(admin, { type: 'ROLL_CALL', seats: SEATS }),
   ]);
   for (const { id } of [ended, published]) {
     await admin('POST', `/voting-sessions/${id}/stop`);

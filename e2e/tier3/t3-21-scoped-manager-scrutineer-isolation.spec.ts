@@ -38,13 +38,11 @@ test.describe('Tier 3 — T3-21: Scoped Additional Manager & Scoped Voting Scrut
       name: `V1 ${runId}`,
       type: 'IMMEDIATE',
       isWeighted: false,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
     const v2 = await createVotingSession(adminClient, {
       name: `V2 ${runId}`,
       type: 'IMMEDIATE',
       isWeighted: false,
-      scrutineers: [],
     });
 
     try {
@@ -103,20 +101,16 @@ test.describe('Tier 3 — T3-21: Scoped Additional Manager & Scoped Voting Scrut
         ).status,
       ).toBe(403);
 
-      // scrutClient allowed on V1, blocked on V2 (Bug #1)
-      expect((await scrutClient.get(`/api/v1/voting-sessions/${v1.id}`)).status).toBe(200);
-      expect([403, 404]).toContain(
-        (await scrutClient.get(`/api/v1/voting-sessions/${v2.id}`)).status,
-      );
-      expect(
-        (
-          await scrutClient.post(`/api/v1/voting-sessions/${v2.id}/immediate-results`, {
-            publish: true,
-            participantSeatIds: [],
-            ballotCounts: [],
-          })
-        ).status,
-      ).toBe(403);
+      // A scrutineer checks every vote, and changes none
+      for (const { id } of [v1, v2]) {
+        expect((await scrutClient.get(`/api/v1/voting-sessions/${id}`)).status).toBe(200);
+        const counted = await scrutClient.post(`/api/v1/voting-sessions/${id}/immediate-results`, {
+          publish: true,
+          participantSeatIds: [],
+          ballotCounts: [],
+        });
+        expect(counted.status).toBe(403);
+      }
     } finally {
       await adminClient.delete(`/api/v1/opportunities/${o1.id}`);
       await adminClient.delete(`/api/v1/opportunities/${o2.id}`);

@@ -24,7 +24,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
 
     try {
       for (const badWeight of [0, -5, 1_000_000, 1.5]) {
-        const res = await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+        const res = await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
           voters: [
             {
               voterIdentifier: `W-${String(badWeight)}-${runId}`,
@@ -55,7 +55,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
     try {
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               { voterIdentifier: `NL-01-${runId}`, label: `ESN Netherlands ${runId}`, weight: 1 },
             ],
@@ -63,13 +63,13 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
         ).status,
       ).toBe(201);
 
-      const dupId = await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      const dupId = await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [{ voterIdentifier: `NL-01-${runId}`, label: `ESN Other ${runId}`, weight: 1 }],
       });
       expect([400, 409]).toContain(dupId.status);
       assertCanonicalError(dupId);
 
-      const dupLabel = await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      const dupLabel = await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           { voterIdentifier: `NL-02-${runId}`, label: `esn netherlands ${runId}`, weight: 1 },
         ],
@@ -94,22 +94,19 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
     try {
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [{ voterIdentifier: `KEEP-${runId}`, label: `Keep ${runId}`, weight: 5 }],
           })
         ).status,
       ).toBe(201);
 
-      const corrupt = await adminClient.uploadMultipart(
-        `/api/v1/voting-sessions/${session.id}/voters/import`,
-        {
-          file: {
-            name: 'corrupt.xlsx',
-            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            buffer: Buffer.from('not-a-valid-xlsx-binary', 'utf8'),
-          },
+      const corrupt = await adminClient.uploadMultipart(`/api/v1/seat-lists/${session.id}/import`, {
+        file: {
+          name: 'corrupt.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          buffer: Buffer.from('not-a-valid-xlsx-binary', 'utf8'),
         },
-      );
+      });
       expect(corrupt.status).toBe(400);
       assertCanonicalError(corrupt);
 
@@ -117,17 +114,14 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
         { voterIdentifier: `OK-${runId}`, label: `OK ${runId}`, weight: 3 },
         { voterIdentifier: `BAD-${runId}`, label: `BAD ${runId}`, weight: -10 },
       ]);
-      const csvRes = await adminClient.uploadMultipart(
-        `/api/v1/voting-sessions/${session.id}/voters/import`,
-        {
-          file: { name: 'bad.csv', mimeType: 'text/csv', buffer: badCsv },
-        },
-      );
+      const csvRes = await adminClient.uploadMultipart(`/api/v1/seat-lists/${session.id}/import`, {
+        file: { name: 'bad.csv', mimeType: 'text/csv', buffer: badCsv },
+      });
       expect(csvRes.status).toBe(400);
       assertCanonicalError(csvRes);
 
       const roll = await adminClient.get<{ tickets: VotingTicketDto[] }>(
-        `/api/v1/voting-sessions/${session.id}/voters`,
+        `/api/v1/voting-sessions/${session.id}`,
       );
       expect(roll.body.tickets).toHaveLength(1);
       expect(roll.body.tickets[0]?.voterIdentifier).toBe(`KEEP-${runId}`);
@@ -155,8 +149,8 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
           })
         ).status,
       ).toBe(200);
-      const addRes = await adminClient.post<{ tickets: VotingTicketDto[] }>(
-        `/api/v1/voting-sessions/${session.id}/voters`,
+      const addRes = await adminClient.post<{ seats: VotingTicketDto[] }>(
+        `/api/v1/seat-lists/${session.id}/seats`,
         {
           voters: [
             {
@@ -169,7 +163,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
         },
       );
       expect(addRes.status).toBe(201);
-      const ticketId = addRes.body.tickets[0]?.id ?? '';
+      const ticketId = addRes.body.seats[0]?.id ?? '';
 
       expect(
         (
@@ -183,14 +177,13 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
 
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [{ voterIdentifier: `S2-${runId}`, label: `S2 ${runId}`, weight: 1 }],
           })
         ).status,
       ).toBe(409);
       expect(
-        (await adminClient.delete(`/api/v1/voting-sessions/${session.id}/voters/${ticketId}`))
-          .status,
+        (await adminClient.delete(`/api/v1/seat-lists/${session.id}/seats/${ticketId}`)).status,
       ).toBe(409);
     } finally {
       await deleteVotingSession(adminClient, session.id);
@@ -215,7 +208,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
       }));
       const csvBuf = buildVoterRollCsv(rows);
       const res = await adminClient.uploadMultipart<{ count?: number }>(
-        `/api/v1/voting-sessions/${session.id}/voters/import`,
+        `/api/v1/seat-lists/${session.id}/import`,
         {
           file: { name: '1050-voters.csv', mimeType: 'text/csv', buffer: csvBuf },
         },
@@ -223,7 +216,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
       expect([200, 201]).toContain(res.status);
 
       const roll = await adminClient.get<{ tickets: VotingTicketDto[] }>(
-        `/api/v1/voting-sessions/${session.id}/voters`,
+        `/api/v1/voting-sessions/${session.id}`,
       );
       expect(roll.status).toBe(200);
       expect(roll.body.tickets).toHaveLength(1_050);
@@ -243,7 +236,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
     });
 
     try {
-      const res = await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      const res = await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [{ voterIdentifier: `U-${runId}`, label: `U ${runId}`, weight: 50 }],
       });
       if (res.status === 400) {
@@ -251,7 +244,7 @@ test.describe('Tier 2 — F15: Voter Roll & Excel Boundary, Negative & Bug #11',
       } else {
         expect([200, 201]).toContain(res.status);
         const roll = await adminClient.get<{ tickets: VotingTicketDto[] }>(
-          `/api/v1/voting-sessions/${session.id}/voters`,
+          `/api/v1/voting-sessions/${session.id}`,
         );
         expect(roll.body.tickets[0]?.weight).toBe(1);
       }

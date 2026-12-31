@@ -60,7 +60,6 @@ export interface VotingSessionDto {
   resultsPublished: boolean;
   publishedAt: string | null;
   archivedAt: string | null;
-  scrutineers?: string[];
   ballots?: VotingBallotDto[];
   tickets?: VotingTicketDto[];
 }
@@ -144,6 +143,12 @@ export async function readCheckInCode(
   const msLeft = Date.parse(scanned.expiresAt) - Date.parse(scanned.now);
   await new Promise((resolve) => setTimeout(resolve, msLeft + 100));
   return { token: scanned.token, number: (await read()).number };
+}
+
+/** A roll call and a show of hands stay open until somebody publishes them. */
+export async function openInRoom(adminClient: ApiClient, id: string): Promise<void> {
+  const res = await adminClient.post(`/api/v1/voting-sessions/${id}/start`, {});
+  if (res.status !== 200) throw new Error(`Could not open ${id} (${res.status}): ${res.rawText}`);
 }
 
 export async function createVotingSession(

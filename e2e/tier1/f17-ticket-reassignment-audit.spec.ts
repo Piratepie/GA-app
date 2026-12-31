@@ -20,7 +20,6 @@ async function setupActiveSession(
     type: 'FORM_SECRET',
     isWeighted: false,
     publishedSince: new Date().toISOString(),
-    scrutineers: [PERSONAS.scrutineer.id],
   });
   expect(
     (
@@ -31,7 +30,7 @@ async function setupActiveSession(
   ).toBe(200);
   expect(
     (
-      await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
         voters: [
           {
             voterIdentifier: `T1-${runId}`,
@@ -76,18 +75,14 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
     clientAs,
   }) => {
     const runId = uniqueRunId('reas1');
-    const scrutClient = await clientAs('scrutineer');
     const itClient = await clientAs('delegateIT');
     const { session, ballotId, yesOptionId, t1Id } = await setupActiveSession(adminClient, runId);
 
     try {
-      const res = await scrutClient.post(
-        `/api/v1/voting-sessions/${session.id}/tickets/${t1Id}/reassign`,
-        {
-          newHolderUserId: PERSONAS.delegateIT.id,
-          reason: 'Delegate fell ill — proxy transfer',
-        },
-      );
+      const res = await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${t1Id}/holder`, {
+        newHolderUserId: PERSONAS.delegateIT.id,
+        reason: 'Delegate fell ill — proxy transfer',
+      });
       expect(res.status).toBe(200);
 
       const voteRes = await itClient.post<{ recorded: boolean; votedAt: string }>(
@@ -117,7 +112,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
     try {
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/tickets/${t1Id}/reassign`, {
+          await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${t1Id}/holder`, {
             newHolderUserId: PERSONAS.delegateIT.id,
             reason: 'Swap 1',
           })
@@ -126,7 +121,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
 
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/tickets/${t1Id}/reassign`, {
+          await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${t1Id}/holder`, {
             newHolderUserId: PERSONAS.restrictedUser.id,
             reason: 'Swap 2',
           })
@@ -141,12 +136,12 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
           reason: string;
           changedAt: string;
         }>;
-      }>(`/api/v1/voting-sessions/${session.id}/tickets/${t1Id}/history`);
+      }>(`/api/v1/seat-lists/${session.id}/seats/${t1Id}/history`);
       expect(hist.status).toBe(200);
       expect(hist.body.changes).toHaveLength(2);
       expect(hist.body.changes[0]?.previousHolderUserId).toBe(PERSONAS.delegateNL.id);
       expect(hist.body.changes[0]?.newHolderUserId).toBe(PERSONAS.delegateIT.id);
-      expect(hist.body.changes[0]?.changedByUserId).toBe(PERSONAS.scrutineer.id);
+      expect(hist.body.changes[0]?.changedByUserId).toBe(PERSONAS.admin.id);
       expect(hist.body.changes[1]?.previousHolderUserId).toBe(PERSONAS.delegateIT.id);
       expect(hist.body.changes[1]?.newHolderUserId).toBe(PERSONAS.restrictedUser.id);
       expect(hist.body.changes[1]?.changedByUserId).toBe(PERSONAS.admin.id);
@@ -160,7 +155,6 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
     clientAs,
   }) => {
     const runId = uniqueRunId('reas3');
-    const scrutClient = await clientAs('scrutineer');
     const targetClient = await clientAs('restrictedUser');
     const { session, t1Id } = await setupActiveSession(adminClient, runId);
 
@@ -171,10 +165,10 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
 
       const { frame } = await sse.measureLatency(
         async () => {
-          const r = await scrutClient.post(
-            `/api/v1/voting-sessions/${session.id}/tickets/${t1Id}/reassign`,
-            { newHolderUserId: PERSONAS.restrictedUser.id, reason: 'Live SSE transfer' },
-          );
+          const r = await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${t1Id}/holder`, {
+            newHolderUserId: PERSONAS.restrictedUser.id,
+            reason: 'Live SSE transfer',
+          });
           expect(r.status).toBe(200);
         },
         (f) => f.rawData.includes(session.id),
@@ -192,7 +186,6 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
     clientAs,
   }) => {
     const runId = uniqueRunId('reas4');
-    const scrutClient = await clientAs('scrutineer');
     const itClient = await clientAs('delegateIT');
     const { session, ballotId, yesOptionId, t1Id, t2Id } = await setupActiveSession(
       adminClient,
@@ -202,7 +195,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
     try {
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/tickets/${t1Id}/reassign`, {
+          await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${t1Id}/holder`, {
             newHolderUserId: PERSONAS.delegateIT.id,
             reason: 'Proxy assignment',
           })
@@ -244,7 +237,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
     try {
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/tickets/${t1Id}/reassign`, {
+          await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${t1Id}/holder`, {
             newHolderUserId: PERSONAS.delegateIT.id,
             reason: `AuditReason ${runId}`,
           })
@@ -259,7 +252,7 @@ test.describe('Tier 1 — F17: Live Ticket Reassignment & Audit Trail', () => {
           })
         ).status,
       ).toBe(200);
-      expect((await scrutClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
+      expect((await adminClient.post(`/api/v1/voting-sessions/${session.id}/stop`)).status).toBe(
         200,
       );
 

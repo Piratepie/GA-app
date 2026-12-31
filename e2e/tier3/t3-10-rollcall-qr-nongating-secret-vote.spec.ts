@@ -4,6 +4,7 @@ import {
   deleteVotingSession,
   expect,
   futureIso,
+  openInRoom,
   PERSONAS,
   readCheckInCode,
   SseClient,
@@ -26,17 +27,15 @@ test.describe('Tier 3 — T3-10: Roll Call Rotating-QR Non-Gating × Active FORM
       type: 'ROLL_CALL',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
     const vote = await createVotingSession(adminClient, {
       name: `T310Vote ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
-    await scrutClient.post(`/api/v1/voting-sessions/${rc.id}/voters`, {
+    await adminClient.post(`/api/v1/seat-lists/${rc.id}/seats`, {
       voters: [
         {
           voterIdentifier: `NL-${runId}`,
@@ -52,10 +51,11 @@ test.describe('Tier 3 — T3-10: Roll Call Rotating-QR Non-Gating × Active FORM
         },
       ],
     });
-    await scrutClient.put(`/api/v1/voting-sessions/${vote.id}/ballots`, {
+    await openInRoom(adminClient, rc.id);
+    await adminClient.put(`/api/v1/voting-sessions/${vote.id}/ballots`, {
       ballots: [{ text: 'Q', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${vote.id}/voters`, {
+    await adminClient.post(`/api/v1/seat-lists/${vote.id}/seats`, {
       voters: [
         {
           voterIdentifier: `NL-${runId}`,
@@ -71,7 +71,7 @@ test.describe('Tier 3 — T3-10: Roll Call Rotating-QR Non-Gating × Active FORM
         },
       ],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${vote.id}/start`, {
+    await adminClient.post(`/api/v1/voting-sessions/${vote.id}/start`, {
       endsAt: futureIso(20),
       timezone: 'Europe/Brussels',
       sendOpenEmail: false,
@@ -83,7 +83,7 @@ test.describe('Tier 3 — T3-10: Roll Call Rotating-QR Non-Gating × Active FORM
     );
     try {
       await sse.waitForEvent((f) => f.event === 'connected', 5_000);
-      const code = await readCheckInCode(scrutClient, rc.id);
+      const code = await readCheckInCode(adminClient, rc.id);
 
       await sse.measureLatency(
         async () => {
@@ -105,7 +105,7 @@ test.describe('Tier 3 — T3-10: Roll Call Rotating-QR Non-Gating × Active FORM
         ).status,
       );
 
-      // delegateIT never checked in to rc, yet votes cleanly in vote session
+      // The vote has no event, so no roll call decides who can vote in it
       const d = await scrutClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${vote.id}`);
       const itSeat = d.body.tickets?.find((t) => t.holderUserId === PERSONAS.delegateIT.id);
       const voteRes = await itClient.post<{ recorded: boolean }>(

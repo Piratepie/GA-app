@@ -37,7 +37,7 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
         await adminClient.put(`${path}/ballots`, {
           ballots: [{ text: 'The budget', majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
         }),
-        await adminClient.post(`${path}/voters`, {
+        await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
           voters: [
             seat('Netherlands', PERSONAS.delegateNL.id),
             seat('Italy', PERSONAS.delegateIT.id),
@@ -60,7 +60,7 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       await page.getByRole('link', { name: `Budget ${runId}`, exact: true }).click();
       await expect(page).toHaveURL(`${e2eEnv.baseUrl}/voting/${session.id}`);
       await expect(
-        page.getByText(`You are voting for Netherlands ${runId} · 3 votes`),
+        page.getByText(`You are voting for Netherlands ${runId} · 33.333% of all votes`),
       ).toBeVisible();
       await expect(page.getByRole('button', { name: `Netherlands ${runId}` })).toHaveCount(0);
       await assertWcagAA(page, 'Ballot with one seat');
@@ -118,6 +118,7 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       await expect(page.getByLabel('Search')).toHaveCount(0);
       await assertWcagAA(page, 'Votes of the current assembly');
 
+      await page.getByRole('button', { name: 'More actions' }).click();
       await page.getByRole('link', { name: 'Search all votes' }).click();
       await page.getByLabel('Search').fill(`Old ${runId}`);
       await expect(main.getByRole('link', { name: `Now ${runId}` })).toHaveCount(0);

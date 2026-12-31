@@ -8,6 +8,7 @@ import {
   e2eEnv,
   expect,
   loginAs,
+  openInRoom,
   PERSONAS,
   pastIso,
   test,
@@ -68,8 +69,16 @@ test.describe('Tier 1 — F55: Starting country', () => {
       const voters = [...organisations]
         .reverse()
         .map(({ code, name }) => ({ voterIdentifier: code, label: name, weight: 1 }));
-      const added = await adminClient.post(`/api/v1/voting-sessions/${id}/voters`, { voters });
-      expect(added.status, added.rawText).toBeLessThan(300);
+      if (sessions.length === 1) {
+        const added = await adminClient.post(`/api/v1/seat-lists/${event.id}/seats`, { voters });
+        expect(added.status, added.rawText).toBeLessThan(300);
+      }
+      if (type === 'IMMEDIATE') {
+        await adminClient.put(`/api/v1/voting-sessions/${id}/ballots`, {
+          ballots: [{ text: 'Approve?', options: ['Yes', 'No'], majorityType: 'SIMPLE' }],
+        });
+      }
+      await openInRoom(adminClient, id);
       return `${e2eEnv.baseUrl}/voting/${id}/manage`;
     };
     const expectedFrom = (name: string) => {
@@ -79,7 +88,7 @@ test.describe('Tier 1 — F55: Starting country', () => {
     };
     // A row also says who votes with the seat.
     const rowsFrom = (name: string) =>
-      expectedFrom(name).map((organisation) => `${organisation}Nobody votes yet`);
+      expectedFrom(name).map((organisation) => `${organisation}No voter assigned`);
     // Somebody without extra rights, with the wheel on the big screen.
     const context = await browser.newContext();
 
@@ -121,9 +130,6 @@ test.describe('Tier 1 — F55: Starting country', () => {
       await expect(page.getByText(`This list starts at ${first}`)).toBeVisible();
 
       const show = await createSession('IMMEDIATE');
-      await adminClient.put(`/api/v1/voting-sessions/${sessions[2]}/ballots`, {
-        ballots: [{ text: 'Approve?', options: ['Yes', 'No'], majorityType: 'SIMPLE' }],
-      });
       await page.goto(show);
       await page.getByRole('switch', { name: /how each seat votes/ }).click();
       await expect(page.getByRole('tabpanel').getByRole('group').first()).toHaveAccessibleName(

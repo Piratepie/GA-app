@@ -21,11 +21,10 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       name: `Ballots ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: false,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
-      const saveRes = await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+      const saveRes = await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
         ballots: [
           {
             text: 'Board election',
@@ -69,13 +68,12 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       name: `Reorder ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: false,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
       expect(
         (
-          await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
             ballots: [
               { text: 'B1', majorityType: 'SIMPLE', options: ['Opt1', 'Opt2'] },
               { text: 'B2', majorityType: 'SIMPLE', options: ['Yes', 'No'] },
@@ -87,7 +85,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
 
       expect(
         (
-          await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
             ballots: [
               { text: 'B3', majorityType: 'RELATIVE', options: ['X', 'Y', 'Z'] },
               { text: 'B1', majorityType: 'SIMPLE', options: ['Opt2', 'Opt1'] },
@@ -118,13 +116,12 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       name: `EditBal ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: false,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
       expect(
         (
-          await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
             ballots: [
               { text: 'Old B1', majorityType: 'SIMPLE', options: ['Yes', 'No'] },
               { text: 'B2 to delete', majorityType: 'SIMPLE', options: ['A', 'B'] },
@@ -135,7 +132,7 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
 
       expect(
         (
-          await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+          await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
             ballots: [
               { text: 'Updated B1', majorityType: 'RELATIVE', options: ['Yes', 'No', 'Defer'] },
             ],
@@ -194,25 +191,22 @@ test.describe('Tier 1 — F14: Ballots & Options Management', () => {
       name: `UI Ballots ${runId}`,
       type: 'FORM_SECRET',
       isWeighted: false,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await loginAs(page, PERSONAS.scrutineer.id);
-      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
+      await loginAs(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage?tab=questions`);
 
-      await page.getByRole('tab', { name: /ballots/i }).click();
-      await page.getByRole('button', { name: /add ballot/i }).click();
-      await page.getByLabel(/ballot question|text/i).fill(`Statute Motion ${runId}`);
+      await page.getByRole('button', { name: /add question/i }).click();
+      await page.getByLabel('Question', { exact: true }).fill(`Statute Motion ${runId}`);
       await page.getByLabel(/majority/i).selectOption('TWO_THIRDS');
 
       await expect(page.getByText('An option needs more than 2/3 of the votes')).toBeVisible();
 
       await page.getByRole('button', { name: /save/i }).click();
       await page.reload();
-      await page.getByRole('tab', { name: /ballots/i }).click();
       await expect(page.getByText(`Statute Motion ${runId}`)).toBeVisible();
     } finally {
       await context.close();

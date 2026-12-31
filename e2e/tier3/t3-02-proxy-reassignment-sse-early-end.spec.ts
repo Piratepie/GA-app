@@ -25,13 +25,12 @@ test.describe('Tier 3 — T3-02: Proxy Multi-Seat × Reassignment × SSE Banner 
       type: 'FORM_SECRET',
       isWeighted: true,
       publishedSince: new Date().toISOString(),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
-    await scrutClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
+    await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
       ballots: [{ text: 'Budget', majorityType: 'SIMPLE', options: ['Approve', 'Reject'] }],
     });
-    await scrutClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+    await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
       voters: [
         {
           voterIdentifier: `S1-${runId}`,
@@ -66,7 +65,7 @@ test.describe('Tier 3 — T3-02: Proxy Multi-Seat × Reassignment × SSE Banner 
 
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/start`, {
             endsAt: futureIso(30),
             timezone: 'Europe/Brussels',
             sendOpenEmail: false,
@@ -96,7 +95,7 @@ test.describe('Tier 3 — T3-02: Proxy Multi-Seat × Reassignment × SSE Banner 
       // Reassigning already-voted Seat 1 -> 409
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/tickets/${s1}/reassign`, {
+          await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${s1}/holder`, {
             newHolderUserId: PERSONAS.restrictedUser.id,
             reason: 'Illegal transfer',
           })
@@ -106,7 +105,7 @@ test.describe('Tier 3 — T3-02: Proxy Multi-Seat × Reassignment × SSE Banner 
       // Reassign unused Seat 2 (weight 2) -> delegateDE
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/tickets/${s2}/reassign`, {
+          await adminClient.put(`/api/v1/seat-lists/${session.id}/seats/${s2}/holder`, {
             newHolderUserId: PERSONAS.restrictedUser.id,
             reason: `Proxy transfer ${runId}`,
           })
@@ -145,10 +144,10 @@ test.describe('Tier 3 — T3-02: Proxy Multi-Seat × Reassignment × SSE Banner 
       ).toBe(200);
 
       expect(
-        (await scrutClient.post(`/api/v1/voting-sessions/${session.id}/check-early-end`)).status,
+        (await adminClient.post(`/api/v1/voting-sessions/${session.id}/check-early-end`)).status,
       ).toBe(200);
       expect(
-        (await scrutClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`)).status,
+        (await adminClient.post(`/api/v1/voting-sessions/${session.id}/publish-results`)).status,
       ).toBe(200);
 
       const res = await nlClient.get<{

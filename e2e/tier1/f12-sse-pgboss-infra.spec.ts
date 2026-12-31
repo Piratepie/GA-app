@@ -110,7 +110,6 @@ test.describe
         description: 'SSE check',
         type: 'FORM_SECRET',
         isWeighted: false,
-        scrutineers: [PERSONAS.scrutineer.id],
       });
       try {
         const sse = await SseClient.open(

@@ -68,6 +68,16 @@ describe('Automatic badges (PostgreSQL 18)', () => {
       }),
     );
 
+  const setMembers = async (id: string, members: string[]) => {
+    const { roles } = await expectOk(
+      admin<{ roles: PermissionRoleDto[] }>('GET', '/permission-roles'),
+    );
+    const role = roles.find((entry) => entry.id === id);
+    if (!role) throw new Error(`No role ${id}`);
+    const { name, permissions } = role;
+    await expectOk(admin('PUT', `/permission-roles/${id}`, { name, permissions, members }));
+  };
+
   it('has a definition for every automatic badge', () => {
     const ids = BUILT_IN_BADGES.map((badge) => badge.id);
     expect(ids).toEqual(expect.arrayContaining(AUTOMATIC_BADGE_IDS));
@@ -176,7 +186,7 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     );
     expect(await earned(nl)).toEqual([]);
 
-    const { id, tickets } = await createVote(admin, { type: 'ROLL_CALL', seats, start: false });
+    const { id, tickets } = await createVote(admin, { type: 'ROLL_CALL', seats });
     const code = await readCheckInCode(bundle.prismaHandle.prisma, id);
     await expectOk(nl('POST', `/voting-sessions/${id}/roll-call/check-in`, code));
     expect(await earned(nl)).toEqual(['PRESENT']);
@@ -243,15 +253,6 @@ describe('Automatic badges (PostgreSQL 18)', () => {
   });
 
   it('gives the badge of a team to members an administrator adds, and it stays afterwards', async () => {
-    const setMembers = async (id: string, members: string[]) => {
-      const { roles } = await expectOk(
-        admin<{ roles: PermissionRoleDto[] }>('GET', '/permission-roles'),
-      );
-      const role = roles.find((entry) => entry.id === id);
-      if (!role) throw new Error(`No role ${id}`);
-      const { name, permissions } = role;
-      await expectOk(admin('PUT', `/permission-roles/${id}`, { name, permissions, members }));
-    };
     const teams = {
       'role-organising-committee': 'ORGANISING_COMMITTEE',
       'role-arbitration-board': 'ARBITRATION_BOARD',
@@ -268,13 +269,14 @@ describe('Automatic badges (PostgreSQL 18)', () => {
   it('counts votes for their scrutineers once the results are published, and nothing for voters', async () => {
     await expectOk(setRule('MASTER_COUNTER', 2));
     const seats = [{ voterIdentifier: 'it', label: 'IT', holderUserId: 'delegate_it' }];
+    await setMembers('role-scrutineer', ['delegate_nl']);
+    // The role alone already gives the badge of the team
+    expect(await earned(nl)).toEqual(['SCRUTINEER']);
     const runVote = async (type: 'FORM_SECRET' | 'IMMEDIATE') => {
       const isForm = type === 'FORM_SECRET';
       const vote = await createVote(admin, {
         type,
         seats,
-        scrutineers: ['delegate_nl'],
-        start: isForm,
       });
       const path = `/voting-sessions/${vote.id}`;
       if (!isForm) {
@@ -288,7 +290,7 @@ describe('Automatic badges (PostgreSQL 18)', () => {
         return;
       }
       await expectOk(admin('POST', `${path}/stop`));
-      expect(await earned(nl)).toEqual([]);
+      expect(await progress(nl, 'MASTER_COUNTER')).toBe(0);
       await expectOk(admin('POST', `${path}/publish-results`));
     };
     await runVote('FORM_SECRET');

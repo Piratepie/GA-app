@@ -8,7 +8,6 @@ import {
   loginAs,
   PERSONAS,
   test,
-  withConfigBackup,
 } from '../fixtures/index.js';
 
 const PHONE = { width: 390, height: 844 };
@@ -39,9 +38,13 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       const phone = await phoneContext.newPage();
       await Promise.all([loginAs(page, PERSONAS.admin.id), loginAs(phone, PERSONAS.dashMgr.id)]);
 
-      // Without a first day there are no deadlines, so nobody can submit yet.
+      // Once the assembly has begun, only the team can still add something.
+      await adminClient.put(`/api/v1/events/${event.id}`, {
+        name: event.name,
+        startsOn: dayFromNow(-1),
+      });
       await phone.goto(listUrl);
-      await expect(phone.getByText('The date of this assembly is not known yet')).toBeVisible();
+      await expect(phone.getByText('The assembly has begun, so proposals')).toBeVisible();
       await expect(phone.getByRole('link', { name: 'New proposal' })).toHaveCount(0);
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=events`);
       await page.getByRole('button', { name: `Edit: ${event.name}`, exact: true }).click();
@@ -84,7 +87,6 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await phone.reload();
       await expect(phone.locator('del')).toHaveText('30');
       await expect(phone.locator('ins')).toHaveText('40');
-      await expect(phone.getByText('Majority:')).toBeVisible();
       await expectNoSidewaysScroll(phone);
       await assertWcagAA(phone, 'Proposal on a phone');
       const proposalUrl = phone.url();
@@ -104,7 +106,7 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await phone.goto(proposalUrl);
       await expect(phone.getByRole('link', { name: 'Not 40 but 45' })).toBeVisible();
 
-      // Onto the agenda, to a vote with the right majority, and decided.
+      // Onto the agenda, to a vote, and decided.
       await page.goto(proposalUrl);
       await page.getByRole('button', { name: 'Add to the agenda' }).click();
       await expect(page.getByText('The proposal is on the agenda.')).toBeVisible();
@@ -114,12 +116,10 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       sessionId = page.url().split('/').at(-2);
       const { body: session } = await adminClient.get<{
         name: string;
-        quorumRule: string;
         ballots: { majority: { id: string }; options: { text: string }[] }[];
       }>(`/api/v1/voting-sessions/${sessionId}`);
-      expect(session.quorumRule).toBe('HALF_OF_SEATS');
       expect(session.ballots).toHaveLength(1);
-      expect(session.ballots[0]?.majority.id).toBe('TWO_THIRDS');
+      expect(session.ballots[0]?.majority.id).toBe('SIMPLE');
 
       await page.goto(proposalUrl);
       await expect(page.getByRole('link', { name: 'Open the vote' })).toBeVisible();
@@ -144,48 +144,5 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await adminClient.post(`/api/v1/events/${event.id}/archive`);
       if (sessionId) await deleteVotingSession(adminClient, sessionId);
     }
-  });
-
-  test('T1-F37-02: An admin changes a deadline, and it counts immediately @ui @wcag', async ({
-    adminClient,
-    page,
-  }) => {
-    const event = await createEvent(adminClient);
-    await withConfigBackup(adminClient, async () => {
-      try {
-        await adminClient.put(`/api/v1/events/${event.id}`, {
-          name: event.name,
-          startsOn: dayFromNow(20),
-        });
-        await loginAs(page, PERSONAS.admin.id);
-        await page.goto(`${e2eEnv.baseUrl}/proposals?event=${event.id}`);
-        const openSchedule = page.getByRole('button', { name: 'Full deadline schedule' });
-        const schedule = page.getByRole('dialog', { name: /Deadlines for the assembly/ });
-        await expect(page.getByText('Closed since')).toBeVisible();
-        await expect(schedule).toBeHidden();
-        await openSchedule.click();
-        await expect(schedule.getByText('Closed since')).toHaveCount(2);
-        await schedule.getByRole('button', { name: 'Close dialog', exact: true }).click();
-        await expect(openSchedule).toBeFocused();
-
-        await page.goto(`${e2eEnv.baseUrl}/configurations?tab=assembly`);
-        const days = page.getByLabel('National Organisations, and all other proposals: submit');
-        await expect(days).toHaveValue('31');
-        await assertWcagAA(page, 'Assembly rules');
-        await days.fill('11');
-        await page
-          .getByLabel('National Organisations, and all other proposals: publish')
-          .fill('10');
-        await page.getByRole('button', { name: 'Save changes' }).click();
-        await expect(page.getByText('saved', { exact: false }).first()).toBeVisible();
-
-        await page.goto(`${e2eEnv.baseUrl}/proposals?event=${event.id}`);
-        await expect(page.getByText('Closed since')).toHaveCount(0);
-        await openSchedule.click();
-        await expect(schedule.getByText('Closed since')).toHaveCount(1);
-      } finally {
-        await adminClient.delete(`/api/v1/events/${event.id}`);
-      }
-    });
   });
 });

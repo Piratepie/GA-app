@@ -8,6 +8,7 @@ import {
   expect,
   loginAs,
   loginViaCasUI,
+  openInRoom,
   PERSONAS,
   test,
   uniqueRunId,
@@ -99,9 +100,10 @@ test.describe('Tier 1 — F44: Register of decisions', () => {
           },
         ],
       });
-      await adminClient.post(`/api/v1/voting-sessions/${vote.id}/voters`, {
+      await adminClient.post(`/api/v1/seat-lists/${event.id}/seats`, {
         voters: [{ voterIdentifier: 'NL', label: 'ESN Netherlands' }],
       });
+      await openInRoom(adminClient, vote.id);
       const { body: session } = await adminClient.get<{
         ballots: { id: string; options: { id: string }[] }[];
       }>(`/api/v1/voting-sessions/${vote.id}`);

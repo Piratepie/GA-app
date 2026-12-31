@@ -44,7 +44,7 @@ test.describe
         await adminClient.put(`/api/v1/voting-sessions/${session.id}/ballots`, {
           ballots: [{ text: `Motion ${runId}`, majorityType: 'SIMPLE', options: ['Yes', 'No'] }],
         });
-        await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+        await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
           voters: [
             {
               voterIdentifier: `NL-${runId}`,

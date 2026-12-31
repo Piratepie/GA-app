@@ -31,7 +31,7 @@ async function createLinkedVote(admin: ApiClient, eventId: string): Promise<stri
       { text: 'Approve the budget?', majorityType: 'SIMPLE', options: ['In favour', 'Against'] },
     ],
   });
-  await admin.post(`/api/v1/voting-sessions/${id}/voters`, {
+  await admin.post(`/api/v1/seat-lists/${id}/seats`, {
     voters: [
       { voterIdentifier: 'NL', label: 'ESN Netherlands', holderUserId: PERSONAS.delegateNL.id },
     ],
@@ -167,11 +167,11 @@ test.describe('Tier 1 — F45: Now and the projector', () => {
       await vote.getByRole('button', { name: '+5 min' }).click();
       await expect.poll(async () => Date.parse(await endsAt()) - before).toBe(5 * 60_000);
 
-      await vote.getByRole('button', { name: 'Stop voting' }).click();
+      await vote.getByRole('button', { name: 'Close voting' }).click();
       const dialog = chair.getByRole('dialog');
-      await dialog.getByRole('button', { name: 'Stop voting' }).click();
+      await dialog.getByRole('button', { name: 'Close voting' }).click();
       await expect(vote.getByText('Closed', { exact: true })).toBeVisible();
-      await expect(vote.getByRole('button', { name: 'Stop voting' })).toHaveCount(0);
+      await expect(vote.getByRole('button', { name: 'Close voting' })).toHaveCount(0);
     } finally {
       if (itemId) await adminClient.delete(`/api/v1/agenda/items/${itemId}`);
       await endVote(adminClient, voteId);

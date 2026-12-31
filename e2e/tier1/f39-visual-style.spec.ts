@@ -19,7 +19,7 @@ const fontOf = (locator: Locator) =>
   locator.evaluate((element) => getComputedStyle(element).fontFamily.split(',')[0]);
 
 test.describe('Tier 1 — F39: The style of the ESN Visual Identity Manual', () => {
-  test('T1-F39-01: Titles and text use the fonts of the manual, from our own server @m6 @ui @wcag @zero-3p', async ({
+  test('T1-F39-01: Titles and text use the font of the app, from our own server @m6 @ui @wcag @zero-3p', async ({
     page,
   }) => {
     const guard = attachZeroThirdPartyGuard(page);
@@ -29,8 +29,8 @@ test.describe('Tier 1 — F39: The style of the ESN Visual Identity Manual', () 
         await page.goto(`${e2eEnv.baseUrl}/auth`);
         const title = page.getByRole('heading', { level: 1 });
         await expect(title).toBeVisible();
-        expect(await fontOf(title)).toContain('Oswald');
-        expect(await fontOf(page.locator('body'))).toContain('Lato');
+        expect(await fontOf(title)).toContain('Poppins');
+        expect(await fontOf(page.locator('body'))).toContain('Poppins');
         const loaded = await page.evaluate(async () => {
           await document.fonts.ready;
           const families: string[] = [];
@@ -39,7 +39,7 @@ test.describe('Tier 1 — F39: The style of the ESN Visual Identity Manual', () 
           });
           return families;
         });
-        expect(loaded).toEqual(expect.arrayContaining(['Lato', 'Oswald']));
+        expect(loaded).toEqual(expect.arrayContaining(['Poppins']));
         await assertWcagAA(page, `Login page, ${viewport.width} pixels wide`);
       }
       guard.assertNoThirdPartyRequests();

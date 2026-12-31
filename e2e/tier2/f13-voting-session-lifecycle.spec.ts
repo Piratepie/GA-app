@@ -44,7 +44,6 @@ test.describe('Tier 2 — F13: Voting Session Lifecycle Negative & Security', ()
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: null,
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {
@@ -116,7 +115,7 @@ test.describe('Tier 2 — F13: Voting Session Lifecycle Negative & Security', ()
       ).toBe(200);
       expect(
         (
-          await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+          await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
             voters: [
               {
                 voterIdentifier: `L-${runId}`,
@@ -162,7 +161,6 @@ test.describe('Tier 2 — F13: Voting Session Lifecycle Negative & Security', ()
       type: 'FORM_SECRET',
       isWeighted: false,
       publishedSince: futureIso(60),
-      scrutineers: [PERSONAS.scrutineer.id],
     });
 
     try {

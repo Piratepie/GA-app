@@ -4,14 +4,13 @@ import type {
   SavePermissionRoleInput,
   VotingResultsDto,
   VotingSessionDto,
-  VotingSessionSummaryDto,
 } from '@ga-app/shared';
 import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
-import { createVote, seatOf } from '../setup/voting.js';
+import { createVote } from '../setup/voting.js';
 
 const SEATS = [
   { voterIdentifier: 'NL', label: 'ESN Netherlands', holderUserId: 'delegate_nl' },
@@ -68,7 +67,6 @@ describe('Permission roles (PostgreSQL 18)', () => {
       'Arbitration Board',
       'Audit Commission',
       'Calls managers',
-      'Check-in helper',
       'GA CT',
       'Home page managers',
       'International Board',
@@ -124,7 +122,6 @@ describe('Permission roles (PostgreSQL 18)', () => {
 
     const seen = await expectOk(sam<VotingSessionDto>('GET', `/voting-sessions/${vote.id}`));
     expect(seen.tickets).toHaveLength(2);
-    expect(seen.myPermissions).toEqual(['voting.view']);
     await expectOk(sam('GET', `/voting-sessions/${draft.id}`));
 
     // Nobody sees how an open vote is going
@@ -137,80 +134,17 @@ describe('Permission roles (PostgreSQL 18)', () => {
     expect((await sam('POST', `/voting-sessions/${vote.id}/publish-results`)).status).toBe(403);
   });
 
-  it('limits a helper to one vote and to what the role allows there', async () => {
-    const mine = await createVote(admin, { type: 'ROLL_CALL', seats: SEATS, start: false });
-    const other = await createVote(admin, { type: 'ROLL_CALL', seats: SEATS, start: false });
-    const helpers = [{ userId: 'scrutineer', roleId: 'role-check-in' }];
-    await expectOk(admin('PUT', `/voting-sessions/${mine.id}`, { helpers }));
+  it('gives who manages votes everything, and nobody a way to get more', async () => {
+    await createRole({ permissions: ['voting.manage'], members: ['scrutineer'] });
+    expect((await permissionsOf(sam)).sort()).toEqual(['voting.manage', 'voting.view']);
+    const vote = await createVote(sam, { seats: SEATS });
+    await expectOk(sam('POST', `/voting-sessions/${vote.id}/stop`));
+    await expectOk(sam('POST', `/voting-sessions/${vote.id}/publish-results`));
+    expect((await sam('DELETE', `/voting-sessions/${vote.id}`)).status).toBe(204);
 
-    const presence = (session: VotingSessionDto) =>
-      sam('PUT', `/voting-sessions/${session.id}/tickets/${seatOf(session, 'NL')}/presence`, {
-        present: true,
-      });
-    expect((await presence(mine)).status).toBe(200);
-    expect((await presence(other)).status).toBe(403);
-    const publish = await sam('POST', `/voting-sessions/${mine.id}/roll-call/results`, {
-      publish: true,
-    });
-    expect(publish.status).toBe(403);
-    expect(await permissionsOf(sam)).toEqual([]);
-
-    const { sessions } = await expectOk(
-      sam<{ sessions: VotingSessionSummaryDto[] }>('GET', '/voting-sessions'),
-    );
-    expect(sessions.filter((session) => session.canManage).map(({ id }) => id)).toEqual([mine.id]);
-
-    // An ordinary member does not see who helps
-    const nl = await apiAs(bundle, 'delegate_nl');
-    const asMember = await expectOk(nl<VotingSessionDto>('GET', `/voting-sessions/${mine.id}`));
-    expect(asMember.helpers).toEqual([]);
-    expect(asMember.canManage).toBe(false);
-  });
-
-  it('keeps unpublished results from a helper who only hands out seats', async () => {
-    const role = await createRole({ permissions: ['voting.seats'] });
-    const vote = await createVote(admin, { seats: SEATS });
-    await expectOk(admin('POST', `/voting-sessions/${vote.id}/stop`));
-    await bundle.deps.prisma.votingHelper.create({
-      data: { sessionId: vote.id, userId: 'scrutineer', roleId: role.id },
-    });
-    expect((await sam('GET', `/voting-sessions/${vote.id}/results`)).status).toBe(403);
-    expect((await sam('GET', `/voting-sessions/${vote.id}/results/export`)).status).toBe(403);
-  });
-
-  it('does not let anybody give themselves more', async () => {
-    await createRole({ permissions: ['voting.setup'], members: ['scrutineer'] });
-    const vote = await createVote(admin, { seats: SEATS, start: false });
-    const change = (body: unknown) => sam('PUT', `/voting-sessions/${vote.id}`, body);
-
-    expect((await change({ scrutineers: ['scrutineer'] })).status).toBe(403);
-    expect(
-      (await change({ helpers: [{ userId: 'scrutineer', roleId: 'role-scrutineer' }] })).status,
-    ).toBe(403);
-    // The form sends the lists along unchanged
-    const renamed = await change({ name: 'Renamed', scrutineers: [], helpers: [] });
-    expect(renamed.status).toBe(200);
-    expect(renamed.body.myPermissions).toEqual(['voting.setup']);
-
-    const role = { name: 'Mine', permissions: ['voting.run'], members: ['scrutineer'] };
+    const role = { name: 'Mine', permissions: ['topics.manage'], members: ['scrutineer'] };
     expect((await sam('POST', '/permission-roles', role)).status).toBe(403);
     expect((await sam('GET', '/configurations')).status).toBe(403);
-  });
-
-  it('makes whoever creates a vote its scrutineer', async () => {
-    await createRole({ permissions: ['voting.create'], members: ['scrutineer'] });
-    const mine = await createVote(sam, { seats: SEATS });
-    expect(mine.scrutineers).toEqual(['scrutineer']);
-    expect((await sam('DELETE', `/voting-sessions/${mine.id}`)).status).toBe(403);
-  });
-
-  it('separates counting hands from publishing the count', async () => {
-    await createRole({ permissions: ['voting.run'], members: ['scrutineer'] });
-    const vote = await createVote(admin, { type: 'IMMEDIATE', seats: SEATS, start: false });
-    const save = (publish: boolean) =>
-      sam('POST', `/voting-sessions/${vote.id}/immediate-results`, { ballotCounts: [], publish });
-    expect((await save(false)).status).toBe(200);
-    expect((await save(true)).status).toBe(403);
   });
 
   it('needs access to an application before it can become a topic', async () => {
@@ -256,34 +190,24 @@ describe('Permission roles (PostgreSQL 18)', () => {
     expect(unknown.status).toBe(400);
   });
 
-  it('strips session management permissions from a banned scrutineer', async () => {
+  it('takes voting away from a banned scrutineer', async () => {
+    await giveRole('role-scrutineer', { members: ['scrutineer'] });
     const draft = await expectOk(
       admin<VotingSessionDto>('POST', '/voting-sessions', { name: 'Draft', type: 'FORM_SECRET' }),
     );
-    await expectOk(admin('PUT', `/voting-sessions/${draft.id}`, { scrutineers: ['scrutineer'] }));
-    const open = await createVote(admin, { seats: SEATS, start: false });
-    await expectOk(admin('PUT', `/voting-sessions/${open.id}`, { scrutineers: ['scrutineer'] }));
-    await expectOk(
-      admin('POST', `/voting-sessions/${open.id}/start`, {
-        endsAt: new Date(Date.now() + 3_600_000).toISOString(),
-      }),
-    );
-
+    const open = await createVote(admin, { seats: SEATS });
+    const seatsSeen = async () =>
+      (await expectOk(sam<VotingSessionDto>('GET', `/voting-sessions/${open.id}`))).tickets.length;
     expect((await sam('GET', `/voting-sessions/${draft.id}`)).status).toBe(200);
-    const before = await expectOk(sam<VotingSessionDto>('GET', `/voting-sessions/${open.id}`));
-    expect(before.canManage).toBe(true);
-    expect(before.myPermissions).toContain('voting.run');
+    expect(await seatsSeen()).toBe(2);
 
     await bundle.deps.prisma.user.update({
       where: { id: 'scrutineer' },
       data: { bannedAt: new Date() },
     });
-
     expect((await sam('GET', `/voting-sessions/${draft.id}`)).status).toBe(404);
-    expect((await sam('POST', `/voting-sessions/${open.id}/stop`)).status).toBe(403);
-    const after = await expectOk(sam<VotingSessionDto>('GET', `/voting-sessions/${open.id}`));
-    expect(after.canManage).toBe(false);
-    expect(after.myPermissions).toEqual([]);
+    expect((await sam('GET', `/seat-lists/${open.id}`)).status).toBe(403);
+    expect(await seatsSeen()).toBe(0);
   });
 
   it('strips legacy dashboard and opportunities manager permissions when banned', async () => {

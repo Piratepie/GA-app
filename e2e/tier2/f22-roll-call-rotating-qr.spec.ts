@@ -4,6 +4,7 @@ import {
   createVotingSession,
   deleteVotingSession,
   expect,
+  openInRoom,
   PERSONAS,
   readCheckInCode,
   test,
@@ -16,9 +17,8 @@ async function setupRcNeg(adminClient: Parameters<typeof createVotingSession>[0]
     type: 'ROLL_CALL',
     isWeighted: false,
     publishedSince: new Date().toISOString(),
-    scrutineers: [PERSONAS.scrutineer.id],
   });
-  await adminClient.post(`/api/v1/voting-sessions/${session.id}/voters`, {
+  await adminClient.post(`/api/v1/seat-lists/${session.id}/seats`, {
     voters: [
       {
         voterIdentifier: `R1-${runId}`,
@@ -34,6 +34,7 @@ async function setupRcNeg(adminClient: Parameters<typeof createVotingSession>[0]
       },
     ],
   });
+  await openInRoom(adminClient, session.id);
   const d = await adminClient.get<VotingSessionDto>(`/api/v1/voting-sessions/${session.id}`);
   return {
     session: d.body,
@@ -46,13 +47,12 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
     adminClient,
     clientAs,
   }) => {
-    const scrutClient = await clientAs('scrutineer');
     const nlClient = await clientAs('delegateNL');
     const { session } = await setupRcNeg(adminClient, uniqueRunId('rcrot'));
     const path = `/api/v1/voting-sessions/${session.id}/roll-call`;
 
     try {
-      const picture = await scrutClient.get<{ token: string; number: string }>(`${path}/qr-token`);
+      const picture = await adminClient.get<{ token: string; number: string }>(`${path}/qr-token`);
       expect(picture.status).toBe(200);
       const refused = await nlClient.post(`${path}/check-in`, {
         token: picture.body.token,
@@ -61,7 +61,7 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
       expect(refused.status).toBe(400);
       assertCanonicalError(refused);
 
-      const code = await readCheckInCode(scrutClient, session.id);
+      const code = await readCheckInCode(adminClient, session.id);
       expect((await nlClient.post(`${path}/check-in`, code)).status).toBe(200);
     } finally {
       await deleteVotingSession(adminClient, session.id);
@@ -73,13 +73,12 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
     clientAs,
   }) => {
     const runId = uniqueRunId('rcforg');
-    const scrutClient = await clientAs('scrutineer');
     const itClient = await clientAs('delegateIT');
     const rc1 = await setupRcNeg(adminClient, `${runId}a`);
     const rc2 = await setupRcNeg(adminClient, `${runId}b`);
 
     try {
-      const qr2 = await readCheckInCode(scrutClient, rc2.session.id);
+      const qr2 = await readCheckInCode(adminClient, rc2.session.id);
 
       for (const badToken of ['forged-hmac-token-000', 'tampered.0.deadbeef', qr2.token]) {
         const res = await itClient.post(
@@ -100,12 +99,11 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
     clientAs,
   }) => {
     const runId = uniqueRunId('rcnoseat');
-    const scrutClient = await clientAs('scrutineer');
     const deClient = await clientAs('restrictedUser');
     const { session } = await setupRcNeg(adminClient, runId);
 
     try {
-      const code = await readCheckInCode(scrutClient, session.id);
+      const code = await readCheckInCode(adminClient, session.id);
 
       const res = await deClient.post(
         `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
@@ -150,12 +148,11 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
     clientAs,
   }) => {
     const runId = uniqueRunId('rcidem');
-    const scrutClient = await clientAs('scrutineer');
     const nlClient = await clientAs('delegateNL');
     const { session } = await setupRcNeg(adminClient, runId);
 
     try {
-      const code = await readCheckInCode(scrutClient, session.id);
+      const code = await readCheckInCode(adminClient, session.id);
 
       const first = await nlClient.post<{ presentAt?: string }>(
         `/api/v1/voting-sessions/${session.id}/roll-call/check-in`,
@@ -179,16 +176,15 @@ test.describe('Tier 2 — F22: ROLL_CALL Rotating-QR Security & Edge Cases', () 
     clientAs,
   }) => {
     const runId = uniqueRunId('rcpub');
-    const scrutClient = await clientAs('scrutineer');
     const itClient = await clientAs('delegateIT');
     const { session, t1 } = await setupRcNeg(adminClient, runId);
 
     try {
-      const code = await readCheckInCode(scrutClient, session.id);
+      const code = await readCheckInCode(adminClient, session.id);
 
       expect(
         (
-          await scrutClient.post(`/api/v1/voting-sessions/${session.id}/roll-call/results`, {
+          await adminClient.post(`/api/v1/voting-sessions/${session.id}/roll-call/results`, {
             presentSeatIds: [t1],
             publish: true,
           })

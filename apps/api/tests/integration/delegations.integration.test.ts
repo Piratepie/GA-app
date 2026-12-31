@@ -3,6 +3,7 @@ import type {
   DelegationListDto,
   RegisteredVotersDto,
   SaveDelegationPayload,
+  SeatListDto,
   UserSummaryDto,
   VotingResultsDto,
   VotingSessionDto,
@@ -25,6 +26,7 @@ import { expectOk } from '../setup/expect-ok.js';
 import { dayFromNow } from '../setup/proposals.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
 import { choicesFor, createVote, inMinutes, seatOf } from '../setup/voting.js';
+import { docxText } from '../setup/word.js';
 
 interface ErrorBody {
   error?: { code: string };
@@ -128,6 +130,41 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
     expect(await codeOf(trySave(nl, 'NL', input))).toBe('DELEGATION_CHANGED');
     const again = await save(nl, 'NL', { ...input, updatedAt: returned?.updatedAt ?? '' });
     expect(await confirm(admin, again)).toMatchObject({ status: 'CONFIRMED', reviewNote: null });
+
+    // The letter names who votes, so it does not count for somebody else.
+    const { updatedAt } = (await list(nl)).delegations[0] as DelegationDto;
+    const other = await save(nl, 'NL', { ...proxyTo('IT'), documentId, updatedAt });
+    expect(other).toMatchObject({ isToSign: true, document: null });
+  });
+
+  it('gives a letter to sign with the place and the days of the assembly', async () => {
+    const letter = async (client: ApiClient, query = '') => {
+      const response = await bundle.app.request(`/api/v1/delegations/${eventId}/letter?${query}`, {
+        headers: { cookie: client.cookie ?? '' },
+      });
+      expect(response.status).toBe(200);
+      return docxText(await response.arrayBuffer());
+    };
+    const days = { startsOn: '2027-01-12', endsOn: '2027-01-14' };
+    const event = { name: 'eGA January 2027', place: 'Amsterdam, Netherlands (online)' };
+    await expectOk(admin('PUT', `/events/${eventId}`, { ...event, ...days }));
+
+    const own = await letter(nl, `organisationId=${no.NL}&voterId=delegate_nl`);
+    expect(own).toContain('eGA January 2027 - National Organisation Vote Delegation');
+    expect(own).toContain('to be held in Amsterdam, Netherlands (online) on 12–14 January 2027 or');
+    expect(own).toContain('On behalf of ESN Netherlands');
+    expect(own).toContain('Whole event');
+    const proxy = await letter(nl, `organisationId=${no.NL}&proxyOrganisationId=${no.IT}`);
+    expect(proxy).toContain('The Voting Delegate of ESN Italy');
+
+    // The team can send around an empty one. What nobody filled in yet is a line to write on.
+    await expectOk(
+      admin('PUT', `/events/${eventId}`, { ...event, place: '', startsOn: null, endsOn: null }),
+    );
+    const empty = await letter(admin);
+    expect(empty).toMatch(/to be held in _+ on _+ or/);
+    expect(empty).toMatch(/On behalf of ESN _+/);
+    expect(empty).not.toMatch(/\{\{|Whole event/);
   });
 
   it('is signed in the app by the legal representative, and only then confirmed', async () => {
@@ -230,7 +267,7 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
     expect((await trySave(nl, 'IT', input)).status).toBe(403);
 
     await startIn(0);
-    expect(await list(nl)).toMatchObject({ isOpen: false, submitBy: dayFromNow(-1) });
+    expect(await list(nl)).toMatchObject({ isOpen: false });
     expect(await codeOf(trySave(nl, 'NL', input))).toBe('REGISTRATION_CLOSED');
     await startIn(1);
     expect((await trySave(nl, 'NL', input)).status).toBe(200);
@@ -248,26 +285,11 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
       );
     }
     expect(await codeOf(trySave(admin, 'NL', votingDelegate('nobody')))).toBe('USER_NOT_FOUND');
-    const four = ['delegate_nl', 'delegate_it', 'dashboard_mgr', 'opp_mgr'];
-    expect(
-      await codeOf(trySave(admin, 'NL', { delegateIds: four, votingDelegateId: 'delegate_nl' })),
-    ).toBe('TOO_MANY_DELEGATES');
     await save(admin, 'NL', votingDelegate('delegate_nl'));
     expect(await codeOf(trySave(admin, 'IT', votingDelegate('delegate_nl')))).toBe(
       'DELEGATE_ELSEWHERE',
     );
     expect(await codeOf(trySave(admin, 'IT', proxyTo('IT')))).toBe('INVALID_PROXY');
-  });
-
-  it('gives nobody more than two proxies, also not by two routes or at the same time', async () => {
-    await save(admin, 'NL', votingDelegate('delegate_nl'));
-    await save(admin, 'IT', proxyTo('NL'));
-    const last = await Promise.all([
-      trySave(admin, 'ES', proxyTo('NL')),
-      trySave(admin, 'DE', { delegateIds: [], proxyUserId: 'delegate_nl' }),
-    ]);
-    expect(last.map((result) => result.status).sort()).toEqual([200, 409]);
-    expect(last.find((result) => result.status === 409)?.body.error?.code).toBe('TOO_MANY_PROXIES');
   });
 
   it('shows a proxy to who gives and who holds it, without the letter', async () => {
@@ -393,39 +415,61 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
       { voterIdentifier: 'ES', label: 'Spain' },
       { voterIdentifier: 'XX', label: 'Not an NO' },
     ];
-    for (const type of ['FORM_PUBLIC', 'ROLL_CALL'] as const) {
-      const vote = await createVote(admin, { type, seats, start: false });
-      const url = `/voting-sessions/${vote.id}/registered-voters`;
-      // Without an event there is nothing to compare with.
-      expect(await expectOk(admin('GET', url))).toEqual({ changes: [], missing: [] });
-      await expectOk(admin('PUT', `/voting-sessions/${vote.id}`, { eventId }));
+    const alone = await createVote(admin, { seats, start: false });
+    // Without an event there is nothing to compare with.
+    expect(await expectOk(admin('GET', `/seat-lists/${alone.id}/registered-voters`))).toEqual({
+      changes: [],
+      missing: [],
+      proxies: [],
+    });
 
-      const plan = await expectOk(admin<RegisteredVotersDto>('GET', url));
-      expect(plan.changes).toMatchObject([
-        { label: 'Netherlands', newHolderUserId: 'delegate_nl', proxyHolder: null },
-        { label: 'Italy', newHolderUserId: 'delegate_nl', proxyHolder: 'Netherlands' },
-      ]);
-      // Italy cannot pass the vote of Spain on.
-      expect(plan.missing).toEqual(['Spain']);
-      expect(await expectOk(admin('POST', url))).toEqual({ changes: [], missing: ['Spain'] });
+    const vote = await createVote(admin, { eventId, seats });
+    const rollCall = await createVote(admin, { eventId, type: 'ROLL_CALL' });
+    const url = `/seat-lists/${eventId}/registered-voters`;
+    const plan = await expectOk(admin<RegisteredVotersDto>('GET', url));
+    expect(plan.changes).toMatchObject([
+      { label: 'Netherlands', newHolderUserId: 'delegate_nl', proxyHolder: null },
+      { label: 'Italy', newHolderUserId: 'delegate_nl', proxyHolder: 'Netherlands' },
+    ]);
+    // Italy cannot pass the vote of Spain on.
+    expect(plan.missing).toEqual(['Spain']);
+    expect(await expectOk(admin('POST', url))).toEqual({
+      changes: [],
+      missing: ['Spain'],
+      proxies: [{ voterIdentifier: 'IT', proxyHolder: 'Netherlands' }],
+    });
 
-      const after = await expectOk(admin<VotingSessionDto>('GET', `/voting-sessions/${vote.id}`));
+    // Also where voting is already open
+    for (const { id } of [vote, rollCall]) {
+      const after = await expectOk(admin<VotingSessionDto>('GET', `/voting-sessions/${id}`));
       expect(after.tickets.map((seat) => seat.holderUserId)).toEqual([
         'delegate_nl',
         'delegate_nl',
         null,
         null,
       ]);
-      const history = await expectOk(
-        admin<{ changes: unknown[] }>(
-          'GET',
-          `/voting-sessions/${vote.id}/tickets/${seatOf(after, 'IT')}/history`,
-        ),
-      );
-      expect(history.changes).toMatchObject([
-        { newHolderUserId: 'delegate_nl', changedByUserId: 'admin', reason: 'Proxy: Netherlands' },
-      ]);
     }
+    const history = await expectOk(
+      admin<{ changes: unknown[] }>(
+        'GET',
+        `/seat-lists/${eventId}/seats/${seatOf(vote, 'IT')}/history`,
+      ),
+    );
+    expect(history.changes).toMatchObject([
+      { newHolderUserId: 'delegate_nl', changedByUserId: 'admin', reason: 'Proxy: Netherlands' },
+    ]);
+  });
+
+  it('gives the new seat of an organisation to who was confirmed', async () => {
+    await save(admin, 'NL', votingDelegate('delegate_nl'));
+    await acceptProxy(nl, await save(admin, 'IT', proxyTo('NL')));
+    const { seats } = await expectOk(
+      admin<SeatListDto>('POST', `/seat-lists/${eventId}/from-organisations`),
+    );
+    const holders = Object.fromEntries(
+      seats.map((seat) => [seat.voterIdentifier, seat.holderUserId]),
+    );
+    expect(holders).toMatchObject({ NL: 'delegate_nl', IT: 'delegate_nl', DE: null });
   });
 
   it('counts the own vote of a proxy holder and both proxies, each with its own choice', async () => {
@@ -444,10 +488,9 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
       { voterIdentifier: 'EE', label: 'Estonia', weight: 1 },
       { voterIdentifier: 'DE', label: 'Germany', weight: 4 },
     ];
-    const { id } = await createVote(admin, { seats, isWeighted: true, start: false });
+    const { id } = await createVote(admin, { eventId, seats, isWeighted: true, start: false });
     const url = `/voting-sessions/${id}`;
-    await expectOk(admin('PUT', url, { eventId }));
-    await expectOk(admin('POST', `${url}/registered-voters`));
+    await expectOk(admin('POST', `/seat-lists/${eventId}/registered-voters`));
     await expectOk(admin('POST', `${url}/start`, { endsAt: inMinutes(30) }));
 
     const vote = await expectOk(holder<VotingSessionDto>('GET', url));
@@ -478,13 +521,16 @@ describe('Registration of delegates and proxies (PostgreSQL 18)', () => {
   it('does not use what the team has not confirmed yet', async () => {
     const documentId = await uploadLetter(nl);
     const sent = await save(nl, 'NL', { ...votingDelegate('delegate_nl'), documentId });
-    const vote = await createVote(admin, {
+    await createVote(admin, {
+      eventId,
       seats: [{ voterIdentifier: 'NL', label: 'Netherlands' }],
       start: false,
     });
-    await expectOk(admin('PUT', `/voting-sessions/${vote.id}`, { eventId }));
-    const url = `/voting-sessions/${vote.id}/registered-voters`;
-    expect(await expectOk(admin('GET', url))).toEqual({ changes: [], missing: ['Netherlands'] });
+    const url = `/seat-lists/${eventId}/registered-voters`;
+    expect(await expectOk(admin('GET', url))).toMatchObject({
+      changes: [],
+      missing: ['Netherlands'],
+    });
     await confirm(admin, sent);
     expect((await expectOk(admin<RegisteredVotersDto>('GET', url))).changes).toHaveLength(1);
   });
