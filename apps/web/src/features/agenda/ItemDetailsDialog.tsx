@@ -4,19 +4,21 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CopyLinkButton } from '@/components/CopyLinkButton';
 import { Button } from '@/components/ui/button';
-import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { EditButton } from '@/components/ui/edit-button';
-import { formatFullDay } from '@/lib/dates';
+import { formatFullDay, formatPeriod } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { AgendaItemDialog } from './AgendaItemDialog';
+import { canDeleteItem } from './domain/deletable';
+import { IconButton } from './IconButton';
+import { DeleteItemDialog, type Moves } from './ItemActions';
 import { ContextDialog, ItemDetails } from './ItemContext';
 import { StateBadge } from './ItemRow';
-import { ItemTimes } from './ItemTime';
+import { ItemDuration } from './ItemTime';
 import type { AgendaMutation } from './queries';
 import type { AgendaTime } from './times';
 
-/** Everything about one item: the plan and what came of it, what to read, and where to go. */
+/** Everything about one item: when, how long, what to read, and where to go. */
 export function ItemDetailsDialog({
   item,
   number,
@@ -34,10 +36,8 @@ export function ItemDetailsDialog({
   eventId: string;
   agenda: AgendaDto;
   change: AgendaMutation;
-  canMove: (by: -1 | 1) => boolean;
-  onMove: (by: -1 | 1) => void;
   onClose: () => void;
-}) {
+} & Moves) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const top = useRef<HTMLDivElement>(null);
@@ -47,17 +47,7 @@ export function ItemDetailsDialog({
   if (view === 'edit') return <AgendaItemDialog eventId={eventId} item={item} onClose={back} />;
   if (view === 'context') return <ContextDialog item={item} onClose={back} />;
   if (view === 'delete') {
-    return (
-      <DeleteDialog
-        title={t('agenda.deleteTitle', { title: item.title })}
-        description={t('agenda.deleteText')}
-        onDelete={async () => {
-          await change.mutateAsync({ action: 'deleteItem', id: item.id });
-          onClose();
-        }}
-        onClose={back}
-      />
-    );
+    return <DeleteItemDialog item={item} change={change} onDeleted={onClose} onClose={back} />;
   }
 
   const isCurrent = item.id === agenda.currentItemId;
@@ -76,7 +66,7 @@ export function ItemDetailsDialog({
           <div ref={top} tabIndex={-1} className="space-y-1.5 pb-1 outline-none">
             <p className="flex flex-wrap items-center gap-2 pe-10 text-sm text-muted-foreground">
               {facts.filter(Boolean).join(' · ')}
-              <StateBadge item={item} isCurrent={isCurrent} />
+              <StateBadge item={item} state={isCurrent ? 'now' : null} />
             </p>
             <div className="flex items-start gap-1 pe-10">
               <DialogTitle className="pe-0 font-display text-2xl wrap-anywhere">
@@ -84,66 +74,69 @@ export function ItemDetailsDialog({
               </DialogTitle>
               {agenda.canManage && <EditButton onClick={() => setView('edit')} />}
             </div>
+            <p className="flex flex-wrap gap-x-2 text-sm tabular-nums empty:hidden">
+              {time?.startsAt && (
+                <span className="text-muted-foreground">
+                  {formatPeriod(time.startsAt, null, config.timezone)}
+                </span>
+              )}
+              <ItemDuration item={item} isCurrent={isCurrent} />
+            </p>
           </div>
         }
+        // For everybody else the agenda is only there to read.
         footer={
-          <div className="flex flex-wrap items-center gap-2">
-            {agenda.canManage && (
-              <>
-                <IconButton
-                  label={t('agenda.moveUp', { title: item.title })}
-                  icon={ArrowUp}
-                  disabled={!canMove(-1) || change.isPending}
-                  onClick={() => onMove(-1)}
-                />
-                <IconButton
-                  label={t('agenda.moveDown', { title: item.title })}
-                  icon={ArrowDown}
-                  disabled={!canMove(1) || change.isPending}
-                  onClick={() => onMove(1)}
-                />
-                <IconButton
-                  label={`${t('common.delete')}: ${item.title}`}
-                  icon={Trash2}
-                  onClick={() => setView('delete')}
-                />
-              </>
-            )}
-            <CopyLinkButton path={`/agenda?event=${eventId}&item=${item.id}`} to={item.title} />
-            <div className="ms-auto flex flex-wrap justify-end gap-2">
-              {agenda.canManage && !isCurrent && (
+          agenda.canManage && (
+            <div className="flex flex-wrap items-center gap-2">
+              <IconButton
+                label={t('agenda.moveUp', { title: item.title })}
+                icon={ArrowUp}
+                disabled={!canMove(-1) || change.isPending}
+                onClick={() => onMove(-1)}
+              />
+              <IconButton
+                label={t('agenda.moveDown', { title: item.title })}
+                icon={ArrowDown}
+                disabled={!canMove(1) || change.isPending}
+                onClick={() => onMove(1)}
+              />
+              <IconButton
+                label={`${t('common.delete')}: ${item.title}`}
+                icon={Trash2}
+                disabled={!canDeleteItem(item)}
+                onClick={() => setView('delete')}
+              />
+              <CopyLinkButton path={`/agenda?event=${eventId}&item=${item.id}`} to={item.title} />
+              <div className="ms-auto flex flex-wrap justify-end gap-2">
                 <Button
+                  variant="outline"
                   disabled={change.isPending}
-                  aria-label={t('agenda.discussItem', { title: item.title })}
-                  onClick={() => change.mutate({ action: 'current', itemId: item.id })}
+                  onClick={() =>
+                    change.mutate({ action: 'tick', id: item.id, isDone: !item.isDone })
+                  }
                 >
-                  {t('agenda.discuss')}
+                  {t(item.isDone ? 'agenda.markNotDone' : 'agenda.markDone')}
                 </Button>
-              )}
+                {!isCurrent && (
+                  <Button
+                    disabled={change.isPending}
+                    aria-label={t('agenda.discussItem', { title: item.title })}
+                    onClick={() => change.mutate({ action: 'current', itemId: item.id })}
+                  >
+                    {t('agenda.discuss')}
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
+          )
         }
       >
-        <ItemTimes item={item} time={time} isCurrent={isCurrent} now={agenda.now} />
-        <ItemDetails item={item} onEditContext={() => setView('context')} />
+        <ItemDetails
+          item={item}
+          canManage={agenda.canManage}
+          onEditContext={() => setView('context')}
+        />
       </DialogContent>
     </Dialog>
-  );
-}
-
-function IconButton({
-  label,
-  icon: Icon,
-  ...props
-}: {
-  label: string;
-  icon: typeof ArrowUp;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Button variant="ghost" size="icon" aria-label={label} {...props}>
-      <Icon className="h-4 w-4" aria-hidden="true" />
-    </Button>
   );
 }

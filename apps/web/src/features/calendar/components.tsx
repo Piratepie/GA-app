@@ -157,12 +157,13 @@ export function ShortItemList({ items }: { items: CalendarItemDto[] }) {
           id: item.id,
           to: itemPath(item, config),
           title: itemTitle(item, t),
-          note: [
-            `${Number(first.slice(8))} ${formatShortMonth(first, now)}`,
-            !item.isAllDay && formatTime(item.startsAt, config.timezone),
-          ]
-            .filter(Boolean)
-            .join(', '),
+          leading: (
+            <span className="flex w-11 shrink-0 flex-col items-center leading-tight">
+              <span className="text-lg font-bold tabular-nums">{Number(first.slice(8))}</span>{' '}
+              <span className="text-xs text-muted-foreground">{formatShortMonth(first, now)}</span>
+            </span>
+          ),
+          note: !item.isAllDay && formatTime(item.startsAt, config.timezone),
         };
       })}
     />

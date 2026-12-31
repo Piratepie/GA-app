@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { buttonVariants } from '@/components/ui/button';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 
 interface ItemLink {
@@ -57,6 +56,22 @@ export function useItemLinks(): (item: AgendaItemDto) => ItemLink[] {
   ];
 }
 
+/**
+ * Where an item leads. The team opens its details. For everybody else the agenda only shows: an item
+ * opens its topic, or else what there is to read about it, or else nothing.
+ */
+export function useItemTarget(
+  canManage: boolean,
+): (item: AgendaItemDto, detailsTo: string) => { to: string; isDetails: boolean } | null {
+  const { config } = usePublicConfig();
+  return ({ topic, hasContext }, detailsTo) => {
+    if (!canManage && !config.hideQATopics && topic?.name) {
+      return { to: `/topics/${topic.id}`, isDetails: false };
+    }
+    return canManage || hasContext ? { to: detailsTo, isDetails: true } : null;
+  };
+}
+
 /** With their full names, for the details of an item. */
 export function ItemLinks({ links }: { links: readonly ItemLink[] }) {
   return (
@@ -83,31 +98,33 @@ export function ItemLinks({ links }: { links: readonly ItemLink[] }) {
 /** What there is to do or read for an item, one tap away from the programme. */
 export function ItemShortcuts({
   item,
+  canManage,
   detailsTo,
 }: {
   item: AgendaItemDto;
+  canManage: boolean;
   /** Opens the explanation, with the links to documents. */
   detailsTo: string;
 }) {
   const { t } = useTranslation();
-  const links = useItemLinks()(item);
-  // On a phone only the picture, because the title needs the room.
-  const className = buttonVariants({
-    variant: 'outline',
-    size: 'sm',
-    className: 'max-md:min-w-11',
-  });
-  if (links.length === 0 && !item.hasContext) return null;
+  const allLinks = useItemLinks()(item);
+  const links = canManage ? allLinks : [];
+  // For a reader the title opens it already, unless that goes to the topic.
+  const target = useItemTarget(canManage)(item, detailsTo);
+  const hasMaterials = item.hasContext && (canManage || !target?.isDetails);
+  const className =
+    'flex min-h-11 items-center gap-1.5 text-sm font-medium text-esn-cyan-text underline-offset-4 hover:underline sm:min-h-6';
+  if (links.length === 0 && !hasMaterials) return null;
   return (
     // Above the link of the row, which covers all of it.
-    <div className="relative z-10 flex flex-wrap justify-end gap-1.5">
+    <div className="relative z-10 flex w-fit flex-wrap gap-x-4">
       {links.map(({ to, icon: Icon, label, fullLabel }) => (
         <Link key={to} to={to} aria-label={fullLabel} title={fullLabel} className={className}>
           <Icon className="size-3.5" aria-hidden="true" />
-          <span className="max-md:sr-only">{label}</span>
+          {label}
         </Link>
       ))}
-      {item.hasContext && (
+      {hasMaterials && (
         <Link
           to={detailsTo}
           state={{ fromProgramme: true }}
@@ -117,7 +134,7 @@ export function ItemShortcuts({
           className={className}
         >
           <Paperclip className="size-3.5" aria-hidden="true" />
-          <span className="max-md:sr-only">{t('agenda.materials')}</span>
+          {t('agenda.materials')}
         </Link>
       )}
     </div>

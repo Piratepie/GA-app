@@ -22,21 +22,23 @@ const RichTextEditor = lazy(async () => {
 /** Everything there is to read about an item. Shown when somebody opens it. */
 export function ItemDetails({
   item,
+  canManage,
   onEditContext,
 }: {
   item: AgendaItemDto;
+  canManage: boolean;
   onEditContext: () => void;
 }) {
   const { t } = useTranslation();
   const links = useItemLinks()(item);
-  const isWriting = item.canEditContext && !item.hasContext;
+  const isWriting = canManage && !item.hasContext;
   return (
     <>
       {(item.description || item.hasContext || isWriting) && (
         <Section
-          title={t('agenda.times.about')}
+          title={t('common.description')}
           actions={
-            item.canEditContext &&
+            canManage &&
             item.hasContext && (
               <EditButton
                 label={t('agenda.editContext')}
@@ -46,10 +48,7 @@ export function ItemDetails({
             )
           }
         >
-          {item.description && (
-            <p className="break-words whitespace-pre-wrap">{item.description}</p>
-          )}
-          {item.hasContext && <ContextText itemId={item.id} />}
+          <ItemDescription item={item} />
           {isWriting && (
             <Button
               variant="link"
@@ -62,7 +61,7 @@ export function ItemDetails({
           )}
         </Section>
       )}
-      {links.length > 0 && (
+      {canManage && links.length > 0 && (
         <Section title={t('agenda.times.linked')}>
           <ItemLinks links={links} />
         </Section>
@@ -71,14 +70,27 @@ export function ItemDetails({
   );
 }
 
-/** The explanation of an item. */
-export function ContextText({ itemId }: { itemId: string }) {
+/** What the team wrote about an item: one or two lines, and then the explanation with its documents. */
+export function ItemDescription({ item }: { item: AgendaItemDto }) {
+  return (
+    <>
+      {item.description && (
+        <p className="max-w-[44rem] text-base leading-relaxed wrap-anywhere whitespace-pre-wrap">
+          {item.description}
+        </p>
+      )}
+      {item.hasContext && <ContextText itemId={item.id} />}
+    </>
+  );
+}
+
+function ContextText({ itemId }: { itemId: string }) {
   const { data, error } = useItemContext(itemId);
   if (data) return <RichText html={data.content} />;
   return <NotLoaded error={error} className="h-16" />;
 }
 
-/** For the chair, and for whoever submitted the proposal that the item is about. */
+/** To write the explanation of an item. */
 export function ContextDialog({ item, onClose }: { item: AgendaItemDto; onClose: () => void }) {
   const { t } = useTranslation();
   const { data, error } = useItemContextToEdit(item.id);

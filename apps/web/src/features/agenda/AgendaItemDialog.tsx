@@ -1,9 +1,12 @@
-import type { AgendaItemDto } from '@ga-app/shared';
+import type { AgendaItemDto, SaveAgendaItemInput } from '@ga-app/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { LongTextField, SelectField, TextField } from '@/components/ui/fields';
 import { FormDialog } from '@/components/ui/form-dialog';
-import { useDraft } from '@/lib/useDraft';
+import { isOverwriting, type LiveEdits, noEdits, withEdit } from './domain/liveForm';
 import { type LinkOption, useLinkOptions, useSaveAgendaItem } from './queries';
 
 function formOf(item: AgendaItemDto | null) {
@@ -19,6 +22,16 @@ function formOf(item: AgendaItemDto | null) {
 }
 type ItemValues = ReturnType<typeof formOf>;
 
+const toInput = (form: ItemValues): SaveAgendaItemInput => ({
+  title: form.title,
+  description: form.description,
+  startsAt: form.startsAt,
+  minutes: form.minutes ? Number(form.minutes) : null,
+  proposalId: form.proposalId || null,
+  topicId: form.topicId || null,
+  votingSessionId: form.votingSessionId || null,
+});
+
 export function AgendaItemDialog({
   eventId,
   item,
@@ -33,17 +46,16 @@ export function AgendaItemDialog({
 }) {
   const { t } = useTranslation();
   const saveItem = useSaveAgendaItem(eventId, item?.id ?? null);
-  const [form, change] = useDraft(() => formOf(item));
+  // What this person did not touch follows what others save.
+  const saved = formOf(item);
+  const [edits, setEdits] = useState<LiveEdits<ItemValues>>(noEdits);
+  const form = { ...saved, ...edits.typed };
+  const change = (patch: Partial<ItemValues>) => setEdits((now) => withEdit(now, saved, patch));
 
   const save = () =>
     saveItem.mutateAsync({
-      title: form.title,
-      description: form.description,
-      startsAt: form.startsAt,
-      minutes: form.minutes ? Number(form.minutes) : null,
-      proposalId: form.proposalId || null,
-      topicId: form.topicId || null,
-      votingSessionId: form.votingSessionId || null,
+      ...toInput(form),
+      previous: toInput({ ...saved, ...edits.old }),
       ...(!item && afterItemId ? { afterItemId } : {}),
     });
 
@@ -55,6 +67,14 @@ export function AgendaItemDialog({
       onSubmit={save}
       onClose={onClose}
     >
+      {isOverwriting(edits, saved) && (
+        <Alert variant="warning">
+          {t('agenda.changedByOther')}{' '}
+          <Button variant="link" size="sm" onClick={() => setEdits(noEdits)}>
+            {t('agenda.loadNew')}
+          </Button>
+        </Alert>
+      )}
       <TextField
         id="item-title"
         label={t('agenda.itemTitle')}

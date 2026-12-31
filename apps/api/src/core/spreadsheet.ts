@@ -89,6 +89,14 @@ export function parseCsv(input: string): string[][] {
   return rows.filter((cells) => cells.some((value) => value.trim() !== ''));
 }
 
+/** A date or a time as ISO text in whole seconds, because Excel keeps both as a fraction of a day. */
+function cellText(cell: ExcelJS.Cell): string {
+  const value = cell.value;
+  const result = value && typeof value === 'object' && 'result' in value ? value.result : value;
+  if (!(result instanceof Date)) return cell.text ?? '';
+  return new Date(Math.round(result.getTime() / 1000) * 1000).toISOString();
+}
+
 /** Reads the first worksheet as text. Throws when the buffer is not a valid .xlsx file. */
 export async function parseXlsx(buffer: Buffer): Promise<string[][]> {
   const workbook = new ExcelJS.Workbook();
@@ -101,7 +109,7 @@ export async function parseXlsx(buffer: Buffer): Promise<string[][]> {
   sheet.eachRow({ includeEmpty: false }, (row) => {
     const cells: string[] = [];
     for (let col = 1; col <= sheet.columnCount; col += 1) {
-      cells.push(row.getCell(col).text ?? '');
+      cells.push(cellText(row.getCell(col)));
     }
     if (cells.some((value) => value.trim() !== '')) rows.push(cells);
   });

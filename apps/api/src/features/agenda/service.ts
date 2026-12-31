@@ -1,63 +1,48 @@
-import type {
-  AddAgendaItemInput,
-  AgendaChangeItem,
-  AgendaChangesDto,
-  AgendaDto,
-  AgendaItemContextDto,
-  AgendaItemDto,
-  CoverQuestionInput,
-  PublishedAgendaItem,
-  RejectQuestionInput,
-  RequestFloorInput,
-  SaveAgendaItemContextInput,
-  SaveAgendaItemInput,
-  SetCurrentAgendaItemInput,
-  SpeakerDto,
-  SpeakerRequestType,
-  UpdateAgendaInput,
+import {
+  type AddAgendaItemInput,
+  AgendaChangeItemSchema,
+  type AgendaChangesDto,
+  type AgendaDto,
+  type AgendaImportPreviewDto,
+  type AgendaItemContextDto,
+  type OrderAgendaInput,
+  PublishedAgendaItemSchema,
+  type SaveAgendaItemContextInput,
+  type SaveAgendaItemInput,
+  SaveAgendaItemSchema,
+  type SetCurrentAgendaItemInput,
+  type UpdateAgendaInput,
+  type UpdateAgendaItemInput,
 } from '@ga-app/shared';
-import { iso } from '../../core/dates.js';
-import { toLink } from '../../core/db/links.js';
+import { iso, isoDay } from '../../core/dates.js';
 import { toUserSummary } from '../../core/db/users.js';
-import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import { badRequest, conflict, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
 import type { CurrentUser } from '../../core/permissions/index.js';
 import { realtimeChannels } from '../../core/realtime/hub.js';
-import type { Agenda } from '../../generated/prisma/client.js';
+import type { Agenda, GaEvent } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import { AgendaAmendments } from './amendments.js';
-import { AgendaMotions } from './motions.js';
+import { ItemForMembersSchema, toChangeItem, toItemDto } from './mappers.js';
 import { AgendaPublications } from './publications.js';
-import type {
-  AgendaItemRow,
-  AgendaRepository,
-  QuestionOutcome,
-  SpeakerRow,
-  Tx,
-} from './repository.js';
-
-/** Per person and item, so that nobody can fill the list alone. */
-const MAX_REQUESTS = 10;
-/** Low numbers first. */
-const PRIORITY: Record<SpeakerRequestType, number> = { PROCEDURAL: 0, RESPONSE: 1, SPEAK: 2 };
+import type { AgendaItemDraft, AgendaItemRow, AgendaRepository, Tx } from './repository.js';
+import {
+  type AgendaFile,
+  buildAgendaFile,
+  readAgendaFile,
+  resolveAgendaRows,
+} from './spreadsheet.js';
 
 export class AgendaService {
-  readonly motions: AgendaMotions;
   readonly publications: AgendaPublications;
   readonly amendments: AgendaAmendments;
 
   constructor(
     private readonly repo: AgendaRepository,
-    private readonly deps: Pick<
-      AppDeps,
-      'badges' | 'prisma' | 'realtime' | 'notifier' | 'statistics'
-    >,
+    private readonly deps: Pick<AppDeps, 'prisma' | 'realtime' | 'notifier' | 'statistics'>,
   ) {
-    this.motions = new AgendaMotions(repo, (...args) => this.change(...args));
     this.publications = new AgendaPublications(repo, deps, (...args) => this.change(...args));
-    this.amendments = new AgendaAmendments(repo, deps, this.motions, this.publications, (...args) =>
-      this.change(...args),
-    );
+    this.amendments = new AgendaAmendments(repo, deps, (...args) => this.change(...args));
   }
 
   async get(eventId: string | undefined, actor: CurrentUser): Promise<AgendaDto> {
@@ -69,44 +54,25 @@ export class AgendaService {
     const isVisible = canManage || agenda?.isPublished === true;
     const items = event && isVisible ? await this.repo.listItems(event.id) : [];
     const currentItemId = isVisible ? (agenda?.currentItemId ?? null) : null;
-    const requests = currentItemId ? await this.repo.listSpeakers(currentItemId) : [];
-    const speakers = requests.filter((row) => row.finishedAt === null);
     const publication = event && isVisible ? await this.repo.findLastPublication(event.id) : null;
     const now = new Date();
     return {
       event: event ? { id: event.id, name: event.name } : null,
       canManage,
+      exists: agenda !== null,
       isPublished: agenda?.isPublished ?? false,
       publication: publication && {
         stage: publication.stage,
         publishedAt: iso(publication.publishedAt),
       },
       nextPublication:
-        event && canManage
+        event && agenda && canManage
           ? await this.publications.next(event, agenda, publication?.stage ?? null, now)
           : null,
-      isListOpen: agenda?.isListOpen ?? true,
-      speakingSeconds: agenda?.speakingSeconds ?? null,
       streamUrl: isVisible ? (agenda?.streamUrl ?? null) : null,
       currentItemId,
       wasChanged: event && isVisible ? await this.repo.wasChanged(event.id) : false,
       items: items.map((item) => toItemDto(item, actor, now)),
-      speaking:
-        speakers.filter((row) => row.calledAt).map((row) => toSpeakerDto(row, actor))[0] ?? null,
-      waiting: speakers
-        .filter((row) => !row.calledAt)
-        // The sort is stable, so within a type it stays first come, first served.
-        .sort((a, b) => PRIORITY[a.type] - PRIORITY[b.type])
-        .map((row) => toSpeakerDto(row, actor)),
-      covered: requests
-        .filter((row) => row.coveredBy !== null)
-        .map((row) => toSpeakerDto(row, actor)),
-      // "In bad faith" next to a name is not for the whole assembly.
-      rejected: requests
-        .filter((row) => row.rejectionReason !== null && (canManage || row.userId === actor.id))
-        .map((row) => toSpeakerDto(row, actor)),
-      canPropose: event ? await this.motions.canPropose(event.id, actor) : false,
-      motions: await this.motions.list(event?.id ?? null, currentItemId, actor),
       now: now.toISOString(),
     };
   }
@@ -123,32 +89,119 @@ export class AgendaService {
   /** What the team sent out, and each earlier agenda next to the one that followed it. */
   async listChanges(eventId: string, actor: CurrentUser): Promise<AgendaChangesDto> {
     if (!(await this.repo.findEvent(eventId))) throw this.eventNotFound();
-    const isVisible =
-      actor.permissions.has('agenda.manage') ||
-      (await this.repo.findAgenda(eventId))?.isPublished === true;
-    if (!isVisible) return { publications: [], now: [], changes: [] };
-    const [publications, rows, now] = await Promise.all([
+    const canManage = actor.permissions.has('agenda.manage');
+    if (!(await this.isVisible(eventId, actor))) {
+      return { publications: [], now: [], changes: [], edits: [] };
+    }
+    const [publications, rows, now, edits] = await Promise.all([
       this.repo.listPublications(eventId),
       this.repo.listChanges(eventId),
       this.repo.listPublishedItems(eventId),
+      canManage ? this.repo.listEdits(eventId) : [],
     ]);
-    const before = rows.map((row) => row.itemsBefore as unknown as AgendaChangeItem[]);
+    const schema = canManage ? PublishedAgendaItemSchema : ItemForMembersSchema;
+    const forReader = (items: unknown) => schema.array().parse(items);
+    const before = rows.map((row) => AgendaChangeItemSchema.array().parse(row.items));
     return {
       publications: publications.map(({ id, stage, publishedAt, items }) => ({
         id,
         stage,
         publishedAt: iso(publishedAt),
-        items: items as unknown as PublishedAgendaItem[],
+        items: forReader(items),
       })),
-      now,
+      now: forReader(now),
       changes: rows.map((row, index) => ({
         id: row.id,
         reason: row.reason ?? '',
-        adoptedAt: iso(row.adoptedAt) ?? '',
+        adoptedAt: row.validFrom.toISOString(),
         before: before[index] ?? [],
         after: before[index - 1] ?? now.map(toChangeItem),
       })),
+      edits: edits.map(({ id, validFrom, editor, items }) => ({
+        id,
+        editedAt: validFrom.toISOString(),
+        editor: editor && toUserSummary(editor).name,
+        items: forReader(items),
+      })),
     };
+  }
+
+  /** Only a draft that nobody has seen or used. Anything else is part of the records, and can be hidden. */
+  delete(eventId: string, actor: CurrentUser): Promise<AgendaDto> {
+    return this.change(eventId, actor, async (tx, agenda) => {
+      if (agenda.isPublished || (await this.repo.wasUsed(tx, eventId))) {
+        throw conflict('AGENDA_IN_USE', 'This agenda was already used. You can hide it instead');
+      }
+      await this.repo.deleteAgenda(tx, eventId);
+    });
+  }
+
+  /** The agenda goes back to an earlier version. That is an edit too, so it can be undone. */
+  restore(eventId: string, versionId: string, actor: CurrentUser): Promise<AgendaDto> {
+    return this.edit(
+      eventId,
+      actor,
+      async (tx) => {
+        const version = await this.repo.findWholeVersion(tx, eventId, versionId);
+        if (!version) throw notFound('AGENDA_VERSION_NOT_FOUND', 'This version does not exist');
+        await this.replaceItems(
+          tx,
+          eventId,
+          PublishedAgendaItemSchema.array().parse(version.items),
+        );
+      },
+      true,
+    );
+  }
+
+  // --- Excel -----------------------------------------------------------------------------------
+
+  /** Without an agenda, whoever manages it gets an empty file to fill in. */
+  async export(eventId: string, actor: CurrentUser): Promise<{ file: Buffer; name: string }> {
+    const event = await this.repo.findEvent(eventId);
+    if (!event) throw this.eventNotFound();
+    if (!(await this.isVisible(eventId, actor))) {
+      throw notFound('AGENDA_NOT_FOUND', 'This event has no agenda that you can see');
+    }
+    const [items, timeZone] = await Promise.all([
+      this.repo.listPublishedItems(eventId),
+      this.timeZone(),
+    ]);
+    return { file: await buildAgendaFile(items, timeZone), name: `${event.name} - agenda.xlsx` };
+  }
+
+  async previewImport(eventId: string, file: AgendaFile): Promise<AgendaImportPreviewDto> {
+    const event = await this.repo.findEvent(eventId);
+    if (!event) throw this.eventNotFound();
+    const rows = await readAgendaFile(file);
+    const existing = await this.repo.listPublishedItems(eventId);
+    const items = resolveAgendaRows(rows, existing, await this.rowContext(event));
+    const known = new Map(existing.map((item) => [item.id, item]));
+    return {
+      items: items.map((item, index) => ({
+        context: '',
+        ...(item.id && known.get(item.id)),
+        ...item,
+        id: item.id ?? `new-${index}`,
+      })),
+    };
+  }
+
+  /** The file is the whole agenda: what is not in it goes. */
+  async import(eventId: string, file: AgendaFile, actor: CurrentUser): Promise<AgendaDto> {
+    const event = await this.repo.findEvent(eventId);
+    if (!event) throw this.eventNotFound();
+    const rows = await readAgendaFile(file);
+    const context = await this.rowContext(event);
+    return this.edit(
+      eventId,
+      actor,
+      async (tx) => {
+        const existing = await this.repo.listPublishedItems(eventId, tx);
+        await this.replaceItems(tx, eventId, resolveAgendaRows(rows, existing, context));
+      },
+      true,
+    );
   }
 
   // --- Items -----------------------------------------------------------------------------------
@@ -159,17 +212,29 @@ export class AgendaService {
     actor: CurrentUser,
   ): Promise<AgendaDto> {
     await this.assertLinksExist(input);
-    return this.change(eventId, actor, (tx) => this.repo.addItem(tx, eventId, input));
+    return this.edit(eventId, actor, (tx) => this.repo.addItem(tx, eventId, input));
   }
 
   async updateItem(
     itemId: string,
-    input: SaveAgendaItemInput,
+    { previous, ...input }: UpdateAgendaItemInput,
     actor: CurrentUser,
   ): Promise<AgendaDto> {
-    await this.assertLinksExist(input);
+    const changes = changesOf(previous, input);
+    await this.assertLinksExist(changes);
     const eventId = await this.requireItemEvent(itemId);
-    return this.change(eventId, actor, (tx) => this.repo.updateItem(tx, itemId, input));
+    return this.edit(eventId, actor, async (tx) => {
+      const now = await this.repo.findItemToEdit(tx, itemId);
+      if (!now) throw this.itemNotFound();
+      const others = changesOf(previous, now);
+      const isOverwritten = ITEM_FIELDS.some(
+        (field) => field in changes && field in others && changes[field] !== others[field],
+      );
+      if (isOverwritten) {
+        throw conflict('AGENDA_ITEM_CHANGED', 'Somebody else changed this item in the meantime');
+      }
+      await this.repo.updateItem(tx, itemId, { ...now, ...changes });
+    });
   }
 
   async getContext(itemId: string, actor: CurrentUser): Promise<AgendaItemContextDto> {
@@ -182,11 +247,8 @@ export class AgendaService {
     actor: CurrentUser,
   ): Promise<AgendaItemContextDto> {
     const item = await this.requireVisibleItem(itemId, actor);
-    if (!canEditContext(item, actor)) {
-      throw forbidden('FORBIDDEN', 'Only the chair and whoever made the proposal can change this');
-    }
     const context = sanitizeRichText(content);
-    await this.change(item.eventId, actor, async (tx) => {
+    await this.edit(item.eventId, actor, async (tx) => {
       if (!(await this.repo.updateContext(tx, itemId, context, previous))) {
         throw conflict('CONTEXT_CHANGED', 'Somebody else changed this text in the meantime');
       }
@@ -196,26 +258,34 @@ export class AgendaService {
 
   async deleteItem(itemId: string, actor: CurrentUser): Promise<AgendaDto> {
     const eventId = await this.requireItemEvent(itemId);
-    return this.change(eventId, actor, (tx) => this.repo.deleteItem(tx, itemId));
+    return this.edit(eventId, actor, async (tx) => {
+      const others = (await this.repo.itemIds(tx, eventId)).filter((id) => id !== itemId);
+      await this.assertKeepsDiscussed(tx, eventId, others);
+      await this.repo.deleteItem(tx, itemId);
+    });
   }
 
-  order(eventId: string, itemIds: readonly string[], actor: CurrentUser): Promise<AgendaDto> {
-    return this.change(eventId, actor, async (tx) => {
+  order(
+    eventId: string,
+    { itemIds, previous }: OrderAgendaInput,
+    actor: CurrentUser,
+  ): Promise<AgendaDto> {
+    return this.edit(eventId, actor, async (tx) => {
       const existing = await this.repo.itemIds(tx, eventId);
-      if ([...existing].sort().join() !== [...itemIds].sort().join()) {
+      const isSameItems = [...existing].sort().join() === [...itemIds].sort().join();
+      if (!isSameItems || existing.join() !== previous.join()) {
         throw conflict('AGENDA_CHANGED', 'Somebody else changed the agenda in the meantime');
       }
       await this.repo.orderItems(tx, itemIds);
     });
   }
 
-  // --- Leading the plenary ---------------------------------------------------------------------
+  // --- During the assembly ---------------------------------------------------------------------
 
   update(eventId: string, input: UpdateAgendaInput, actor: CurrentUser): Promise<AgendaDto> {
     return this.change(eventId, actor, (tx) => this.repo.updateAgenda(tx, eventId, input));
   }
 
-  /** Every item has its own speakers' list, which starts open. */
   setCurrent(
     eventId: string,
     { itemId, completePrevious }: SetCurrentAgendaItemInput,
@@ -228,169 +298,77 @@ export class AgendaService {
       const now = new Date();
       const previous = agenda.currentItemId;
       if (previous === itemId) return;
-      if (previous) {
-        await this.repo.finishSpeaking(tx, previous, now);
-        if (completePrevious) await this.repo.finishItem(tx, previous, now);
-      }
+      if (previous && completePrevious) await this.repo.finishItem(tx, previous, now);
       if (itemId) await this.repo.startItem(tx, itemId, now);
-      await this.repo.updateAgenda(tx, eventId, { currentItemId: itemId, isListOpen: true });
+      await this.repo.updateAgenda(tx, eventId, { currentItemId: itemId });
     });
   }
 
-  // --- Speakers' list --------------------------------------------------------------------------
-
-  requestFloor(eventId: string, input: RequestFloorInput, actor: CurrentUser): Promise<AgendaDto> {
-    const canManage = actor.permissions.has('agenda.manage');
-    if (input.name && !canManage) {
-      throw forbidden('FORBIDDEN', 'Only the chair can add somebody else');
-    }
-    return this.change(eventId, actor, async (tx, agenda) => {
-      const itemId = this.requireCurrentItem(agenda, canManage);
-      const { type, kind, title, context } = input;
-      // The chair can move on while somebody writes. Their question is not about the new item.
-      if (input.itemId && input.itemId !== itemId) {
-        throw conflict('ITEM_FINISHED', 'The assembly has moved on to another item');
+  /** Ticks an item off, or takes that back, without going to another one. */
+  async tick(itemId: string, isDone: boolean, actor: CurrentUser): Promise<AgendaDto> {
+    const eventId = await this.requireItemEvent(itemId);
+    return this.change(eventId, actor, async (tx, { currentItemId }) => {
+      const isCurrent = currentItemId === itemId;
+      if (isDone) {
+        await this.repo.finishItem(tx, itemId, new Date());
+        if (isCurrent) await this.repo.updateAgenda(tx, eventId, { currentItemId: null });
+      } else if (!isCurrent) {
+        await this.repo.reopenItem(tx, itemId);
       }
-      const request = { itemId, type, kind, title, context };
-      // A closed list takes no new speakers, but somebody who is named may always respond.
-      if (!agenda.isListOpen && type === 'SPEAK' && !canManage) {
-        throw conflict('SPEAKERS_LIST_CLOSED', "The speakers' list is closed");
-      }
-      if (input.name) {
-        await this.repo.addSpeaker(tx, { ...request, guestName: input.name });
-        return;
-      }
-      // One request per question. The same one again is a second tap, and so is a second response.
-      const own = await this.repo.listOwn(tx, itemId, actor.id);
-      const isSame = own.some(
-        (other) =>
-          other.coveredBy === null &&
-          other.type === type &&
-          (type === 'RESPONSE' || other.title === title),
-      );
-      if (isSame) throw conflict('ALREADY_WAITING', "This is already on the speakers' list");
-      const requests = own.filter((other) => other.type === 'SPEAK');
-      if (type === 'SPEAK' && requests.length >= MAX_REQUESTS) {
-        throw conflict('TOO_MANY_REQUESTS_WAITING', 'You have too many requests waiting');
-      }
-      await this.repo.addSpeaker(tx, { ...request, userId: actor.id });
     });
-  }
-
-  removeSpeaker(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
-    const canManage = actor.permissions.has('agenda.manage');
-    return this.change(eventId, actor, async (tx, agenda) => {
-      const request = await this.requireWaiting(tx, agenda, requestId, canManage);
-      if (request.userId !== actor.id && !canManage) {
-        throw forbidden('FORBIDDEN', 'You can only take back your own request');
-      }
-      if (request.userId !== actor.id && request.kind === 'QUESTION') {
-        throw conflict('REASON_NEEDED', 'Reject the question and say why, or mark it as covered');
-      }
-      await this.repo.removeSpeaker(tx, requestId);
-    });
-  }
-
-  coverQuestion(
-    eventId: string,
-    requestId: string,
-    { coveredBy }: CoverQuestionInput,
-    actor: CurrentUser,
-  ): Promise<AgendaDto> {
-    return this.settleQuestion(eventId, requestId, { coveredBy, rejectionReason: null }, actor);
-  }
-
-  rejectQuestion(
-    eventId: string,
-    requestId: string,
-    { reason }: RejectQuestionInput,
-    actor: CurrentUser,
-  ): Promise<AgendaDto> {
-    const outcome = { coveredBy: null, rejectionReason: reason };
-    return this.settleQuestion(eventId, requestId, outcome, actor);
-  }
-
-  async giveFloor(eventId: string, requestId: string, actor: CurrentUser): Promise<AgendaDto> {
-    let speakerId: string | null = null;
-    const agenda = await this.change(eventId, actor, async (tx, locked) => {
-      const { itemId, userId } = await this.requireWaiting(tx, locked, requestId, true);
-      const now = new Date();
-      await this.repo.finishSpeaking(tx, itemId, now);
-      await this.repo.giveFloor(tx, requestId, now);
-      speakerId = userId;
-    });
-    if (speakerId) {
-      await this.deps.badges.awardIfEligible(speakerId, 'FIRST_SPEECH', 'MIC_CATCHER');
-    }
-    await this.notifySpeakers(eventId, agenda, actor);
-    return agenda;
-  }
-
-  endSpeech(eventId: string, actor: CurrentUser): Promise<AgendaDto> {
-    return this.change(eventId, actor, (tx, agenda) =>
-      this.repo.finishSpeaking(tx, this.requireCurrentItem(agenda, true), new Date()),
-    );
   }
 
   // --- Helpers ---------------------------------------------------------------------------------
 
-  /** Takes a question off the list without giving it the floor. */
-  private async settleQuestion(
+  /** A change of the items by the team, which the history keeps. */
+  private edit(
     eventId: string,
-    requestId: string,
-    outcome: QuestionOutcome,
     actor: CurrentUser,
+    fn: (tx: Tx, agenda: Agenda) => Promise<unknown>,
+    /** Not one with the edits just before it. */
+    isOwnVersion = false,
   ): Promise<AgendaDto> {
-    const canManage = actor.permissions.has('agenda.manage');
-    const isRejected = outcome.rejectionReason !== null;
-    let askers: string[] = [];
-    let title = '';
-    const agenda = await this.change(eventId, actor, async (tx, locked) => {
-      // Everybody sees a covered question, so the chair can still reject one in bad faith.
-      const question = await this.requireWaiting(tx, locked, requestId, canManage, isRejected);
-      if (question.userId !== actor.id && !canManage) {
-        throw forbidden('FORBIDDEN', 'Only the chair and whoever asked it can do this');
-      }
-      if (question.kind !== 'QUESTION') throw conflict('NOT_A_QUESTION', 'This is not a question');
-      await this.repo.settleQuestion(tx, requestId, outcome, new Date());
-      askers = question.userId ? [question.userId] : [];
-      title = question.title;
+    return this.change(eventId, actor, async (tx, agenda) => {
+      const before = await this.repo.listPublishedItems(eventId, tx);
+      await fn(tx, agenda);
+      await this.repo.keepEdit(tx, eventId, actor.id, before, isOwnVersion);
     });
-    await this.deps.notifier.notify(
-      {
-        event: isRejected ? 'speaking.rejected' : 'speaking.covered',
-        target: { type: 'speakerRequest', id: requestId },
-        // With the name or the reason, because the page shows it only until the next item starts.
-        title: `${title} (${outcome.rejectionReason ?? outcome.coveredBy})`,
-        path: `/now?event=${eventId}`,
-        actorId: actor.id,
-      },
-      askers,
-    );
-    return agenda;
   }
 
-  private async notifySpeakers(
+  /** What was discussed is on record, so no edit, file or earlier version takes it away. */
+  private async assertKeepsDiscussed(tx: Tx, eventId: string, keptIds: readonly string[]) {
+    const discussed = await this.repo.findDiscussedOutside(tx, eventId, keptIds);
+    if (discussed) {
+      throw conflict(
+        'AGENDA_ITEM_DISCUSSED',
+        `"${discussed.title}" was discussed already, so it has to stay on the agenda`,
+      );
+    }
+  }
+
+  private async replaceItems(
+    tx: Tx,
     eventId: string,
-    { items, currentItemId, speaking, waiting }: AgendaDto,
-    actor: CurrentUser,
+    items: readonly AgendaItemDraft[],
   ): Promise<void> {
-    const item = items.find((entry) => entry.id === currentItemId);
-    if (!item) return;
-    const news = {
-      target: { type: 'agendaItem' as const, id: item.id },
-      title: item.title,
-      path: `/now?event=${eventId}`,
-      actorId: actor.id,
-    };
-    const next = waiting[0]?.user;
-    if (speaking?.user) {
-      await this.deps.notifier.notify({ ...news, event: 'speaking.floor' }, [speaking.user.id]);
-    }
-    // Whoever speaks now and asked for more than one turn does not need two messages at once.
-    if (next && next.id !== speaking?.user?.id) {
-      await this.deps.notifier.notify({ ...news, event: 'speaking.next' }, [next.id]);
-    }
+    const ids = items.flatMap(({ id }) => id ?? []);
+    await this.assertKeepsDiscussed(tx, eventId, ids);
+    await this.repo.replaceItems(tx, eventId, items);
+  }
+
+  private async timeZone(): Promise<string> {
+    return (await this.repo.storedRules())?.timezone ?? 'UTC';
+  }
+
+  private async rowContext(event: GaEvent) {
+    return { timeZone: await this.timeZone(), firstDay: isoDay(event.startsOn) };
+  }
+
+  private async isVisible(eventId: string, actor: CurrentUser): Promise<boolean> {
+    return (
+      actor.permissions.has('agenda.manage') ||
+      (await this.repo.findAgenda(eventId))?.isPublished === true
+    );
   }
 
   private async change(
@@ -401,29 +379,13 @@ export class AgendaService {
     if (!(await this.repo.findEvent(eventId))) throw this.eventNotFound();
     await this.repo.withLockedAgenda(eventId, fn);
     this.deps.realtime.publish(realtimeChannels.agenda(eventId), 'agenda.updated', { eventId });
-    return this.get(eventId, actor);
-  }
-
-  private requireCurrentItem(agenda: Agenda, canManage: boolean): string {
-    if (!agenda.currentItemId || (!agenda.isPublished && !canManage)) {
-      throw conflict('NO_CURRENT_ITEM', 'No item of the agenda is being discussed now');
+    const agenda = await this.get(eventId, actor);
+    // A topic shows the time that is left, also when it stops being the current one. Its page does
+    // not follow the agenda as well: that takes a connection.
+    for (const topicId of new Set(agenda.items.flatMap(({ topic }) => topic?.id ?? []))) {
+      this.deps.realtime.publish(realtimeChannels.topic(topicId), 'topic.updated', { topicId });
     }
-    return agenda.currentItemId;
-  }
-
-  private async requireWaiting(
-    tx: Tx,
-    agenda: Agenda,
-    requestId: string,
-    canManage: boolean,
-    orCovered = false,
-  ) {
-    const itemId = this.requireCurrentItem(agenda, canManage);
-    const request = await this.repo.findWaiting(tx, itemId, requestId, orCovered);
-    if (!request) {
-      throw notFound('SPEAKER_NOT_FOUND', 'This person is not waiting for the floor any more');
-    }
-    return request;
+    return agenda;
   }
 
   /** Members only see the items of a published agenda. */
@@ -443,7 +405,7 @@ export class AgendaService {
     return eventId;
   }
 
-  private async assertLinksExist(input: SaveAgendaItemInput): Promise<void> {
+  private async assertLinksExist(input: Partial<SaveAgendaItemInput>): Promise<void> {
     if (!(await this.repo.linksExist(input))) {
       throw badRequest('LINK_NOT_FOUND', 'What is linked does not exist any more');
     }
@@ -458,65 +420,19 @@ export class AgendaService {
   }
 }
 
-const toChangeItem = ({ id, title, startsAt, minutes }: PublishedAgendaItem): AgendaChangeItem => ({
-  id,
-  title,
-  startsAt,
-  minutes,
-});
+const ITEM_FIELDS = SaveAgendaItemSchema.keyof().options;
 
-function toProposalLink(
-  proposal: AgendaItemRow['proposal'],
-  actor: CurrentUser,
-): AgendaItemDto['proposal'] {
-  if (!proposal) return null;
-  const isVisible = proposal.status === 'PUBLISHED' || actor.permissions.has('proposals.manage');
-  return { id: proposal.id, name: isVisible ? proposal.title : null };
-}
-
-/** The chair, and until the decision also whoever submitted the proposal that the item is about. */
-function canEditContext(item: AgendaItemRow, actor: CurrentUser): boolean {
-  if (actor.permissions.has('agenda.manage')) return true;
-  const { proposal } = item;
-  return (
-    proposal?.submittedById === actor.id &&
-    proposal.status === 'PUBLISHED' &&
-    proposal.outcome === null &&
-    !actor.isBanned
+/** What somebody changed. The same moment can be written in more than one way. */
+function changesOf(
+  before: SaveAgendaItemInput,
+  after: SaveAgendaItemInput,
+): Partial<SaveAgendaItemInput> {
+  const plain = (item: SaveAgendaItemInput) => ({
+    ...item,
+    startsAt: item.startsAt && new Date(item.startsAt).toISOString(),
+  });
+  const [old, now] = [plain(before), plain(after)];
+  return Object.fromEntries(
+    ITEM_FIELDS.filter((field) => old[field] !== now[field]).map((field) => [field, now[field]]),
   );
-}
-
-function toItemDto(item: AgendaItemRow, actor: CurrentUser, now: Date): AgendaItemDto {
-  return {
-    id: item.id,
-    title: item.title,
-    description: item.description,
-    hasContext: item.context !== '',
-    canEditContext: canEditContext(item, actor),
-    startsAt: iso(item.startsAt),
-    minutes: item.minutes,
-    startedAt: iso(item.startedAt),
-    doneAt: iso(item.doneAt),
-    isDone: item.doneAt !== null,
-    proposal: toProposalLink(item.proposal, actor),
-    topic: toLink(item.topic, actor.permissions.has('topics.manage'), now),
-    votingSession: toLink(item.votingSession, actor.permissions.has('voting.view'), now),
-  };
-}
-
-function toSpeakerDto(row: SpeakerRow, actor: CurrentUser): SpeakerDto {
-  const user = row.user ? toUserSummary(row.user) : null;
-  return {
-    id: row.id,
-    type: row.type,
-    user,
-    name: user?.name ?? row.guestName ?? '',
-    kind: row.kind,
-    title: row.title,
-    context: row.context,
-    isOwn: row.userId === actor.id,
-    calledAt: iso(row.calledAt),
-    coveredBy: row.coveredBy,
-    rejectionReason: row.rejectionReason,
-  };
 }
