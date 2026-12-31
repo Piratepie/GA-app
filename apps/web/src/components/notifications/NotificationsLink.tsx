@@ -1,12 +1,11 @@
 import { Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
-import { cn } from '@/lib/cn';
-import { useNotifications } from './api';
+import { useNotifications } from './queries';
 
 const MAX_SHOWN = 99;
 
-/** The bell at the top of every page. */
+/** Opens the inbox from the app's account controls. */
 export function NotificationsLink() {
   const { t } = useTranslation();
   const count = useNotifications().data?.unreadCount ?? 0;
@@ -16,12 +15,7 @@ export function NotificationsLink() {
       to="/notifications"
       title={label}
       aria-label={label}
-      className={({ isActive }) =>
-        cn(
-          'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface',
-          isActive && 'ring-2 ring-primary ring-inset',
-        )
-      }
+      className="relative flex size-11 shrink-0 items-center justify-center rounded-control hover:bg-rail-active aria-[current=page]:bg-rail-active"
     >
       <Bell className="h-5 w-5" aria-hidden="true" />
       {count > 0 && (

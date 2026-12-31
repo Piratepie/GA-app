@@ -13,25 +13,30 @@ export function TextComparison({
   isAmendment: boolean;
 }) {
   const { t } = useTranslation();
-  const parts = useMemo(() => compareTexts(current, proposed), [current, proposed]);
+  const parts = useMemo(
+    () => (current ? compareTexts(current, proposed) : null),
+    [current, proposed],
+  );
 
-  if (!current) {
+  if (!parts) {
     return (
-      <section className="space-y-2">
+      <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t('proposals.proposedText')}</h2>
-        <p className="text-base break-words whitespace-pre-wrap">{proposed}</p>
+        <p className="max-w-[70ch] text-base leading-relaxed wrap-anywhere whitespace-pre-wrap">
+          {proposed}
+        </p>
       </section>
     );
   }
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <section className="space-y-2">
+    <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+      <section className="min-w-0 space-y-3">
         <h2 className="text-lg font-semibold">
           {t(isAmendment ? 'proposals.originalText' : 'proposals.currentText')}
         </h2>
         <Marked parts={parts.current} as="del" />
       </section>
-      <section className="space-y-2">
+      <section className="min-w-0 space-y-3">
         <h2 className="text-lg font-semibold">
           {t(isAmendment ? 'proposals.amendedText' : 'proposals.proposedText')}
         </h2>
@@ -52,7 +57,7 @@ const STYLES = {
 
 function Marked({ parts, as: Tag }: { parts: TextPart[]; as: 'del' | 'ins' }) {
   return (
-    <p className="rounded-lg border border-border bg-surface p-3 text-base break-words whitespace-pre-wrap">
+    <p className="max-w-[70ch] text-base leading-relaxed wrap-anywhere whitespace-pre-wrap">
       {parts.map((part) =>
         part.isChanged ? (
           <Tag key={part.key} className={STYLES[Tag]}>

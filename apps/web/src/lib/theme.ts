@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-export const THEME_CHOICES = ['auto', 'light', 'dark'] as const;
-export type ThemeChoice = (typeof THEME_CHOICES)[number];
+const THEME_CHOICES = ['auto', 'light', 'dark'] as const;
+type ThemeChoice = (typeof THEME_CHOICES)[number];
 
 /**
  * Light, dark or the same as the device. Kept in the browser and not in the account, because a phone
@@ -29,10 +29,12 @@ function update() {
   for (const listener of listeners) listener();
 }
 
-export function setThemeChoice(next: ThemeChoice) {
-  choice = next;
+/** To the other one. Back to what the device shows means that the app follows the device again. */
+export function toggleTheme() {
+  const next = !isDark();
+  choice = next === deviceDark.matches ? 'auto' : next ? 'dark' : 'light';
   try {
-    localStorage.setItem(STORAGE_KEY, next);
+    localStorage.setItem(STORAGE_KEY, choice);
   } catch {
     // Storage is blocked: the choice lasts until the page is loaded again
   }
@@ -54,9 +56,4 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useTheme() {
-  return {
-    choice: useSyncExternalStore(subscribe, () => choice),
-    isDark: useSyncExternalStore(subscribe, isDark),
-  };
-}
+export const useIsDark = () => useSyncExternalStore(subscribe, isDark);

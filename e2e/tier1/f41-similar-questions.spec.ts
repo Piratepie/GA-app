@@ -66,6 +66,7 @@ test.describe('Tier 1 — F41: Similar questions', () => {
       // The same question again, in the preparatory and in the live Q&A
       for (const path of [`${candidate.id}/standard`, `${live.id}/live`]) {
         await page.goto(`${e2eEnv.baseUrl}/topics/${path}`);
+        await page.getByRole('button', { name: 'Ask a question' }).click();
         const question = page.getByLabel('Your question in short');
         await question.fill(`${runId} fees for members`);
         await expect(page.getByText('1 similar question was already asked')).toBeVisible();

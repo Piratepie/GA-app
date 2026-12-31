@@ -1,4 +1,4 @@
-import type { GuestVotingSessionDto } from '@ga-app/shared';
+import { type GuestVotingSessionDto, VotingSessionStatus, VotingSessionType } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -9,9 +9,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useGuestSession, useSubmitGuestVote } from './api';
 import { BallotForm } from './components/BallotForm';
+import { SeatLine } from './components/SeatLine';
+import { SessionStatusBadge, SessionTypeBadge } from './components/SessionBadges';
 import { VoteReceipt } from './components/VoteReceipt';
+import { isOver } from './domain/session';
+import { useGuestSession, useSubmitGuestVote } from './queries';
 
 /** Voting with a one-time code: no ESN account and no app navigation. */
 export function GuestVotePage() {
@@ -40,9 +43,9 @@ function GuestLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-screen bg-background">
       <CoverBand />
-      <main className="mx-auto max-w-2xl space-y-5 px-4 py-8">
+      <main className="mx-auto max-w-5xl space-y-5 px-4 py-8">
         <p className="text-sm font-semibold text-muted-foreground">{config.appTitle}</p>
         {children}
         {/* In a new tab, so that the guest does not lose the ballot */}
@@ -70,6 +73,7 @@ function GuestBallot({ session, code }: { session: GuestVotingSessionDto; code: 
         title={t('voting.recorded')}
         votedAt={submitVote.data.votedAt}
         timeZone={session.timezone}
+        isSecret={session.type === VotingSessionType.FORM_SECRET}
       />
     );
   } else if (session.votedAt) {
@@ -78,9 +82,10 @@ function GuestBallot({ session, code }: { session: GuestVotingSessionDto; code: 
         title={t('voting.guest.alreadyVoted')}
         votedAt={session.votedAt}
         timeZone={session.timezone}
+        isSecret={session.type === VotingSessionType.FORM_SECRET}
       />
     );
-  } else if (session.status === 'OPEN') {
+  } else if (session.status === VotingSessionStatus.OPEN) {
     body = (
       <BallotForm
         ballots={session.ballots}
@@ -89,25 +94,29 @@ function GuestBallot({ session, code }: { session: GuestVotingSessionDto; code: 
       />
     );
   } else {
-    const isOver = session.status === 'ENDED' || session.status === 'PUBLISHED';
     body = (
-      <Alert variant="info">{t(isOver ? 'voting.notice.ended' : 'voting.notice.notStarted')}</Alert>
+      <Alert variant="info">
+        {t(isOver(session) ? 'voting.notice.ended' : 'voting.notice.notStarted')}
+      </Alert>
     );
   }
 
   return (
     <>
-      <PageHeader title={session.name}>
+      <PageHeader
+        title={session.name}
+        badges={
+          <>
+            <SessionStatusBadge session={session} />
+            <SessionTypeBadge type={session.type} />
+          </>
+        }
+      >
         {session.description && (
-          <p className="text-base whitespace-pre-wrap text-muted-foreground">
-            {session.description}
-          </p>
+          <p className="max-w-prose break-words whitespace-pre-wrap">{session.description}</p>
         )}
-        <p className="text-sm text-foreground">
-          {t('voting.votingAs', { seat: session.seatLabel })}
-          {session.isWeighted && ` · ${t('voting.weight', { count: session.weight })}`}
-        </p>
-        {session.status === 'OPEN' && session.endsAt && (
+        <SeatLine label={session.seatLabel} weight={session.isWeighted ? session.weight : null} />
+        {session.status === VotingSessionStatus.OPEN && session.endsAt && (
           <p className="text-sm font-medium text-foreground">
             {t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) })}
           </p>

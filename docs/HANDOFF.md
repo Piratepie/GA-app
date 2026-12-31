@@ -140,7 +140,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **After the milestones**
   - Personal data (**Settings > Privacy**): old personal data is deleted every night, 12 months after the call, vote or assembly by default, and the IP addresses of voters after 3 months. Administrators are told 30 days before the first time and can postpone it. See "Old personal data" in `docs/architecture.md`. "Remove a member's data" keeps their posts and votes under a former member without a name. Accounts without a login for three years are removed 30 days after an e-mail, and everybody can download their own data on their profile page. E-mails already queued are not covered; pg-boss removes those itself.
   - A show of hands can be written down per seat. The totals are then derived from the seats (`voting_public_choices`).
-  - Filters of the lists live in the address bar (`useUrlFilter`) and fold away on phones (`FilterPanel`), and with `alwaysFolds` on a laptop too.
+  - List filters live in the address bar (`useUrlFilter`), and another filter starts at the first page again. `FilterPanel` keeps search visible and opens a dialog for secondary filters.
   - `useUnsavedGuard` warns before somebody leaves a form or a count with unsaved work. It covers links, the back button and closing the tab.
 - [x] **Permission roles**
   - Permissions that administrators combine into roles, for the whole app or for one vote. See [architecture.md](./architecture.md#permissions).
@@ -184,7 +184,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - From the ESN Statutes of July 2026: a record of all decisions, signatures, and 30 days to send them (40.1, a setting); technical problems that disturbed a vote (37.3); who voted what in a public vote (38.9).
   - The last day is the last day with a planned time on the agenda, or else the first day of the event.
 - [x] **Automatic badges**
-  - The app gives 25 of the 35 built-in badges by itself. Members see on their profile how to earn each one, and **Settings > Badges** has the goals. See [architecture.md](./architecture.md#badges).
+  - The app gives 25 of the 35 built-in badges by itself. Members see on their profile only the badges they have, and how they earned them; which others there are stays a surprise. The **Manage badges** link there opens the goals for people who may edit them. See [architecture.md](./architecture.md#badges).
   - Choices worth knowing:
     - Nothing is given for taking part in a vote, for anonymous messages or for applying, because the team can see who has a badge.
     - Seats ticked off by hand in a roll call count once the list is published. Checking in with the QR code counts at once.
@@ -205,7 +205,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - `e2e/tier1/f38-every-screen-size.spec.ts` opens every screen, tab and main dialog on eight sizes with long names. It fails when something does not fit, is cut off or is too small to tap. **Add a new screen to its list.**
   - It uses Chromium with the size and touch of an iPhone, not Safari itself.
 - [x] **Rehearsal**
-  - A practice GA with 12 made-up seats under **Settings > Rehearsal**: start, start over, end. People with "Take part in rehearsals" join it and choose who to play. See [architecture.md](./architecture.md#rehearsal).
+  - A practice GA with 12 made-up seats under **Settings > Assembly > Events > Rehearsal**: start, start over, end. People with "Take part in rehearsals" join it and choose who to play. See [architecture.md](./architecture.md#rehearsal).
   - Choices worth knowing:
     - It has a database of its own, so the database user must be allowed to create one. The user in `deploy/` is.
     - ESN Accounts login and e-mails do not work inside it, on purpose. Excel files from it are called `REHEARSAL-...`.
@@ -220,7 +220,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Colours, fonts, star and section bands follow ESN's manual; [visual-style.md](./visual-style.md) lists where we depart from it and why.
   - The new look of the e-mails only reaches new installations by itself, because the app never overwrites stored templates. In an existing one, reset them under **Settings > E-mail Texts**.
 - [x] **Links to questions, answers and live messages**
-  - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/links.ts`, and `qa-service.ts` uses the same in e-mails.
+  - `/topics/{id}/standard?question={id}` opens one question, with `&answer={id}` at one answer, and `/topics/{id}/live?message={id}` one live message. The addresses are in `features/topics/domain/links.ts`, and `qa-service.ts` uses the same in e-mails.
   - A link gives no access: the server checks the topic as always, and somebody who is not signed in comes back to the link after signing in.
 - [x] **Overview of the Q&A**
   - `/topics/overview` shows every written question with its answers on one page, for everybody. People filter it, download it as Markdown, and print it or save it as PDF with their own browser, so the server makes no files.
@@ -230,7 +230,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Each list first shows only what matters now, and search, filters and older things are one step further. See [architecture.md](./architecture.md#lists-and-search).
   - Choices worth knowing:
     - Every screen is for people who are not technical and look something up during an assembly. So what few of them need is still there, but behind a link or button.
-    - Signing out is only on the profile, because people rarely do it, and on a phone the button took the room of the name of the app.
+    - Signing out is in the menu behind your name, because people rarely do it, and on a phone the button took the room of the name of the app.
     - The settings are one overview in four groups. Before an assembly you only need the first.
 - [x] **Drafts and planned moments**
   - News, topics, calls and votes can be a draft, or appear at a chosen time. Topics, calls and votes can also open and close by themselves. See [architecture.md](./architecture.md#drafts-and-planned-moments).
@@ -250,7 +250,7 @@ Tests check them on every pull request, and changing those tests needs a review 
 - [x] **Links to agenda items, applications and voting tabs**
   - `/agenda?event=…&item=…`, `/opportunities/{id}?application=…` and `/voting/{id}/manage?tab=ballots|voters`. A new list uses `useLinkedElement` and `CopyLinkButton`.
 - [x] **A hint to install the app**
-  - On the home page, with the steps for each device, and always in the profile. See [architecture.md](./architecture.md#installing-the-app).
+  - In the profile and under notifications, with the steps for each device. See [architecture.md](./architecture.md#installing-the-app).
   - The tests imitate the browsers. **Install it on a real iPhone and a real Android phone** once the app runs on its own domain with HTTPS.
 - [x] **Follow and notify**
   - People follow a published proposal or topic and see at the bell when it changes. People with a seat hear when voting opens, and speakers when they are next or have the floor. See [architecture.md](./architecture.md#following-and-notifications).
@@ -275,7 +275,7 @@ Tests check them on every pull request, and changing those tests needs a review 
   - Deadlines moved from the home page to a full calendar (`/calendar`) with a month and a list. The home page shows the next four dates. Every existing deadline became an entry. See [architecture.md](./architecture.md#calendar).
   - The API `/api/v1/calendar` replaces `/api/v1/deadlines`.
   - The team can link Google Calendars, and their events then show in the calendar. Tested with public Google Calendars, **not yet with a secret address**.
-  - Everybody can show the calendar in Google Calendar, Apple Calendar or Outlook (`/calendar/subscribe`). **Not tried with the real Google, Apple or Outlook**, because they need a public address.
+  - Everybody can show the calendar in Google Calendar, Apple Calendar or Outlook (**Connect a calendar** on the calendar page). **Not tried with the real Google, Apple or Outlook**, because they need a public address.
 - [x] **Register of decisions**
   - Everybody can search what the assemblies decided, with the vote and the text. Published votes and decided proposals appear by themselves; the team adds older decisions by hand or from a spreadsheet. See [architecture.md](./architecture.md#register-of-decisions).
   - The signed minutes and their register (ESN Statutes of July 2026, 40.2) stay the official record.
@@ -287,7 +287,7 @@ Tests check them on every pull request, and changing those tests needs a review 
     - Removing a member's data takes them out of the log, except for their username at what they did with extra rights. That stays until the period is over.
     - What members read is not logged. Opening and exporting confidential lists is.
 - [x] **Dark mode**
-  - Follows the device, or the choice under **Profile > Preferences**. See [visual-style.md](./visual-style.md#dark-mode).
+  - Follows the device, or the choice with the sun or moon in the menu. See [visual-style.md](./visual-style.md#dark-mode).
   - The choice is kept in the browser and not in the account, so it also works before signing in and can differ per device. There is no migration.
 
 ## What is left before the first release

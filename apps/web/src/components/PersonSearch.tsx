@@ -1,11 +1,10 @@
 import { formatUserOrigin, type UserSummaryDto } from '@ga-app/shared';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { apiGet } from '@/lib/api';
 import { useDebounced } from '@/lib/useDebounced';
+import { type PeoplePath, usePeople } from '@/lib/usePeople';
 
 /** Finds one member. Typing again takes back the choice: `onSelect` is then called with null. */
 export function PersonSearch({
@@ -19,21 +18,14 @@ export function PersonSearch({
   id: string;
   label: string;
   hint?: string;
-  /** Answers `?search=` with members. Which one depends on what the user may do. */
-  path: '/users' | '/delegations/people';
+  path: PeoplePath;
   selected: UserSummaryDto | null;
   onSelect: (member: UserSummaryDto | null) => void;
 }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const term = useDebounced(search.trim());
-  const results = useQuery({
-    queryKey: ['people', path, term],
-    queryFn: () =>
-      apiGet<{ users: UserSummaryDto[] }>(`${path}?${new URLSearchParams({ search: term })}`),
-    enabled: term.length >= 2,
-    placeholderData: keepPreviousData,
-  });
+  const results = usePeople(path, term);
 
   return (
     <>

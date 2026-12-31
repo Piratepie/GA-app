@@ -1,27 +1,31 @@
-import { type DecisionDto, DecisionKindSchema } from '@ga-app/shared';
-import { type ReactNode, useState } from 'react';
+import {
+  type DecisionDto,
+  DecisionKindSchema,
+  DecisionSource,
+  ProposalOutcome,
+} from '@ga-app/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { Columns } from '@/components/layout/Columns';
+import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
+import { Section } from '@/components/layout/Section';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Alert } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Field } from '@/components/ui/field';
-import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
+import { DeleteDialog } from '@/components/ui/delete-dialog';
+import { EditButton } from '@/components/ui/edit-button';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { SelectField, SwitchField, toOptions } from '@/components/ui/fields';
 import { BallotResult } from '@/features/voting';
+import { formatDate } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useDecision, useDeleteDecision, useUpdateRegisterVote } from './api';
-import { DecisionBadges, useResultText } from './DecisionBadges';
-import { WhenAndWhere } from './DecisionsPage';
+import { OutcomeBadges, useResultText } from './DecisionBadges';
+import { useDecision, useDeleteDecision, useUpdateRegisterVote } from './queries';
 
 const LINK =
-  'inline-flex min-h-11 items-center text-sm font-semibold break-words text-esn-cyan-text underline-offset-4 hover:underline';
+  'inline-flex min-h-11 sm:pointer-fine:min-h-9 items-center text-sm font-semibold break-words text-esn-cyan-text underline-offset-4 hover:underline';
 
 export function DecisionPage() {
   const { id = '' } = useParams();
@@ -32,97 +36,151 @@ export function DecisionPage() {
 
 function Decision({ decision }: { decision: DecisionDto }) {
   const { t } = useTranslation();
-  const { config } = usePublicConfig();
-  const resultText = useResultText()(decision);
-  const { ballot, pastVotes, votingSession, proposalId, amendments, canManage } = decision;
-  const hasAdoptedAmendment = amendments.some(({ outcome }) => outcome === 'ADOPTED');
+  const getResultText = useResultText();
+  const { ballot, pastVotes, amendments, canManage } = decision;
+  const resultText =
+    ballot && decision.isWithoutQuorum
+      ? null
+      : ballot?.isTie
+        ? t(ballot.isApproval ? 'voting.results.tieOnApproval' : 'voting.results.tie')
+        : getResultText(decision);
+  const hasAdoptedAmendment = amendments.some(({ outcome }) => outcome === ProposalOutcome.ADOPTED);
+  const facts = [
+    decision.reference,
+    t(`decisions.kinds.${decision.kind}`),
+    decision.assembly,
+    decision.decidedOn && formatDate(decision.decidedOn, 'UTC'),
+  ].filter(Boolean);
+  const ballotTitle = [decision.reference, decision.title].filter(Boolean).join(': ').slice(0, 200);
 
   return (
-    <article className="mx-auto max-w-3xl space-y-6">
+    <Page as="article">
       <PageHeader
         title={decision.title}
         back={{ to: '/decisions', label: t('decisions.back') }}
-        badges={<DecisionBadges decision={decision} />}
+        intro={facts.join(' · ')}
+        badges={<OutcomeBadges decision={decision} />}
+        actions={
+          canManage && decision.source === DecisionSource.PAST && <PastActions id={decision.id} />
+        }
+      />
+      <Columns
+        aside={
+          <>
+            <Links decision={decision} />
+            {canManage && decision.source === DecisionSource.VOTE && (
+              <VoteSettings decision={decision} />
+            )}
+          </>
+        }
       >
-        <WhenAndWhere decision={decision} />
-        {resultText && <p className="font-medium break-words">{resultText}</p>}
-        {canManage && decision.source === 'PAST' && <PastActions id={decision.id} />}
-      </PageHeader>
+        {resultText && (
+          <p className="text-lg leading-relaxed font-semibold wrap-anywhere">{resultText}</p>
+        )}
 
-      {decision.text && (
-        <Section title={t('decisions.text')}>
-          {hasAdoptedAmendment && <Alert variant="info">{t('decisions.wasAmended')}</Alert>}
-          <p className="text-base break-words whitespace-pre-wrap">{decision.text}</p>
-        </Section>
-      )}
-      {decision.previousText && (
-        <Section title={t('decisions.previousText')}>
-          <p className="text-base break-words whitespace-pre-wrap">{decision.previousText}</p>
-        </Section>
-      )}
-      {amendments.length > 0 && (
-        <Section title={t('proposals.amendments')}>
-          <ul>
-            {amendments.map((amendment) => (
-              <li key={amendment.id}>
-                <Link to={`/decisions/${amendment.id}`} className={LINK}>
-                  {amendment.title} ({t(`proposals.outcomes.${amendment.outcome}`)})
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-      {ballot && (
-        <Section title={t('decisions.vote')}>
-          <BallotResult ballot={ballot} isWithoutQuorum={decision.isWithoutQuorum} />
-        </Section>
-      )}
-      {pastVotes && (
-        <Section title={t('decisions.vote')}>
-          <Card className="p-5">
-            <dl className="flex flex-wrap justify-between gap-3 text-sm">
-              {(['inFavour', 'against', 'abstentions'] as const).map((key) => (
-                <div key={key}>
-                  <dt className="text-muted-foreground">{t(`decisions.votes.${key}`)}</dt>
-                  <dd className="text-lg font-semibold tabular-nums">
-                    {pastVotes[key]?.toLocaleString() ?? '-'}
-                  </dd>
-                </div>
+        {decision.text && (
+          <Section title={t('decisions.text')}>
+            {hasAdoptedAmendment && <Alert variant="info">{t('decisions.wasAmended')}</Alert>}
+            <p className="max-w-[70ch] text-base leading-relaxed wrap-anywhere whitespace-pre-wrap">
+              {decision.text}
+            </p>
+          </Section>
+        )}
+        {decision.previousText && (
+          <Section title={t('decisions.previousText')}>
+            <p className="max-w-[70ch] text-base leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+              {decision.previousText}
+            </p>
+          </Section>
+        )}
+        {amendments.length > 0 && (
+          <Section title={t('proposals.amendments')}>
+            <ul>
+              {amendments.map((amendment) => (
+                <li key={amendment.id}>
+                  <Link to={`/decisions/${amendment.id}`} className={LINK}>
+                    {amendment.title} ({t(`proposals.outcomes.${amendment.outcome}`)})
+                  </Link>
+                </li>
               ))}
-            </dl>
-          </Card>
-        </Section>
-      )}
-
-      <div className="flex flex-col items-start">
-        {votingSession && !config.hideVoting && (
-          <Link to={`/voting/${votingSession.id}`} className={LINK}>
-            {t('agenda.toVote', { name: votingSession.name })}
-          </Link>
+            </ul>
+          </Section>
         )}
-        {proposalId && !config.hideProposals && (
-          <Link to={`/proposals/${proposalId}`} className={LINK}>
-            {t('decisions.toProposal')}
-          </Link>
+        {ballot && (
+          <Section title={t('decisions.vote')}>
+            {ballot.text !== decision.title && ballot.text !== ballotTitle && (
+              <p className="break-words whitespace-pre-wrap">{ballot.text}</p>
+            )}
+            <BallotResult
+              ballot={ballot}
+              isWithoutQuorum={decision.isWithoutQuorum}
+              showSummary={false}
+            />
+          </Section>
         )}
-        {decision.sourceUrl && (
-          <a href={decision.sourceUrl} target="_blank" rel="noopener noreferrer" className={LINK}>
-            {t('decisions.toSource')}
-          </a>
+        {pastVotes && (
+          <Section title={t('decisions.vote')}>
+            <PastVotes votes={pastVotes} />
+          </Section>
         )}
-      </div>
-      {canManage && decision.source === 'VOTE' && <VoteSettings decision={decision} />}
-    </article>
+      </Columns>
+    </Page>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** Where the decision comes from: the vote, the proposal, or a document elsewhere. */
+function Links({ decision }: { decision: DecisionDto }) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
+  const vote = !config.hideVoting && decision.votingSession;
+  const proposal = !config.hideProposals && decision.proposalId;
+  if (!vote && !proposal && !decision.sourceUrl) return null;
   return (
-    <section className="space-y-2">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
+    <ul>
+      {vote && (
+        <li>
+          <Link to={`/voting/${vote.id}`} className={LINK}>
+            {t('agenda.toVote', { name: vote.name })}
+          </Link>
+        </li>
+      )}
+      {proposal && (
+        <li>
+          <Link to={`/proposals/${proposal}`} className={LINK}>
+            {t('decisions.toProposal')}
+          </Link>
+        </li>
+      )}
+      {decision.sourceUrl && (
+        <li>
+          <a href={decision.sourceUrl} target="_blank" rel="noopener noreferrer" className={LINK}>
+            {t('decisions.toSource')}
+          </a>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+/** The numbers of a vote from before this app. */
+function PastVotes({ votes }: { votes: NonNullable<DecisionDto['pastVotes']> }) {
+  const { t } = useTranslation();
+  return (
+    <dl className="grid text-sm sm:grid-cols-3">
+      {(['inFavour', 'against', 'abstentions'] as const).map((key) => (
+        <div
+          key={key}
+          className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 sm:block"
+        >
+          <dt className="min-w-0 wrap-anywhere text-muted-foreground">
+            {t(`decisions.votes.${key}`)}
+          </dt>
+          <dd className="min-w-0 text-xl font-bold wrap-anywhere tabular-nums sm:mt-1">
+            {votes[key]?.toLocaleString() ?? '-'}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -137,22 +195,19 @@ function PastActions({ id }: { id: string }) {
         label={t('decisions.actions')}
         more={[{ label: t('common.delete'), onSelect: () => setAsking(true), isDestructive: true }]}
       >
-        <Link to={`/decisions/${id}/edit`} className={buttonVariants({ variant: 'outline' })}>
-          {t('common.edit')}
-        </Link>
+        <EditButton to={`/decisions/${id}/edit`} />
       </ActionBar>
-      <ConfirmDialog
-        open={asking}
-        title={t('decisions.deleteTitle')}
-        description={t('decisions.deleteText')}
-        confirmLabel={t('common.delete')}
-        destructive
-        onConfirm={async () => {
-          await remove.mutateAsync();
-          navigate('/decisions', { replace: true });
-        }}
-        onClose={() => setAsking(false)}
-      />
+      {asking && (
+        <DeleteDialog
+          title={t('decisions.deleteTitle')}
+          description={t('decisions.deleteText')}
+          onDelete={async () => {
+            await remove.mutateAsync();
+            navigate('/decisions', { replace: true });
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </>
   );
 }
@@ -160,41 +215,27 @@ function PastActions({ id }: { id: string }) {
 /** For a vote without a proposal nobody has said yet what it was about. */
 function VoteSettings({ decision }: { decision: DecisionDto }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const update = useUpdateRegisterVote(decision.id);
   const { kind, isIncluded } = decision;
   return (
-    <Card className="space-y-4 border-2 border-primary p-5">
-      <h2 className="text-lg font-semibold">{t('decisions.manage.title')}</h2>
-      <div className="max-w-xs">
-        <Field id="decision-kind" label={t('decisions.kind')}>
-          <Select
-            id="decision-kind"
-            value={kind}
-            disabled={update.isPending}
-            onChange={(event) =>
-              update.mutate({ kind: DecisionKindSchema.parse(event.target.value), isIncluded })
-            }
-          >
-            {DecisionKindSchema.options.map((option) => (
-              <option key={option} value={option}>
-                {t(`decisions.kinds.${option}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      <div className="flex min-h-11 items-center gap-3">
-        <Switch
-          id="decision-included"
-          checked={isIncluded}
-          disabled={update.isPending}
-          onCheckedChange={(checked) => update.mutate({ kind, isIncluded: checked })}
-        />
-        <Label htmlFor="decision-included">{t('decisions.manage.include')}</Label>
-      </div>
-      <p className="text-sm text-muted-foreground">{t('decisions.manage.includeHint')}</p>
-      {update.error && <Alert variant="error">{errorMessage(update.error)}</Alert>}
-    </Card>
+    <Section title={t('decisions.manage.title')}>
+      <SelectField
+        id="decision-kind"
+        label={t('decisions.kind')}
+        value={kind}
+        disabled={update.isPending}
+        options={toOptions(DecisionKindSchema.options, (option) => t(`decisions.kinds.${option}`))}
+        onChange={(next) => update.mutate({ kind: next, isIncluded })}
+      />
+      <SwitchField
+        id="decision-included"
+        label={t('decisions.manage.include')}
+        hint={t('decisions.manage.includeHint')}
+        checked={isIncluded}
+        disabled={update.isPending}
+        onCheckedChange={(checked) => update.mutate({ kind, isIncluded: checked })}
+      />
+      <ErrorAlert error={update.error} />
+    </Section>
   );
 }

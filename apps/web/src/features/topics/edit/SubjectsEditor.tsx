@@ -1,4 +1,4 @@
-import { type SubjectType, SubjectTypeSchema, type TopicSubjectInput } from '@ga-app/shared';
+import { SubjectType, SubjectTypeSchema, type TopicSubjectInput } from '@ga-app/shared';
 import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ export interface SubjectDraft {
 
 export function toSubjectInputs(subjects: readonly SubjectDraft[]): TopicSubjectInput[] {
   return subjects.map(({ type, identifier, email }) =>
-    type === 'USER'
+    type === SubjectType.USER
       ? { type, userId: identifier.trim(), name: '', email: null }
       : { type, userId: null, name: identifier.trim(), email: email.trim() || null },
   );
@@ -35,9 +35,9 @@ export function SubjectsEditor({
     onChange(value.map((subject) => (subject.key === key ? { ...subject, ...patch } : subject)));
 
   return (
-    <fieldset className="space-y-3 rounded-lg border border-border p-4">
-      <legend className="px-1 text-sm font-medium">{t('topics.form.subjects')}</legend>
-      <p className="text-xs text-muted-foreground">{t('topics.form.subjectsHint')}</p>
+    <fieldset className="space-y-2.5">
+      <legend className="mb-1 text-sm font-semibold">{t('topics.form.subjects')}</legend>
+      <p className="text-sm text-muted-foreground">{t('topics.form.subjectsHint')}</p>
       {value.map((subject, index) => {
         const number = index + 1;
         return (
@@ -59,11 +59,13 @@ export function SubjectsEditor({
             <Input
               className="w-auto min-w-[min(10rem,100%)] flex-1"
               aria-label={t(
-                subject.type === 'USER' ? 'topics.form.subjectUsername' : 'topics.form.subjectName',
+                subject.type === SubjectType.USER
+                  ? 'topics.form.subjectUsername'
+                  : 'topics.form.subjectName',
                 { number },
               )}
               placeholder={t(
-                subject.type === 'USER'
+                subject.type === SubjectType.USER
                   ? 'topics.form.usernamePlaceholder'
                   : 'topics.form.namePlaceholder',
               )}
@@ -73,7 +75,7 @@ export function SubjectsEditor({
               spellCheck={false}
               required
             />
-            {subject.type !== 'USER' && (
+            {subject.type !== SubjectType.USER && (
               <Input
                 type="email"
                 className="w-auto min-w-[min(10rem,100%)] flex-1"

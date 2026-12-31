@@ -1,6 +1,14 @@
 import type { AgendaDto } from '@ga-app/shared';
 import { describe, expect, it } from 'vitest';
-import { agendaDays, currentAndNext, itemTimes } from './times';
+import {
+  agendaDays,
+  agendaDelay,
+  agendaTimes,
+  currentAndNext,
+  daySummary,
+  itemMinutes,
+  itemTimes,
+} from './times';
 
 const nine = '2027-05-01T09:00:00.000Z';
 const noon = '2027-05-01T12:00:00.000Z';
@@ -139,5 +147,85 @@ describe('agendaDays', () => {
 
   it('keeps the number of an item in the whole agenda', () => {
     expect(agendaDays(agenda(), 'UTC', 'sunday').rows[0]?.index).toBe(4);
+  });
+});
+
+describe('the delay', () => {
+  const agenda = (
+    now: string,
+    extra: Partial<AgendaDto> = {},
+    startedAt = '2027-05-01T09:20:00.000Z',
+  ) =>
+    ({
+      currentItemId: 'opening',
+      now,
+      items: [
+        { id: 'opening', startsAt: nine, startedAt, minutes: 30, isDone: false },
+        { id: 'budget', startsAt: null, minutes: 45, isDone: false },
+        { id: 'lunch', startsAt: noon, minutes: 60, isDone: false },
+      ],
+      ...extra,
+    }) as AgendaDto;
+  const delays = (value: AgendaDto) => agendaTimes(value).map(({ delay }) => delay);
+
+  it('moves along until the next time that is filled in', () => {
+    expect(delays(agenda('2027-05-01T09:30:00.000Z'))).toEqual([20, 20, 0]);
+    expect(agendaDelay(agenda('2027-05-01T09:30:00.000Z'))).toBe(20);
+  });
+
+  it('grows while the current item takes too long', () => {
+    expect(agendaDelay(agenda('2027-05-01T10:05:00.000Z'))).toBe(35);
+  });
+
+  it('says nothing about an item that was taken up on another day, or before the start', () => {
+    const early = agenda('2027-01-01T09:05:00.000Z', {}, '2027-01-01T09:00:00.000Z');
+    expect(delays(early)).toEqual([null, null, 0]);
+    expect(agendaDelay(early)).toBeNull();
+    const [first, ...rest] = agenda(noon).items;
+    const items = [{ ...first, startedAt: null }, ...rest] as AgendaDto['items'];
+    expect(agendaDelay(agenda(noon, { currentItemId: null, items }))).toBeNull();
+  });
+});
+
+describe('an agenda without any planned time', () => {
+  const agenda = (now: string) =>
+    ({
+      currentItemId: 'budget',
+      now,
+      items: [
+        { id: 'opening', startsAt: null, startedAt: null, minutes: 15, isDone: true, doneAt: nine },
+        { id: 'budget', startsAt: null, startedAt: nine, minutes: 20, isDone: false, doneAt: null },
+        { id: 'closing', startsAt: null, startedAt: null, minutes: 5, isDone: false, doneAt: null },
+      ],
+    }) as unknown as AgendaDto;
+
+  it('says how long the current item goes on after its time', () => {
+    expect(agendaDelay(agenda('2027-05-01T09:10:00.000Z'))).toBeNull();
+    expect(agendaDelay(agenda('2027-05-01T09:50:00.000Z'))).toBe(30);
+  });
+
+  it('is on the day on which it really started', () => {
+    const { days, rows } = agendaDays(agenda(noon), 'UTC', null);
+    expect(days).toMatchObject([{ date: nine, count: 3 }]);
+    expect(daySummary(agenda('2027-05-01T09:10:00.000Z'), rows)).toEqual({
+      startsAt: nine,
+      endsAt: '2027-05-01T09:25:00.000Z',
+      done: 1,
+      total: 3,
+    });
+  });
+});
+
+describe('itemMinutes', () => {
+  const started = { startedAt: nine, doneAt: null };
+
+  it('counts until the end, or until now for the current item', () => {
+    expect(itemMinutes(started, true, noon)).toBe(180);
+    expect(itemMinutes({ ...started, doneAt: '2027-05-01T09:20:00.000Z' }, false, noon)).toBe(20);
+  });
+
+  it('does not know it for an item that never started or never ended', () => {
+    expect(itemMinutes({ startedAt: null, doneAt: nine }, false, noon)).toBeNull();
+    expect(itemMinutes(started, false, noon)).toBeNull();
   });
 });

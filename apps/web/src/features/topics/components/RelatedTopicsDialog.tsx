@@ -1,14 +1,12 @@
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { TextField } from '@/components/ui/fields';
 import { useDebounced } from '@/lib/useDebounced';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useRelatedTopics, useSetRelated, useTopics } from '../api';
+import { useRelatedTopics, useSetRelated, useTopics } from '../queries';
 
 export function RelatedTopicsDialog({
   topicId,
@@ -18,7 +16,6 @@ export function RelatedTopicsDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const [search, setSearch] = useState('');
   const related = useRelatedTopics(topicId);
   const setRelated = useSetRelated(topicId);
@@ -35,7 +32,7 @@ export function RelatedTopicsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogTitle>{t('topics.related.title')}</DialogTitle>
-        <ul className="mt-4 divide-y divide-border">
+        <ul className="mt-4">
           {related.data?.related.map((topic) => (
             <li key={topic.id} className="flex items-center justify-between gap-3 py-1 text-sm">
               <span>{topic.name}</span>
@@ -54,15 +51,14 @@ export function RelatedTopicsDialog({
           )}
         </ul>
         <div className="mt-4 space-y-3">
-          <Field id="related-search" label={t('topics.related.search')}>
-            <Input
-              id="related-search"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </Field>
-          <ul className="divide-y divide-border">
+          <TextField
+            id="related-search"
+            label={t('topics.related.search')}
+            type="search"
+            value={search}
+            onChange={setSearch}
+          />
+          <ul>
             {candidates?.map((topic) => (
               <li key={topic.id} className="flex items-center justify-between gap-3 py-1 text-sm">
                 <span>{topic.name}</span>
@@ -78,7 +74,7 @@ export function RelatedTopicsDialog({
             ))}
           </ul>
         </div>
-        {setRelated.error && <Alert variant="error">{errorMessage(setRelated.error)}</Alert>}
+        <ErrorAlert error={setRelated.error} />
       </DialogContent>
     </Dialog>
   );

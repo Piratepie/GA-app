@@ -5,9 +5,11 @@ import { useAppTitle } from './PublicConfigContext';
 export function usePageTitle(title: string) {
   const appTitle = useAppTitle();
   useEffect(() => {
+    // A window gives the page behind it its title back.
+    const before = document.title;
     document.title = `${title} - ${appTitle}`;
     return () => {
-      document.title = appTitle;
+      document.title = before;
     };
   }, [title, appTitle]);
 }

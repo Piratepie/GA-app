@@ -8,6 +8,7 @@ import {
   futureIso,
   loginAs,
   PERSONAS,
+  signOut,
   test,
   uniqueRunId,
 } from '../fixtures/index.js';
@@ -54,6 +55,8 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/voting`);
       await expect(page.getByRole('link', { name: `Vote now: Budget ${runId}` })).toBeVisible();
+      // The vote says for which seat, before somebody opens it
+      await expect(page.getByRole('main').getByText(`Netherlands ${runId}`)).toBeVisible();
       await page.getByRole('link', { name: `Budget ${runId}`, exact: true }).click();
       await expect(page).toHaveURL(`${e2eEnv.baseUrl}/voting/${session.id}`);
       await expect(
@@ -62,7 +65,7 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       await expect(page.getByRole('button', { name: `Netherlands ${runId}` })).toHaveCount(0);
       await assertWcagAA(page, 'Ballot with one seat');
       await page.goto(`${e2eEnv.baseUrl}/profile`);
-      await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
+      await signOut(page);
       await page.waitForURL('**/auth');
 
       // Who holds two seats still has to choose
@@ -115,7 +118,7 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
       await expect(page.getByLabel('Search')).toHaveCount(0);
       await assertWcagAA(page, 'Votes of the current assembly');
 
-      await main.getByRole('link', { name: 'Search all votes' }).click();
+      await page.getByRole('link', { name: 'Search all votes' }).click();
       await page.getByLabel('Search').fill(`Old ${runId}`);
       await expect(main.getByRole('link', { name: `Now ${runId}` })).toHaveCount(0);
       await main.getByRole('link', { name: `Old ${runId}` }).click();
@@ -127,6 +130,32 @@ test.describe('Tier 1 — F61: From the list of votes to the ballot', () => {
     } finally {
       for (const { id } of votes) await deleteVotingSession(adminClient, id);
       for (const { id } of [current, earlier]) await adminClient.delete(`/api/v1/events/${id}`);
+    }
+  });
+
+  test('T1-F61-03: The list asks the server nothing more for each vote @ui', async ({
+    adminClient,
+    page,
+  }) => {
+    const runId = uniqueRunId('list');
+    const session = await createVotingSession(adminClient, {
+      name: `Roll call ${runId}`,
+      type: 'ROLL_CALL',
+      publishedSince: new Date().toISOString(),
+    });
+    const perVote: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes(`/voting-sessions/${session.id}`)) perVote.push(request.url());
+    });
+    try {
+      await loginAs(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting`);
+      await expect(page.getByRole('link', { name: `Roll call ${runId}` })).toBeVisible();
+      await page.waitForLoadState('load');
+      await page.waitForTimeout(1_000);
+      expect(perVote).toEqual([]);
+    } finally {
+      await deleteVotingSession(adminClient, session.id);
     }
   });
 });

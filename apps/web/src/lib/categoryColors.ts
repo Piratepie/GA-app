@@ -1,6 +1,6 @@
 import type { CategoryColor } from '@ga-app/shared';
 
-export interface CategoryColorStyle {
+interface CategoryColorStyle {
   bg: string;
   fg: string;
   border: string;

@@ -1,29 +1,20 @@
-import type {
-  DelegationDto,
-  DelegationListDto,
-  OrganisationRef,
-  UserSummaryDto,
+import {
+  type DelegationDto,
+  type DelegationListDto,
+  DelegationStatus,
+  type OrganisationRef,
 } from '@ga-app/shared';
-import { X } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { PersonSearch } from '@/components/PersonSearch';
+import { Navigate, useSearchParams } from 'react-router';
+import { FormPage } from '@/components/layout/FormPage';
 import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/components/ui/toast';
-import { apiUploadAttachment } from '@/lib/api';
+import { apiUploadAttachment } from '@/lib/uploads';
+import { useDraft } from '@/lib/useDraft';
 import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
-import { useDelegations, useSaveDelegation } from './api';
-
-const WAYS = ['DELEGATE', 'ORGANISATION', 'PERSON'] as const;
-type Way = (typeof WAYS)[number];
+import { useDelegations, useSaveDelegation } from './queries';
+import { formOf, LetterField, RegistrationFields, Way } from './RegistrationFields';
 
 export function DelegationFormPage() {
   const errorMessage = useErrorMessage();
@@ -52,260 +43,100 @@ function DelegationForm({
   organisation: OrganisationRef;
 }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
-  const { markChanged, markSaved } = useUnsavedGuard();
+  const returnTo = `/voting/delegates?event=${eventId}`;
   // As it was when the form was opened. The server refuses to save over a later change.
   const [current] = useState(() =>
     data.delegations.find((entry) => entry.organisation.id === organisation.id),
   );
-  const save = useSaveDelegation(eventId, organisation.id);
-  const [way, setWay] = useState<Way>(() => wayOf(current));
-  const [delegates, setDelegates] = useState(current?.delegates ?? []);
-  const [voterId, setVoterId] = useState(current?.votingDelegate?.id ?? '');
-  const [holderId, setHolderId] = useState(current?.proxyOrganisation?.id ?? '');
-  const [person, setPerson] = useState(current?.proxyPerson ?? null);
+  const saveDelegation = useSaveDelegation(eventId, organisation.id);
+  const [form, change] = useDraft(() => formOf(current));
+  const { way, delegates, voterId, holderId, person } = form;
   const [file, setFile] = useState<File | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   // A change ends a signature in the app, so only an uploaded letter can stay.
   const letter = current?.signedAt ? null : (current?.document ?? null);
-  const isNextToSign = data.isDocumentRequired && !data.canManage && !file && !letter;
+  const needsProof = data.isDocumentRequired && !data.canManage;
+  const isNextToSign = needsProof && !file && !letter;
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (way === 'DELEGATE' && !voterId) return setError(t('delegations.form.needsDelegate'));
-    if (way === 'PERSON' && !person) return setError(t('delegations.form.needsPerson'));
-    setSaving(true);
-    setError(null);
-    try {
-      const documentId = file
-        ? (await apiUploadAttachment(file, 'PRIVATE_ATTACHMENT')).id
-        : (letter?.id ?? null);
-      await save.mutateAsync({
-        delegateIds: delegates.map((delegate) => delegate.id),
-        votingDelegateId: way === 'DELEGATE' ? voterId : null,
-        proxyOrganisationId: way === 'ORGANISATION' ? holderId : null,
-        proxyUserId: way === 'PERSON' ? (person?.id ?? null) : null,
-        documentId,
-        updatedAt: current?.updatedAt ?? null,
-      });
-      markSaved();
-      const sent = isNextToSign ? 'delegations.form.toSign' : 'delegations.form.sent';
-      notify(t(data.canManage ? 'delegations.form.saved' : sent), 'success');
-      navigate(`/voting/delegates?event=${eventId}`, { replace: true });
-    } catch (err) {
-      setError(errorMessage(err));
-      setSaving(false);
-    }
+  const problem =
+    way === Way.Delegate && !voterId
+      ? t('delegations.form.needsDelegate')
+      : way === Way.Person && !person && t('delegations.form.needsPerson');
+
+  const save = async () => {
+    const documentId = file
+      ? (await apiUploadAttachment(file, 'PRIVATE_ATTACHMENT')).id
+      : (letter?.id ?? null);
+    await saveDelegation.mutateAsync({
+      delegateIds: delegates.map((delegate) => delegate.id),
+      votingDelegateId: way === Way.Delegate ? voterId : null,
+      proxyOrganisationId: way === Way.Organisation ? holderId : null,
+      proxyUserId: way === Way.Person ? (person?.id ?? null) : null,
+      documentId,
+      updatedAt: current?.updatedAt ?? null,
+    });
+    return returnTo;
   };
 
+  const registration = (
+    <RegistrationFields data={data} organisationId={organisation.id} form={form} change={change} />
+  );
+
+  const letterField = <LetterField letter={letter} canSign={isNextToSign} onChange={setFile} />;
+
+  const registrationTab = { id: 'basics', label: t('common.basics'), content: registration };
+  const letterTab = { id: 'letter', label: t('delegations.letter'), content: letterField };
   return (
-    <form
-      className="mx-auto max-w-3xl space-y-6"
-      onInput={markChanged}
-      onSubmit={(event) => void submit(event)}
-    >
-      <PageHeader
-        title={t('delegations.form.title', { name: organisation.name })}
-        intro={data.event?.name}
-      />
-      {current?.status === 'RETURNED' && current.reviewNote && (
+    <FormPage
+      title={t('delegations.form.title', { name: organisation.name })}
+      intro={data.event?.name}
+      back={{ to: returnTo, label: t('delegations.title') }}
+      notice={current && <FormNotices current={current} canManage={data.canManage} />}
+      problem={problem ? { text: problem, section: 'basics' } : null}
+      submitLabel={
+        data.canManage
+          ? t('common.save')
+          : t(isNextToSign ? 'delegations.form.next' : 'delegations.form.send')
+      }
+      savedMessage={
+        data.canManage
+          ? t('delegations.form.saved')
+          : t(isNextToSign ? 'delegations.form.toSign' : 'delegations.form.sent')
+      }
+      onSave={save}
+      sections={
+        // Somebody who has to add the letter or sign sees it at once.
+        needsProof
+          ? [
+              {
+                ...registrationTab,
+                content: (
+                  <>
+                    {registration}
+                    {letterField}
+                  </>
+                ),
+              },
+            ]
+          : [registrationTab, letterTab]
+      }
+    />
+  );
+}
+
+/** What to know before changing a registration that was sent already. */
+function FormNotices({ current, canManage }: { current: DelegationDto; canManage: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {current.status === DelegationStatus.RETURNED && current.reviewNote && (
         <Alert variant="warning" title={t('delegations.toChange')}>
           <p className="break-words whitespace-pre-wrap">{current.reviewNote}</p>
         </Alert>
       )}
-      {current?.status === 'CONFIRMED' && !data.canManage && (
+      {current.status === DelegationStatus.CONFIRMED && !canManage && (
         <Alert variant="info">{t('delegations.form.checkedAgain')}</Alert>
       )}
-
-      {current?.signedAt && <Alert variant="warning">{t('delegations.form.endsSignature')}</Alert>}
-
-      <Field id="delegation-way" label={t('delegations.form.way')}>
-        <Select
-          id="delegation-way"
-          value={way}
-          onChange={(event) =>
-            setWay(WAYS.find((option) => option === event.target.value) ?? 'DELEGATE')
-          }
-        >
-          {WAYS.map((option) => (
-            <option key={option} value={option}>
-              {t(`delegations.ways.${option}`)}
-            </option>
-          ))}
-        </Select>
-      </Field>
-
-      {way === 'ORGANISATION' && (
-        <Field
-          id="delegation-holder"
-          label={t('delegations.form.holder')}
-          hint={t('delegations.form.holderHint', { count: data.maxProxies })}
-        >
-          <Select
-            id="delegation-holder"
-            required
-            value={holderId}
-            onChange={(event) => setHolderId(event.target.value)}
-          >
-            <option value="">{t('delegations.form.choose')}</option>
-            {data.organisations
-              .filter((entry) => entry.id !== organisation.id)
-              .map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-          </Select>
-        </Field>
-      )}
-      {way === 'PERSON' && (
-        <div className="space-y-3">
-          <PersonSearch
-            id="delegation-person"
-            label={t('delegations.form.person')}
-            hint={t('delegations.form.personHint', { count: data.maxProxies })}
-            path="/delegations/people"
-            selected={person}
-            onSelect={setPerson}
-          />
-          {person && <Chosen people={[person]} onRemove={() => setPerson(null)} />}
-        </div>
-      )}
-
-      <Delegates
-        delegates={delegates}
-        max={data.maxDelegates}
-        onChange={(next) => {
-          markChanged();
-          setDelegates(next);
-          // The first one is most often the only one, so that saves a step.
-          if (!next.some((delegate) => delegate.id === voterId)) setVoterId(next[0]?.id ?? '');
-        }}
-      />
-      {way === 'DELEGATE' && delegates.length > 0 && (
-        <Field
-          id="delegation-voter"
-          label={t('delegations.form.votingDelegate')}
-          hint={t('delegations.form.votingDelegateHint')}
-        >
-          <Select
-            id="delegation-voter"
-            value={voterId}
-            onChange={(event) => setVoterId(event.target.value)}
-          >
-            {delegates.map((delegate) => (
-              <option key={delegate.id} value={delegate.id}>
-                {delegate.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      )}
-
-      <Field
-        id="delegation-letter"
-        label={t('delegations.form.letterOptional')}
-        hint={
-          letter
-            ? t('delegations.form.keepsLetter', { name: letter.name })
-            : t(isNextToSign ? 'delegations.form.letterOrSign' : 'delegations.form.letterHint')
-        }
-      >
-        <Input
-          id="delegation-letter"
-          type="file"
-          accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-        />
-      </Field>
-      {error && <Alert variant="error">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={() => navigate(-1)}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" disabled={saving}>
-          {data.canManage
-            ? t('common.save')
-            : t(isNextToSign ? 'delegations.form.next' : 'delegations.form.send')}
-        </Button>
-      </div>
-    </form>
+      {current.signedAt && <Alert variant="warning">{t('delegations.form.endsSignature')}</Alert>}
+    </>
   );
-}
-
-function Delegates({
-  delegates,
-  max,
-  onChange,
-}: {
-  delegates: UserSummaryDto[];
-  max: number;
-  onChange: (delegates: UserSummaryDto[]) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <fieldset className="space-y-3">
-      <legend className="font-semibold">
-        {t('delegations.form.delegates', { count: delegates.length, max })}
-      </legend>
-      <Chosen
-        people={delegates}
-        onRemove={(id) => onChange(delegates.filter((delegate) => delegate.id !== id))}
-      />
-      {delegates.length < max && (
-        // A new key after each choice empties the search field for the next one.
-        <PersonSearch
-          key={delegates.length}
-          id="delegation-delegate"
-          label={t('delegations.form.addDelegate')}
-          hint={t('delegations.form.addDelegateHint')}
-          path="/delegations/people"
-          selected={null}
-          onSelect={(found) => {
-            if (found && !delegates.some((delegate) => delegate.id === found.id)) {
-              onChange([...delegates, found]);
-            }
-          }}
-        />
-      )}
-    </fieldset>
-  );
-}
-
-function Chosen({
-  people,
-  onRemove,
-}: {
-  people: UserSummaryDto[];
-  onRemove: (id: string) => void;
-}) {
-  const { t } = useTranslation();
-  if (people.length === 0) return null;
-  return (
-    <ul className="divide-y divide-border rounded-lg border border-border">
-      {people.map(({ id, name, section }) => (
-        <li key={id} className="flex items-center justify-between gap-2 py-1 pr-1 pl-3 text-sm">
-          <span className="min-w-0 break-words">
-            <span className="font-medium">{name}</span>{' '}
-            <span className="text-muted-foreground">{section}</span>
-          </span>
-          <Button
-            variant="ghost"
-            aria-label={`${t('delegations.form.remove')}: ${name}`}
-            onClick={() => onRemove(id)}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function wayOf(current: DelegationDto | undefined): Way {
-  if (current?.proxyOrganisation) return 'ORGANISATION';
-  return current?.proxyPerson ? 'PERSON' : 'DELEGATE';
 }

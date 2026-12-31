@@ -69,6 +69,11 @@ test.describe('Tier 1 — F43: Reports that a live question was already answered
         });
 
       // One question with the written answer, the other with a description
+      const openMenu = (summary: string) =>
+        card(delegate, summary)
+          .getByRole('button', { name: /^More actions/ })
+          .click();
+      await openMenu('membership fee');
       await card(delegate, 'membership fee')
         .getByRole('button', { name: 'Already answered?' })
         .click();
@@ -77,10 +82,12 @@ test.describe('Tier 1 — F43: Reports that a live question was already answered
       await assertWcagAA(delegate, 'Report dialog');
       await dialog.getByRole('button', { name: 'Send report' }).click();
       await expect(dialog).toHaveCount(0);
+      await openMenu('membership fee');
       await expect(
         card(delegate, 'membership fee').getByRole('button', { name: 'Reported as answered' }),
       ).toBeDisabled();
 
+      await openMenu('next venue');
       await card(delegate, 'next venue').getByRole('button', { name: 'Already answered?' }).click();
       await dialog.getByLabel('Where was it answered?').fill('In the opening plenary');
       await dialog.getByRole('button', { name: 'Send report' }).click();
@@ -108,6 +115,8 @@ test.describe('Tier 1 — F43: Reports that a live question was already answered
 
       // Everybody sees where the answer is
       const answered = card(delegate, 'membership fee');
+      await expect(answered).toHaveCount(0);
+      await delegate.getByRole('checkbox', { name: 'Show completed' }).check();
       await expect(answered.getByText('Completed')).toBeVisible();
       await expect(card(delegate, 'next venue').getByText('Completed')).toHaveCount(0);
       await answered.getByRole('link', { name: /membership fee increase/ }).click();

@@ -1,7 +1,7 @@
 import { ACTIVITY_ACTIONS, ACTIVITY_AREAS } from '@ga-app/shared';
 import { describe, expect, it } from 'vitest';
 import i18n from '@/lib/i18n';
-import { fieldName, isTimestamp } from './format';
+import { fieldName, isTimestamp } from './domain/format';
 
 describe('activity log texts', () => {
   it('has a text for every action and every area', () => {

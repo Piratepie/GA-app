@@ -21,6 +21,7 @@ export const PracticePersonKindSchema = z.enum([
   'OBSERVER',
 ]);
 export type PracticePersonKind = z.infer<typeof PracticePersonKindSchema>;
+export const PracticePersonKind = PracticePersonKindSchema.enum;
 
 export const PracticePersonSchema = z.object({
   id: z.string(),

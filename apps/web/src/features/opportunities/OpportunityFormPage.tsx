@@ -1,17 +1,15 @@
 import type { CreateOpportunityPayload, OpportunityDto } from '@ga-app/shared';
 import { Plus, X } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { AttachmentsEditor } from '@/components/attachments/AttachmentsEditor';
-import { PageHeader } from '@/components/layout/PageHeader';
+import { FormPage } from '@/components/layout/FormPage';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { PublishField } from '@/components/publish/PublishField';
-import { Alert } from '@/components/ui/alert';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { DateTimeField } from '@/components/ui/date-time-field';
-import { Field } from '@/components/ui/field';
+import { TextField } from '@/components/ui/fields';
 import { Input } from '@/components/ui/input';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { useAuth } from '@/lib/AuthContext';
@@ -19,9 +17,8 @@ import { formatDeadline } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { parseUserIds } from '@/lib/parseUserIds';
 import { createRandomId } from '@/lib/randomId';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
-import { useOpportunity, useSaveOpportunity } from './api';
+import { useDraft } from '@/lib/useDraft';
+import { useOpportunity, useSaveOpportunity } from './queries';
 
 export function NewOpportunityPage() {
   return <OpportunityForm />;
@@ -41,14 +38,8 @@ interface ExpectedFile {
   isPublic: boolean;
 }
 
-function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
-  const { t } = useTranslation();
-  const { markChanged } = useUnsavedGuard();
-  const navigate = useNavigate();
-  const errorMessage = useErrorMessage();
-  const { config } = usePublicConfig();
-  const save = useSaveOpportunity(opportunity?.id);
-  const [form, setForm] = useState({
+function formOf(opportunity: OpportunityDto | undefined) {
+  return {
     name: opportunity?.name ?? '',
     content: opportunity?.content ?? '',
     contactEmail: opportunity?.contactEmail ?? '',
@@ -57,7 +48,19 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
     willCloseAt: opportunity?.willCloseAt ?? null,
     attachments:
       opportunity?.attachments.map(({ mediaFileId, label }) => ({ mediaFileId, label })) ?? [],
-  });
+  };
+}
+type OpportunityValues = ReturnType<typeof formOf>;
+
+interface FieldsProps {
+  form: OpportunityValues;
+  change: (patch: Partial<OpportunityValues>) => void;
+}
+
+function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
+  const { t } = useTranslation();
+  const saveOpportunity = useSaveOpportunity(opportunity?.id);
+  const [form, change] = useDraft(() => formOf(opportunity));
   const [expected, setExpected] = useState<ExpectedFile[]>(
     () =>
       opportunity?.expectedAttachments.map((file) => ({ key: createRandomId(), ...file })) ?? [],
@@ -65,21 +68,12 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
   const [managers, setManagers] = useState(
     opportunity?.additionalManagers.map((manager) => manager.id).join(', ') ?? '',
   );
-  const change = (patch: Partial<typeof form>) => setForm((old) => ({ ...old, ...patch }));
   const { can } = useAuth();
   const canChooseManagers = opportunity?.canAdminister ?? true;
 
-  const preview = (at: string | null) =>
-    at &&
-    t('opportunities.timePreview', {
-      time: formatDeadline(at, config.timezone),
-      zone: config.timezone,
-    });
-
   const [loadedOpening] = useState(opportunity?.willOpenAt ?? null);
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const save = async () => {
     const { willOpenAt, ...rest } = form;
     const payload: CreateOpportunityPayload = {
       ...rest,
@@ -93,109 +87,103 @@ function OpportunityForm({ opportunity }: { opportunity?: OpportunityDto }) {
       })),
       ...(canChooseManagers ? { additionalManagersIds: parseUserIds(managers) } : {}),
     };
-    try {
-      const saved = await save.mutateAsync(payload);
-      navigate(`/opportunities/${saved.id}`);
-    } catch {
-      // Shown below through `save.error`
-    }
+    return `/opportunities/${(await saveOpportunity.mutateAsync(payload)).id}`;
   };
 
   return (
-    <form
-      onInput={markChanged}
-      className="mx-auto max-w-3xl space-y-6"
-      onSubmit={(event) => void submit(event)}
-    >
-      <PageHeader title={t(opportunity ? 'opportunities.editTitle' : 'opportunities.new')} />
-      <Card className="space-y-5 p-5">
-        <Field id="opportunity-name" label={t('topics.form.name')}>
-          <Input
-            id="opportunity-name"
-            value={form.name}
-            onChange={(event) => change({ name: event.target.value })}
-            required
-            maxLength={200}
-          />
-        </Field>
-        <RichTextEditor
-          label={t('topics.form.content')}
-          value={form.content}
-          onChange={(content) => change({ content })}
-        />
-        <Field id="opportunity-contact" label={t('opportunities.contactEmail')}>
-          <Input
-            id="opportunity-contact"
-            type="email"
-            value={form.contactEmail}
-            onChange={(event) => change({ contactEmail: event.target.value })}
-          />
-        </Field>
-        <AttachmentsEditor
-          value={form.attachments}
-          onChange={(attachments) => change({ attachments })}
-          hint={t('opportunities.attachmentsHint')}
-        />
-        <ExpectedFilesEditor value={expected} onChange={setExpected} />
-      </Card>
-      <Card className="space-y-5 p-5">
-        <PublishField
-          id="opportunity-publish"
-          value={form.publishedSince}
-          isPublished={opportunity?.isDraft === false}
-          onChange={(publishedSince) => change({ publishedSince })}
-        />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <DateTimeField
-            id="opportunity-open-at"
-            label={t('opportunities.willOpenAt')}
-            hint={preview(form.willOpenAt) ?? t('topics.form.willOpenAtHint')}
-            hintHasZone={form.willOpenAt !== null}
-            value={form.willOpenAt}
-            onChange={(willOpenAt) => change({ willOpenAt })}
-          />
-          <DateTimeField
-            id="opportunity-close-at"
-            label={t('opportunities.willCloseAt')}
-            hint={preview(form.willCloseAt) ?? t('topics.form.willCloseAtHint')}
-            hintHasZone={form.willCloseAt !== null}
-            value={form.willCloseAt}
-            onChange={(willCloseAt) => change({ willCloseAt })}
-          />
-        </div>
-        {canChooseManagers && (
-          <Field
-            id="opportunity-managers"
-            label={t('opportunities.managers')}
-            hint={t(
-              can('opportunities.manage')
-                ? 'opportunities.managersHint'
-                : 'opportunities.ownManagersHint',
-            )}
-          >
-            <Input
-              id="opportunity-managers"
-              value={managers}
-              onChange={(event) => setManagers(event.target.value)}
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-          </Field>
-        )}
-      </Card>
-      {save.error && <Alert variant="error">{errorMessage(save.error)}</Alert>}
-      <div className="flex justify-end gap-2">
-        <Link
-          to={opportunity ? `/opportunities/${opportunity.id}` : '/opportunities'}
-          className={buttonVariants({ variant: 'outline' })}
-        >
-          {t('common.cancel')}
-        </Link>
-        <Button type="submit" disabled={save.isPending}>
-          {t(opportunity ? 'common.save' : 'common.create')}
-        </Button>
-      </div>
-    </form>
+    <FormPage
+      title={t(opportunity ? 'opportunities.editTitle' : 'opportunities.new')}
+      back={
+        opportunity
+          ? { to: `/opportunities/${opportunity.id}`, label: opportunity.name }
+          : { to: '/opportunities', label: t('opportunities.back') }
+      }
+      submitLabel={t(opportunity ? 'common.save' : 'common.create')}
+      onSave={save}
+      sections={[
+        {
+          id: 'content',
+          label: t('common.formTabs.content'),
+          content: <ContentFields form={form} change={change} />,
+        },
+        {
+          id: 'publishing',
+          label: t('common.formTabs.publishing'),
+          content: (
+            <>
+              <PublishField
+                id="opportunity-publish"
+                value={form.publishedSince}
+                isPublished={opportunity?.isDraft === false}
+                onChange={(publishedSince) => change({ publishedSince })}
+              />
+              <OpeningTimes form={form} change={change} />
+              {canChooseManagers && (
+                <TextField
+                  id="opportunity-managers"
+                  label={t('opportunities.managers')}
+                  hint={t(
+                    can('opportunities.manage')
+                      ? 'opportunities.managersHint'
+                      : 'opportunities.ownManagersHint',
+                  )}
+                  value={managers}
+                  onChange={setManagers}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
+              )}
+            </>
+          ),
+        },
+        {
+          id: 'documents',
+          label: t('common.formTabs.documents'),
+          content: (
+            <>
+              <AttachmentsEditor
+                value={form.attachments}
+                onChange={(attachments) => change({ attachments })}
+                hint={t('opportunities.attachmentsHint')}
+              />
+              <ExpectedFilesEditor value={expected} onChange={setExpected} />
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+/** With the moment in words, because the time zone of the browser can be another one. */
+function OpeningTimes({ form, change }: FieldsProps) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
+  const preview = (at: string | null) =>
+    at &&
+    t('opportunities.timePreview', {
+      time: formatDeadline(at, config.timezone),
+      zone: config.timezone,
+    });
+  return (
+    <div className="grid items-start gap-3 sm:grid-cols-2 sm:gap-4">
+      <DateTimeField
+        id="opportunity-open-at"
+        label={t('opportunities.willOpenAt')}
+        hint={preview(form.willOpenAt) ?? t('topics.form.willOpenAtHint')}
+        hintHasZone={form.willOpenAt !== null}
+        value={form.willOpenAt}
+        onChange={(willOpenAt) => change({ willOpenAt })}
+      />
+      <DateTimeField
+        id="opportunity-close-at"
+        label={t('opportunities.willCloseAt')}
+        hint={preview(form.willCloseAt) ?? t('topics.form.willCloseAtHint')}
+        hintHasZone={form.willCloseAt !== null}
+        value={form.willCloseAt}
+        onChange={(willCloseAt) => change({ willCloseAt })}
+      />
+    </div>
   );
 }
 
@@ -210,8 +198,8 @@ function ExpectedFilesEditor({
   const change = (key: string, patch: Partial<ExpectedFile>) =>
     onChange(value.map((file) => (file.key === key ? { ...file, ...patch } : file)));
   return (
-    <fieldset className="space-y-3 rounded-lg border border-border p-4">
-      <legend className="px-1 text-sm font-medium">{t('opportunities.expectedFiles')}</legend>
+    <fieldset className="space-y-3 pt-3">
+      <legend className="pe-3 text-sm font-semibold">{t('opportunities.expectedFiles')}</legend>
       <p className="text-sm text-muted-foreground">{t('opportunities.expectedFilesHint')}</p>
       <p className="text-sm text-muted-foreground">{t('opportunities.publicHint')}</p>
       {value.map((file, index) => (
@@ -262,5 +250,35 @@ function ExpectedFilesEditor({
         {t('opportunities.addExpectedFile')}
       </Button>
     </fieldset>
+  );
+}
+
+function ContentFields({ form, change }: FieldsProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] sm:gap-4">
+        <TextField
+          id="opportunity-name"
+          label={t('topics.form.name')}
+          value={form.name}
+          onChange={(value) => change({ name: value })}
+          required
+          maxLength={200}
+        />
+        <TextField
+          id="opportunity-contact"
+          label={t('opportunities.contactEmail')}
+          type="email"
+          value={form.contactEmail}
+          onChange={(value) => change({ contactEmail: value })}
+        />
+      </div>
+      <RichTextEditor
+        label={t('topics.form.content')}
+        value={form.content}
+        onChange={(content) => change({ content })}
+      />
+    </>
   );
 }

@@ -70,8 +70,12 @@ test.describe('Tier 1 — F39: The style of the ESN Visual Identity Manual', () 
         await expect(logo).toBeVisible();
         await expect
           .poll(async () => {
-            const box = await logo.boundingBox();
-            return box ? box.width / box.height : 0;
+            // Without the white edge that a logo for light pages gets on a dark part
+            return logo.evaluate((image) => {
+              const { paddingLeft, paddingTop } = getComputedStyle(image);
+              const width = image.clientWidth - 2 * Number.parseFloat(paddingLeft);
+              return width / (image.clientHeight - 2 * Number.parseFloat(paddingTop));
+            });
           })
           .toBeCloseTo(2.5, 1);
         const overflow = await page.evaluate(
@@ -87,8 +91,8 @@ test.describe('Tier 1 — F39: The style of the ESN Visual Identity Manual', () 
   }) => {
     const background = () =>
       page.evaluate(() => getComputedStyle(document.body).backgroundColor.replaceAll(' ', ''));
-    const WHITE = 'rgb(255,255,255)';
-    const DARK = 'rgb(16,22,25)';
+    const LIGHT = 'rgb(255,255,255)';
+    const DARK = 'rgb(30,30,30)';
 
     await page.emulateMedia({ colorScheme: 'dark' });
     // Without the app itself you see what the page looks like while it loads
@@ -99,26 +103,27 @@ test.describe('Tier 1 — F39: The style of the ESN Visual Identity Manual', () 
 
     await loginAs(page, PERSONAS.delegateNL.id);
     await page.goto(`${e2eEnv.baseUrl}/profile`);
-    const choices = page.getByRole('group', { name: 'Light or dark' });
-    await expect(choices.getByRole('radio', { name: 'Automatic' })).toBeChecked();
+    const toLight = page.getByRole('button', { name: 'Use light colours' });
+    const toDark = page.getByRole('button', { name: 'Use dark colours' });
+    await expect(toLight).toBeVisible();
     expect(await background()).toBe(DARK);
     await assertWcagAA(page, 'Profile in dark mode');
 
-    await choices.getByText('Light', { exact: true }).click();
-    await expect.poll(background).toBe(WHITE);
+    await toLight.click();
+    await expect.poll(background).toBe(LIGHT);
     await page.reload();
-    await expect(choices.getByRole('radio', { name: 'Light' })).toBeChecked();
-    expect(await background()).toBe(WHITE);
+    await expect(toDark).toBeVisible();
+    expect(await background()).toBe(LIGHT);
 
     // With the keyboard, on a light device
     await page.emulateMedia({ colorScheme: 'light' });
-    await choices.getByRole('radio', { name: 'Light' }).focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(choices.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    await toDark.focus();
+    await page.keyboard.press('Enter');
+    await expect(toLight).toBeFocused();
     await expect.poll(background).toBe(DARK);
 
     await page.emulateMedia({ media: 'print' });
-    await expect.poll(background).toBe(WHITE);
+    await expect.poll(background).toBe('rgb(255,255,255)');
   });
 
   test('T1-F39-04: Dark mode shows the dark logo, or else the usual one on white @ui', async ({

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ShareBar } from './ShareBar';
 
 const SHORT_LIST = 10;
@@ -28,36 +27,36 @@ export function GroupsCard({
   const title = t(kind === 'country' ? 'statistics.countries' : 'statistics.sections');
 
   return (
-    <Card className="space-y-3 p-5">
+    <div className="min-w-0 space-y-2 pt-3">
       <h2 className="text-lg font-semibold">{title}</h2>
       {groups.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('statistics.nothing')}</p>
       ) : (
         <table className="w-full table-fixed text-sm" aria-label={title}>
-          <thead className="text-xs text-muted-foreground">
+          <thead className="bg-workspace text-sm text-muted-foreground">
             <tr>
-              <th scope="col" className="pb-2 text-left font-medium">
+              <th scope="col" className="px-2 py-2 text-left font-semibold">
                 {t(`statistics.${kind}`)}
               </th>
-              <th scope="col" className="w-18 pb-2 text-right font-medium">
+              <th scope="col" className="w-20 px-2 py-2 text-right font-semibold wrap-anywhere">
                 {t('statistics.readers')}
               </th>
-              <th scope="col" className="w-20 pb-2 text-right font-medium">
+              <th scope="col" className="w-22 px-2 py-2 text-right font-semibold wrap-anywhere">
                 {t('statistics.members')}
               </th>
             </tr>
           </thead>
           <tbody>
             {visible.map(({ name, country, accounts, people }) => (
-              <tr key={`${country ?? ''}/${name}`} className="border-t border-border">
-                <th scope="row" className="py-2 text-left font-normal break-words">
+              <tr key={`${country ?? ''}/${name}`}>
+                <th scope="row" className="px-2 py-2 text-left font-normal break-words">
                   {name || t('statistics.unknown')}
                   {country && (
                     <span className="block text-xs text-muted-foreground">{country}</span>
                   )}
                   {people !== null && <ShareBar value={people} max={max} />}
                 </th>
-                <td className="py-2 text-right align-top tabular-nums">
+                <td className="px-2 py-2 text-right align-top tabular-nums">
                   {people === null ? (
                     <>
                       <span aria-hidden="true">–</span>
@@ -67,7 +66,7 @@ export function GroupsCard({
                     people.toLocaleString()
                   )}
                 </td>
-                <td className="py-2 text-right align-top tabular-nums">
+                <td className="px-2 py-2 text-right align-top tabular-nums">
                   {accounts.toLocaleString()}
                 </td>
               </tr>
@@ -82,6 +81,6 @@ export function GroupsCard({
             : t('statistics.showAll', { number: groups.length.toLocaleString() })}
         </Button>
       )}
-    </Card>
+    </div>
   );
 }

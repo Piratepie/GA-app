@@ -79,6 +79,7 @@ test.describe('Tier 1 — F22: ROLL_CALL & Rotating-QR Self Check-In', () => {
       const qrRequest = '**/roll-call/qr-token';
       const firstCode = screen.waitForResponse(qrRequest);
       await screen.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
+      await screen.getByRole('button', { name: 'Check-in code' }).click();
       const { checkInUrl, number } = await (await firstCode).json();
       await expect(screen.getByText(number, { exact: true })).toBeVisible();
 

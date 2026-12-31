@@ -1,26 +1,27 @@
-import type { LiveMessageDto, TopicDto } from '@ga-app/shared';
-import { Check, Flag, ThumbsUp } from 'lucide-react';
+import {
+  formatUserOrigin,
+  type LiveMessageDto,
+  LiveMessageType,
+  type TopicDto,
+} from '@ga-app/shared';
+import { CheckCheck, Heart, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useCopyLink } from '@/components/CopyLinkButton';
 import { ActionBar } from '@/components/ui/action-bar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useCompleteMessage, useDeleteMessage, useUpvoteMessage } from '../api';
-import { AuthorLine } from '../components/AuthorLine';
+import { useNotifyError } from '@/lib/useNotifyError';
 import { ReactionButton } from '../components/ReactionButton';
-import { messageLink, questionLink } from '../links';
+import { messageLink, questionLink } from '../domain/links';
+import { messageRights } from '../domain/messages';
+import { useCompleteMessage, useDeleteMessage, useUpvoteMessage } from '../queries';
 import { ReportAnsweredDialog } from './ReportAnsweredDialog';
 
+/** One message: who wrote it and the votes, then what it says. Your own has a blue edge. */
 export function MessageCard({
   topic,
   message,
@@ -32,49 +33,55 @@ export function MessageCard({
   isLinked: boolean;
 }) {
   const { t } = useTranslation();
-  const { user, can } = useAuth();
-  const isModerator = can('topics.moderate');
   const { config } = usePublicConfig();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
-  const copyLink = useCopyLink();
+  const origin = message.author && formatUserOrigin(message.author, config.usersOriginDisplay);
+  const onError = useNotifyError();
   const upvote = useUpvoteMessage(topic.id, message);
-  const complete = useCompleteMessage(topic.id, message.id);
-  const remove = useDeleteMessage(topic.id, message.id);
-  const [confirming, setConfirming] = useState<'delete' | 'ban' | null>(null);
-
-  const [isReporting, setIsReporting] = useState(false);
-
-  const onError = (err: Error) => notify(errorMessage(err), 'error');
   const isCompleted = message.completedAt !== null;
-  const canManage = isModerator || (message.isOwn && !user?.isBanned);
-  const isQuestion = message.type === 'QUESTION';
-  const canComplete = isQuestion && canManage && (!isCompleted || isModerator);
-  const canReport = isQuestion && !isCompleted && !message.isOwn && topic.canReact;
-  const report = {
-    label: t(message.hasReported ? 'topics.reports.reported' : 'topics.reports.report'),
-    disabled: message.hasReported,
-    onSelect: () => setIsReporting(true),
-  };
 
   return (
-    <Card
+    <article
       id={`message-${message.id}`}
       tabIndex={-1}
       className={cn(
-        'scroll-mt-24 space-y-3 p-4',
-        isCompleted && 'bg-surface',
-        isLinked && 'ring-2 ring-primary',
+        'scroll-mt-24 space-y-1.5 pt-2.5 pb-1',
+        message.isOwn && 'border-s-4 border-s-primary ps-3',
+        isCompleted && 'text-muted-foreground',
+        isLinked && 'ring-2 ring-primary ring-offset-8 ring-offset-background',
       )}
     >
-      {isCompleted && (
-        <Badge variant="success">
-          <Check className="h-3 w-3" aria-hidden="true" />
-          {t('topics.live.completed')}
-        </Badge>
-      )}
-      {message.summary && <h3 className="font-semibold break-words">{message.summary}</h3>}
-      {message.text && <p className="text-base break-words whitespace-pre-wrap">{message.text}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <p className="flex min-w-0 flex-1 basis-40 items-center gap-2 wrap-anywhere">
+          {isCompleted && (
+            <>
+              <CheckCheck className="size-5 shrink-0" aria-hidden="true" />
+              <span className="sr-only">{t('topics.live.completed')}</span>
+            </>
+          )}
+          {message.author ? (
+            <span className="min-w-0">
+              <b>{message.author.name}</b>
+              {origin && ` - ${origin}`}
+            </span>
+          ) : (
+            <i>{t('topics.live.anonymousAuthor')}</i>
+          )}
+        </p>
+        <div className="flex shrink-0 items-center gap-1">
+          <ReactionButton
+            icon={message.type === LiveMessageType.QUESTION ? ThumbsUp : Heart}
+            label={t('topics.upvote')}
+            count={message.numOfUpvotes}
+            active={message.hasUpvoted}
+            disabled={!topic.canReact || upvote.isPending}
+            onToggle={(active) => upvote.mutate(active, { onError })}
+            target={{ topicId: topic.id, type: 'message', id: message.id }}
+          />
+          <MessageMenu topic={topic} message={message} />
+        </div>
+      </div>
+      {message.summary && <h3 className="text-lg wrap-anywhere">{message.summary}</h3>}
+      {message.text && <p className="wrap-anywhere whitespace-pre-wrap">{message.text}</p>}
       {message.answeredIn && (
         <p className="text-sm break-words">
           {t('topics.reports.answeredIn')}{' '}
@@ -86,66 +93,59 @@ export function MessageCard({
           </Link>
         </p>
       )}
-      {message.author ? (
-        <AuthorLine author={message.author} date={message.createdAt} />
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          {t('topics.live.anonymousAuthor')},{' '}
-          <time dateTime={message.createdAt}>
-            {formatDateTime(message.createdAt, config.timezone)}
-          </time>
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <ReactionButton
-          icon={ThumbsUp}
-          label={t('topics.upvote')}
-          count={message.numOfUpvotes}
-          active={message.hasUpvoted}
-          disabled={!topic.canReact || upvote.isPending}
-          onToggle={(active) => upvote.mutate(active, { onError })}
-          topicId={topic.id}
-          reactorsPath={`messages/${message.id}/upvotes`}
-        />
-        {canComplete && (
-          <Button
-            variant="outline"
-            disabled={complete.isPending}
-            onClick={() => complete.mutate(!isCompleted, { onError })}
-          >
-            {t(isCompleted ? 'topics.live.undoComplete' : 'topics.live.markComplete')}
-          </Button>
-        )}
-        {canReport && !canComplete && (
-          <Button variant="ghost" disabled={message.hasReported} onClick={report.onSelect}>
-            <Flag className="h-4 w-4" aria-hidden="true" />
-            {report.label}
-          </Button>
-        )}
-        <ActionBar
-          isInRow
-          label={message.summary ?? message.text.slice(0, 80)}
-          more={[
-            {
-              label: t('common.link.copy'),
-              onSelect: () => void copyLink(messageLink(topic.id, message.id)),
-            },
-            canReport && canComplete && report,
-            isModerator &&
-              !message.isOwn && {
-                label: t('topics.live.ban'),
-                onSelect: () => setConfirming('ban'),
-                isDestructive: true,
-              },
-            canManage &&
-              (isModerator || !topic.archivedAt) && {
-                label: t('common.delete'),
-                onSelect: () => setConfirming('delete'),
-                isDestructive: true,
-              },
-          ]}
-        />
-      </div>
+    </article>
+  );
+}
+
+/** What somebody can do with a message, depending on their rights and on whose it is. */
+function MessageMenu({ topic, message }: { topic: TopicDto; message: LiveMessageDto }) {
+  const { t } = useTranslation();
+  const { user, can } = useAuth();
+  const onError = useNotifyError();
+  const copyLink = useCopyLink();
+  const complete = useCompleteMessage(topic.id, message.id);
+  const remove = useDeleteMessage(topic.id, message.id);
+  const [confirming, setConfirming] = useState<'delete' | 'ban' | null>(null);
+  const [isReporting, setIsReporting] = useState(false);
+  const isCompleted = message.completedAt !== null;
+  const { canComplete, canReport, canBan, canDelete } = messageRights(topic, message, {
+    isModerator: can('topics.moderate'),
+    isBanned: user?.isBanned ?? false,
+  });
+  const report = {
+    label: t(message.hasReported ? 'topics.reports.reported' : 'topics.reports.report'),
+    disabled: message.hasReported,
+    onSelect: () => setIsReporting(true),
+  };
+
+  return (
+    <>
+      <ActionBar
+        isInRow
+        label={message.summary ?? message.text.slice(0, 80)}
+        more={[
+          canReport && report,
+          canComplete && {
+            label: t(isCompleted ? 'topics.live.undoComplete' : 'topics.live.markComplete'),
+            disabled: complete.isPending,
+            onSelect: () => complete.mutate(!isCompleted, { onError }),
+          },
+          {
+            label: t('common.link.copy'),
+            onSelect: () => void copyLink(messageLink(topic.id, message.id)),
+          },
+          canBan && {
+            label: t('topics.live.ban'),
+            onSelect: () => setConfirming('ban'),
+            isDestructive: true,
+          },
+          canDelete && {
+            label: t('common.delete'),
+            onSelect: () => setConfirming('delete'),
+            isDestructive: true,
+          },
+        ]}
+      />
       {isReporting && (
         <ReportAnsweredDialog
           topicId={topic.id}
@@ -162,6 +162,6 @@ export function MessageCard({
         onClose={() => setConfirming(null)}
         onConfirm={() => remove.mutateAsync({ ban: confirming === 'ban' })}
       />
-    </Card>
+    </>
   );
 }

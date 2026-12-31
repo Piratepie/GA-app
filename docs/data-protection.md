@@ -19,7 +19,7 @@ The app protects people where it can: it deletes old data by itself and reminds 
 - [ ] **Publish a privacy policy** under **Privacy and legal**. The app has two empty drafts there, which visitors cannot see. [What to put in it](#what-to-put-in-your-privacy-policy) is below.
 - [ ] **Check how long data is kept** under **Settings > Privacy**. The app deletes old data by itself, most of it after 12 months. See [How long to keep data](#how-long-to-keep-data).
 - [ ] **Choose a server in the EU or EEA**, and accept the data processing agreement of the hosting company. Do the same with your e-mail provider and with whoever stores your backups. Most companies have one ready on their website.
-- [ ] **Limit who can sign in**, under **Settings > Sign-in & Administrators**. Without a limit, everybody with an ESN Accounts login can enter and read the names in the app.
+- [ ] **Limit who can sign in**, under **Settings > People > Access**. Without a limit, everybody with an ESN Accounts login can enter and read the names in the app.
 - [ ] **Give people only the rights they need**, under **Settings > Team Roles**. Two or three administrators are enough.
 - [ ] **Write down what you do with the data**, your record of processing. One page is fine: [the table below](#what-the-app-stores) gives you most of it. Small organisations are only exempt when they handle data occasionally, which is hard to argue for an app that is always online ([GDPR, article 30](https://eur-lex.europa.eu/eli/reg/2016/679/oj)).
 - [ ] **Consider whether you need a risk assessment** (a DPIA). It is required when the risk for people is high. The [European Data Protection Board](https://www.edpb.europa.eu/topics/accountability-and-compliance-tools/data-protection-impact-assessment_en) explains when, and your national authority has a list.
@@ -77,7 +77,7 @@ Whoever manages the server can read the whole database and all files. Keep that 
 ## What leaves your server
 
 - **ESN Accounts** checks who signs in, and so knows that somebody signs in to your app.
-- **Your e-mail provider** gets the address and the text of each e-mail.
+- **Your e-mail provider** gets the address and the text of each e-mail. When somebody sends a test from Settings, the provider gets the chosen address and a rendered example. The address does not change any account or template.
 - **Google, Apple, Mozilla or Microsoft** deliver notifications to phones and laptops, only for people who switch them on. They see when a device gets something, but not what it says. You can switch this off for everybody under **Settings > Parts of the App**.
 - **Google** sees that your server asks for a Google Calendar, only if your team links one. It learns nothing about your members.
 - **Google, Apple, Microsoft or another calendar service** reads the calendar, only for people who add it to their own. It gets the same dates that every member sees, including those of linked Google Calendars.

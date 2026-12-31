@@ -321,7 +321,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     }
   });
 
-  test('T1-F29-08: The first card follows the agenda of the assembly live @ui @sse', async ({
+  test('T1-F29-08: The assembly overview follows the agenda live @ui @sse', async ({
     adminClient,
     page,
   }) => {
@@ -342,8 +342,8 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       await expect(page.getByRole('link', { name: 'See the agenda' })).toBeVisible();
 
       await adminClient.put(`${agendaPath}/current`, { itemId });
-      await expect(page.getByRole('heading', { name: `Budget ${runId}` })).toBeVisible();
-      await expect(page.getByText('Now, item 1 of 1')).toBeVisible();
+      const summary = page.getByRole('region', { name: event.name });
+      await expect(summary.getByText(`Budget ${runId}`, { exact: true })).toBeVisible();
       await page.getByRole('link', { name: 'Follow it live' }).click();
       await expect(page).toHaveURL(/\/now$/);
       await expect(page.getByRole('heading', { name: `Budget ${runId}`, level: 1 })).toBeVisible();
@@ -353,7 +353,7 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
     }
   });
 
-  test('T1-F29-07: Edit mode of the links and Admin Statistics visibility differ cleanly by role @m5 @ui', async ({
+  test('T1-F29-07: Managing the links and Admin Statistics visibility differ cleanly by role @m5 @ui', async ({
     browser,
   }) => {
     const delCtx = await browser.newContext();
@@ -372,7 +372,8 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       const adminPage = await adminCtx.newPage();
       await loginAs(adminPage, PERSONAS.admin.id);
       await adminPage.goto(`${e2eEnv.baseUrl}/dashboard`);
-      await expect(adminPage.getByRole('heading', { name: 'Statistics' })).toBeVisible();
+      const adminNav = adminPage.getByRole('navigation', { name: 'Primary navigation' });
+      await expect(adminNav.getByRole('link', { name: 'Statistics' })).toBeVisible();
 
       // The useful links have their own page, which a phone reaches through "More"
       await delPage.setViewportSize({ width: 360, height: 740 });
@@ -381,15 +382,18 @@ test.describe('Tier 1 — F29: Dashboard (Communications, Deadlines, Useful Link
       await phoneNav.getByRole('link', { name: 'Useful links' }).click();
       await expect(delPage.getByRole('heading', { level: 1, name: 'Useful links' })).toBeVisible();
       await expect(phoneNav.getByRole('link', { name: 'Useful links' })).toBeHidden();
-      await expect(delPage.getByRole('switch', { name: /edit mode/i })).toHaveCount(0);
+      await expect(delPage.getByRole('button', { name: 'New link' })).toHaveCount(0);
 
       const name = `Link ${uniqueRunId('ui')}`;
       await dashPage.goto(`${e2eEnv.baseUrl}/links`);
-      await dashPage.getByRole('switch', { name: /edit mode/i }).click();
       await dashPage.getByRole('button', { name: 'New link' }).click();
-      await dashPage.getByLabel('Title').fill(name);
-      await dashPage.getByLabel('Web address').fill('https://esn.org/handbook');
-      await dashPage.getByRole('button', { name: 'Create' }).click();
+      const linkForm = dashPage.getByRole('dialog', { name: 'New link' });
+      const saveLink = linkForm.getByRole('button', { name: 'Create' });
+      await saveLink.click();
+      await expect(linkForm.getByLabel('Title')).toBeFocused();
+      await linkForm.getByLabel('Title').fill(name);
+      await linkForm.getByLabel('Web address').fill('https://esn.org/handbook');
+      await saveLink.click();
       await expect(dashPage.getByRole('link', { name })).toBeVisible();
       await chooseInRow(dashPage, name, 'Delete');
       await dashPage.getByRole('button', { name: 'Delete', exact: true }).click();

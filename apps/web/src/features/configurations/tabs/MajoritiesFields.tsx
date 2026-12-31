@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { SelectField, TextField, toOptions } from '@/components/ui/fields';
 import { FractionInput } from '@/components/ui/fraction-input';
-import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { describeMajority } from '@/lib/describeMajority';
 import { createRandomId } from '@/lib/randomId';
@@ -104,15 +104,14 @@ function MajorityFields({
 
   return (
     <div className="space-y-4 py-3">
-      <Field id={`${id}-name`} label={t('configurations.majorities.name')}>
-        <Input
-          id={`${id}-name`}
-          value={majority.name}
-          required
-          maxLength={80}
-          onChange={(event) => onChange({ ...majority, name: event.target.value })}
-        />
-      </Field>
+      <TextField
+        id={`${id}-name`}
+        label={t('configurations.majorities.name')}
+        value={majority.name}
+        required
+        maxLength={80}
+        onChange={(value) => onChange({ ...majority, name: value })}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id={`${id}-needed`} label={t('configurations.majorities.needed')}>
           <Select
@@ -149,21 +148,17 @@ function MajorityFields({
         )}
       </div>
       {needed && (
-        <Field id={`${id}-over`} label={t('configurations.majorities.countedOver')}>
-          <Select
-            id={`${id}-over`}
-            value={majority.countedOver}
-            onChange={(event) =>
-              onChange({ ...majority, countedOver: CountedOverSchema.parse(event.target.value) })
-            }
-          >
-            {CountedOverSchema.options.map((option) => (
-              <option key={option} value={option}>
-                {t(`configurations.majorities.over.${option}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <SelectField
+          id={`${id}-over`}
+          label={t('configurations.majorities.countedOver')}
+          value={majority.countedOver}
+          onChange={(value) =>
+            onChange({ ...majority, countedOver: CountedOverSchema.parse(value) })
+          }
+          options={toOptions(CountedOverSchema.options, (option) =>
+            t(`configurations.majorities.over.${option}`),
+          )}
+        />
       )}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" disabled={isUsed} onClick={onRemove}>

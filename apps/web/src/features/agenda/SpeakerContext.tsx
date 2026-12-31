@@ -1,27 +1,20 @@
 import type { SpeakerDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/cn';
+import { DetailDialog } from '@/components/ui/detail-dialog';
 
-/** The context they wrote. Open for whoever speaks, so that the presenter can read along. */
-export function SpeakerContext({
-  speaker,
-  isOpen = false,
-  textClassName = 'whitespace-pre-wrap',
-}: {
-  speaker: SpeakerDto;
-  isOpen?: boolean;
-  textClassName?: string;
-}) {
+/** Opens a waiting speaker's context without expanding the queue. */
+export function SpeakerContext({ speaker }: { speaker: SpeakerDto }) {
   const { t } = useTranslation();
   if (!speaker.context) return null;
   return (
-    // The key folds or opens it again for the next speaker.
-    <details key={speaker.id} open={isOpen}>
-      <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-[max(0.75em,0.875rem)] font-medium">
-        {t('agenda.moreContext')}
-        <span className="sr-only">: {speaker.title}</span>
-      </summary>
-      <p className={cn('break-words', textClassName)}>{speaker.context}</p>
-    </details>
+    <DetailDialog
+      title={speaker.title || speaker.name}
+      label={t('agenda.moreContext')}
+      accessibleLabel={t('agenda.moreContextFor', { title: speaker.title || speaker.name })}
+      variant="link"
+      className="max-w-full justify-start px-0 text-start whitespace-normal"
+    >
+      <p className="break-words whitespace-pre-wrap">{speaker.context}</p>
+    </DetailDialog>
   );
 }

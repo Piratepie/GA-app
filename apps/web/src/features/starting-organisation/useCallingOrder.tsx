@@ -1,6 +1,6 @@
 import { callingOrder, type VotingSessionDto, type VotingTicketDto } from '@ga-app/shared';
 import type { ReactNode } from 'react';
-import { useStartingOrganisation } from './api';
+import { useStartingOrganisation } from './queries';
 import { StartingOrganisationNotice } from './StartingOrganisationNotice';
 
 /**

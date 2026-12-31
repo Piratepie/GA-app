@@ -1,185 +1,125 @@
 import type { LegalDocumentSummaryDto } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, ExternalLink, FileText, Plus, Scale } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { EditorLink } from '@/components/layout/editor-route';
+import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { ActionBar } from '@/components/ui/action-bar';
-import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { buttonVariants } from '@/components/ui/button';
+import { DeleteDialog } from '@/components/ui/delete-dialog';
+import { Directory, DirectoryEntry } from '@/components/ui/directory';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/components/ui/toast';
+import { NotLoaded } from '@/components/ui/not-loaded';
+import { SortActions } from '@/components/ui/sort-actions';
 import { useAuth } from '@/lib/AuthContext';
-import { formatDate } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useDeleteLegalDocument, useLegalDocuments, useSwapLegalDocuments } from './api';
+import { useDeleteLegalDocument, useLegalDocuments, useSwapLegalDocument } from './queries';
 
 export function LegalPage() {
   const { t } = useTranslation();
   const { isAdmin } = useAuth();
   const { config } = usePublicConfig();
-  const errorMessage = useErrorMessage();
-  const { data, error, isLoading } = useLegalDocuments();
+  const { data, error } = useLegalDocuments();
   const remove = useDeleteLegalDocument();
   const [deleting, setDeleting] = useState<LegalDocumentSummaryDto | null>(null);
   const documents = data?.documents ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <Page isOverview>
       <PageHeader
         title={t('legal.title')}
-        intro={t('legal.intro')}
         actions={
           isAdmin && (
-            <Link to="/legal/new" className={buttonVariants()}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
+            <EditorLink to="/legal/new" className={buttonVariants()}>
+              <Plus className="size-4" aria-hidden="true" />
               {t('legal.new')}
-            </Link>
+            </EditorLink>
           )
         }
       />
-      {isLoading && <Skeleton className="h-24 w-full" />}
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
+      {!data && <NotLoaded error={error} className="h-24" />}
       {data && documents.length === 0 && !config.privacyPolicyUrl && (
-        <EmptyState icon={Scale}>{t('legal.empty')}</EmptyState>
+        <EmptyState>{t('legal.empty')}</EmptyState>
       )}
-      {(documents.length > 0 || config.privacyPolicyUrl) && (
-        <Card>
-          <ul className="divide-y divide-border">
-            {config.privacyPolicyUrl && (
-              <li className="px-4 py-1">
-                <DocumentLink url={config.privacyPolicyUrl}>{t('auth.privacyPolicy')}</DocumentLink>
-              </li>
-            )}
-            {documents.map((document, index) => (
-              <li key={document.id} className="px-4 py-1">
-                <DocumentLink url={document.url} to={`/legal/${document.id}`}>
-                  {document.title}
-                </DocumentLink>
-                <p className="flex flex-wrap items-center gap-2 pb-2 text-xs text-muted-foreground">
-                  {!document.isPublished && <Badge variant="outline">{t('legal.draft')}</Badge>}
-                  {t('legal.updated', { date: formatDate(document.updatedAt, config.timezone) })}
-                </p>
-                {isAdmin && (
+      <Directory
+        items={[
+          ...(config.privacyPolicyUrl
+            ? [{ id: 'policy', title: t('auth.privacyPolicy'), url: config.privacyPolicyUrl }]
+            : []),
+          ...documents,
+        ]}
+      >
+        {(entry) => {
+          const index = documents.findIndex(({ id }) => id === entry.id);
+          const document = documents[index];
+          return (
+            <DirectoryEntry
+              title={entry.title}
+              {...(entry.url ? { url: entry.url } : { to: `/legal/${entry.id}` })}
+              actions={
+                isAdmin &&
+                document && (
                   <DocumentActions
                     document={document}
-                    previous={documents[index - 1]}
-                    next={documents[index + 1]}
+                    previousId={documents[index - 1]?.id}
+                    nextId={documents[index + 1]?.id}
                     onDelete={() => setDeleting(document)}
                   />
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
+                )
+              }
+            >
+              {document && !document.isPublished && <Badge>{t('legal.draft')}</Badge>}
+            </DirectoryEntry>
+          );
+        }}
+      </Directory>
+      {(config.legalEntityName || config.supportEmail) && (
+        <footer className="space-y-1 py-1 text-sm wrap-anywhere text-muted-foreground">
+          {config.legalEntityName && (
+            <p className="font-semibold text-foreground">{config.legalEntityName}</p>
+          )}
+          {config.supportEmail && (
+            <p>
+              {t('legal.questions')}{' '}
+              <a href={`mailto:${config.supportEmail}`} className="break-words underline">
+                {config.supportEmail}
+              </a>
+            </p>
+          )}
+        </footer>
       )}
-      {config.supportEmail && (
-        <p className="text-sm text-muted-foreground">
-          {t('legal.questions')}{' '}
-          <a href={`mailto:${config.supportEmail}`} className="break-words underline">
-            {config.supportEmail}
-          </a>
-        </p>
+      {deleting && (
+        <DeleteDialog
+          title={t('dashboard.deleteTitle', { name: deleting.title })}
+          description={t('dashboard.deleteText')}
+          onClose={() => setDeleting(null)}
+          onDelete={() => remove.mutateAsync(deleting.id)}
+        />
       )}
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t('dashboard.deleteTitle', { name: deleting?.title ?? '' })}
-        description={t('dashboard.deleteText')}
-        confirmLabel={t('common.delete')}
-        destructive
-        onClose={() => setDeleting(null)}
-        onConfirm={() => (deleting ? remove.mutateAsync(deleting.id) : Promise.resolve())}
-      />
-    </div>
-  );
-}
-
-/** To the address when there is one, otherwise to the page in the app. */
-function DocumentLink({
-  url,
-  to = '',
-  children,
-}: {
-  url: string | null;
-  to?: string;
-  children: ReactNode;
-}) {
-  const Icon = url ? ExternalLink : FileText;
-  const className =
-    'flex min-h-11 items-center gap-2 text-sm font-medium text-esn-cyan-text underline-offset-4 hover:underline';
-  const content = (
-    <>
-      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 break-words">{children}</span>
-    </>
-  );
-  return url ? (
-    <a href={url} target="_blank" rel="noopener noreferrer" className={className}>
-      {content}
-    </a>
-  ) : (
-    <Link to={to} className={className}>
-      {content}
-    </Link>
+    </Page>
   );
 }
 
 function DocumentActions({
   document,
-  previous,
-  next,
+  previousId,
+  nextId,
   onDelete,
 }: {
   document: LegalDocumentSummaryDto;
-  previous: LegalDocumentSummaryDto | undefined;
-  next: LegalDocumentSummaryDto | undefined;
+  previousId: string | undefined;
+  nextId: string | undefined;
   onDelete: () => void;
 }) {
-  const { t } = useTranslation();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
-  const swap = useSwapLegalDocuments();
-  const swapWith = (other: LegalDocumentSummaryDto | undefined) => {
-    if (!other) return;
-    swap.mutate(
-      { id: document.id, otherDocumentId: other.id },
-      { onError: (err) => notify(errorMessage(err), 'error') },
-    );
-  };
-  const name = document.title;
   return (
-    <div className="flex items-center gap-1 pb-2">
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label={t('dashboard.links.up', { name })}
-        disabled={!previous || swap.isPending}
-        onClick={() => swapWith(previous)}
-      >
-        <ArrowUp className="h-4 w-4" aria-hidden="true" />
-      </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label={t('dashboard.links.down', { name })}
-        disabled={!next || swap.isPending}
-        onClick={() => swapWith(next)}
-      >
-        <ArrowDown className="h-4 w-4" aria-hidden="true" />
-      </Button>
-      <ActionBar
-        isInRow
-        label={name}
-        more={[
-          { label: t('common.edit'), to: `/legal/${document.id}/edit` },
-          { label: t('common.delete'), onSelect: onDelete, isDestructive: true },
-        ]}
-      />
-    </div>
+    <SortActions
+      name={document.title}
+      previousId={previousId}
+      nextId={nextId}
+      swap={useSwapLegalDocument(document.id)}
+      edit={{ to: `/legal/${document.id}/edit`, editor: true }}
+      onDelete={onDelete}
+    />
   );
 }

@@ -1,46 +1,56 @@
 import { Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useSearchParams } from 'react-router';
+import { Navigate, useSearchParams } from 'react-router';
+import { HeaderLink } from '@/components/layout/HeaderLink';
+import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { useAuth } from '@/lib/AuthContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { ARTICLES_PER_PAGE, ArticleGrid } from './ArticleGrid';
-import { useArticles } from './api';
+import { Articles } from './Articles';
+import { useArticles } from './queries';
 
-/** Only the latest news. Everything older is on the search page. */
+/** As many as fit on a screen. */
+const LATEST = '8';
+
 export function NewsPage() {
-  const { t } = useTranslation();
-  const { can } = useAuth();
-  const errorMessage = useErrorMessage();
   const [params] = useSearchParams();
-  const { data, error, isLoading } = useArticles({ pageSize: ARTICLES_PER_PAGE });
-
   // Links from when the filters were on this page
   if (params.size > 0) return <Navigate to={`/news/search?${params}`} replace />;
+  return <NewsFront />;
+}
+
+/** Only the latest news. Everything older is on the search page. */
+export function NewsFront() {
+  const { t } = useTranslation();
+  const { can } = useAuth();
+  const { data, error } = useArticles({ pageSize: LATEST });
 
   return (
-    <div className="space-y-6">
+    <Page>
       <PageHeader
         title={t('news.title')}
         actions={
-          can('news.manage') && (
-            <Link to="/news/new" className={buttonVariants()}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('news.new')}
-            </Link>
-          )
+          <>
+            {can('news.manage') && (
+              <HeaderLink to="/news/new" icon={Plus} label={t('news.new')} opensEditor />
+            )}
+            <HeaderLink
+              to="/news/search"
+              icon={Search}
+              label={t('news.searchAll')}
+              variant="outline"
+            />
+          </>
         }
       />
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
-      {isLoading && <Skeleton className="h-64 w-full" />}
-      {data && <ArticleGrid articles={data.communications} emptyText={t('news.empty')} />}
-      <Link to="/news/search" className={buttonVariants({ variant: 'outline' })}>
-        <Search className="h-4 w-4" aria-hidden="true" />
-        {t('news.searchAll')}
-      </Link>
-    </div>
+      {!data && <NotLoaded error={error} className="h-40" />}
+      {data &&
+        (data.communications.length > 0 ? (
+          <Articles articles={data.communications} />
+        ) : (
+          <EmptyState>{t('news.empty')}</EmptyState>
+        ))}
+    </Page>
   );
 }

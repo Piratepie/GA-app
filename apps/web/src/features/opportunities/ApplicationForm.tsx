@@ -1,15 +1,15 @@
 import type { ApplicationDto, OpportunityDto } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ErrorAlert } from '@/components/ui/error-alert';
 import { Field } from '@/components/ui/field';
+import { LongTextField } from '@/components/ui/fields';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { apiUploadAttachment } from '@/lib/api';
-import { useErrorMessage } from '@/lib/useErrorMessage';
+import { apiUploadAttachment } from '@/lib/uploads';
+import { useAttempt } from '@/lib/useAttempt';
 import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
-import { useSaveApplication } from './api';
+import { useSaveApplication } from './queries';
 
 /** Applies for an opportunity, or changes an application that was rejected. */
 export function ApplicationForm({
@@ -23,12 +23,10 @@ export function ApplicationForm({
 }) {
   const { t } = useTranslation();
   const { markChanged } = useUnsavedGuard();
-  const errorMessage = useErrorMessage();
   const save = useSaveApplication(opportunity.id, application?.id);
   const [motivation, setMotivation] = useState(application?.motivation ?? '');
   const [files, setFiles] = useState<Record<string, File>>({});
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { isBusy, error, attempt } = useAttempt();
   const previous = new Map(
     application?.attachments.map((file) => [file.expectedAttachmentName, file]),
   );
@@ -45,9 +43,7 @@ export function ApplicationForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
+    const isSaved = await attempt(async () => {
       const attachments = new Map(
         [...previous].map(([name, file]) => [name, file.mediaFileId] as const),
       );
@@ -62,25 +58,21 @@ export function ApplicationForm({
           isPublic: publicNames.has(expectedAttachmentName),
         })),
       });
-      onDone();
-    } catch (err) {
-      setError(errorMessage(err));
-      setBusy(false);
-    }
+    });
+    if (isSaved) onDone();
   };
 
   return (
     <form onInput={markChanged} className="space-y-4" onSubmit={(event) => void submit(event)}>
-      <Field id="application-motivation" label={t('opportunities.motivation')}>
-        <Textarea
-          id="application-motivation"
-          className="min-h-40"
-          value={motivation}
-          onChange={(event) => setMotivation(event.target.value)}
-          required
-          maxLength={20_000}
-        />
-      </Field>
+      <LongTextField
+        id="application-motivation"
+        label={t('opportunities.motivation')}
+        className="min-h-40"
+        value={motivation}
+        onChange={setMotivation}
+        required
+        maxLength={20_000}
+      />
       {opportunity.expectedAttachments.map(({ name, required }, index) => {
         const existing = previous.get(name);
         const label = required ? name : t('opportunities.optionalFile', { name });
@@ -112,13 +104,13 @@ export function ApplicationForm({
           </Field>
         );
       })}
-      <p className="text-xs text-muted-foreground">{t('opportunities.privacy')}</p>
-      {error && <Alert variant="error">{error}</Alert>}
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" disabled={busy} onClick={onDone}>
+      <p className="max-w-prose text-sm text-muted-foreground">{t('opportunities.privacy')}</p>
+      <ErrorAlert error={error} />
+      <div className="flex flex-wrap justify-end gap-2 pt-4">
+        <Button variant="outline" disabled={isBusy} onClick={onDone}>
           {t('common.cancel')}
         </Button>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={isBusy}>
           {t(application ? 'opportunities.resubmit' : 'opportunities.send')}
         </Button>
       </div>

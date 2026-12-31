@@ -1,13 +1,22 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
+import { DateInput } from './date-input';
 
+/** Every one-line field. A date also gets our own calendar instead of that of the browser. */
 export function Input({ className, ...props }: ComponentProps<'input'>) {
+  const { type } = props;
+  if (type === 'date' || type === 'datetime-local') {
+    return (
+      <DateInput
+        className={className}
+        {...props}
+        type={type === 'date' ? 'date' : 'datetime-local'}
+      />
+    );
+  }
   return (
     <input
-      className={cn(
-        'flex min-h-11 w-full rounded-lg border border-input-border bg-background px-3 py-2 text-sm text-foreground pointer-coarse:text-base placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive',
-        className,
-      )}
+      className={cn('field-control', type === 'search' && 'search-control ps-9', className)}
       {...props}
     />
   );

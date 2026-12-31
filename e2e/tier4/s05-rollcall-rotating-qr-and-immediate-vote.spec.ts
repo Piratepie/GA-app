@@ -92,6 +92,7 @@ test.describe('Tier 4 — S05: Plenary Roll Call (Rotating QR) + In-Room IMMEDIA
       await expect(scrutPage.getByText('Check-in open')).toBeVisible();
       await assertWcagAA(scrutPage, 'S05 Roll Call QR');
 
+      await scrutPage.getByRole('button', { name: 'Check-in code' }).click();
       await scrutPage.getByRole('link', { name: 'Show on projector' }).click();
       await expect(scrutPage.getByRole('heading', { name: rc.name })).toBeVisible();
       // Four digits, because the bell in the menu can also show a number.

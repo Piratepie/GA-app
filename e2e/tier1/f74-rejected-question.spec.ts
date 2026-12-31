@@ -59,6 +59,7 @@ test.describe('Tier 1 — F74: Rejected questions', () => {
       await expect(otherPhone.getByText('Not about the budget')).toHaveCount(0);
       await page.getByText('1 question rejected').click();
       await expect(page.getByText('Reason: Not about the budget')).toBeVisible();
+      await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
       await assertWcagAA(page, 'Rejected questions for the chair');
       await assertWcagAA(askerPhone, 'A rejected question on a phone');
     } finally {

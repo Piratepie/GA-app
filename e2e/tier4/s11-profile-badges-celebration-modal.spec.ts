@@ -9,6 +9,7 @@ import {
   expect,
   loginAs,
   PERSONAS,
+  signOut,
   test,
   uniqueRunId,
 } from '../fixtures/index.js';
@@ -82,7 +83,7 @@ test.describe('Tier 4 — S11: Gamification & Member Profile Showcase + Celebrat
       await expect(page.getByText('Outstanding delegate contribution')).toBeVisible();
 
       await page.getByRole('button', { name: /close/i }).first().click();
-      await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
+      await signOut(page);
       await page.waitForURL(/\/auth/);
       await page.goto(`${e2eEnv.baseUrl}/profile`);
       await page.waitForURL(/\/auth/);

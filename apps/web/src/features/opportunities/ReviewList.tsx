@@ -1,59 +1,57 @@
-import { type ApplicationDto, formatUserOrigin, type OpportunityDto } from '@ga-app/shared';
+import {
+  type ApplicationDto,
+  ApplicationStatus,
+  formatUserOrigin,
+  type OpportunityDto,
+} from '@ga-app/shared';
 import { ChevronDown } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CopyLinkButton } from '@/components/CopyLinkButton';
-import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { EntryList } from '@/components/ui/entry-list';
-import { Field } from '@/components/ui/field';
-import { Textarea } from '@/components/ui/textarea';
+import { LongTextField } from '@/components/ui/fields';
+import { FormDialog } from '@/components/ui/form-dialog';
 import { useAuth } from '@/lib/AuthContext';
 import { apiUrl } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useLinkedElement } from '@/lib/useLinkedElement';
 import { ApplicationContent } from './ApplicationContent';
-import { useReviewApplication } from './api';
 import { ApplicationStatusBadge } from './components';
 import { MakeTopicDialog } from './MakeTopicDialog';
+import { ApplicantDetails } from './MyApplication';
+import { useReviewApplication } from './queries';
 
 type Decision = 'approve' | 'reject';
 
 export function ReviewList({
   opportunity,
   applications,
-  linkedId,
 }: {
   opportunity: OpportunityDto;
   applications: ApplicationDto[];
-  /** The application a link points at. */
-  linkedId: string | null;
 }) {
   const { t } = useTranslation();
+  const linkedId = useLinkedElement('application', true);
   return (
-    <section aria-labelledby="applications" className="space-y-4">
+    <section aria-labelledby="applications" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="applications" className="scroll-mt-24 text-xl font-bold">
+        <h2 id="applications" className="scroll-mt-24 text-lg font-semibold">
           {t('opportunities.applicationCount', { count: applications.length })}
         </h2>
         {applications.length > 0 && (
           <a
             href={apiUrl(`/opportunities/${opportunity.id}/applications/export`)}
-            className={buttonVariants({ size: 'sm', variant: 'outline' })}
+            className={buttonVariants({ variant: 'outline' })}
           >
             {t('topics.admin.export')}
           </a>
         )}
       </div>
-      {applications.length === 0 && (
-        <p className="text-base text-muted-foreground">{t('opportunities.noApplications')}</p>
-      )}
-      <EntryList>
+      <ul>
         {applications.map((application) => (
           <ReviewRow
             key={application.id}
@@ -62,7 +60,7 @@ export function ReviewList({
             isLinked={application.id === linkedId}
           />
         ))}
-      </EntryList>
+      </ul>
     </section>
   );
 }
@@ -79,7 +77,7 @@ function ReviewRow({
 }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
-  const [isOpen, setIsOpen] = useState(isLinked);
+  const [isOpen, setIsOpen] = useState(isLinked || application.isOwn);
   const { applicant, id, attachments } = application;
   const facts = [
     formatUserOrigin(applicant, config.usersOriginDisplay),
@@ -91,17 +89,22 @@ function ReviewRow({
     <li
       id={`application-${id}`}
       tabIndex={-1}
-      className={cn('scroll-mt-24', isLinked && 'ring-2 ring-primary ring-inset')}
+      className={cn('scroll-mt-24', isLinked && 'rounded-control ring-2 ring-primary ring-inset')}
     >
-      <div className="relative flex flex-wrap items-center gap-3 p-4 transition-colors focus-within:bg-surface hover:bg-surface">
+      <div
+        className={cn(
+          'relative flex flex-wrap items-center gap-3 px-3 py-2 transition-colors focus-within:bg-surface hover:bg-surface sm:px-4',
+          isOpen && 'bg-accent-surface',
+        )}
+      >
         <Avatar name={applicant.name} />
         <div className="min-w-0 flex-1">
-          <h3 className="font-sans text-lg leading-snug font-semibold break-words">
+          <h3 className="text-base leading-snug font-bold wrap-anywhere">
             <button
               type="button"
               aria-expanded={isOpen}
               aria-controls={`application-${id}-details`}
-              className="cursor-pointer text-left after:absolute after:inset-0"
+              className="cursor-pointer text-left underline-offset-4 after:absolute after:inset-0 focus-visible:underline"
               onClick={() => setIsOpen(!isOpen)}
             >
               {applicant.name}
@@ -131,13 +134,19 @@ function ReviewRow({
         </div>
       </div>
       <div id={`application-${id}-details`} hidden={!isOpen}>
-        {isOpen && <ReviewDetails application={application} />}
+        {isOpen && <ReviewDetails opportunity={opportunity} application={application} />}
       </div>
     </li>
   );
 }
 
-function ReviewDetails({ application }: { application: ApplicationDto }) {
+function ReviewDetails({
+  opportunity,
+  application,
+}: {
+  opportunity: OpportunityDto;
+  application: ApplicationDto;
+}) {
   const { t } = useTranslation();
   const { can } = useAuth();
   const { config } = usePublicConfig();
@@ -145,21 +154,27 @@ function ReviewDetails({ application }: { application: ApplicationDto }) {
   const [makingTopic, setMakingTopic] = useState(false);
   const { status, promotedTopicId } = application;
   const managesTopics = can('topics.manage') && !config.hideQATopics;
-  const canMakeTopic = managesTopics && !promotedTopicId && status !== 'REJECTED';
+  const canMakeTopic = managesTopics && !promotedTopicId && status !== ApplicationStatus.REJECTED;
 
   return (
-    <div className="space-y-4 px-4 pt-4 pb-5">
-      <ApplicationContent application={application} />
-      {application.reviewMessage && (
-        <p className="text-base whitespace-pre-wrap text-muted-foreground">
-          {t('opportunities.reviewed', { message: application.reviewMessage })}
-        </p>
+    <div className="space-y-4 px-3 py-5 sm:px-4">
+      {application.isOwn ? (
+        <ApplicantDetails opportunity={opportunity} application={application} />
+      ) : (
+        <>
+          <ApplicationContent application={application} />
+          {application.reviewMessage && (
+            <p className="text-base whitespace-pre-wrap text-muted-foreground">
+              {t('opportunities.reviewed', { message: application.reviewMessage })}
+            </p>
+          )}
+        </>
       )}
       <div className="flex flex-wrap gap-2">
         {canMakeTopic && (
           <Button onClick={() => setMakingTopic(true)}>{t('opportunities.makeTopic')}</Button>
         )}
-        {!promotedTopicId && status !== 'APPROVED' && (
+        {!promotedTopicId && status !== ApplicationStatus.APPROVED && (
           <Button
             variant={canMakeTopic ? 'outline' : 'default'}
             onClick={() => setDecision('approve')}
@@ -167,16 +182,13 @@ function ReviewDetails({ application }: { application: ApplicationDto }) {
             {t('opportunities.approve')}
           </Button>
         )}
-        {!promotedTopicId && status !== 'REJECTED' && (
+        {!promotedTopicId && status !== ApplicationStatus.REJECTED && (
           <Button variant="outline" onClick={() => setDecision('reject')}>
             {t('opportunities.reject')}
           </Button>
         )}
         {managesTopics && promotedTopicId && (
-          <Link
-            to={`/topics/${promotedTopicId}`}
-            className={buttonVariants({ variant: 'outline' })}
-          >
+          <Link to={`/topics/${promotedTopicId}`} className={buttonVariants({ variant: 'link' })}>
             {t('opportunities.viewTopic')}
           </Link>
         )}
@@ -205,46 +217,26 @@ function DecisionDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const review = useReviewApplication(application.opportunityId, application.id);
   const [reviewMessage, setReviewMessage] = useState('');
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    review.mutate({ decision, reviewMessage }, { onSuccess: onClose });
-  };
+  const submit = () => review.mutateAsync({ decision, reviewMessage });
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogTitle>
-          {t(`opportunities.${decision}Title`, { name: application.applicant.name })}
-        </DialogTitle>
-        <DialogDescription>{t('opportunities.decisionText')}</DialogDescription>
-        <form className="mt-4 space-y-4" onSubmit={submit}>
-          <Field id="review-message" label={t('opportunities.reviewMessage')}>
-            <Textarea
-              id="review-message"
-              value={reviewMessage}
-              onChange={(event) => setReviewMessage(event.target.value)}
-              required={decision === 'reject'}
-              maxLength={5_000}
-            />
-          </Field>
-          {review.error && <Alert variant="error">{errorMessage(review.error)}</Alert>}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              type="submit"
-              variant={decision === 'reject' ? 'destructive' : 'default'}
-              disabled={review.isPending}
-            >
-              {t(`opportunities.${decision}`)}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      title={t(`opportunities.${decision}Title`, { name: application.applicant.name })}
+      description={t('opportunities.decisionText')}
+      submitLabel={t(`opportunities.${decision}`)}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <LongTextField
+        id="review-message"
+        label={t('opportunities.reviewMessage')}
+        value={reviewMessage}
+        onChange={setReviewMessage}
+        required={decision === 'reject'}
+        maxLength={5_000}
+      />
+    </FormDialog>
   );
 }

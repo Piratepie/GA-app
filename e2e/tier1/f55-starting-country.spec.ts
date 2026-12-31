@@ -77,6 +77,9 @@ test.describe('Tier 1 — F55: Starting country', () => {
       const index = names.indexOf(name);
       return [...names.slice(index), ...names.slice(0, index)];
     };
+    // A row also says who votes with the seat.
+    const rowsFrom = (name: string) =>
+      expectedFrom(name).map((organisation) => `${organisation}Nobody votes yet`);
     // Somebody without extra rights, with the wheel on the big screen.
     const context = await browser.newContext();
 
@@ -88,7 +91,7 @@ test.describe('Tier 1 — F55: Starting country', () => {
 
       const projector = await context.newPage();
       await loginAs(projector, PERSONAS.delegateNL.id);
-      await projector.goto(wheelUrl);
+      await projector.goto(wheelUrl.replace('?', '/projector?'));
       await expect(projector.getByTestId('wheel')).toBeVisible();
       await expect(projector.getByRole('button', { name: 'Pick a country' })).toHaveCount(0);
 
@@ -107,13 +110,14 @@ test.describe('Tier 1 — F55: Starting country', () => {
       }
       await assertWcagAA(page, 'After the pick');
 
-      await page.getByRole('button', { name: 'Close projector' }).click();
+      // Back to the list where the wheel was opened from.
+      await page.getByRole('main').getByRole('link', { name: 'Voting' }).click();
       const names = page.getByRole('listitem').filter({ has: page.getByRole('checkbox') });
-      await expect(names).toHaveText(expectedFrom(first));
+      await expect(names).toHaveText(rowsFrom(first));
 
       // The next check of the same event starts there without doing anything.
       await page.goto(await createSession('ROLL_CALL'));
-      await expect(names).toHaveText(expectedFrom(first));
+      await expect(names).toHaveText(rowsFrom(first));
       await expect(page.getByText(`This list starts at ${first}`)).toBeVisible();
 
       const show = await createSession('IMMEDIATE');
@@ -126,15 +130,25 @@ test.describe('Tier 1 — F55: Starting country', () => {
         first,
       );
 
-      // A second pick needs a reason, and the first one stays visible for everybody.
+      // An event has one pick: a second one takes a warning, a tick and a reason, and both stay visible.
       await page.goto(wheelUrl);
       await page.getByRole('button', { name: 'Pick again' }).click();
       const dialog = page.getByRole('dialog');
-      await expect(dialog.getByRole('button', { name: 'Pick again' })).toBeDisabled();
+      await expect(dialog.getByRole('alert')).toContainText(`already starts with ${first}`);
+      const confirm = dialog.getByRole('button', { name: 'Pick again' });
       await dialog.getByLabel('Reason').fill('The list was not complete');
-      await dialog.getByRole('button', { name: 'Pick again' }).click();
-      await expect(projector.getByText('2 picks for this event')).toBeVisible({ timeout: 15_000 });
-      await expect(projector.getByText('The list was not complete')).toBeVisible();
+      await expect(confirm).toBeDisabled();
+      await dialog.getByRole('checkbox').check();
+      await assertWcagAA(page, 'Before a second pick');
+      await confirm.click();
+      await expect(projector.getByText('The list was not complete')).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(page.getByText('2 picks for this event')).toBeVisible({ timeout: 15_000 });
+      const latest = page.getByRole('listitem').filter({ hasText: 'The list was not complete' });
+      await latest.getByRole('button', { name: 'Organisations in the draw' }).click();
+      const draw = page.getByRole('dialog', { name: 'Organisations in the draw' });
+      await expect(draw.getByRole('listitem').filter({ hasText: /^Testland QS$/ })).toBeVisible();
       guard.assertNoThirdPartyRequests();
     } finally {
       await context.close();

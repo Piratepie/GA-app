@@ -6,13 +6,13 @@ import {
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ErrorAlert } from '@/components/ui/error-alert';
 import { Field } from '@/components/ui/field';
+import { SelectField, toOptions } from '@/components/ui/fields';
 import { Select } from '@/components/ui/select';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useLinkOptions } from './api';
+import { useLinkOptions } from './queries';
 
 /** Chooses what an entry is about: opportunities, topics, proposals, votes and articles. */
 export function LinksField({
@@ -26,7 +26,6 @@ export function LinksField({
 }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
-  const errorMessage = useErrorMessage();
   const isHidden: Record<CalendarLinkType, boolean> = {
     OPPORTUNITY: config.hideOpportunities,
     TOPIC: config.hideQATopics,
@@ -45,13 +44,13 @@ export function LinksField({
       <legend className="text-sm font-medium">{t('calendar.links.title')}</legend>
       <p className="text-sm text-muted-foreground">{t('calendar.links.hint')}</p>
       {value.length > 0 && (
-        <ul className="space-y-1">
+        <ul>
           {value.map((link) => {
             const name = link.name ?? t('calendar.links.hidden');
             return (
               <li
                 key={`${link.type}:${link.id}`}
-                className="flex items-center justify-between gap-2 rounded-md border border-border pl-3 text-sm"
+                className="flex items-center justify-between gap-2 text-sm"
               >
                 <span className="min-w-0 break-words">
                   {t(`calendar.links.${link.type}`)}: {name}
@@ -71,21 +70,13 @@ export function LinksField({
         </ul>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="entry-link-type" label={t('calendar.links.type')}>
-          <Select
-            id="entry-link-type"
-            value={type}
-            onChange={(event) =>
-              setType(CalendarLinkTypeSchema.catch('COMMUNICATION').parse(event.target.value))
-            }
-          >
-            {types.map((option) => (
-              <option key={option} value={option}>
-                {t(`calendar.links.${option}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <SelectField
+          id="entry-link-type"
+          label={t('calendar.links.type')}
+          value={type}
+          onChange={(value) => setType(CalendarLinkTypeSchema.catch('COMMUNICATION').parse(value))}
+          options={toOptions(types, (option) => t(`calendar.links.${option}`))}
+        />
         <Field id="entry-link" label={t('calendar.links.item')}>
           <Select
             id="entry-link"
@@ -107,7 +98,7 @@ export function LinksField({
           </Select>
         </Field>
       </div>
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
+      <ErrorAlert error={error} />
     </fieldset>
   );
 }

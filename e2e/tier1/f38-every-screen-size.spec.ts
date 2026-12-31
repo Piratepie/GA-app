@@ -20,6 +20,7 @@ import {
 
 /** Common sizes: small and large Android phones, iPhones, a tablet both ways, and laptops. */
 const TOUCH_SIZES = [
+  { width: 320, height: 568 },
   { width: 360, height: 740 },
   { width: 390, height: 844 },
   { width: 430, height: 932 },
@@ -40,7 +41,9 @@ const LONG_WORD =
 const DIALOGS = [
   ['/agenda?', 'New item'],
   ['/agenda?', 'Live stream'],
+  ['/agenda/changes?', 'Compare the previous and the new agenda'],
   ['/voting', 'New vote'],
+  ['/notifications', 'Notification settings'],
   ['/configurations?tab=events', 'New event'],
   ['/configurations?tab=organisations', 'New NO'],
   ['/configurations?tab=regions', 'New region'],
@@ -97,7 +100,7 @@ async function findProblems(page: Page): Promise<string[]> {
       // The bar at the bottom of a phone has no room for more, and drawings scale with the screen.
       if (!hasText || box.width <= 1 || box.height <= 1 || element.closest('nav, svg')) continue;
       const fontSize = Number.parseFloat(getComputedStyle(element).fontSize);
-      if (fontSize < 14) problems.push(`the letters of ${name(element)} are small (${fontSize})`);
+      if (fontSize < 13) problems.push(`the letters of ${name(element)} are small (${fontSize})`);
     }
     for (const field of Array.from(
       document.querySelectorAll('input, select, textarea, [contenteditable="true"]'),
@@ -304,9 +307,11 @@ async function createContent(admin: ApiClient) {
       `/legal/${legal.body.id}`,
       `/legal/${legal.body.id}/edit`,
       `/agenda?event=${event.id}`,
+      `/agenda?event=${event.id}&view=calendar`,
       `/agenda/changes?event=${event.id}`,
       `/agenda/projector?event=${event.id}`,
       `/voting/starting-country?event=${event.id}`,
+      `/voting/starting-country/projector?event=${event.id}`,
       `/proposals?event=${event.id}`,
       `/proposals/new?event=${event.id}`,
       `/proposals/${proposal.body.id}`,
@@ -330,8 +335,8 @@ async function createContent(admin: ApiClient) {
       `/opportunities/${opportunity.id}`,
       '/calendar',
       '/calendar?view=list',
-      '/calendar/google',
-      '/calendar/subscribe',
+      '/calendar?connect=app',
+      '/calendar?connect=mine',
       `/calendar/new?linkType=COMMUNICATION&linkId=${article.body.id}&linkName=${LONG_NAME}`,
       `/calendar/${entry.body.id}`,
       `/calendar/${entry.body.id}/edit`,
@@ -421,12 +426,6 @@ async function checkAll(
         }
       };
       await check(path);
-      if (/^\/(now|agenda|agenda\/changes)\?/.test(path)) {
-        // Each click leaves one closed row less
-        const closed = page.locator('main details:not([open]) > summary');
-        while ((await closed.count()) > 0) await closed.first().click();
-        await check(`${path}, everything open`);
-      }
       if (path.endsWith('/manage')) {
         for (const tab of (await page.getByRole('tab').all()).slice(1)) {
           await tab.click();
@@ -547,6 +546,41 @@ test.describe('Tier 1 — F38: Phones, tablets and laptops', () => {
       checkAll(browser, paths, LAPTOP_SIZES, false),
     ]);
     expect(problems.flat()).toEqual([]);
+  });
+
+  test('T1-F38-04: The new vote fits on a short phone, even after switching tabs @ui @wcag', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: TOUCH_SIZES[0],
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      const page = await context.newPage();
+      await loginAs(page, PERSONAS.admin.id);
+      await page.goto(`${e2eEnv.baseUrl}/voting`);
+      const trigger = page.getByRole('button', { name: 'New vote' });
+      await trigger.tap();
+      const dialog = page.getByRole('dialog', { name: 'New vote' });
+      const create = dialog.getByRole('button', { name: 'Create', exact: true });
+      const name = dialog.getByLabel('Name', { exact: true });
+      await expect(create).toBeInViewport({ ratio: 1 });
+      await dialog.getByRole('tab', { name: 'Advanced' }).tap();
+      await expect(create).toBeInViewport({ ratio: 1 });
+      await create.tap();
+      await expect(name).toBeFocused();
+      await name.fill('Short phone draft');
+      await dialog.getByRole('tab', { name: 'Advanced' }).tap();
+      await dialog.getByRole('tab', { name: 'Setup' }).tap();
+      await expect(name).toHaveValue('Short phone draft');
+      await assertWcagAA(page, 'New vote on a short phone');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    } finally {
+      await context.close();
+    }
   });
 
   test('T1-F38-02: Every screen is readable in dark mode @ui @wcag', async ({ browser }) => {

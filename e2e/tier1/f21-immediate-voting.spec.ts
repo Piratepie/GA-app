@@ -284,9 +284,14 @@ test.describe('Tier 1 — F21: IMMEDIATE Voting (In-Room Show of Hands)', () => 
 
       await page.getByRole('button', { name: 'Save & publish' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Save & publish' }).click();
-      await expect(page.getByText('Elected: No')).toBeVisible();
-      await page.getByText('How each seat voted').click();
-      await expect(page.getByText(`S3 ${runId}`)).toBeVisible();
+      await expect(page.getByText('Chosen: No')).toBeVisible();
+      const voters = page.getByRole('button', { name: 'How each seat voted' });
+      await expect(page.getByText(`S3 ${runId}`, { exact: true })).toHaveCount(0);
+      await voters.click();
+      const voterList = page.getByRole('dialog', { name: 'How each seat voted' });
+      await expect(voterList.getByText(`S3 ${runId}`, { exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(voters).toBeFocused();
     } finally {
       await context.close();
       await deleteVotingSession(adminClient, session.id);

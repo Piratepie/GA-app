@@ -140,10 +140,11 @@ test.describe('Tier 4 — S13: Mobile Delegate Plenary Journey Across Live Wall 
         },
       );
       expect(appreciation.status).toBe(201);
+      await mobilePage.getByRole('tab', { name: 'Appreciations' }).click();
       await expect(mobilePage.getByText(`Great chairing ${runId}`)).toBeVisible({ timeout: 2_000 });
 
       await mobilePage.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
-      await expect(mobilePage.getByText(`Adopt Agenda ${runId}`)).toBeVisible();
+      await expect(mobilePage.getByRole('group', { name: `Adopt Agenda ${runId}` })).toBeVisible();
       await assertWcagAA(mobilePage, 'S13 Mobile Voting Ballot');
       expect(
         await mobilePage.evaluate(

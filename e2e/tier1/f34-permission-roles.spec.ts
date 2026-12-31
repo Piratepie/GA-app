@@ -3,7 +3,6 @@ import {
   type AuthUserDto,
   assertWcagAA,
   attachZeroThirdPartyGuard,
-  chooseInRow,
   createVotingSession,
   deleteVotingSession,
   e2eEnv,
@@ -72,6 +71,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
     const save = dialog.getByRole('button', { name: 'Save role' });
     await expect(save).toBeDisabled();
     await dialog.getByRole('checkbox', { name: 'Manage the home page' }).check();
+    await dialog.getByRole('tab', { name: 'Assignment' }).click();
     // A name that was typed but not added with the button must not get lost.
     await dialog
       .getByRole('combobox', { name: 'Members with this role' })
@@ -85,7 +85,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
     expect(me.body.permissions).toContain('dashboard.manage');
     expect(me.body.permissions).not.toContain('topics.manage');
 
-    await chooseInRow(page, name, 'Delete');
+    await page.getByRole('button', { name: `Delete: ${name}`, exact: true }).click();
     await page
       .getByRole('alertdialog')
       .or(page.getByRole('dialog'))
@@ -119,6 +119,7 @@ test.describe('Tier 1 — F34: Permission roles', () => {
         await expect(page.getByRole('button', { name: 'New vote' })).toHaveCount(0);
         await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
         await expect(page.getByRole('heading', { name: session.name })).toBeVisible();
+        await expect(page.getByText('Audit, read only')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Publish vote' })).toHaveCount(0);
         for (const name of ['Edit details', 'More actions']) {
           await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
@@ -127,7 +128,8 @@ test.describe('Tier 1 — F34: Permission roles', () => {
         await expect(page.getByText('Approve the budget?')).toBeVisible();
         await expect(page.getByRole('button', { name: /edit|add/i })).toHaveCount(0);
         await page.getByRole('tab', { name: 'Voters' }).click();
-        await expect(page.getByText('Add or import seats')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Add voters' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /Change who votes|Assign/ })).toHaveCount(0);
         await assertWcagAA(page, 'Managing a vote with read access');
       });
     } finally {
@@ -165,7 +167,9 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${mine.id}/manage`);
       await page.getByRole('button', { name: 'Edit details' }).click();
-      await page.getByRole('button', { name: 'Add helper' }).click();
+      const editor = page.getByRole('dialog', { name: 'Edit vote' });
+      await editor.getByRole('tab', { name: 'Team' }).click();
+      await editor.getByRole('button', { name: 'Add helper' }).click();
       await page.getByLabel('ESN username of helper 1').fill(PERSONAS.delegateNL.id);
       await page.getByLabel('Role of helper 1').selectOption({ label: 'Check-in helper' });
       await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
@@ -208,9 +212,10 @@ test.describe('Tier 1 — F34: Permission roles', () => {
       await loginAs(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('E-mail Texts');
-      await expect(page.getByRole('link', { name: 'All settings' })).toHaveCount(0);
+      await expect(page.getByRole('navigation', { name: 'Settings areas' })).toHaveCount(0);
+      await expect(page.getByRole('navigation', { name: 'Settings section' })).toHaveCount(0);
       await page.goto(`${e2eEnv.baseUrl}/profile`);
-      await expect(page.getByText('Edit e-mail texts')).toBeVisible();
+      await expect(page.getByRole('main').getByText('Edit e-mail texts')).toBeVisible();
     } finally {
       await adminClient.delete(`/api/v1/permission-roles/${created.body.id}`);
     }

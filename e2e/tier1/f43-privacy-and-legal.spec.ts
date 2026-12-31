@@ -23,13 +23,16 @@ test.describe('Tier 1 — F43: Privacy and legal', () => {
 
       await admin.goto(`${e2eEnv.baseUrl}/dashboard`);
       const menu = admin.getByRole('navigation', { name: 'Primary navigation' });
-      await menu.getByRole('button', { name: 'More' }).click();
-      await menu.getByRole('link', { name: 'Privacy and legal' }).click();
+      await menu
+        .getByRole('list', { name: 'Resources and records' })
+        .getByRole('link', { name: 'Privacy and legal' })
+        .click();
       await admin.getByRole('link', { name: 'New document' }).click();
-      await admin.getByLabel('Title').fill(title);
-      await admin.getByRole('textbox', { name: 'Text' }).fill('We keep as little as we can.');
+      const newDocument = admin.getByRole('dialog', { name: 'New document' });
+      await newDocument.getByLabel('Title').fill(title);
+      await newDocument.getByRole('textbox', { name: 'Text' }).fill('We keep as little as we can.');
       await assertWcagAA(admin, 'legal form');
-      await admin.getByRole('button', { name: 'Create' }).click();
+      await newDocument.getByRole('button', { name: 'Create' }).click();
       await expect(admin.getByRole('link', { name: title, exact: true })).toBeVisible();
 
       // A draft stays hidden from everybody else
@@ -43,8 +46,9 @@ test.describe('Tier 1 — F43: Privacy and legal', () => {
       await expect(visitor.getByRole('link', { name: 'New document' })).toHaveCount(0);
 
       await chooseInRow(admin, title, 'Edit');
-      await admin.getByRole('switch', { name: 'Published' }).click();
-      await admin.getByRole('button', { name: 'Save changes' }).click();
+      const editDocument = admin.getByRole('dialog');
+      await editDocument.getByRole('switch', { name: 'Published' }).click();
+      await editDocument.getByRole('button', { name: 'Save changes' }).click();
       await expect(
         admin.getByRole('heading', { level: 1, name: 'Privacy and legal' }),
       ).toBeVisible();

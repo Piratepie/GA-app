@@ -27,12 +27,14 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
     try {
       await loginViaCasUI(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}/manage`);
-      await page.getByText('Open and close at a set time').click();
-      await page.getByLabel('Opens at').fill(`${TOMORROW}T12:00`);
-      await expect(page.getByLabel('Closes at')).toHaveValue(`${TOMORROW}T12:30`);
-      await page.getByLabel('Closes at').fill(`${TOMORROW}T13:00`);
+      await page.getByRole('button', { name: 'Open and close at a set time' }).click();
+      const planDialog = page.getByRole('dialog', { name: 'Open and close at a set time' });
+      await planDialog.getByLabel('Opens at').fill(`${TOMORROW}T12:00`);
+      await expect(planDialog.getByLabel('Closes at')).toHaveValue(`${TOMORROW}T12:30`);
+      await planDialog.getByLabel('Closes at').fill(`${TOMORROW}T13:00`);
       await assertWcagAA(page, 'Planning a vote');
-      await page.getByRole('button', { name: 'Save times' }).click();
+      await planDialog.getByRole('button', { name: 'Save times' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       const summary = /Voting opens on .+12:00.+ and closes on .+1:00/;
       await expect(page.getByText(summary)).toBeVisible();
       await expect(page.getByText(/at least one ballot and one voter/)).toBeVisible();
@@ -61,7 +63,7 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
       await page.getByRole('button', { name: 'Publish vote' }).click();
       await expect(page.getByRole('button', { name: 'Start voting' })).toBeVisible();
       await nl.reload();
-      await expect(nl.getByText(/Voting opens on/)).toBeVisible();
+      await expect(nl.getByText(/Opens .+12:00/)).toBeVisible();
       await nl.getByRole('link', { name, exact: true }).click();
       await expect(nl.getByText(summary)).toBeVisible();
 
@@ -87,15 +89,41 @@ test.describe('Tier 1 — F66: A vote that opens and closes by itself', () => {
     await loginViaCasUI(page, PERSONAS.admin.id);
     await page.goto(`${e2eEnv.baseUrl}/voting`);
     await page.getByRole('button', { name: 'New vote' }).click();
-    await page.getByLabel('Name', { exact: true }).fill(name);
-    await expect(page.getByLabel('Visibility')).toHaveValue('draft');
-    await page.getByLabel('Visibility').selectOption('date');
-    await page.getByLabel('Publish at').fill(`${TOMORROW}T09:00`);
+    const dialog = page.getByRole('dialog', { name: 'New vote' });
+    const create = dialog.getByRole('button', { name: 'Create' });
+    const voteName = dialog.getByLabel('Name', { exact: true });
+    const rulesTab = dialog.getByRole('tab', { name: 'Rules' });
+    const advancedTab = dialog.getByRole('tab', { name: 'Advanced' });
+    await expect(dialog.getByLabel('Description')).toBeHidden();
+    await rulesTab.click();
+    await create.click();
+    await expect(voteName).toBeFocused();
+    await voteName.fill(name);
+    await advancedTab.click();
+    await expect(dialog.getByLabel('Visibility')).toHaveValue('draft');
+    await dialog.getByLabel('Description').fill('A vote to publish later');
+    await dialog.getByRole('switch', { name: 'Seats have different numbers of votes' }).check();
+    await dialog.getByLabel('Visibility').selectOption('date');
+    const publishAt = dialog.getByLabel('Publish at');
+    await publishAt.clear();
+    await rulesTab.click();
+    await create.click();
+    await expect(publishAt).toBeFocused();
+    await publishAt.fill(`${TOMORROW}T09:00`);
     await assertWcagAA(page, 'Form of a vote with a publication time');
-    await page.getByRole('button', { name: 'Create' }).click();
+    await rulesTab.click();
+    await create.click();
     await expect(page).toHaveURL(/\/manage$/);
     await expect(page.getByText(/Members will see this vote from .+9:00/)).toBeVisible();
     const id = page.url().split('/').at(-2) ?? '';
-    await deleteVotingSession(adminClient, id);
+    try {
+      const session = await adminClient.get(`/api/v1/voting-sessions/${id}`);
+      expect(session.body).toMatchObject({
+        description: 'A vote to publish later',
+        isWeighted: true,
+      });
+    } finally {
+      await deleteVotingSession(adminClient, id);
+    }
   });
 });

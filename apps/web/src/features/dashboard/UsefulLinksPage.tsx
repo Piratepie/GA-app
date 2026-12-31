@@ -1,213 +1,194 @@
 import type { UsefulLinkDto } from '@ga-app/shared';
-import { ArrowDown, ArrowUp, Bookmark, ExternalLink } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import {
+  AtSign,
+  BookOpen,
+  CirclePlay,
+  ClipboardList,
+  FileText,
+  FolderOpen,
+  Globe,
+  type LucideIcon,
+  MapPin,
+  MessagesSquare,
+  Plus,
+  Video,
+} from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { Section } from '@/components/layout/Section';
 import { EventField } from '@/components/publish/fields';
-import { ActionBar } from '@/components/ui/action-bar';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { DeleteDialog } from '@/components/ui/delete-dialog';
+import { Directory, DirectoryEntry } from '@/components/ui/directory';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/components/ui/toast';
+import { TextField } from '@/components/ui/fields';
+import { FormDialog } from '@/components/ui/form-dialog';
+import { IconTile, type Tone } from '@/components/ui/icon-tile';
+import { NotLoaded } from '@/components/ui/not-loaded';
+import { SortActions } from '@/components/ui/sort-actions';
 import { useAuth } from '@/lib/AuthContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useDeleteLink, useSaveLink, useSwapLinks, useUsefulLinks } from './api';
-import { AddButton, EditModeSwitch } from './SectionHeader';
+import { type LinkKind, linkKind } from './domain/linkKind';
+import { useDeleteLink, useSaveLink, useSwapLink, useUsefulLinks } from './queries';
 
 export function UsefulLinksPage() {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const [editMode, setEditMode] = useState(false);
-  const editing = editMode && can('dashboard.manage');
-  const errorMessage = useErrorMessage();
-  const { data, error, isLoading } = useUsefulLinks();
+  const canManage = can('dashboard.manage');
+  const { data, error } = useUsefulLinks();
   const remove = useDeleteLink();
   const [form, setForm] = useState<UsefulLinkDto | 'new' | null>(null);
   const [deleting, setDeleting] = useState<UsefulLinkDto | null>(null);
   const links = data?.links ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <Page isOverview>
       <PageHeader
         title={t('dashboard.links.title')}
-        intro={t('dashboard.links.intro')}
         actions={
-          can('dashboard.manage') && (
-            <div className="flex min-h-11 items-center gap-4">
-              <EditModeSwitch checked={editMode} onChange={setEditMode} />
-              {editing && (
-                <AddButton label={t('dashboard.links.new')} onClick={() => setForm('new')} />
-              )}
-            </div>
+          canManage && (
+            <Button onClick={() => setForm('new')}>
+              <Plus className="size-4" aria-hidden="true" />
+              {t('dashboard.links.new')}
+            </Button>
           )
         }
       />
-      {isLoading && <Skeleton className="h-24 w-full" />}
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
-      {data && links.length === 0 && (
-        <EmptyState icon={Bookmark}>{t('dashboard.links.empty')}</EmptyState>
-      )}
-      {links.length > 0 && (
-        <Card>
-          <ul className="divide-y divide-border">
-            {links.map((link, index) => (
-              <li key={link.id} className="px-4 py-1">
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-h-11 items-center gap-2 text-sm font-medium text-esn-cyan-text underline-offset-4 hover:underline"
-                >
-                  <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 break-words">{link.name}</span>
-                  {link.eventName && (
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {link.eventName}
-                    </span>
-                  )}
-                </a>
-                {editing && (
-                  <LinkActions
-                    link={link}
-                    previous={links[index - 1]}
-                    next={links[index + 1]}
-                    onEdit={() => setForm(link)}
-                    onDelete={() => setDeleting(link)}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {!data && <NotLoaded error={error} className="h-24" />}
+      {data && links.length === 0 && <EmptyState>{t('dashboard.links.empty')}</EmptyState>}
+      {groupByEvent(links).map(({ eventName, links: group }) => {
+        const directory = (
+          <Directory items={group}>
+            {(link, index) => (
+              <DirectoryEntry
+                title={link.name}
+                leading={<IconTile {...KINDS[linkKind(link.url)]} />}
+                url={link.url}
+                headingLevel={3}
+                actions={
+                  canManage && (
+                    <LinkActions
+                      link={link}
+                      previousId={group[index - 1]?.id}
+                      nextId={group[index + 1]?.id}
+                      onEdit={() => setForm(link)}
+                      onDelete={() => setDeleting(link)}
+                    />
+                  )
+                }
+              >
+                {t(`dashboard.links.kinds.${linkKind(link.url)}`)} · {hostOf(link.url)}
+              </DirectoryEntry>
+            )}
+          </Directory>
+        );
+        return (
+          <Section key={eventName} title={eventName || t('dashboard.links.general')}>
+            {directory}
+          </Section>
+        );
+      })}
       {form && (
         <LinkDialog {...(form === 'new' ? {} : { link: form })} onClose={() => setForm(null)} />
       )}
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t('dashboard.deleteTitle', { name: deleting?.name ?? '' })}
-        description={t('dashboard.deleteText')}
-        confirmLabel={t('common.delete')}
-        destructive
-        onClose={() => setDeleting(null)}
-        onConfirm={() => (deleting ? remove.mutateAsync(deleting.id) : Promise.resolve())}
-      />
-    </div>
+      {deleting && (
+        <DeleteDialog
+          title={t('dashboard.deleteTitle', { name: deleting.name })}
+          description={t('dashboard.deleteText')}
+          onClose={() => setDeleting(null)}
+          onDelete={() => remove.mutateAsync(deleting.id)}
+        />
+      )}
+    </Page>
   );
+}
+
+const KINDS = {
+  form: { icon: ClipboardList, tone: 'pink' },
+  document: { icon: FileText, tone: 'blue' },
+  folder: { icon: FolderOpen, tone: 'orange' },
+  meeting: { icon: Video, tone: 'green' },
+  video: { icon: CirclePlay, tone: 'pink' },
+  chat: { icon: MessagesSquare, tone: 'green' },
+  social: { icon: AtSign, tone: 'pink' },
+  map: { icon: MapPin, tone: 'orange' },
+  wiki: { icon: BookOpen, tone: 'blue' },
+  website: { icon: Globe, tone: 'cyan' },
+} as const satisfies Record<LinkKind, { icon: LucideIcon; tone: Tone }>;
+
+const hostOf = (url: string) => new URL(url).host.replace(/^www\./, '');
+
+/** What is always useful comes first, then the links of each event under its name. */
+function groupByEvent(links: readonly UsefulLinkDto[]) {
+  const names = [...new Set(links.map(({ eventName }) => eventName ?? ''))].sort(
+    (a, b) => Number(a !== '') - Number(b !== ''),
+  );
+  return names.map((eventName) => ({
+    eventName,
+    links: links.filter((link) => (link.eventName ?? '') === eventName),
+  }));
 }
 
 function LinkActions({
   link,
-  previous,
-  next,
+  previousId,
+  nextId,
   onEdit,
   onDelete,
 }: {
   link: UsefulLinkDto;
-  previous: UsefulLinkDto | undefined;
-  next: UsefulLinkDto | undefined;
+  previousId: string | undefined;
+  nextId: string | undefined;
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const { t } = useTranslation();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
-  const swap = useSwapLinks();
-  const swapWith = (other: UsefulLinkDto | undefined) => {
-    if (!other) return;
-    swap.mutate(
-      { id: link.id, otherLinkId: other.id },
-      { onError: (err) => notify(errorMessage(err), 'error') },
-    );
-  };
-  const { name } = link;
   return (
-    <div className="flex items-center gap-1 pb-2">
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label={t('dashboard.links.up', { name })}
-        disabled={!previous || swap.isPending}
-        onClick={() => swapWith(previous)}
-      >
-        <ArrowUp className="h-4 w-4" aria-hidden="true" />
-      </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label={t('dashboard.links.down', { name })}
-        disabled={!next || swap.isPending}
-        onClick={() => swapWith(next)}
-      >
-        <ArrowDown className="h-4 w-4" aria-hidden="true" />
-      </Button>
-      <ActionBar
-        isInRow
-        label={name}
-        more={[
-          { label: t('common.edit'), onSelect: onEdit },
-          { label: t('common.delete'), onSelect: onDelete, isDestructive: true },
-        ]}
-      />{' '}
-    </div>
+    <SortActions
+      name={link.name}
+      previousId={previousId}
+      nextId={nextId}
+      swap={useSwapLink(link.id)}
+      edit={{ onSelect: onEdit }}
+      onDelete={onDelete}
+    />
   );
 }
 
 function LinkDialog({ link, onClose }: { link?: UsefulLinkDto; onClose: () => void }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
   const save = useSaveLink(link?.id);
   const [name, setName] = useState(link?.name ?? '');
   const [url, setUrl] = useState(link?.url ?? 'https://');
   const [eventId, setEventId] = useState(link?.eventId ?? null);
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    save.mutate({ name, url, eventId }, { onSuccess: onClose });
-  };
+  const submit = () => save.mutateAsync({ name, url, eventId });
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogTitle>{t(link ? 'dashboard.links.edit' : 'dashboard.links.new')}</DialogTitle>
-        <form className="mt-4 space-y-4" onSubmit={submit}>
-          <Field id="link-name" label={t('dashboard.name')}>
-            <Input
-              id="link-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              maxLength={200}
-            />
-          </Field>
-          <Field id="link-url" label={t('dashboard.links.url')}>
-            <Input
-              id="link-url"
-              type="url"
-              pattern="https?://.+"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              required
-            />
-          </Field>
-          <EventField id="link-event" value={eventId} current={link} onChange={setEventId} />
-          {save.error && <Alert variant="error">{errorMessage(save.error)}</Alert>}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              {t(link ? 'common.save' : 'common.create')}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      title={t(link ? 'dashboard.links.edit' : 'dashboard.links.new')}
+      submitLabel={t(link ? 'common.save' : 'common.create')}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <TextField
+        id="link-name"
+        label={t('dashboard.name')}
+        value={name}
+        onChange={setName}
+        required
+        maxLength={200}
+      />
+      <TextField
+        id="link-url"
+        label={t('dashboard.links.url')}
+        type="url"
+        pattern="https?://.+"
+        value={url}
+        onChange={setUrl}
+        required
+      />
+      <EventField id="link-event" value={eventId} current={link} onChange={setEventId} />
+    </FormDialog>
   );
 }

@@ -58,10 +58,8 @@ test.describe('Tier 1 — F46: Procedural proposals', () => {
       const url = `${e2eEnv.baseUrl}/now?event=${event.id}`;
       await Promise.all([page.goto(url), nl.goto(url), it.goto(url)]);
 
-      const otherWays = 'Respond or make a proposal';
-      await Promise.all([nl.getByText(otherWays).click(), it.getByText(otherWays).click()]);
-
       // Only the chair sees a request to exclude somebody.
+      await it.getByRole('button', { name: 'More actions', exact: true }).click();
       await it.getByRole('button', { name: 'Make a procedural proposal' }).click();
       await it.getByRole('radio', { name: 'Exclude a participant' }).check();
       await it.getByLabel('Who, and why?').fill('Sam, for shouting');
@@ -71,14 +69,18 @@ test.describe('Tier 1 — F46: Procedural proposals', () => {
       await it.getByRole('button', { name: 'Send to the chair' }).click();
       await expect(page.getByText('Sam, for shouting')).toBeVisible();
 
+      await nl.getByRole('button', { name: 'More actions', exact: true }).click();
       await nl.getByRole('button', { name: 'Make a procedural proposal' }).click();
       await nl.getByRole('radio', { name: "Close the speakers' list" }).check();
       await nl.getByRole('button', { name: 'Send to the chair' }).click();
-      await expect(nl.getByText('1 waiting for the chair').first()).toBeVisible();
+      await expect(nl.getByRole('button', { name: 'Withdraw' })).toBeVisible();
       await expect(nl.getByText('Sam, for shouting')).toHaveCount(0);
 
-      // In the order in which they came in, the exclusion first
-      await page.getByRole('button', { name: 'Take up now' }).nth(1).click();
+      // An objection can send a proposal to close the speakers' list to a public vote.
+      await page
+        .getByRole('region', { name: "Close the speakers' list" })
+        .getByRole('button', { name: 'Take up now' })
+        .click();
       await it.getByRole('button', { name: 'I object' }).click();
       await expect(page.getByText('1 objection')).toBeVisible();
       await expect(page.getByRole('button', { name: 'No objections: adopt' })).toHaveCount(0);
@@ -111,7 +113,10 @@ test.describe('Tier 1 — F46: Procedural proposals', () => {
       await expect(nl.getByRole('button', { name: 'Ask for the floor' })).toBeDisabled();
 
       // On the big screen nobody is named, although the chair opened it.
-      await page.getByRole('button', { name: 'Take up now' }).click();
+      await page
+        .getByRole('region', { name: 'Exclude a participant' })
+        .getByRole('button', { name: 'Take up now' })
+        .click();
       await expect(projector.getByText('Exclude a participant')).toBeVisible();
       await expect(projector.getByText('Sam, for shouting')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'No objections: adopt' })).toHaveCount(0);

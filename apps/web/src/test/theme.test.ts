@@ -55,6 +55,14 @@ describe('theme', () => {
     it.each([
       ['foreground', 'background'],
       ['foreground', 'surface'],
+      ['foreground', 'workspace'],
+      ['foreground', 'accent-surface'],
+      ['muted-foreground', 'accent-surface'],
+      ['accent-foreground', 'accent-surface'],
+      ['rail-foreground', 'rail'],
+      ['rail-foreground', 'rail-active'],
+      ['rail-muted', 'rail'],
+      ['rail-selected-foreground', 'rail-selected'],
       ['muted-foreground', 'background'],
       ['muted-foreground', 'surface'],
       ['esn-cyan-text', 'background'],
@@ -79,6 +87,8 @@ describe('theme', () => {
     });
 
     it.each([
+      ['rail-focus', 'rail'],
+      ['rail-focus', 'rail-active'],
       ['success', 'track'],
       ['primary', 'track'],
       ['danger', 'danger-surface'],
@@ -94,6 +104,10 @@ describe('theme', () => {
       ).toBeGreaterThanOrEqual(3);
       expect(contrast(hexOf(theme, 'ring'), hexOf(theme, 'background'))).toBeGreaterThanOrEqual(3);
     });
+  });
+
+  it('has a pink on which white text can be read', () => {
+    expect(contrast('#ffffff', hexOf(light, 'esn-pink-fill'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(Object.entries(CATEGORY_COLOR_STYLES))('category %s is readable', (_name, style) => {

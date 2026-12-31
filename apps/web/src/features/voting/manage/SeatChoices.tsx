@@ -4,11 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { choiceClass } from '@/components/ui/choice';
 import { cn } from '@/lib/cn';
-
-/** Stands for an abstention, next to the real option ids. */
-export const ABSTAIN = 'abstain';
-/** Seat id to option id (or ABSTAIN). A seat that is missing did not vote. */
-export type SeatChoiceMap = Readonly<Record<string, string>>;
+import { ABSTAIN } from '../domain/abstain';
+import type { SeatChoiceMap } from '../domain/handCount';
 
 /** One ballot of a show of hands, written down seat by seat. */
 export function SeatChoices({
@@ -50,9 +47,9 @@ export function SeatChoices({
 
   return (
     <div className="space-y-3">
-      <dl className="flex flex-wrap gap-2 text-sm" aria-live="polite">
+      <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-live="polite">
         {options.map((option) => (
-          <div key={option.id} className="rounded-lg border border-border px-3 py-1.5">
+          <div key={option.id}>
             <dt className="inline">{option.label}: </dt>
             <dd className="inline font-semibold tabular-nums">{weightOf(option.id)}</dd>
           </div>
@@ -85,7 +82,7 @@ export function SeatChoices({
       <p className="hidden text-sm text-muted-foreground md:block">
         {t('voting.immediate.keyboardHint')}
       </p>
-      <ul ref={list} className="divide-y divide-border border-y border-border">
+      <ul ref={list}>
         {seats.map((seat, index) => (
           <li key={seat.id} className="py-2">
             <fieldset

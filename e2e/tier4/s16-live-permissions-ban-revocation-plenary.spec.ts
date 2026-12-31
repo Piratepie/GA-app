@@ -224,7 +224,9 @@ test.describe
           // Retains statutory voting seat access on mobile 390x844
           await loginAs(targetPage, PERSONAS.delegateIT.id);
           await targetPage.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
-          await expect(targetPage.getByText(`Statutory Resolution ${runId}`)).toBeVisible();
+          await expect(
+            targetPage.getByRole('group', { name: `Statutory Resolution ${runId}` }),
+          ).toBeVisible();
           await assertWcagAA(targetPage, 'S16 Banned Delegate Statutory Voting Mobile');
           expect(
             await targetPage.evaluate(

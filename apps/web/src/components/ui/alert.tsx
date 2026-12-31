@@ -11,18 +11,18 @@ export function Alert({
   variant?: 'error' | 'info' | 'success' | 'warning';
   title?: string;
   children: ReactNode;
-  className?: string;
+  className?: string | undefined;
 }) {
   const isUrgent = variant === 'error' || variant === 'warning';
   return (
     <div
       role={isUrgent ? 'alert' : 'status'}
       className={cn(
-        'flex items-start gap-3 rounded-lg border px-4 py-3 text-sm',
+        'flex items-start gap-3 rounded-control border px-3.5 py-3 text-sm',
         variant === 'error' && 'border-danger bg-danger-surface text-danger-text',
         variant === 'warning' && 'border-warning bg-warning-surface text-warning-text',
         variant === 'success' && 'border-success bg-success-surface text-success-text',
-        variant === 'info' && 'border-border bg-surface text-foreground',
+        variant === 'info' && 'border-transparent px-0 text-foreground',
         className,
       )}
     >

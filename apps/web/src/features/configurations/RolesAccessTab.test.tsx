@@ -58,110 +58,44 @@ function makeAdminConfig(): AdminConfiguration {
   };
 }
 
-describe('RolesAccessTab role mapping editor', () => {
+describe('RolesAccessTab', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('allows interactively typing commas to add multiple patterns and submits parsed array cleanly', async () => {
+  it('lets administrators revoke a legacy assignment without changing ESN role mapping', async () => {
     const user = userEvent.setup();
-    const submittedPayloads: Array<Record<string, unknown>> = [];
-    const baseConfig = makeAdminConfig();
-
+    const config = { ...makeAdminConfig(), dashboardManagers: ['former_manager'] };
+    const saved: unknown[] = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = typeof input === 'string' ? input : input.toString();
-      if (url.includes('/configurations/users')) {
-        return new Response(JSON.stringify({ users: [] }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
+      if (url.includes('/configurations/users')) return Response.json({ users: [] });
       if (url.endsWith('/configurations') && init?.method === 'PATCH') {
-        const parsed = JSON.parse(String(init.body)) as Record<string, unknown>;
-        submittedPayloads.push(parsed);
-        return new Response(
-          JSON.stringify({
-            ...baseConfig,
-            roleMapping: parsed.roleMapping,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        );
+        saved.push(JSON.parse(String(init.body)));
+        return Response.json({ ...config, dashboardManagers: [] });
       }
       return new Response('{}', { status: 404 });
     });
-
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
-      <QueryClientProvider client={qc}>
+      <QueryClientProvider client={queryClient}>
         <ToastProvider>
-          <RolesAccessTab config={baseConfig} />
+          <RolesAccessTab config={config} />
         </ToastProvider>
       </QueryClientProvider>,
     );
 
-    const nationalBoardInput = screen.getByLabelText('National Boards') as HTMLInputElement;
-    expect(nationalBoardInput.value).toBe(ESN_DEFAULT_ROLE_MAP.NATIONAL_BOARD.join(', '));
-
-    // Type a comma + second pattern interactively — comma must NOT disappear!
-    await user.type(nationalBoardInput, ', national.president');
-    expect(nationalBoardInput.value).toBe(
-      [...ESN_DEFAULT_ROLE_MAP.NATIONAL_BOARD, 'national.president'].join(', '),
+    await user.click(screen.getByRole('tab', { name: 'Exceptions' }));
+    expect(screen.queryByRole('tab', { name: 'ESN roles' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Add to Home page managers' }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Remove former_manager from Home page managers' }),
     );
-
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
-
-    await waitFor(() => {
-      expect(submittedPayloads).toHaveLength(1);
-    });
-    const roleMapping = submittedPayloads[0]?.roleMapping as Record<string, string[]>;
-    expect(roleMapping).toEqual({
-      NATIONAL_BOARD: [...ESN_DEFAULT_ROLE_MAP.NATIONAL_BOARD, 'national.president'],
-    });
-  });
-
-  it('allows clearing a role mapping field, blocks empty submit with inline alert, and resets via Reset to ESN defaults', async () => {
-    const user = userEvent.setup();
-    const baseConfig = makeAdminConfig();
-    const saveSpy = vi.fn();
-
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const url = typeof input === 'string' ? input : input.toString();
-      if (url.includes('/configurations/users')) {
-        return new Response(JSON.stringify({ users: [] }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      if (url.endsWith('/configurations') && init?.method === 'PATCH') {
-        saveSpy();
-        return new Response(JSON.stringify(baseConfig), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      return new Response('{}', { status: 404 });
-    });
-
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <ToastProvider>
-          <RolesAccessTab config={baseConfig} />
-        </ToastProvider>
-      </QueryClientProvider>,
+    await waitFor(() =>
+      expect(saved).toEqual([{ dashboardManagers: { add: [], remove: ['former_manager'] } }]),
     );
-
-    const nationalBoardInput = screen.getByLabelText('National Boards') as HTMLInputElement;
-    await user.clear(nationalBoardInput);
-    expect(nationalBoardInput.value).toBe('');
-
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
-
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/National Boards/);
-    expect(saveSpy).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole('button', { name: /Reset to ESN defaults/i }));
-    expect(nationalBoardInput.value).toBe(ESN_DEFAULT_ROLE_MAP.NATIONAL_BOARD.join(', '));
   });
 });

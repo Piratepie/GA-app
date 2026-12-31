@@ -1,32 +1,35 @@
-import type { VotingSessionDto } from '@ga-app/shared';
+import { type VotingSessionDto, VotingSessionStatus, VotingSessionType } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { PageHeader } from '@/components/layout/PageHeader';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { ActionBar } from '@/components/ui/action-bar';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { buttonVariants } from '@/components/ui/button';
+import { DeleteDialog } from '@/components/ui/delete-dialog';
+import { EditButton } from '@/components/ui/edit-button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabSet } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/AuthContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
+import { useNotifyError } from '@/lib/useNotifyError';
+import { usePageTab } from '@/lib/usePageTab';
+import { VotePage } from '../components/VotePage';
+import { canInVote, VotingAction } from '../domain/access';
+import { isOver, type SessionAction } from '../domain/session';
 import {
-  type SessionAction,
   useDeleteSession,
   useSessionAction,
   useSessionUpdates,
   useUpdateSession,
   useVotingSession,
-} from '../api';
-import { SessionStatusBadge, SessionTypeBadge } from '../components/SessionBadges';
-import { sessionRights } from '../permissions';
+} from '../queries';
 import { AttendanceTab } from './AttendanceTab';
 import { BallotsTab } from './BallotsTab';
 import { ControlTab } from './ControlTab';
+import { DetailsTab } from './DetailsTab';
 import { ImmediateTab } from './ImmediateTab';
+import { RoleNote } from './RoleNote';
 import { SessionFormDialog } from './SessionFormDialog';
 import { VotersTab } from './VotersTab';
 
@@ -42,57 +45,48 @@ export function ManageSessionPage() {
 
 function ManageSession({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
-  const mainTab = {
-    FORM_PUBLIC: { label: t('voting.tabs.control'), content: <ControlTab session={session} /> },
-    FORM_SECRET: { label: t('voting.tabs.control'), content: <ControlTab session={session} /> },
-    IMMEDIATE: { label: t('voting.tabs.count'), content: <ImmediateTab session={session} /> },
+  const control = {
+    label: t(`voting.tabs.${session.status}`),
+    content: <ControlTab session={session} />,
+  };
+  const main = {
+    FORM_PUBLIC: control,
+    FORM_SECRET: control,
+    // A count that is not saved yet survives a look at the voters.
+    IMMEDIATE: {
+      label: t('voting.tabs.count'),
+      content: <ImmediateTab session={session} />,
+      keepMounted: true,
+    },
     ROLL_CALL: { label: t('voting.tabs.attendance'), content: <AttendanceTab session={session} /> },
   }[session.type];
-  const tabs = ['main', ...(session.type === 'ROLL_CALL' ? [] : ['ballots']), 'voters'];
-  const [params, setParams] = useSearchParams();
-  const wanted = params.get('tab') ?? '';
-  const tab = tabs.includes(wanted) ? wanted : 'main';
+  const ballots = {
+    id: 'ballots',
+    label: t('voting.tabs.ballots'),
+    count: session.ballots.length,
+    content: <BallotsTab session={session} />,
+  };
+  const tabs = [
+    { id: 'main', ...main },
+    ...(session.type === VotingSessionType.ROLL_CALL ? [] : [ballots]),
+    {
+      id: 'voters',
+      label: t('voting.tabs.voters'),
+      count: session.tickets.length,
+      content: <VotersTab session={session} />,
+    },
+    { id: 'details', label: t('voting.tabs.details'), content: <DetailsTab session={session} /> },
+  ];
+  const [tab, openTab] = usePageTab(tabs);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={session.name}
-        back={{ to: '/voting', label: t('voting.back') }}
-        badges={
-          <>
-            <SessionStatusBadge session={session} />
-            <SessionTypeBadge type={session.type} />
-          </>
-        }
-      >
-        <SessionActions session={session} />
-      </PageHeader>
-
-      <Tabs
-        value={tab}
-        onValueChange={(next) => setParams(next === 'main' ? {} : { tab: next }, { replace: true })}
-      >
-        <TabsList>
-          <TabsTrigger value="main">{mainTab.label}</TabsTrigger>
-          {session.type !== 'ROLL_CALL' && (
-            <TabsTrigger value="ballots">{t('voting.tabs.ballots')}</TabsTrigger>
-          )}
-          <TabsTrigger value="voters">{t('voting.tabs.voters')}</TabsTrigger>
-        </TabsList>
-        {/* A count that is not saved yet survives a look at the voters. */}
-        <TabsContent value="main" keepMounted={session.type === 'IMMEDIATE'}>
-          {mainTab.content}
-        </TabsContent>
-        {session.type !== 'ROLL_CALL' && (
-          <TabsContent value="ballots">
-            <BallotsTab session={session} />
-          </TabsContent>
-        )}
-        <TabsContent value="voters">
-          <VotersTab session={session} />
-        </TabsContent>
-      </Tabs>
-    </div>
+    <VotePage
+      session={session}
+      actions={<SessionActions session={session} />}
+      intro={<RoleNote session={session} />}
+    >
+      <TabSet tabs={tabs} value={tab} onValueChange={openTab} />
+    </VotePage>
   );
 }
 
@@ -110,23 +104,19 @@ function DeleteSessionDialog({
   const [agreed, setAgreed] = useState(false);
   // The count of a show of hands is only known in its own tab
   const mayHaveVotes =
-    session.type === 'IMMEDIATE' ||
-    session.status === 'ENDED' ||
-    session.status === 'PUBLISHED' ||
+    session.type === VotingSessionType.IMMEDIATE ||
+    isOver(session) ||
     session.tickets.some((ticket) => ticket.votedAt || ticket.presentAt);
 
   return (
-    <ConfirmDialog
-      open
+    <DeleteDialog
       title={t('voting.manage.deleteTitle')}
       description={t(
         mayHaveVotes ? 'voting.manage.deleteVotesDescription' : 'voting.manage.deleteDescription',
         { name: session.name },
       )}
-      confirmLabel={t('common.delete')}
-      destructive
       disabled={mayHaveVotes && !agreed}
-      onConfirm={async () => {
+      onDelete={async () => {
         await deleteSession.mutateAsync();
         navigate('/voting');
       }}
@@ -138,17 +128,17 @@ function DeleteSessionDialog({
           <Label htmlFor="delete-agreed">{t('voting.manage.deleteAgree')}</Label>
         </div>
       )}
-    </ConfirmDialog>
+    </DeleteDialog>
   );
 }
 
 function SessionActions({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const { canSetUp } = sessionRights(session);
+  const canSetUp = canInVote(session, VotingAction.SetUp);
   const { notify } = useToast();
   const navigate = useNavigate();
-  const errorMessage = useErrorMessage();
+  const notifyError = useNotifyError();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const updateSession = useUpdateSession(session.id);
@@ -161,7 +151,7 @@ function SessionActions({ session }: { session: VotingSessionDto }) {
       notify(t('voting.manage.done'), 'success');
       onDone?.(result);
     } catch (err) {
-      notify(errorMessage(err), 'error');
+      notifyError(err);
     }
   };
 
@@ -175,12 +165,12 @@ function SessionActions({ session }: { session: VotingSessionDto }) {
             onSelect: () => void run('duplicate', (copy) => navigate(`/voting/${copy.id}/manage`)),
           },
           canSetUp &&
-            session.status !== 'OPEN' && {
+            session.status !== VotingSessionStatus.OPEN && {
               label: t(session.archivedAt ? 'common.unarchive' : 'common.archive'),
               onSelect: () => void run(session.archivedAt ? 'unarchive' : 'archive'),
             },
           can('voting.delete') &&
-            session.status !== 'OPEN' && {
+            session.status !== VotingSessionStatus.OPEN && {
               label: t('common.delete'),
               onSelect: () => setDeleting(true),
               isDestructive: true,
@@ -191,9 +181,7 @@ function SessionActions({ session }: { session: VotingSessionDto }) {
           {t('voting.manage.memberView')}
         </Link>
         {canSetUp && isEditable && (
-          <Button variant="outline" onClick={() => setEditing(true)}>
-            {t('voting.manage.editDetails')}
-          </Button>
+          <EditButton label={t('voting.manage.editDetails')} onClick={() => setEditing(true)} />
         )}
       </ActionBar>
       {editing && (

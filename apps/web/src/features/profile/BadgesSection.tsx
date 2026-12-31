@@ -1,67 +1,69 @@
 import type { BadgeDto, UserBadgeDto } from '@ga-app/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { BadgeImage } from '@/components/badges/BadgeImage';
 import { badgeRule } from '@/components/badges/badgeRule';
-import { Alert } from '@/components/ui/alert';
+import { Section } from '@/components/layout/Section';
 import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
+import { buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
-import { apiGet } from '@/lib/api';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { useAuth } from '@/lib/AuthContext';
 import { formatDate } from '@/lib/dates';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { BadgesToEarn } from './BadgesToEarn';
+import { useAllBadges, useMarkBadgeSeen, useMyBadges } from './queries';
 
-const MY_BADGES = ['badges', 'mine'] as const;
-
+/** Only the badges somebody has. Which others there are stays a surprise. */
 export function BadgesSection() {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
-  const { data, error } = useQuery({
-    queryKey: MY_BADGES,
-    queryFn: () => apiGet<{ badges: UserBadgeDto[] }>('/users/me/badges'),
-    staleTime: 0,
-  });
-  const all = useQuery({
-    queryKey: ['badges', 'all'],
-    queryFn: () => apiGet<{ badges: BadgeDto[] }>('/badges'),
-  });
+  const { can } = useAuth();
+  const { data, error } = useMyBadges();
+  const all = useAllBadges();
   const openError = error ?? all.error;
   const [opened, setOpened] = useState<UserBadgeDto | null>(null);
 
   return (
-    <section aria-labelledby="badges" className="space-y-3">
-      <h2 id="badges" className="text-xl font-bold">
-        {t('badges.title')}
-      </h2>
-      {openError && <Alert variant="error">{errorMessage(openError)}</Alert>}
-      {data?.badges.length === 0 && <EmptyState icon={Award}>{t('badges.empty')}</EmptyState>}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {data?.badges.map((badge) => (
-          <li key={badge.badgeId}>
-            <button
-              type="button"
-              onClick={() => setOpened(badge)}
-              className="h-full w-full cursor-pointer rounded-xl"
+    <>
+      <Section
+        title={t('badges.title')}
+        actions={
+          can('badges.manage') && (
+            <Link
+              to="/configurations?tab=badges"
+              className={buttonVariants({ variant: 'outline' })}
             >
-              <Card className="flex h-full flex-col items-center gap-2 p-5 text-center transition-colors hover:border-primary">
-                <BadgeImage url={badge.imageUrl} />
-                <span className="w-full text-sm font-semibold break-words">{badge.name}</span>
-                {!badge.firstSeenAt && <Badge variant="default">{t('badges.unseen')}</Badge>}
-              </Card>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {data && all.data && (
-        <BadgesToEarn
-          badges={all.data.badges}
-          earnedIds={new Set(data.badges.map((badge) => badge.badgeId))}
-        />
-      )}
+              {t('configurations.badges.manage')}
+            </Link>
+          )
+        }
+      >
+        <ErrorAlert error={openError} />
+        {data?.badges.length === 0 && <EmptyState>{t('badges.empty')}</EmptyState>}
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-4 empty:hidden sm:grid-cols-3 xl:grid-cols-4">
+          {data?.badges.map((badge) => (
+            <li key={badge.badgeId} className="min-w-0">
+              <button
+                type="button"
+                onClick={() => setOpened(badge)}
+                className="group flex h-full w-full cursor-pointer flex-col items-center gap-2 rounded-control px-2 py-3 text-center hover:bg-workspace"
+              >
+                <BadgeImage url={badge.imageUrl} className="size-24 sm:size-28" />
+                <span className="max-w-full font-semibold wrap-anywhere group-hover:underline">
+                  {badge.name}
+                </span>
+                {badge.firstSeenAt ? (
+                  <span className="text-sm text-muted-foreground">
+                    {formatDate(badge.earnedAt)}
+                  </span>
+                ) : (
+                  <Badge variant="default">{t('badges.unseen')}</Badge>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Section>
       {opened && (
         <BadgeDialog
           badge={opened}
@@ -69,7 +71,7 @@ export function BadgesSection() {
           onClose={() => setOpened(null)}
         />
       )}
-    </section>
+    </>
   );
 }
 
@@ -84,35 +86,29 @@ function BadgeDialog({
 }) {
   const { t } = useTranslation();
   const rule = definition && badgeRule(t, definition);
-  const queryClient = useQueryClient();
-  const { badgeId } = badge;
-
-  // Asking for a badge is what marks it as seen, so the celebration shows once
-  useEffect(() => {
-    apiGet<UserBadgeDto>(`/users/me/badges/${encodeURIComponent(badgeId)}`)
-      .then(() => queryClient.invalidateQueries({ queryKey: MY_BADGES }))
-      .catch(() => {
-        // It stays marked as new, which is harmless
-      });
-  }, [badgeId, queryClient]);
+  useMarkBadgeSeen(badge.badgeId);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-sm">
-        <div className="flex flex-col items-center gap-3 text-center">
+      <DialogContent className="sm:max-w-md">
+        <div className="flex flex-col items-center gap-4 pt-4 pb-2 text-center">
           <BadgeImage
             url={badge.imageUrl}
-            className={badge.firstSeenAt ? 'h-36 w-36' : 'h-36 w-36 badge-celebration'}
+            className={badge.firstSeenAt ? 'size-44' : 'size-44 badge-celebration'}
           />
-          {!badge.firstSeenAt && (
-            <p className="font-semibold text-esn-pink-text">{t('badges.congratulations')}</p>
-          )}
-          <DialogTitle className="pr-0">{badge.name}</DialogTitle>
-          <DialogDescription>{badge.description}</DialogDescription>
-          {rule && <p className="text-sm">{t('badges.howTo', { rule })}</p>}
-          <p className="text-xs text-muted-foreground">
-            {t('badges.earnedOn', { date: formatDate(badge.earnedAt) })}
-          </p>
+          <div className="space-y-1">
+            {!badge.firstSeenAt && (
+              <p className="font-semibold text-esn-pink-text">{t('badges.congratulations')}</p>
+            )}
+            <DialogTitle className="pe-0 text-2xl wrap-anywhere">{badge.name}</DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              {t('badges.earnedOn', { date: formatDate(badge.earnedAt) })}
+            </p>
+          </div>
+          <DialogDescription className="text-base text-foreground">
+            {badge.description}
+          </DialogDescription>
+          {rule && <p className="text-sm text-muted-foreground">{t('badges.howTo', { rule })}</p>}
         </div>
       </DialogContent>
     </Dialog>

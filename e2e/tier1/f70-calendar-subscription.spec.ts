@@ -1,7 +1,7 @@
 import { assertWcagAA, e2eEnv, expect, loginViaCasUI, PERSONAS, test } from '../fixtures/index.js';
 
 test.describe('Tier 1 — F70: The calendar in your own calendar', () => {
-  test('T1-F70-01: A delegate gets an address that calendar apps can read, and stops it again @m6 @ui @a11y', async ({
+  test('T1-F70-01: A delegate connects Google Calendar, which can read the dates, and disconnects it again @m6 @ui @a11y', async ({
     browser,
     clientAs,
     anonClient,
@@ -14,42 +14,50 @@ test.describe('Tier 1 — F70: The calendar in your own calendar', () => {
     });
     const context = await browser.newContext({
       viewport: { width: 360, height: 740 },
-      permissions: ['clipboard-read', 'clipboard-write'],
     });
+    // The real Google stays out of the test
+    await context.route('https://calendar.google.com/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>Google Calendar</title>' }),
+    );
     const page = await context.newPage();
     try {
       await loginViaCasUI(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/calendar`);
-      await page.getByRole('link', { name: 'Show in my own calendar' }).click();
-      await page.getByRole('button', { name: 'Get my address' }).click();
-      await page.getByText('Another calendar app').click();
-      const address = await page.getByLabel('Your address').inputValue();
-      const webcal = address.replace(/^https?:/, 'webcal:');
-      await expect(page.getByRole('link', { name: 'Add to Google Calendar' })).toHaveAttribute(
-        'href',
-        `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`,
-      );
+      await page.getByRole('button', { name: 'Connect a calendar' }).click();
+      const connect = page.getByRole('dialog', { name: 'Connect a calendar' });
+      // Bringing a calendar into the app is for the team
       await expect(
-        page.getByRole('link', { name: 'Open in Apple Calendar or Outlook' }),
-      ).toHaveAttribute('href', webcal);
-      await page.getByText('Good to know').click();
-      await expect(page.getByText(/That can take a day/)).toBeVisible();
-      await assertWcagAA(page, 'Show in my own calendar');
+        connect.getByRole('button', { name: /Google Calendar in this app/ }),
+      ).toHaveCount(0);
+      const connected = connect.getByText('Your calendar apps can read the dates of this app.');
+      for (const name of ['Google Calendar', 'Apple Calendar', 'Outlook']) {
+        await expect(connect.getByRole('button', { name: `Connect ${name}` })).toBeVisible();
+      }
+      await expect(connected).toHaveCount(0);
+      await assertWcagAA(page, 'Connect a calendar');
 
-      await page.getByRole('button', { name: 'Copy address' }).click();
-      await expect(page.getByText(/^Address copied/)).toBeVisible();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
-
-      const { pathname } = new URL(address);
-      const file = await anonClient.get<string>(pathname);
+      // Google opens in a window of its own, with the address filled in
+      const [google] = await Promise.all([
+        context.waitForEvent('page'),
+        connect.getByRole('button', { name: 'Connect Google Calendar' }).click(),
+      ]);
+      await google.waitForURL(/^https:\/\/calendar\.google\.com\/calendar\/render\?cid=webcal/);
+      const address = new URL(new URL(google.url()).searchParams.get('cid') ?? '');
+      await google.close();
+      await expect(connected).toBeVisible();
+      await assertWcagAA(page, 'A connected calendar');
+      const file = await anonClient.get<string>(address.pathname);
       expect(file.status).toBe(200);
       expect(String(file.body)).toContain('SUMMARY:Bring your flag');
 
-      await page.getByText('Stop sharing').click();
-      await page.getByRole('button', { name: 'Stop my address' }).click();
-      await page.getByRole('dialog').getByRole('button', { name: 'Stop sharing' }).click();
-      await expect(page.getByRole('button', { name: 'Get my address' })).toBeVisible();
-      expect((await anonClient.get(pathname)).status).toBe(404);
+      await connect.getByRole('button', { name: 'Disconnect', exact: true }).click();
+      await page
+        .getByRole('dialog', { name: 'Disconnect your calendars?' })
+        .getByRole('button', { name: 'Disconnect', exact: true })
+        .click();
+      await expect(connect.getByRole('button', { name: 'Connect Google Calendar' })).toBeVisible();
+      await expect(connected).toHaveCount(0);
+      expect((await anonClient.get(address.pathname)).status).toBe(404);
     } finally {
       await context.close();
       await delegate.delete('/api/v1/calendar/subscription');

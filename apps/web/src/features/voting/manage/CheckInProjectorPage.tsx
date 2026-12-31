@@ -5,7 +5,7 @@ import { ProjectorFrame, ProjectorMessage } from '@/components/layout/ProjectorF
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { useEventOptions } from '@/lib/useEventOptions';
 import { usePageTitle } from '@/lib/usePageTitle';
-import { useRollCallQr, useVotingSession } from '../api';
+import { useRollCallQr, useVotingSession } from '../queries';
 import { CheckInCode } from './CheckInCode';
 
 /** The code of a roll call for the whole room. */
@@ -22,10 +22,14 @@ export function CheckInProjectorPage() {
   return (
     <ProjectorFrame eventName={event?.name} onClose={`/voting/${id}/manage`}>
       {session && qr.data && !problem ? (
-        <div className="m-auto flex flex-col items-center gap-6 text-center">
-          <h1 className="text-4xl font-bold break-words lg:text-6xl">{session.name}</h1>
-          <CheckInCode qr={qr.data} />
-          <p className="text-lg text-muted-foreground lg:text-2xl">
+        <div className="m-auto grid w-full max-w-5xl items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-10">
+          <h1 className="font-display text-center text-4xl font-bold wrap-anywhere lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left lg:text-6xl">
+            {session.name}
+          </h1>
+          <div className="min-w-0 text-center lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <CheckInCode qr={qr.data} />
+          </div>
+          <p className="max-w-prose text-center text-2xl text-muted-foreground lg:col-start-1 lg:row-start-2 lg:self-start lg:text-left">
             {t('voting.rollCall.qrHint', { seconds: ROLL_CALL_QR_WINDOW_SECONDS })}
           </p>
         </div>

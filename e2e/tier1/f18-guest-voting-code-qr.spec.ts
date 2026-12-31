@@ -162,7 +162,7 @@ test.describe('Tier 1 — F18: Guest One-Time 128-bit Code / QR Fallback', () =>
         `${e2eEnv.baseUrl}/vote/${session.id}?code=${encodeURIComponent(genRes.body.code)}`,
       );
       expect(page.url()).not.toContain('/auth');
-      await expect(page.getByText(`Guest Motion ${runId}`)).toBeVisible();
+      await expect(page.getByRole('group', { name: `Guest Motion ${runId}` })).toBeVisible();
       await page.getByRole('radio', { name: 'Yes' }).click();
       await page.getByRole('button', { name: /submit/i }).click();
       await page

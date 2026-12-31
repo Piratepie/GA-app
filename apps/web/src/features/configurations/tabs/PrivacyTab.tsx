@@ -1,29 +1,47 @@
 import { type AdminConfiguration, formatUserOrigin, type UserSummaryDto } from '@ga-app/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { TextField } from '@/components/ui/fields';
+import { TabSet } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
-import { apiDelete } from '@/lib/api';
 import { formatDate } from '@/lib/dates';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { usePostponeDeletion, useUpdateConfig } from '../api';
+import { useNotifyError } from '@/lib/useNotifyError';
 import { MemberSearch } from '../MemberSearch';
+import { useDeleteMember, usePostponeDeletion, useUpdateConfig } from '../queries';
+import { SettingChoice } from '../SettingChoice';
 import { SettingGroup, SettingRow } from '../SettingRows';
 
 export function PrivacyTab({ config }: { config: AdminConfiguration }) {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState('retention');
   return (
-    <div className="space-y-8">
-      <PeriodsForm config={config} />
-      <SmallGroupsCard config={config} />
-      <RemoveMemberCard />
-    </div>
+    <TabSet
+      value={tab}
+      onValueChange={setTab}
+      tabs={[
+        {
+          id: 'retention',
+          label: t('configurations.privacy.retentionTab'),
+          content: <PeriodsForm config={config} />,
+          keepMounted: true,
+        },
+        {
+          id: 'statistics',
+          label: t('statistics.title'),
+          content: <SmallGroupsForm config={config} />,
+          keepMounted: true,
+        },
+        {
+          id: 'member',
+          label: t('configurations.privacy.memberTab'),
+          content: <RemoveMemberSection />,
+        },
+      ]}
+    />
   );
 }
 
@@ -45,7 +63,7 @@ function PeriodsForm({ config }: { config: AdminConfiguration }) {
   const { notify } = useToast();
   const updateConfig = useUpdateConfig();
   const postpone = usePostponeDeletion();
-  const errorMessage = useErrorMessage();
+  const notifyError = useNotifyError();
   const [changes, setChanges] = useState<
     Partial<Pick<AdminConfiguration, (typeof PERIODS)[number]['key']>>
   >({});
@@ -67,7 +85,7 @@ function PeriodsForm({ config }: { config: AdminConfiguration }) {
           t('configurations.privacy.postponed', { date: formatDate(until, config.timezone) }),
           'success',
         ),
-      onError: (error) => notify(errorMessage(error), 'error'),
+      onError: notifyError,
     });
 
   return (
@@ -76,7 +94,7 @@ function PeriodsForm({ config }: { config: AdminConfiguration }) {
         title={t('configurations.privacy.retentionTitle')}
         text={t('configurations.privacy.retentionDescription')}
       >
-        <div className="space-y-3 bg-surface p-4 text-sm">
+        <div className="space-y-2 py-2.5 text-sm">
           <p>
             {!from
               ? t('configurations.privacy.retentionNone')
@@ -108,22 +126,22 @@ function PeriodsForm({ config }: { config: AdminConfiguration }) {
               hint={t(`configurations.privacy.${period.name}Hint`)}
               isWide
             >
-              <Select
+              <SettingChoice
                 id={period.key}
-                value={values[period.key] ?? ''}
-                onChange={(event) =>
-                  setChanges({ ...changes, [period.key]: Number(event.target.value) || null })
+                value={String(values[period.key] ?? '')}
+                onChange={(value) =>
+                  setChanges({ ...changes, [period.key]: Number(value) || null })
                 }
-              >
-                {options.map((count) => (
-                  <option key={count} value={count}>
-                    {t('configurations.privacy.months', { count })}
-                  </option>
-                ))}
-                {'canKeep' in period && (
-                  <option value="">{t('configurations.privacy.accountsKeep')}</option>
-                )}
-              </Select>
+                options={[
+                  ...options.map((count) => ({
+                    value: String(count),
+                    label: t('configurations.privacy.months', { count }),
+                  })),
+                  ...('canKeep' in period
+                    ? [{ value: '', label: t('configurations.privacy.accountsKeep') }]
+                    : []),
+                ]}
+              />
             </SettingRow>
           );
         })}
@@ -144,11 +162,10 @@ function PeriodsForm({ config }: { config: AdminConfiguration }) {
   );
 }
 
-function SmallGroupsCard({ config }: { config: AdminConfiguration }) {
+function SmallGroupsForm({ config }: { config: AdminConfiguration }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const updateConfig = useUpdateConfig();
-  const errorMessage = useErrorMessage();
   const current = String(config.statisticsSmallestGroup);
   const [edited, setEdited] = useState<string>();
   const size = edited ?? current;
@@ -161,67 +178,59 @@ function SmallGroupsCard({ config }: { config: AdminConfiguration }) {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('configurations.privacy.smallGroupsTitle')}</CardTitle>
-        <CardDescription>{t('configurations.privacy.smallGroupsDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form className="space-y-4" onSubmit={(event) => void save(event).catch(() => {})}>
-          <div className="max-w-sm">
-            <Field
-              id="smallest-group"
-              label={t('configurations.privacy.smallestGroup')}
-              hint={t('configurations.privacy.smallestGroupHint')}
-            >
-              <Input
-                id="smallest-group"
-                type="number"
-                inputMode="numeric"
-                required
-                min={1}
-                max={50}
-                value={size}
-                onChange={(event) => setEdited(event.target.value)}
-              />
-            </Field>
-          </div>
-          {updateConfig.error && <Alert variant="error">{errorMessage(updateConfig.error)}</Alert>}
-          <Button type="submit" disabled={size === current || updateConfig.isPending}>
-            {t('configurations.privacy.saveSmallestGroup')}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <PrivacySection
+      id="privacy-small-groups"
+      title={t('configurations.privacy.smallGroupsTitle')}
+      description={t('configurations.privacy.smallGroupsDescription')}
+    >
+      <form className="min-w-0 space-y-4" onSubmit={(event) => void save(event).catch(() => {})}>
+        <div className="max-w-sm">
+          <TextField
+            id="smallest-group"
+            label={t('configurations.privacy.smallestGroup')}
+            hint={t('configurations.privacy.smallestGroupHint')}
+            type="number"
+            inputMode="numeric"
+            required
+            min={1}
+            max={50}
+            value={size}
+            onChange={setEdited}
+          />
+        </div>
+        <ErrorAlert error={updateConfig.error} />
+        <Button type="submit" disabled={size === current || updateConfig.isPending}>
+          {t('configurations.privacy.saveSmallestGroup')}
+        </Button>
+      </form>
+    </PrivacySection>
   );
 }
 
-function RemoveMemberCard() {
+function RemoveMemberSection() {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const queryClient = useQueryClient();
+  const deleteMember = useDeleteMember();
   const [member, setMember] = useState<UserSummaryDto | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   const remove = async () => {
     if (!member) return;
-    await apiDelete(`/users/${encodeURIComponent(member.id)}`);
+    await deleteMember.mutateAsync(member.id);
     notify(t('configurations.privacy.removed', { name: member.name }), 'success');
     setMember(null);
-    // Their name can be on any screen.
-    await queryClient.invalidateQueries();
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('configurations.privacy.removeTitle')}</CardTitle>
-        <CardDescription>{t('configurations.privacy.removeDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <PrivacySection
+      id="privacy-remove-member"
+      title={t('configurations.privacy.removeTitle')}
+      description={t('configurations.privacy.removeDescription')}
+    >
+      <div className="min-w-0 space-y-4">
         <MemberSearch id="privacy-member" selected={member} onSelect={setMember} />
         {member && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-danger-surface p-3">
             <p className="text-sm">
               <span className="font-semibold">{member.name}</span>{' '}
               <span className="text-muted-foreground">
@@ -242,7 +251,35 @@ function RemoveMemberCard() {
           onConfirm={remove}
           onClose={() => setConfirming(false)}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </PrivacySection>
+  );
+}
+
+/** What it is about at the left, and what somebody can do about it at the right. */
+function PrivacySection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className="grid items-start gap-4 lg:grid-cols-[minmax(10rem,1fr)_minmax(0,3fr)] lg:gap-7"
+    >
+      <div className="space-y-1">
+        <h2 id={id} className="text-lg font-semibold">
+          {title}
+        </h2>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </section>
   );
 }

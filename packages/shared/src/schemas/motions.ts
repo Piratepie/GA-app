@@ -11,6 +11,7 @@ export const MotionKindSchema = z.enum([
   'EXCLUDE',
 ]);
 export type MotionKind = z.infer<typeof MotionKindSchema>;
+export const MotionKind = MotionKindSchema.enum;
 
 /**
  * WAITING until the chair takes it up. While it is OPEN people can object, and with an objection it
@@ -26,6 +27,7 @@ export const MotionStatusSchema = z.enum([
   'DISMISSED',
 ]);
 export type MotionStatus = z.infer<typeof MotionStatusSchema>;
+export const MotionStatus = MotionStatusSchema.enum;
 
 /** These say nothing without an explanation: which change, or which person. */
 export const MOTIONS_WITH_REQUIRED_TEXT: readonly MotionKind[] = ['CHANGE_AGENDA', 'EXCLUDE'];

@@ -76,7 +76,7 @@ test.describe('Tier 4 — S04: External Guest Voter 128-Bit One-Time Code & QR F
       await guestPage.goto(
         `${e2eEnv.baseUrl}/vote/${session.id}?code=${encodeURIComponent(gen.body.code)}`,
       );
-      await expect(guestPage.getByText(`Partner Motion ${runId}`)).toBeVisible();
+      await expect(guestPage.getByRole('group', { name: `Partner Motion ${runId}` })).toBeVisible();
       await assertWcagAA(guestPage, 'S04 Guest Voting Mobile');
       expect(
         await guestPage.evaluate(

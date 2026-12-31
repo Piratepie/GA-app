@@ -1,62 +1,67 @@
-import { MIN_SESSION_DURATION_MINUTES, type VotingSessionDto } from '@ga-app/shared';
+import {
+  MIN_SESSION_DURATION_MINUTES,
+  QuorumRule,
+  type VotingSessionDto,
+  VotingSessionStatus,
+} from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { SelectField, TextField, toNumberOptions } from '@/components/ui/fields';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useToast } from '@/components/ui/toast';
 import { formatDateTime, toLocalInputValue } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useQuorum, useStartSession, useUpdateSession } from '../api';
+import { useNotifyError } from '@/lib/useNotifyError';
 import { RunningVote } from '../components/RunningVote';
-import { sessionRights } from '../permissions';
-import { CurrentQuorum } from './CurrentQuorum';
+import { canInVote, VotingAction } from '../domain/access';
+import { isOver } from '../domain/session';
+import { useQuorum, useStartSession, useUpdateSession } from '../queries';
+import { Checklist } from './Checklist';
 import { PlannedOpening, PlanOpeningRow } from './PlannedOpening';
 import { ResultsStep } from './ResultsStep';
 import { Step } from './Step';
+import { StillToVote } from './StillToVote';
 
 const DURATIONS = [MIN_SESSION_DURATION_MINUTES, 15, 30, 60, 120, 1440, 2880] as const;
 const CUSTOM = 'custom';
 
-/** Runs a form-based session from publishing to results: shows only the step that comes next. */
+/** A vote on a form: what it still needs, and the step that comes next. */
 export function ControlTab({ session }: { session: VotingSessionDto }) {
+  const isBeforeStart = !isOver(session) && session.status !== VotingSessionStatus.OPEN;
+  if (isOver(session)) {
+    return <ResultsStep session={session} />;
+  }
+  if (isBeforeStart) {
+    return (
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <CurrentStep session={session} />
+        <Checklist session={session} />
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-8">
+      <RunningVote session={session} isOnManagePage />
+      <StillToVote session={session} />
+    </div>
+  );
+}
+
+function CurrentStep({ session }: { session: VotingSessionDto }) {
   switch (session.status) {
-    case 'DRAFT':
-    case 'SCHEDULED':
+    case VotingSessionStatus.DRAFT:
+    case VotingSessionStatus.SCHEDULED:
       return <PublishStep session={session} />;
-    case 'READY':
-      return sessionRights(session).canRun ? (
+    default:
+      return canInVote(session, VotingAction.Run) ? (
         <StartStep session={session} />
       ) : (
         <WaitingStep session={session} />
       );
-    case 'OPEN':
-      return <RunningStep session={session} />;
-    default:
-      return <ResultsStep session={session} />;
   }
-}
-
-function SetupChecklist({ session }: { session: VotingSessionDto }) {
-  const { t } = useTranslation();
-  const missingHolders = session.tickets.filter(
-    (ticket) => !ticket.isGuest && !ticket.holderUserId,
-  ).length;
-  return (
-    <ul className="list-disc space-y-1 pl-5 text-sm text-foreground">
-      <li>{t('voting.control.ballotCount', { count: session.ballots.length })}</li>
-      <li>{t('voting.control.seatCount', { count: session.tickets.length })}</li>
-      {missingHolders > 0 && (
-        <li>{t('voting.control.missingHolders', { count: missingHolders })}</li>
-      )}
-    </ul>
-  );
 }
 
 /** For people who prepare or check a vote that somebody else starts. */
@@ -65,37 +70,31 @@ function WaitingStep({ session }: { session: VotingSessionDto }) {
   return (
     <Step title={t('voting.control.waitingTitle')} description={t('voting.control.waitingText')}>
       <PlannedOpening session={session} />
-      <SetupChecklist session={session} />
-      <CurrentQuorum session={session} />
     </Step>
   );
 }
 
 function PublishStep({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
-  const { notify } = useToast();
-  const errorMessage = useErrorMessage();
+  const notifyError = useNotifyError();
   const updateSession = useUpdateSession(session.id);
-  const publish = () =>
-    updateSession.mutate(
-      { publishedSince: 'now' },
-      { onError: (err) => notify(errorMessage(err), 'error') },
-    );
+  const publish = () => updateSession.mutate({ publishedSince: 'now' }, { onError: notifyError });
   return (
     <Step title={t('voting.control.publishTitle')} description={t('voting.control.publishText')}>
       <PlannedOpening session={session} />
-      <SetupChecklist session={session} />
-      {session.status === 'SCHEDULED' && session.publishedSince && (
+      {session.status === VotingSessionStatus.SCHEDULED && session.publishedSince && (
         <Alert variant="info">
           {t('voting.control.scheduled', { time: formatDateTime(session.publishedSince) })}
         </Alert>
       )}
-      {sessionRights(session).canSetUp && (
-        <Button disabled={updateSession.isPending} onClick={publish}>
-          {t('voting.control.publish')}
-        </Button>
-      )}
-      <PlanOpeningRow session={session} />
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
+        {canInVote(session, VotingAction.SetUp) && (
+          <Button disabled={updateSession.isPending} onClick={publish}>
+            {t('voting.control.publish')}
+          </Button>
+        )}
+        <PlanOpeningRow session={session} />
+      </div>
     </Step>
   );
 }
@@ -125,61 +124,56 @@ function StartStep({ session }: { session: VotingSessionDto }) {
   return (
     <Step title={t('voting.control.startTitle')} description={t('voting.control.startText')}>
       <PlannedOpening session={session} />
-      <SetupChecklist session={session} />
-      <CurrentQuorum session={session} />
       <div className="max-w-xs">
-        <Field id="voting-duration" label={t('voting.control.duration')}>
-          <Select
-            id="voting-duration"
-            value={duration}
-            onChange={(event) => setDuration(event.target.value)}
-          >
-            {DURATIONS.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {minutes < 60
-                  ? t('voting.control.minutes', { count: minutes })
-                  : minutes < 1440
-                    ? t('voting.control.hours', { count: minutes / 60 })
-                    : t('voting.control.days', { count: minutes / 1440 })}
-              </option>
-            ))}
-            <option value={CUSTOM}>{t('voting.control.customEnd')}</option>
-          </Select>
-        </Field>
+        <SelectField
+          id="voting-duration"
+          label={t('voting.control.duration')}
+          value={duration}
+          onChange={setDuration}
+          options={[
+            ...toNumberOptions(DURATIONS, (minutes) =>
+              minutes < 60
+                ? t('voting.control.minutes', { count: minutes })
+                : minutes < 1440
+                  ? t('voting.control.hours', { count: minutes / 60 })
+                  : t('voting.control.days', { count: minutes / 1440 }),
+            ),
+            { id: CUSTOM, name: t('voting.control.customEnd') },
+          ]}
+        />
       </div>
       {duration === CUSTOM && (
         <div className="max-w-xs">
-          <Field
+          <TextField
             id="voting-end"
             label={t('voting.control.endsAt')}
             hint={t('voting.control.endsAtHint')}
-          >
-            <Input
-              id="voting-end"
-              type="datetime-local"
-              value={customEnd}
-              onChange={(event) => setCustomEnd(event.target.value)}
-            />
-          </Field>
+            type="datetime-local"
+            value={customEnd}
+            onChange={setCustomEnd}
+          />
         </div>
       )}
       <div className="flex items-center gap-3">
         <Switch id="voting-email" checked={sendEmail} onCheckedChange={setSendEmail} />
         <Label htmlFor="voting-email">{t('voting.control.sendEmail')}</Label>
       </div>
-      <Button
-        disabled={!isReady || (duration === CUSTOM && !customEnd)}
-        onClick={() => setConfirming(true)}
-      >
-        {t('voting.control.start')}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          disabled={!isReady || (duration === CUSTOM && !customEnd)}
+          onClick={() => setConfirming(true)}
+        >
+          {t('voting.control.start')}
+        </Button>
+        <PlanOpeningRow session={session} />
+      </div>
       <ConfirmDialog
         open={confirming}
         title={t('voting.control.startConfirmTitle')}
         description={
           quorum.data?.quorum?.isMet === false
             ? t('voting.quorum.startAnyway')
-            : quorum.data?.quorum === null && session.quorumRule !== 'NONE'
+            : quorum.data?.quorum === null && session.quorumRule !== QuorumRule.NONE
               ? t('voting.quorum.startUnchecked')
               : t('voting.control.startConfirmText')
         }
@@ -187,20 +181,6 @@ function StartStep({ session }: { session: VotingSessionDto }) {
         onConfirm={start}
         onClose={() => setConfirming(false)}
       />
-      <PlanOpeningRow session={session} />
-    </Step>
-  );
-}
-
-function RunningStep({ session }: { session: VotingSessionDto }) {
-  const { t } = useTranslation();
-  const { endsAt, timezone } = session;
-  return (
-    <Step
-      title={t('voting.control.runningTitle')}
-      description={endsAt ? t('voting.closesAt', { time: formatDateTime(endsAt, timezone) }) : ''}
-    >
-      <RunningVote session={session} />
     </Step>
   );
 }

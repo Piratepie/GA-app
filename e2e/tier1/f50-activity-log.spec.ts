@@ -28,21 +28,27 @@ test.describe('Tier 1 — F50: Activity log', () => {
       const changed = page.getByRole('listitem').filter({ hasText: 'Changed a category' });
       await expect(changed).toHaveCount(1);
       await expect(changed).toContainText('Administrator');
-      await changed.getByText('2 changes').click();
-      await expect(changed.getByText(`After: ${name} renamed`)).toBeVisible();
+      await changed.getByRole('button', { name: '2 changes' }).click();
+      const changes = page.getByRole('dialog', { name: '2 changes' });
+      await expect(changes.getByText(`After: ${name} renamed`)).toBeVisible();
+      await changes.getByRole('button', { name: 'Close dialog' }).click();
       await expect(page).toHaveURL(/tab=activity.*search=/);
 
-      await page.getByRole('button', { name: 'Check the log' }).click();
-      await expect(page.getByText('The log is complete')).toBeVisible();
+      await page.getByRole('button', { name: 'Is the log complete?' }).click();
+      const integrity = page.getByRole('dialog', { name: 'Is the log complete?' });
+      const check = integrity.getByRole('button', { name: 'Check the log' });
+      await check.click();
+      await expect(integrity.getByText('The log is complete')).toBeVisible();
       await assertWcagAA(page, 'Activity log');
-      const fingerprint = await page.locator('code').textContent();
-      const saved = page.getByLabel('Fingerprint you saved earlier (optional)');
+      const fingerprint = await integrity.locator('code').textContent();
+      const saved = integrity.getByLabel('Fingerprint you saved earlier (optional)');
       await saved.fill(fingerprint ?? '');
-      await page.getByRole('button', { name: 'Check the log' }).click();
-      await expect(page.getByText('Your fingerprint belongs to entry')).toBeVisible();
+      await check.click();
+      await expect(integrity.getByText('Your fingerprint belongs to entry')).toBeVisible();
       await saved.fill('0'.repeat(64));
-      await page.getByRole('button', { name: 'Check the log' }).click();
-      await expect(page.getByText('Your fingerprint is not in this log')).toBeVisible();
+      await check.click();
+      await expect(integrity.getByText('Your fingerprint is not in this log')).toBeVisible();
+      await integrity.getByRole('button', { name: 'Close dialog' }).click();
 
       const download = page.waitForEvent('download');
       await page.getByRole('link', { name: 'Export to Excel' }).click();

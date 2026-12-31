@@ -426,7 +426,7 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
 
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
-      await page.getByRole('link', { name: '1 application' }).click();
+      await page.getByRole('tab', { name: 'Applications (1)' }).click();
       await expect(page.getByRole('heading', { name: '1 application' })).toBeInViewport();
       await expect(page.getByText(motivation)).toHaveCount(0);
       const row = page.getByRole('button', { name: /Nora/, expanded: false });
@@ -463,6 +463,41 @@ test.describe('Tier 1 — F28: Applications, Private Files, Review & Promote to 
       await adminClient.delete(`/api/v1/opportunities/${opp.id}`);
       await adminClient.delete(`/api/v1/categories/${cat.id}`);
       await adminClient.delete(`/api/v1/events/${evt.id}`);
+    }
+  });
+
+  test('T1-F28-09: The applicant sees which step the application is at @m4 @ui @a11y', async ({
+    clientAs,
+    page,
+  }) => {
+    const runId = uniqueRunId('steps');
+    const oppClient = await clientAs('oppMgr');
+    const delClient = await clientAs('delegateNL');
+    const opp = await createOpportunity(oppClient, {
+      name: `Organising committee ${runId}`,
+      content: '<p>Apply</p>',
+      contactEmail: 'elections@esn.test',
+      publishedSince: new Date().toISOString(),
+    });
+    try {
+      const path = `/api/v1/opportunities/${opp.id}/applications`;
+      const app = await delClient.post<ApplicationDto>(path, {
+        motivation: 'I organised two regional events and want to help with the next assembly.',
+      });
+      expect(app.status).toBe(201);
+      await loginAs(page, PERSONAS.delegateNL.id);
+      await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}`);
+      const mine = page.getByRole('region', { name: 'Your application' });
+      const current = mine.locator('[aria-current="step"]');
+      await expect(current).toContainText('In review');
+      await assertWcagAA(page, 'The steps of an application');
+
+      await oppClient.post(`${path}/${app.body.id}/reject`, { reviewMessage: 'Add your section' });
+      await page.reload();
+      await expect(current).toContainText('Sent back');
+      await expect(mine.getByText('Add your section')).toBeVisible();
+    } finally {
+      await oppClient.delete(`/api/v1/opportunities/${opp.id}`);
     }
   });
 });

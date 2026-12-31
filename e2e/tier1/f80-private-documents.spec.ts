@@ -40,6 +40,7 @@ test.describe('Tier 1 — F80: Private documents in an application', () => {
     try {
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${url}/edit`);
+      await page.getByRole('tab', { name: 'Documents' }).click();
       await expect(page.getByRole('checkbox', { name: 'Public' })).not.toBeChecked();
       await page.getByRole('checkbox', { name: 'Public' }).check();
       await page.getByRole('button', { name: 'Ask for a document' }).click();
@@ -69,6 +70,7 @@ test.describe('Tier 1 — F80: Private documents in an application', () => {
 
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(url);
+      await page.getByRole('tab', { name: 'Applications (1)' }).click();
       await page.getByRole('button', { name: /Nora/, expanded: false }).click();
       await page.getByRole('button', { name: 'Make a Q&A topic' }).click();
       const dialog = page.getByRole('dialog');
@@ -114,9 +116,9 @@ test.describe('Tier 1 — F80: Private documents in an application', () => {
       const reloaded = page.waitForResponse((response) => response.url().endsWith(path));
       await page.clock.fastForward('02:00');
       await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
-      await reloaded;
-      const cv = page.getByRole('listitem').filter({ hasText: 'CV' });
-      await expect(cv).toContainText('Public');
+      // The form has taken the place of the list of documents, so look at what the page got.
+      const { expectedAttachments }: CallDto = await (await reloaded).json();
+      expect(expectedAttachments).toMatchObject([{ name: 'CV', isPublic: true }]);
     };
     try {
       await page.clock.install();

@@ -2,33 +2,24 @@ import {
   type CalendarEntryType,
   type CalendarItemDto,
   type CalendarLinkDto,
+  CalendarSource,
   dayIn,
 } from '@ga-app/shared';
 import { MapPin } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { CategoryBadge } from '@/components/ui/badge';
-import { EntryList, EntryRow } from '@/components/ui/entry-list';
+import { Badge, CategoryBadge } from '@/components/ui/badge';
+import { Cell, Rows, RowTitle, ShortRows } from '@/components/ui/rows';
 import { cn } from '@/lib/cn';
+import { formatTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { daysOf, formatHours, formatShortMonth, formatWhen } from './days';
-import { itemPath, itemTitle, linkPath, TYPE_ICON_COLORS, TYPE_ICONS, TYPE_STYLES } from './items';
+import { itemPath, linkPath } from './domain/itemPath';
+import { itemTitle, TYPE_ICON_COLORS, TYPE_ICONS, TYPE_STYLES } from './items';
 
 export function TypeBadge({ type }: { type: CalendarEntryType }) {
   const { t } = useTranslation();
-  const Icon = TYPE_ICONS[type];
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
-        TYPE_STYLES[type],
-      )}
-    >
-      <Icon className="h-3 w-3" aria-hidden="true" />
-      {t(`calendar.types.${type}`)}
-    </span>
-  );
+  return <Badge className={TYPE_STYLES[type]}>{t(`calendar.types.${type}`)}</Badge>;
 }
 
 /** When, where and for whom. */
@@ -94,9 +85,9 @@ function DayColumn({ item, isRepeated }: { item: CalendarItemDto; isRepeated: bo
         {formatWhen(item, config.timezone)}
       </time>
       {!isRepeated && (
-        <div aria-hidden="true">
-          <p className="text-2xl leading-7 font-semibold tabular-nums">{Number(first.slice(8))}</p>
-          <p className="text-sm text-muted-foreground">
+        <div aria-hidden="true" className="rounded-control bg-workspace py-1">
+          <p className="text-xl leading-6 font-bold tabular-nums">{Number(first.slice(8))}</p>
+          <p className="text-sm leading-5 text-muted-foreground">
             {formatShortMonth(first, dayIn(config.timezone, new Date()))}
           </p>
         </div>
@@ -105,75 +96,75 @@ function DayColumn({ item, isRepeated }: { item: CalendarItemDto; isRepeated: bo
   );
 }
 
-function ItemRow({
-  item,
-  headingLevel,
-  leading,
-}: {
-  item: CalendarItemDto;
-  headingLevel: 3 | 4;
-  leading?: ReactNode;
-}) {
+/** The dates of a list in columns: day, what, which kind, at what time and where. */
+export function ItemList({ items }: { items: CalendarItemDto[] }) {
   const { t } = useTranslation();
-  const { config } = usePublicConfig();
-  const Icon = TYPE_ICONS[item.type];
-  // A single link of an automatic item is where its title goes already
-  const showsLinks = item.links.length > (item.source === 'MANUAL' ? 0 : 1);
-  const facts = [
-    t(`calendar.types.${item.type}`),
-    formatHours(item, config.timezone),
-    item.location,
-    item.target,
-    item.eventName,
-    item.calendarName,
-  ];
-  return (
-    <EntryRow
-      title={itemTitle(item, t)}
-      to={itemPath(item, config)}
-      headingLevel={headingLevel}
-      leading={leading}
-    >
-      <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
-        <Icon
-          className={cn('mt-0.5 h-4 w-4 shrink-0', TYPE_ICON_COLORS[item.type])}
-          aria-hidden="true"
-        />
-        <span className="min-w-0 break-words">{facts.filter(Boolean).join(' · ')}</span>
-      </p>
-      {item.action && <CategoryBadge color={item.actionColor ?? 'light'} name={item.action} />}
-      {showsLinks && <LinkList links={item.links} />}
-    </EntryRow>
-  );
-}
-
-export function ItemList({
-  items,
-  headingLevel = 3,
-  showsDay = true,
-}: {
-  items: CalendarItemDto[];
-  headingLevel?: 3 | 4;
-  /** False where a heading above the list already says which day it is. */
-  showsDay?: boolean;
-}) {
   const { config } = usePublicConfig();
   const dayOf = (item?: CalendarItemDto) => item && daysOf(item, config.timezone).first;
   return (
-    <EntryList>
-      {items.map((item, index) => (
-        <li key={item.id}>
-          <ItemRow
-            item={item}
-            headingLevel={headingLevel}
-            leading={
-              showsDay && (
-                <DayColumn item={item} isRepeated={dayOf(items[index - 1]) === dayOf(item)} />
-              )
-            }
-          />
-        </li>
-      ))}
-    </EntryList>
+    <Rows items={items} columns="lg:grid-cols-[3.5rem_minmax(0,1fr)_10rem_8rem_14rem]">
+      {(item) => {
+        const Icon = TYPE_ICONS[item.type];
+        const previous = items[items.indexOf(item) - 1];
+        // A single link of an automatic item is where its title goes already
+        const showsLinks = item.links.length > (item.source === CalendarSource.MANUAL ? 0 : 1);
+        return (
+          <>
+            <DayColumn item={item} isRepeated={dayOf(previous) === dayOf(item)} />
+            <div className="min-w-0 max-lg:basis-[calc(100%-5rem)]">
+              <RowTitle to={itemPath(item, config) ?? undefined} headingLevel={3}>
+                {itemTitle(item, t)}
+              </RowTitle>
+              {item.action && (
+                <CategoryBadge color={item.actionColor ?? 'light'} name={item.action} />
+              )}
+              {showsLinks && (
+                <div className="relative">
+                  <LinkList links={item.links} />
+                </div>
+              )}
+            </div>
+            <Cell>
+              <Icon
+                className={cn('me-1.5 inline size-4', TYPE_ICON_COLORS[item.type])}
+                aria-hidden="true"
+              />
+              {t(`calendar.types.${item.type}`)}
+            </Cell>
+            <Cell>{formatHours(item, config.timezone)}</Cell>
+            <Cell>
+              {[item.location, item.target, item.eventName, item.calendarName]
+                .filter(Boolean)
+                .join(' · ')}
+            </Cell>
+          </>
+        );
+      }}
+    </Rows>
+  );
+}
+
+/** The same dates on one line each, for a part of a page. */
+export function ShortItemList({ items }: { items: CalendarItemDto[] }) {
+  const { t } = useTranslation();
+  const { config } = usePublicConfig();
+  const now = dayIn(config.timezone, new Date());
+  return (
+    <ShortRows
+      items={items.map((item) => {
+        const { first } = daysOf(item, config.timezone);
+        return {
+          id: item.id,
+          to: itemPath(item, config),
+          title: itemTitle(item, t),
+          note: [
+            `${Number(first.slice(8))} ${formatShortMonth(first, now)}`,
+            !item.isAllDay && formatTime(item.startsAt, config.timezone),
+          ]
+            .filter(Boolean)
+            .join(', '),
+        };
+      })}
+    />
   );
 }

@@ -1,7 +1,6 @@
 import type { CategoryDto, GaEventDto } from '../fixtures/index.js';
 import {
   ALL_CATEGORY_COLORS,
-  chooseInRow,
   createCategory,
   e2eEnv,
   expect,
@@ -163,8 +162,9 @@ test.describe('Tier 1 — F11: Categories & Events CRUD', () => {
     try {
       await loginAs(page, PERSONAS.admin.id);
 
-      // Categories tab
-      await page.goto(`${e2eEnv.baseUrl}/configurations/categories`);
+      await page.goto(`${e2eEnv.baseUrl}/topics`);
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('link', { name: 'Topic Categories' }).click();
       await page.getByRole('button', { name: 'New category' }).click();
       const catDialog = page.getByRole('dialog');
       await catDialog.getByLabel('Category name').fill(catName);
@@ -172,12 +172,15 @@ test.describe('Tier 1 — F11: Categories & Events CRUD', () => {
       await catDialog.getByRole('button', { name: 'Create' }).click();
       await expect(page.getByText(catName)).toBeVisible();
 
-      await chooseInRow(page, catName, 'Archive');
+      const editCategory = page.getByRole('button', { name: `Edit: ${catName}`, exact: true });
+      await editCategory.click();
+      await catDialog.getByRole('button', { name: 'Archive', exact: true }).click();
       await expect(page.getByText(catName)).toHaveCount(0);
       await page.getByRole('switch', { name: 'Show archived' }).click();
       await expect(page.getByText(catName)).toBeVisible();
 
-      await chooseInRow(page, catName, 'Delete');
+      await editCategory.click();
+      await catDialog.getByRole('button', { name: 'Delete', exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByText(catName)).toHaveCount(0);
 
@@ -189,7 +192,9 @@ test.describe('Tier 1 — F11: Categories & Events CRUD', () => {
       await evtDialog.getByRole('button', { name: 'Create' }).click();
       await expect(page.getByText(evtName)).toBeVisible();
 
-      await chooseInRow(page, evtName, 'Delete');
+      await page.getByRole('button', { name: `Edit: ${evtName}`, exact: true }).click();
+      await expect(evtDialog.getByLabel('First day of the assembly')).toBeVisible();
+      await evtDialog.getByRole('button', { name: 'Delete', exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
       await expect(page.getByText(evtName)).toHaveCount(0);
     } finally {

@@ -1,18 +1,18 @@
-import type { GoogleCalendarDto } from '@ga-app/shared';
+import { type GoogleCalendarDto, GoogleCalendarProblem } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { Alert } from '@/components/ui/alert';
-import { useGoogleCalendars } from './api';
+import { Button } from '@/components/ui/button';
+import { useGoogleCalendars } from './queries';
 
 const DAY_MS = 24 * 60 * 60_000;
 
 /** Google not answering for an hour solves itself; a changed address does not. */
 const needsAttention = ({ problem, refreshedAt }: GoogleCalendarDto) =>
-  problem === 'NOT_FOUND' ||
+  problem === GoogleCalendarProblem.NOT_FOUND ||
   (problem !== null && Date.now() - new Date(refreshedAt).getTime() > DAY_MS);
 
-/** For the team, because nobody looks at the page of the linked calendars by themselves. */
-export function GoogleCalendarWarning() {
+/** For the team, because nobody opens the linked calendars by themselves. */
+export function GoogleCalendarWarning({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
   const { data } = useGoogleCalendars();
   const names = data?.calendars.filter(needsAttention).map(({ name }) => name) ?? [];
@@ -20,9 +20,9 @@ export function GoogleCalendarWarning() {
   return (
     <Alert variant="warning">
       {t('calendar.google.warning', { names: names.join(', ') })}{' '}
-      <Link to="/calendar/google" className="font-medium underline underline-offset-4">
+      <Button variant="link" className="px-0" onClick={onOpen}>
         {t('calendar.google.warningLink')}
-      </Link>
+      </Button>
     </Alert>
   );
 }

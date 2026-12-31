@@ -6,7 +6,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { AppLogo } from './AppLogo';
 
 /**
- * Every screen for the projector in the room: always dark, with the logo and the name of the event
+ * Every screen for the projector in the room: always light, with the logo and the name of the event
  * at the top, and one button to close it at the right.
  */
 export function ProjectorFrame({
@@ -30,15 +30,17 @@ export function ProjectorFrame({
     </>
   );
   return (
-    <div className="dark flex min-h-screen flex-col gap-8 bg-background p-4 text-foreground sm:p-6 lg:p-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="projector light flex min-h-screen flex-col gap-5 bg-background p-4 text-foreground sm:p-6 lg:px-10 lg:py-8">
+      <header className="flex flex-wrap items-center justify-between gap-4 pb-3">
         <div className="flex min-w-0 items-center gap-4">
           <AppLogo
-            isOnDark
+            isOnDark={false}
             className="h-12 max-w-40 lg:h-16"
             starClassName="h-12 w-12 lg:h-16 lg:w-16"
           />
-          <p className="min-w-0 text-xl break-words text-esn-cyan lg:text-3xl">{eventName}</p>
+          <p className="min-w-0 text-lg font-bold wrap-anywhere text-foreground lg:text-2xl">
+            {eventName}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {actions}
@@ -53,7 +55,9 @@ export function ProjectorFrame({
           )}
         </div>
       </header>
-      <main className="flex flex-1 flex-col gap-8">{children}</main>
+      <main className="flex flex-1 flex-col gap-8 [&_h1]:font-display [&_h2]:font-display">
+        {children}
+      </main>
     </div>
   );
 }

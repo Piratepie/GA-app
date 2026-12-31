@@ -1,30 +1,28 @@
 import type { NationalOrganisationDto, RegionDto, SaveRegionInput } from '@ga-app/shared';
 import { Plus } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActionBar } from '@/components/ui/action-bar';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { DeleteDialog } from '@/components/ui/delete-dialog';
+import { EditButton } from '@/components/ui/edit-button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { TextField } from '@/components/ui/fields';
+import { FormDialog } from '@/components/ui/form-dialog';
+import { Cell, RowActions, Rows, RowTitle } from '@/components/ui/rows';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useConfigUsers } from '../api';
+import { useDraft } from '@/lib/useDraft';
 import { CheckRow, toggle } from '../CheckRow';
 import { ChipListEditor } from '../ChipListEditor';
-import { useDeleteRegion, useRegions, useSaveRegion } from '../regionsApi';
+import { useConfigUsers, useDeleteRegion, useRegions, useSaveRegion } from '../queries';
+import { SettingDelete } from '../SettingRows';
 
 /** Which National Organisations belong together, and who may follow their registrations. */
 export function RegionsTab() {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const errorMessage = useErrorMessage();
   const list = useRegions();
   const organisationList = useNationalOrganisations();
   const deleteRegion = useDeleteRegion();
@@ -47,22 +45,34 @@ export function RegionsTab() {
         </Button>
       </div>
 
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
+      <ErrorAlert error={error} />
       {(list.isLoading || organisationList.isLoading) && <Skeleton className="h-64 w-full" />}
       {regions?.length === 0 && <EmptyState>{t('configurations.regions.empty')}</EmptyState>}
       {regions && organisations && (
-        <ul className="grid gap-4 lg:grid-cols-2">
-          {regions.map((region) => (
-            <li key={region.id}>
-              <RegionCard
-                region={region}
-                organisations={organisations}
-                onEdit={() => setEditing(region)}
-                onDelete={() => setDeleting(region)}
-              />
-            </li>
-          ))}
-        </ul>
+        <Rows
+          items={regions}
+          names={[
+            t('columns.region'),
+            t('columns.organisation'),
+            t('configurations.regions.coordinators'),
+            '',
+          ]}
+          columns="lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,0.8fr)_6rem]"
+        >
+          {(region) => (
+            <>
+              <RowTitle>{region.name}</RowTitle>
+              <Organisations region={region} organisations={organisations} />
+              <Cell>
+                {region.coordinators.map(({ name }) => name).join(', ') || t('common.none')}
+              </Cell>
+              <RowActions>
+                <EditButton name={region.name} onClick={() => setEditing(region)} />
+                <SettingDelete name={region.name} onClick={() => setDeleting(region)} />
+              </RowActions>
+            </>
+          )}
+        </Rows>
       )}
 
       {editing && regions && organisations && (
@@ -73,18 +83,17 @@ export function RegionsTab() {
           onClose={() => setEditing(null)}
         />
       )}
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t('configurations.regions.deleteTitle', { name: deleting?.name })}
-        description={t('configurations.regions.deleteText')}
-        confirmLabel={t('common.delete')}
-        destructive
-        onConfirm={async () => {
-          if (deleting) await deleteRegion.mutateAsync(deleting.id);
-          notify(t('configurations.regions.deleted'), 'success');
-        }}
-        onClose={() => setDeleting(null)}
-      />
+      {deleting && (
+        <DeleteDialog
+          title={t('configurations.regions.deleteTitle', { name: deleting.name })}
+          description={t('configurations.regions.deleteText')}
+          onDelete={async () => {
+            await deleteRegion.mutateAsync(deleting.id);
+            notify(t('configurations.regions.deleted'), 'success');
+          }}
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </div>
   );
 }
@@ -111,51 +120,29 @@ const countryName = (code: string, language: string) =>
     ? `${new Intl.DisplayNames(language, { type: 'region' }).of(code)} (${code})`
     : code;
 
-function RegionCard({
+function Organisations({
   region,
   organisations,
-  onEdit,
-  onDelete,
 }: {
   region: RegionDto;
   organisations: NationalOrganisationDto[];
-  onEdit: () => void;
-  onDelete: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const inRegion = choicesFrom([region], organisations, i18n.language).filter(({ code }) =>
     region.organisationCodes.includes(code),
   );
-  const later = inRegion.filter(({ isInList }) => !isInList);
-  const facts = [
-    [t('configurations.regions.organisations'), inRegion.filter(({ isInList }) => isInList)],
-    ...(later.length > 0 ? [[t('configurations.regions.notInList'), later] as const] : []),
-    [t('configurations.regions.coordinators'), region.coordinators],
-  ] as const;
+  const names = (isInList: boolean) =>
+    inRegion
+      .filter((organisation) => organisation.isInList === isInList)
+      .map(({ name }) => name)
+      .join(', ');
+  const later = names(false);
   return (
-    <Card className="flex h-full flex-col gap-3 p-5">
-      <div className="flex items-start justify-between gap-2">
-        <h2 className="min-w-0 pt-2 font-semibold break-words">{region.name}</h2>
-        <ActionBar
-          isInRow
-          label={region.name}
-          more={[
-            { label: t('common.edit'), onSelect: onEdit },
-            { label: t('common.delete'), onSelect: onDelete, isDestructive: true },
-          ]}
-        />
-      </div>
-      <dl className="space-y-3 text-sm">
-        {facts.map(([label, entries]) => (
-          <div key={label}>
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="break-words">
-              {entries.map(({ name }) => name).join(', ') || t('common.none')}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
+    <Cell>
+      <p className="text-foreground">{names(true)}</p>
+      {later && <p>{t('configurations.regions.later', { names: later })}</p>}
+      {inRegion.length === 0 && t('common.none')}
+    </Cell>
   );
 }
 
@@ -173,90 +160,71 @@ function RegionDialog({
 }) {
   const { t, i18n } = useTranslation();
   const { notify } = useToast();
-  const errorMessage = useErrorMessage();
   const saveRegion = useSaveRegion(region?.id ?? null);
   const users = useConfigUsers('');
-  const [input, setInput] = useState<SaveRegionInput>({
+  const [input, change] = useDraft<SaveRegionInput>({
     name: region?.name ?? '',
     organisationCodes: region?.organisationCodes ?? [],
     coordinatorIds: region?.coordinators.map(({ id }) => id) ?? [],
     updatedAt: region?.updatedAt ?? null,
   });
-  const change = (patch: Partial<SaveRegionInput>) => setInput((prev) => ({ ...prev, ...patch }));
 
   /** Ticking an organisation takes it out of the region it is in now, so say which one. */
   const otherRegionOf = (code: string) =>
     regions.find((other) => other.id !== region?.id && other.organisationCodes.includes(code));
 
-  const save = (event: FormEvent) => {
-    event.preventDefault();
-    saveRegion.mutate(input, {
-      onSuccess: () => {
-        notify(t('configurations.regions.saved'), 'success');
-        onClose();
-      },
-    });
+  const save = async () => {
+    await saveRegion.mutateAsync(input);
+    notify(t('configurations.regions.saved'), 'success');
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogTitle>
-          {t(region ? 'configurations.regions.editTitle' : 'configurations.regions.add')}
-        </DialogTitle>
-        <form className="mt-4 space-y-5" onSubmit={save}>
-          <Field id="region-name" label={t('configurations.regions.name')}>
-            <Input
-              id="region-name"
-              value={input.name}
-              onChange={(event) => change({ name: event.target.value })}
-              required
-              maxLength={80}
-            />
-          </Field>
-          <ChipListEditor
-            label={t('configurations.regions.coordinators')}
-            placeholder={t('configurations.access.addUserPlaceholder')}
-            items={input.coordinatorIds}
-            onChange={(coordinatorIds) => change({ coordinatorIds })}
-            suggestions={users.data?.users ?? []}
-            normalizeLowercase
-          />
-          <fieldset>
-            <legend className="text-sm font-semibold">
-              {t('configurations.regions.organisations')}
-            </legend>
-            <p className="text-xs text-muted-foreground">
-              {t('configurations.regions.organisationsHint')}
-            </p>
-            <div className="sm:columns-2">
-              {choicesFrom(regions, organisations, i18n.language).map(({ code, name }) => {
-                const other = otherRegionOf(code);
-                return (
-                  <CheckRow
-                    key={code}
-                    label={name}
-                    hint={other && t('configurations.regions.inOther', { name: other.name })}
-                    checked={input.organisationCodes.includes(code)}
-                    onChange={() =>
-                      change({ organisationCodes: toggle(input.organisationCodes, code) })
-                    }
-                  />
-                );
-              })}
-            </div>
-          </fieldset>
-          {saveRegion.error && <Alert variant="error">{errorMessage(saveRegion.error)}</Alert>}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={saveRegion.isPending}>
-              {t('common.save')}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      title={t(region ? 'configurations.regions.editTitle' : 'configurations.regions.add')}
+      submitLabel={t('common.save')}
+      onSubmit={save}
+      onClose={onClose}
+    >
+      <TextField
+        id="region-name"
+        label={t('configurations.regions.name')}
+        value={input.name}
+        onChange={(value) => change({ name: value })}
+        required
+        maxLength={80}
+      />
+      <ChipListEditor
+        label={t('configurations.regions.coordinators')}
+        placeholder={t('configurations.access.addUserPlaceholder')}
+        items={input.coordinatorIds}
+        onChange={(coordinatorIds) => change({ coordinatorIds })}
+        suggestions={users.data?.users ?? []}
+        normalizeLowercase
+      />
+      <fieldset>
+        <legend className="text-sm font-semibold">
+          {t('configurations.regions.organisations')}
+        </legend>
+        <p className="text-xs text-muted-foreground">
+          {t('configurations.regions.organisationsHint')}
+        </p>
+        <div className="sm:columns-2">
+          {choicesFrom(regions, organisations, i18n.language).map(({ code, name }) => {
+            const other = otherRegionOf(code);
+            return (
+              <CheckRow
+                key={code}
+                label={name}
+                hint={other && t('configurations.regions.inOther', { name: other.name })}
+                checked={input.organisationCodes.includes(code)}
+                onChange={() =>
+                  change({ organisationCodes: toggle(input.organisationCodes, code) })
+                }
+              />
+            );
+          })}
+        </div>
+      </fieldset>
+    </FormDialog>
   );
 }

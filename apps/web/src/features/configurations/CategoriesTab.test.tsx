@@ -54,7 +54,7 @@ describe('CategoriesTab', () => {
       </QueryClientProvider>,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'More actions: Governance' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit: Governance' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     const confirmButtons = screen.getAllByRole('button', { name: /^Delete$/i });

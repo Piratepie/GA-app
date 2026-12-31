@@ -57,9 +57,9 @@ test.describe('Tier 1 — F75: Signing a delegation in the app', () => {
       // The team sees it, but cannot confirm it yet.
       await page.goto(url);
       await expect(
-        page.getByRole('heading', { name: 'Waiting for a signature (1)' }),
-      ).toBeVisible();
-      const row = page.locator('summary').filter({ hasText: /^Netherlands/ });
+        page.getByRole('listitem').filter({ hasText: 'Waiting for a signature' }),
+      ).toContainText('1');
+      const row = page.getByRole('button', { name: 'Netherlands', exact: true });
       await row.click();
       await expect(page.getByRole('button', { name: 'Confirm: Netherlands' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Send back: Netherlands' })).toBeVisible();
@@ -76,10 +76,13 @@ test.describe('Tier 1 — F75: Signing a delegation in the app', () => {
       await assertWcagAA(phone, 'Signing a delegation on a phone');
 
       // Meanwhile the colleague adds a delegate, so the text on the phone is an old one.
+      const details = { name: 'Netherlands', exact: true };
+      await colleague.getByRole('button', details).click();
       await colleague.getByRole('link', { name: 'Edit: Netherlands' }).click();
       await colleague.getByLabel('Add a delegate').fill('rep_nl');
       await colleague.getByRole('button', { name: /Ruben/ }).first().click();
       await colleague.getByRole('button', { name: 'Save, then sign' }).click();
+      // The form closes, and the details below it show the change.
       await expect(colleague.getByText('Ruben Representative, ESN Maastricht')).toBeVisible();
       await sign.click();
       await expect(dialog).toContainText('Somebody else changed this registration');
@@ -92,6 +95,7 @@ test.describe('Tier 1 — F75: Signing a delegation in the app', () => {
       await dialog.getByLabel('Your full name').fill('Vera van Voorbeeld');
       await sign.click();
       await expect(phone.getByText('Waiting for a check')).toBeVisible();
+      await phone.getByRole('button', details).click();
       await expect(phone.getByText('Signed in the app by')).toBeVisible();
 
       // The team opens the sealed PDF and confirms.

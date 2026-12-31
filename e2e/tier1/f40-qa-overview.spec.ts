@@ -59,9 +59,13 @@ test.describe('Tier 1 — F40: Overview of the Q&A', () => {
 
       // Everything on one page
       await page.goto(`${e2eEnv.baseUrl}/topics`);
+      await page.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('link', { name: 'All questions and answers' }).click();
-      await page.getByRole('button', { name: 'Filters' }).click();
-      await page.getByLabel('Event').selectOption(event.id);
+      await page.getByRole('button', { name: 'Filters', exact: true }).click();
+      const filters = page.getByRole('dialog', { name: 'Filters' });
+      const closeFilters = filters.getByRole('button', { name: 'Close', exact: true });
+      await filters.getByLabel('Event').selectOption(event.id);
+      await closeFilters.click();
       await expect(page.getByText('2 questions in 2 topics. 1 answered.')).toBeVisible();
       await expect(page.getByText('Because the costs went up.')).toBeVisible();
       await expect(page.getByText('Not answered yet.')).toBeVisible();
@@ -70,10 +74,15 @@ test.describe('Tier 1 — F40: Overview of the Q&A', () => {
         page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(await overflow()).toBeLessThanOrEqual(0);
 
-      await page.getByLabel('Show', { exact: true }).selectOption('open');
+      await page.getByRole('button', { name: 'Filters (1)', exact: true }).click();
+      await filters.getByLabel('Show', { exact: true }).selectOption('open');
+      await closeFilters.click();
       await expect(page.getByText('Because the costs went up.')).toHaveCount(0);
-      await page.getByLabel('Show', { exact: true }).selectOption('');
+      await page.getByRole('button', { name: 'Filters (2)', exact: true }).click();
+      await filters.getByLabel('Show', { exact: true }).selectOption('');
+      await closeFilters.click();
 
+      await page.getByRole('button', { name: 'More actions', exact: true }).click();
       const [file] = await Promise.all([
         page.waitForEvent('download'),
         page.getByRole('button', { name: 'Download as Markdown' }).click(),
@@ -94,7 +103,7 @@ test.describe('Tier 1 — F40: Overview of the Q&A', () => {
       await expect(page.getByRole('heading', { name: 'The question you opened' })).toBeInViewport();
       await expect(page.getByText('Because the costs went up.')).toBeVisible();
       await page.getByRole('link', { name: 'Show all questions of this topic' }).click();
-      await expect(page.getByLabel('Your question in short')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Ask a question' })).toBeVisible();
     } finally {
       for (const { id } of [budget, candidate]) {
         await adminClient.delete(`/api/v1/topics/${id}`);

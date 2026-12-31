@@ -1,13 +1,11 @@
 import type { AnswerDto, DraftDto } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
-import { Textarea } from '@/components/ui/textarea';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { LongTextField } from '@/components/ui/fields';
 import { useToast } from '@/components/ui/toast';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useDeleteDraft, useSaveAnswer, useSaveDraft } from '../api';
+import { useDeleteDraft, useSaveAnswer, useSaveDraft } from '../queries';
 
 export function AnswerForm({
   topicId,
@@ -24,7 +22,6 @@ export function AnswerForm({
 }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const errorMessage = useErrorMessage();
   const [text, setText] = useState(answer?.text ?? draft?.text ?? '');
   const save = useSaveAnswer(topicId, questionId, answer?.id);
   const saveDraft = useSaveDraft(topicId);
@@ -45,17 +42,16 @@ export function AnswerForm({
   };
 
   return (
-    <form className="space-y-3" onSubmit={(event) => void submit(event)}>
-      <Field id={id} label={t('topics.answers.text')}>
-        <Textarea
-          id={id}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          required
-          maxLength={10_000}
-        />
-      </Field>
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
+    <form className="space-y-3 py-4" onSubmit={(event) => void submit(event)}>
+      <LongTextField
+        id={id}
+        label={t('topics.answers.text')}
+        value={text}
+        onChange={setText}
+        required
+        maxLength={10_000}
+      />
+      <ErrorAlert error={error} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" onClick={onDone}>
           {t('common.cancel')}

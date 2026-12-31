@@ -147,8 +147,10 @@ test.describe('Tier 1 — F78: Clock times on the agenda', () => {
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(rows).toContainText(['Yesterday', 'One more thing']);
 
-      // A link opens the day of its item.
+      // A link opens its item, on the day it belongs to.
       await page.goto(`${url}&item=${items[2]?.id}`);
+      const details = page.getByRole('dialog', { name: 'Tomorrow' });
+      await details.getByRole('button', { name: 'Close dialog' }).click();
       await expect(rows).toContainText(['Tomorrow']);
     } finally {
       const { body } = await adminClient.get<{ items: typeof items }>(

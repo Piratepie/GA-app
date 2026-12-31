@@ -1,277 +1,169 @@
-import type { EmailTemplateDto, EmailTemplatePreview } from '@ga-app/shared';
-import { Download, Eye, Mail, RotateCcw, Save } from 'lucide-react';
-import { useState } from 'react';
+import type { EmailTemplateDto } from '@ga-app/shared';
+import { Download, Eye, Pencil, Send } from 'lucide-react';
+import { type FormEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { TextField } from '@/components/ui/fields';
+import { NotLoaded } from '@/components/ui/not-loaded';
+import { Cell, RowActions, Rows, RowTitle } from '@/components/ui/rows';
 import { useToast } from '@/components/ui/toast';
-import { ApiError } from '@/lib/api';
-import {
-  useEmailTemplates,
-  usePreviewEmailTemplate,
-  useResetEmailTemplate,
-  useTestEmailTemplate,
-  useUpdateEmailTemplate,
-} from '../api';
+import { useAuth } from '@/lib/AuthContext';
+import { apiUrl } from '@/lib/basePath';
+import { formatDate } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { useEmailTemplatePreview, useEmailTemplates, useTestEmailTemplate } from '../queries';
+import { EmailEditor } from './EmailEditor';
+import { EmailExample } from './EmailExample';
+
+type Mode = 'view' | 'edit' | 'test';
+const actions = [
+  { mode: 'view', Icon: Eye },
+  { mode: 'edit', Icon: Pencil },
+  { mode: 'test', Icon: Send },
+] as const;
 
 export function EmailTemplatesTab() {
   const { t } = useTranslation();
-  const { notify } = useToast();
-  const locale = 'en';
+  const { config } = usePublicConfig();
+  const { data, error } = useEmailTemplates('en');
+  const [selected, setSelected] = useState<{ template: EmailTemplateDto; mode: Mode } | null>(null);
 
-  const templatesQuery = useEmailTemplates(locale);
-  const updateTemplate = useUpdateEmailTemplate();
-  const resetTemplate = useResetEmailTemplate();
-  const testEmail = useTestEmailTemplate();
-  const previewMutation = usePreviewEmailTemplate();
-
-  const [editing, setEditing] = useState<EmailTemplateDto | null>(null);
-  const [subject, setSubject] = useState('');
-  const [bodyMjml, setBodyMjml] = useState('');
-  const [preview, setPreview] = useState<EmailTemplatePreview | null>(null);
-  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const openEditor = (tpl: EmailTemplateDto) => {
-    setEditing(tpl);
-    setSubject(tpl.subject);
-    setBodyMjml(tpl.bodyMjml);
-    setPreview(null);
-    setErrorMessage(null);
-  };
-
-  const handleSave = async () => {
-    if (!editing) return;
-    setErrorMessage(null);
-    try {
-      const updated = await updateTemplate.mutateAsync({
-        key: editing.key,
-        locale: editing.locale,
-        input: { subject, bodyMjml },
-      });
-      setEditing(updated);
-      notify(t('configurations.emails.templateSaved'), 'success');
-    } catch (err) {
-      setErrorMessage(err instanceof ApiError ? err.message : t('errors.INVALID_EMAIL_TEMPLATE'));
-    }
-  };
-
-  const handlePreview = async () => {
-    if (!editing) return;
-    setErrorMessage(null);
-    try {
-      const data = await previewMutation.mutateAsync({
-        key: editing.key,
-        locale: editing.locale,
-      });
-      setPreview(data);
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Preview failed');
-    }
-  };
-
-  const handleDownloadHtml = () => {
-    if (!editing || !preview) return;
-    const blob = new Blob([preview.html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${editing.key}-${editing.locale}.html`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleSendTest = async () => {
-    if (!editing) return;
-    setErrorMessage(null);
-    try {
-      const res = await testEmail.mutateAsync({
-        key: editing.key,
-        locale: editing.locale,
-      });
-      notify(t('configurations.emails.testSentSuccess', { email: res.sentTo }), 'success');
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to send test email');
-    }
-  };
-
-  const handleResetConfirm = async () => {
-    if (!editing) return;
-    setErrorMessage(null);
-    try {
-      const reset = await resetTemplate.mutateAsync({
-        key: editing.key,
-        locale: editing.locale,
-      });
-      setEditing(reset);
-      setSubject(reset.subject);
-      setBodyMjml(reset.bodyMjml);
-      setPreview(null);
-      setConfirmResetOpen(false);
-      notify(t('configurations.emails.templateReset'), 'success');
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to reset template');
-    }
-  };
-
-  if (templatesQuery.isLoading) {
-    return <Skeleton className="h-64 w-full" />;
-  }
-
-  const templates = templatesQuery.data?.templates ?? [];
+  if (!data) return <NotLoaded error={error} />;
+  if (!data.templates.length) return <EmptyState>{t('common.noResults')}</EmptyState>;
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <ul className="divide-y divide-border px-4">
-          {templates.map((tpl) => (
-            <li key={tpl.key} className="flex items-center justify-between gap-4 py-3">
-              <div className="min-w-0">
-                <h2 className="font-sans font-semibold">{tpl.title}</h2>
-                <p className="text-sm text-muted-foreground">{tpl.description}</p>
-              </div>
-              <Button
-                variant="outline"
-                aria-label={`${t('common.edit')}: ${tpl.title}`}
-                onClick={() => openEditor(tpl)}
-              >
-                {t('common.edit')}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="max-w-3xl">
-          {editing && (
-            <div className="space-y-4">
-              <div>
-                <DialogTitle>{editing.title}</DialogTitle>
-                <DialogDescription>
-                  <code>{editing.key}</code> ({editing.locale}) — {editing.description}
-                </DialogDescription>
-              </div>
-
-              {errorMessage && <Alert variant="error">{errorMessage}</Alert>}
-
-              <div className="space-y-1.5">
-                <Label htmlFor="tpl-subject">{t('configurations.emails.subjectLabel')}</Label>
-                <Input
-                  id="tpl-subject"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">
-                  {t('configurations.emails.variablesHint')}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {editing.availableVariables.map((v) => (
-                    <Button
-                      key={v}
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setBodyMjml((prev) => `${prev}\n{{${v}}}`)}
-                      className="font-mono text-xs"
-                    >
-                      {`{{${v}}}`}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="tpl-body">{t('configurations.emails.bodyMjmlLabel')}</Label>
-                <Textarea
-                  id="tpl-body"
-                  value={bodyMjml}
-                  onChange={(e) => setBodyMjml(e.target.value)}
-                  className="min-h-64 font-mono text-xs"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                <Button onClick={() => void handleSave()} disabled={updateTemplate.isPending}>
-                  <Save className="h-4 w-4" aria-hidden="true" />
-                  {t('configurations.emails.saveTemplate')}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => void handlePreview()}
-                  disabled={previewMutation.isPending}
-                >
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                  {t('common.preview')}
-                </Button>
-                {preview && (
-                  <Button variant="outline" onClick={handleDownloadHtml}>
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    {t('common.download')}
+    <>
+      <Rows
+        items={data.templates.map((template) => ({ ...template, id: template.key }))}
+        names={[t('columns.email'), t('columns.subject'), t('columns.changed'), '']}
+        columns="lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_7rem_9rem]"
+      >
+        {(template) => (
+          <>
+            <RowTitle>{template.title}</RowTitle>
+            <Cell>{template.subject}</Cell>
+            <Cell>
+              {template.updatedByUserId && template.updatedAt
+                ? formatDate(template.updatedAt, config.timezone)
+                : t('configurations.emails.never')}
+            </Cell>
+            <RowActions>
+              {actions.map(({ mode, Icon }) => {
+                const label = t(`configurations.emails.actions.${mode}`);
+                return (
+                  <Button
+                    key={mode}
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`${label}: ${template.title}`}
+                    title={label}
+                    aria-haspopup="dialog"
+                    onClick={() => setSelected({ template, mode })}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
                   </Button>
-                )}
-                <Button
-                  variant="outline"
-                  onClick={() => void handleSendTest()}
-                  disabled={testEmail.isPending}
-                >
-                  <Mail className="h-4 w-4" aria-hidden="true" />
-                  {t('configurations.emails.sendTest')}
-                </Button>
-                <Button variant="ghost" onClick={() => setConfirmResetOpen(true)}>
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  {t('configurations.emails.resetDefault')}
-                </Button>
-              </div>
-
-              {preview && (
-                <div className="space-y-2 rounded-lg border border-border bg-surface p-3">
-                  <p className="text-xs font-semibold text-foreground">
-                    {t('configurations.emails.previewTitle')}: {preview.subject}
-                  </p>
-                  <iframe
-                    title={t('configurations.emails.previewTitle')}
-                    sandbox=""
-                    srcDoc={preview.html}
-                    className="h-80 w-full rounded border border-border bg-white"
-                  />
-                </div>
-              )}
-            </div>
+                );
+              })}
+            </RowActions>
+          </>
+        )}
+      </Rows>
+      {selected && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setSelected(null);
+          }}
+        >
+          {selected.mode === 'view' && <EmailPreview template={selected.template} />}
+          {selected.mode === 'edit' && (
+            <EmailEditor template={selected.template} onDone={() => setSelected(null)} />
           )}
-        </DialogContent>
-      </Dialog>
+          {selected.mode === 'test' && (
+            <TestEmail template={selected.template} onDone={() => setSelected(null)} />
+          )}
+        </Dialog>
+      )}
+    </>
+  );
+}
 
-      <Dialog open={confirmResetOpen} onOpenChange={setConfirmResetOpen}>
-        <DialogContent className="max-w-md">
-          <DialogTitle>{t('configurations.emails.resetConfirmTitle')}</DialogTitle>
-          <DialogDescription>
-            {t('configurations.emails.resetConfirmDescription')}
-          </DialogDescription>
-          <div className="mt-5 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setConfirmResetOpen(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => void handleResetConfirm()}
-              disabled={resetTemplate.isPending}
-            >
-              {t('common.confirm')}
-            </Button>
+function EmailPreview({ template }: { template: EmailTemplateDto }) {
+  const { t } = useTranslation();
+  const { data, error } = useEmailTemplatePreview(template);
+  const heading = useRef<HTMLDivElement>(null);
+  return (
+    <DialogContent className="max-w-3xl" bodyClassName="space-y-4 sm:p-6" initialFocus={heading}>
+      <div ref={heading} tabIndex={-1} className="outline-none">
+        <DialogTitle>{template.title}</DialogTitle>
+        <DialogDescription>{t('configurations.emails.samplePreview')}</DialogDescription>
+      </div>
+      {data ? (
+        <>
+          <div className="rounded-control border border-border p-3 sm:p-4">
+            <EmailExample example={data} />
           </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+          <a
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-esn-cyan-text hover:underline"
+            href={apiUrl(
+              `/configurations/email-templates/${template.key}/${template.locale}/preview?download=true`,
+            )}
+            download
+          >
+            <Download className="size-4" aria-hidden="true" />
+            {t('configurations.emails.downloadHtml')}
+          </a>
+        </>
+      ) : (
+        <NotLoaded error={error} className="h-28" />
+      )}
+    </DialogContent>
+  );
+}
+
+function TestEmail({ template, onDone }: { template: EmailTemplateDto; onDone: () => void }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { notify } = useToast();
+  const send = useTestEmailTemplate(template);
+  const [recipient, setRecipient] = useState(user?.email ?? '');
+  const id = useId();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (send.isPending || !recipient.trim()) return;
+    send.mutate(recipient.trim(), {
+      onSuccess: ({ sentTo }) => {
+        notify(t('configurations.emails.testSentSuccess', { email: sentTo }), 'success');
+        onDone();
+      },
+    });
+  };
+  return (
+    <DialogContent bodyClassName="space-y-3">
+      <div>
+        <DialogTitle>{t('configurations.emails.sendTest')}</DialogTitle>
+        <DialogDescription>
+          {t('configurations.emails.testDescription', { title: template.title })}
+        </DialogDescription>
+      </div>
+      <form className="space-y-3" onSubmit={submit}>
+        <TextField
+          id={id}
+          label={t('configurations.emails.recipientLabel')}
+          type="email"
+          autoComplete="email"
+          required
+          value={recipient}
+          onChange={setRecipient}
+        />
+        <ErrorAlert error={send.error} />
+        <Button type="submit" disabled={send.isPending}>
+          {t(send.isPending ? 'configurations.emails.sending' : 'configurations.emails.sendTest')}
+        </Button>
+      </form>
+    </DialogContent>
   );
 }

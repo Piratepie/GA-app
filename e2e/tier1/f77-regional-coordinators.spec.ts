@@ -67,8 +67,8 @@ test.describe('Tier 1 — F77: Regional coordinators', () => {
       await expect(phone.getByText('1 of 2 National Organisations are confirmed.')).toBeVisible();
       await expect(phone.getByText('Regionland QS')).toBeVisible();
       await expect(phone.getByText('Not registered yet')).toBeVisible();
-      await phone.locator('summary').filter({ hasText: 'Regionland QR' }).click();
-      await expect(phone.getByText('Casts the vote')).toBeVisible();
+      await phone.getByRole('button', { name: 'Regionland QR' }).click();
+      await expect(phone.getByRole('term').filter({ hasText: 'Casts the vote' })).toBeVisible();
       // Only looking.
       await expect(phone.getByRole('button', { name: /Confirm|Send back/ })).toHaveCount(0);
       await expect(phone.getByRole('link', { name: /Edit|Enter/ })).toHaveCount(0);

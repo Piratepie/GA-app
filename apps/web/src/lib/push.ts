@@ -4,7 +4,7 @@ import { IS_REHEARSAL } from './basePath';
 import { isIos } from './install';
 
 /** `needs-home-screen`: an iPhone or iPad only allows it for apps on the home screen. */
-export type PushSupport = 'supported' | 'needs-home-screen' | 'unsupported';
+type PushSupport = 'supported' | 'needs-home-screen' | 'unsupported';
 
 export function pushSupport(): PushSupport {
   // The browser has one address for the whole site, and that one belongs to the real app

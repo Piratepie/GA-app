@@ -1,11 +1,10 @@
-import type { MotionDto } from '@ga-app/shared';
+import { type MotionDto, MotionKind } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Field } from '@/components/ui/field';
-import { Select } from '@/components/ui/select';
-import { useCreateMotionVote, useVotesOfEvent } from './api';
+import { SelectField } from '@/components/ui/fields';
+import { useCreateMotionVote, useReusableVotes } from './queries';
 
 /** Prepares the procedural vote, with the voters of an earlier vote. The chair starts it there. */
 export function MotionVoteDialog({
@@ -19,7 +18,7 @@ export function MotionVoteDialog({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const votes = useVotesOfEvent(eventId);
+  const votes = useReusableVotes(eventId);
   const createVote = useCreateMotionVote(eventId, motion);
   const [chosen, setChosen] = useState<string | null>(null);
   const sourceId = chosen ?? votes[0]?.id ?? '';
@@ -30,7 +29,7 @@ export function MotionVoteDialog({
       open
       title={t('agenda.motions.voteInApp')}
       description={t(
-        motion.kind === 'EXCLUDE'
+        motion.kind === MotionKind.EXCLUDE
           ? 'agenda.motions.secretVoteText'
           : 'agenda.motions.publicVoteText',
         { majority: motion.majority.name },
@@ -48,20 +47,13 @@ export function MotionVoteDialog({
       onClose={onClose}
     >
       <div className="mt-4">
-        <Field id="motion-voters" label={t('agenda.motions.votersFrom')}>
-          <Select
-            id="motion-voters"
-            value={sourceId}
-            onChange={(event) => setChosen(event.target.value)}
-          >
-            {votes.map((vote) => (
-              <option key={vote.id} value={vote.id}>
-                {vote.name}
-              </option>
-            ))}
-            <option value="">{t('agenda.motions.noVoters')}</option>
-          </Select>
-        </Field>
+        <SelectField
+          id="motion-voters"
+          label={t('agenda.motions.votersFrom')}
+          value={sourceId}
+          onChange={setChosen}
+          options={[...votes, { id: '', name: t('agenda.motions.noVoters') }]}
+        />
       </div>
     </ConfirmDialog>
   );

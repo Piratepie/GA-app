@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
   assertWcagAA,
-  chooseInRow,
   createEvent,
   deleteVotingSession,
   e2eEnv,
@@ -45,7 +44,7 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await expect(phone.getByText('The date of this assembly is not known yet')).toBeVisible();
       await expect(phone.getByRole('link', { name: 'New proposal' })).toHaveCount(0);
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=events`);
-      await chooseInRow(page, event.name, 'Edit');
+      await page.getByRole('button', { name: `Edit: ${event.name}`, exact: true }).click();
       await page.getByLabel('First day of the assembly').fill(dayFromNow(90));
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -56,6 +55,7 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await phone.getByLabel('Title').fill('More days for documents');
       await phone.getByLabel('Current text').fill('Documents are sent 30 days before.');
       await phone.getByLabel('Proposed text').fill('Documents are sent 40 days before.');
+      await phone.getByRole('tab', { name: 'Explanation' }).click();
       await phone.getByLabel('Reasons').fill('Sections need time to read them.');
       await expectNoSidewaysScroll(phone);
       await assertWcagAA(phone, 'New proposal on a phone');
@@ -91,7 +91,11 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await phone.getByRole('link', { name: 'Propose an amendment' }).click();
       await phone.getByLabel('Title').fill('Not 40 but 45');
       await phone.getByLabel('Text with the amendment').fill('Documents are sent 45 days before.');
-      await phone.getByLabel('Reasons').fill('A round number of weeks is not needed.');
+      await phone.getByRole('tab', { name: 'Explanation' }).click();
+      await phone
+        .getByRole('dialog')
+        .getByLabel('Reasons')
+        .fill('A round number of weeks is not needed.');
       await phone.getByRole('button', { name: 'Submit' }).click();
       await expect(phone.getByText('Your proposal has been received')).toBeVisible();
       await page.goto(phone.url());
@@ -109,6 +113,7 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await page.waitForURL(/\/voting\/[^/]+\/manage/);
       sessionId = page.url().split('/').at(-2);
       const { body: session } = await adminClient.get<{
+        name: string;
         quorumRule: string;
         ballots: { majority: { id: string }; options: { text: string }[] }[];
       }>(`/api/v1/voting-sessions/${sessionId}`);
@@ -125,10 +130,14 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
       await assertWcagAA(phone, 'Proposals on a phone');
 
       await page.goto(`${e2eEnv.baseUrl}/agenda?event=${event.id}`);
-      await page.getByRole('main').locator('summary').first().click();
-      await expect(
-        page.getByRole('link', { name: /Proposal: .*Article 37: more days/ }).first(),
-      ).toBeVisible();
+      await page
+        .getByRole('heading', { level: 3, name: session.name, exact: true })
+        .getByRole('link', { name: session.name, exact: true })
+        .click();
+      const item = page.getByRole('dialog', { name: session.name, exact: true });
+      const proposal = item.getByRole('link', { name: /Proposal: .*Article 37: more days/ });
+      await expect(proposal).toBeVisible();
+      await expect(proposal).toHaveAttribute('href', new URL(proposalUrl).pathname);
     } finally {
       await phoneContext.close();
       // An event with published proposals cannot be deleted.
@@ -150,7 +159,14 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
         });
         await loginAs(page, PERSONAS.admin.id);
         await page.goto(`${e2eEnv.baseUrl}/proposals?event=${event.id}`);
-        await expect(page.getByText('Closed since')).toHaveCount(2);
+        const openSchedule = page.getByRole('button', { name: 'Full deadline schedule' });
+        const schedule = page.getByRole('dialog', { name: /Deadlines for the assembly/ });
+        await expect(page.getByText('Closed since')).toBeVisible();
+        await expect(schedule).toBeHidden();
+        await openSchedule.click();
+        await expect(schedule.getByText('Closed since')).toHaveCount(2);
+        await schedule.getByRole('button', { name: 'Close dialog', exact: true }).click();
+        await expect(openSchedule).toBeFocused();
 
         await page.goto(`${e2eEnv.baseUrl}/configurations?tab=assembly`);
         const days = page.getByLabel('National Organisations, and all other proposals: submit');
@@ -164,7 +180,9 @@ test.describe('Tier 1 — F37: Proposals and amendments', () => {
         await expect(page.getByText('saved', { exact: false }).first()).toBeVisible();
 
         await page.goto(`${e2eEnv.baseUrl}/proposals?event=${event.id}`);
-        await expect(page.getByText('Closed since')).toHaveCount(1);
+        await expect(page.getByText('Closed since')).toHaveCount(0);
+        await openSchedule.click();
+        await expect(schedule.getByText('Closed since')).toHaveCount(1);
       } finally {
         await adminClient.delete(`/api/v1/events/${event.id}`);
       }

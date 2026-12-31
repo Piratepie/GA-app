@@ -1,6 +1,7 @@
 import { DEFAULT_GA_RULES, DEFAULT_MAJORITIES, type PublicConfiguration } from '@ga-app/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/toast';
@@ -137,16 +138,17 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).not.toHaveTextContent(/could not complete your/i);
   });
 
-  it('folds the Dev Login picker away when authProviders.dev is true', async () => {
+  it('only shows test accounts after opening the Development Login dialog', async () => {
     renderLogin(
       '/auth',
       makePublicConfig({ authProviders: { cas: true, oauth: false, dev: true } }),
     );
 
-    const account = await screen.findByText(/Ada Admin/i);
-    expect(account).not.toBeVisible();
-    fireEvent.click(screen.getByText('Development Login'));
-    expect(account).toBeVisible();
+    const trigger = await screen.findByRole('button', { name: 'Development Login' });
+    expect(screen.queryByRole('button', { name: /Ada Admin/i })).not.toBeInTheDocument();
+    await userEvent.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Development Login' });
+    expect(await within(dialog).findByRole('button', { name: /Ada Admin/i })).toBeVisible();
   });
 
   it('displays LOGIN_RESTRICTED alert with support email mailto link', async () => {

@@ -1,37 +1,36 @@
 import type { VotingSessionDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ErrorAlert } from '@/components/ui/error-alert';
+import { Note } from '@/components/ui/note';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useSessionAction, useVotingResults } from '../api';
 import { ResultsView } from '../components/ResultsView';
-import { sessionRights } from '../permissions';
+import { canInVote, canSeeResults, VotingAction } from '../domain/access';
+import { useSessionAction, useVotingResults } from '../queries';
 import { Step } from './Step';
 
 /** The results, and the button that shows them to everybody. */
 export function ResultsStep({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
-  const { canPublish, canSeeResults } = sessionRights(session);
-  const results = useVotingResults(session.id, canSeeResults);
+  const seesResults = canSeeResults(session);
+  const results = useVotingResults(session.id, seesResults);
   const action = useSessionAction(session.id);
   const [publishing, setPublishing] = useState(false);
 
   return (
     <div className="space-y-4">
       {session.resultsPublished ? (
-        <Alert variant="success">{t('voting.control.published')}</Alert>
+        <Note>{t('voting.control.published')}</Note>
       ) : (
         <Step
           title={t('voting.control.reviewTitle')}
           description={t(
-            canSeeResults ? 'voting.control.reviewText' : 'voting.control.resultsHidden',
+            seesResults ? 'voting.control.reviewText' : 'voting.control.resultsHidden',
           )}
         >
-          {canPublish && (
+          {canInVote(session, VotingAction.Publish) && (
             <Button onClick={() => setPublishing(true)}>
               {t('voting.control.publishResults')}
             </Button>
@@ -39,7 +38,7 @@ export function ResultsStep({ session }: { session: VotingSessionDto }) {
         </Step>
       )}
       {results.isLoading && <Skeleton className="h-48 w-full" />}
-      {results.error && <Alert variant="error">{errorMessage(results.error)}</Alert>}
+      <ErrorAlert error={results.error} />
       {results.data && <ResultsView results={results.data} />}
       <ConfirmDialog
         open={publishing}

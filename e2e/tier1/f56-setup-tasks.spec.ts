@@ -22,6 +22,7 @@ test.describe('Tier 1 — F56: What is left to set up', () => {
         const res = await patchConfig(client, {
           legalEntityName: 'ESN Example',
           supportEmail: '',
+          privacyPolicyUrl: 'https://example.org/privacy',
           allowedCountries: [],
           allowedSections: [],
           openLoginConfirmed: false,
@@ -31,9 +32,13 @@ test.describe('Tier 1 — F56: What is left to set up', () => {
         const admin = await adminContext.newPage();
         await loginAs(admin, PERSONAS.admin.id);
         await admin.goto(`${e2eEnv.baseUrl}/dashboard`);
-        const tasks = admin.getByRole('region', { name: 'Finish setting up the app' });
+        const name = 'Finish setting up the app';
+        const start = admin.getByRole('button', { name });
+        const tasks = admin.getByRole('dialog', { name });
         const contact = tasks.getByRole('heading', { name: 'Fill in a contact address' });
         const signIn = tasks.getByRole('heading', { name: 'Choose who may sign in' });
+        await expect(tasks).toBeHidden();
+        await start.click();
         await expect(contact).toBeVisible();
         await expect(tasks.getByRole('heading', { name: 'name of your organisation' })).toHaveCount(
           0,
@@ -49,7 +54,8 @@ test.describe('Tier 1 — F56: What is left to set up', () => {
         await expect(admin.getByText('Settings saved.')).toBeVisible();
         await admin.goto(`${e2eEnv.baseUrl}/dashboard`);
         await expect(admin.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-        await expect(contact).toHaveCount(0);
+        await admin.waitForLoadState('networkidle');
+        await expect(start).toHaveCount(0);
 
         await patchConfig(client, { supportEmail: '' });
         const member = await memberContext.newPage();
@@ -57,9 +63,7 @@ test.describe('Tier 1 — F56: What is left to set up', () => {
         await member.goto(`${e2eEnv.baseUrl}/dashboard`);
         await expect(member.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
         await member.waitForLoadState('networkidle');
-        await expect(member.getByRole('region', { name: 'Finish setting up the app' })).toHaveCount(
-          0,
-        );
+        await expect(member.getByRole('button', { name })).toHaveCount(0);
       });
     } finally {
       await adminContext.close();

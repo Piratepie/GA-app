@@ -454,7 +454,7 @@ test.describe('Tier 1 — F20: Exact-Fraction Results, Publication & ExcelJS Exp
         await loginAs(page, PERSONAS.delegateNL.id);
         await page.goto(`${e2eEnv.baseUrl}/voting/${session.id}`);
         await expect(page.getByText(`Motion ${runId}`)).toBeVisible();
-        await expect(page.getByText(/valid votes/i)).toBeVisible();
+        await expect(page.getByRole('table', { name: `Motion ${runId}` })).toBeVisible();
       } finally {
         await context.close();
       }

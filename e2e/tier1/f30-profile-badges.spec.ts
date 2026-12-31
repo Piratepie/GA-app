@@ -10,6 +10,7 @@ import {
   loginAs,
   PERSONAS,
   patchConfig,
+  signOut,
   test,
   uniqueRunId,
   withConfigBackup,
@@ -62,7 +63,7 @@ test.describe
             'https://esn.org/privacy',
           );
 
-          await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
+          await signOut(page);
           await page.waitForURL(/\/auth/);
           const me = await page.request.get(`${e2eEnv.apiUrl}/api/v1/auth/me`);
           expect(me.status()).toBe(401);

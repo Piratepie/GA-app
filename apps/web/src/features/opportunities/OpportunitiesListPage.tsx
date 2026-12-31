@@ -1,25 +1,23 @@
-import { Briefcase, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useSearchParams } from 'react-router';
+import { Navigate, useSearchParams } from 'react-router';
+import { HeaderLink } from '@/components/layout/HeaderLink';
+import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { NotLoaded } from '@/components/ui/not-loaded';
 import { Pagination } from '@/components/ui/pagination';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
-import { useErrorMessage } from '@/lib/useErrorMessage';
-import { useOpportunities } from './api';
-import { OpportunityRows } from './OpportunityRows';
+import { OpportunityDirectory } from './OpportunityDirectory';
+import { useOpportunities } from './queries';
 
 /** Only the current opportunities. Archived ones are on the search page. */
 export function OpportunitiesListPage() {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const errorMessage = useErrorMessage();
   const [params, setParams] = useSearchParams();
   const page = params.get('page') ?? '1';
-  const { data, error, isLoading } = useOpportunities({ search: '', archivedFromYear: '', page });
+  const { data, error } = useOpportunities({ search: '', archivedFromYear: '', page });
 
   // Links from when the filters were on this page
   if (params.has('search') || params.has('archivedFromYear')) {
@@ -27,31 +25,36 @@ export function OpportunitiesListPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <Page>
       <PageHeader
         title={t('opportunities.title')}
         actions={
-          can('opportunities.create') && (
-            <Link to="/opportunities/new" className={buttonVariants()}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('opportunities.new')}
-            </Link>
-          )
+          <>
+            {can('opportunities.create') && (
+              <HeaderLink
+                to="/opportunities/new"
+                icon={Plus}
+                label={t('opportunities.new')}
+                opensEditor
+              />
+            )}
+            <HeaderLink
+              to="/opportunities/search"
+              icon={Search}
+              label={t('opportunities.searchAll')}
+              variant="outline"
+            />
+          </>
         }
       />
-      {isLoading && <Skeleton className="h-48 w-full" />}
-      {error && <Alert variant="error">{errorMessage(error)}</Alert>}
-      {data?.opportunities.length === 0 && (
-        <EmptyState icon={Briefcase}>{t('opportunities.empty')}</EmptyState>
+      {!data && <NotLoaded error={error} className="h-40" />}
+      {data?.opportunities.length === 0 && <EmptyState>{t('opportunities.empty')}</EmptyState>}
+      {data && data.opportunities.length > 0 && (
+        <OpportunityDirectory opportunities={data.opportunities} />
       )}
-      {data && <OpportunityRows opportunities={data.opportunities} />}
       {data && (
         <Pagination meta={data} onPageChange={(page) => setParams({ page: String(page) })} />
       )}
-      <Link to="/opportunities/search" className={buttonVariants({ variant: 'outline' })}>
-        <Search className="h-4 w-4" aria-hidden="true" />
-        {t('opportunities.searchAll')}
-      </Link>
-    </div>
+    </Page>
   );
 }

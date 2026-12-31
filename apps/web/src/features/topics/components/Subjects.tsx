@@ -1,5 +1,4 @@
-import type { TopicSubjectDto } from '@ga-app/shared';
-import { formatUserOrigin } from '@ga-app/shared';
+import { formatUserOrigin, SubjectType, type TopicSubjectDto } from '@ga-app/shared';
 import { Avatar } from '@/components/ui/avatar';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 
@@ -13,12 +12,15 @@ export function Subjects({ subjects }: { subjects: TopicSubjectDto[] }) {
         return (
           <li
             key={`${subject.userId ?? subject.name}-${index}`}
-            className="flex items-center gap-2 text-sm"
+            className="flex items-center gap-3"
           >
-            <Avatar name={subject.name} className="h-8 w-8" />
+            <Avatar
+              name={subject.name}
+              className={subjects.length === 1 ? 'size-20 text-2xl' : 'size-10'}
+            />
             <span>
               <span className="font-medium text-foreground">{subject.name}</span>
-              {subject.type === 'USER' && origin && (
+              {subject.type === SubjectType.USER && origin && (
                 <span className="block text-xs text-muted-foreground">{origin}</span>
               )}
             </span>

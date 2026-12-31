@@ -12,7 +12,7 @@ Tools already check formatting, types, unused variables and the borders between 
 
 ## Code
 
-- **Use whole words that say what something means:** `missingHolders`, not `miss` or `data2`. Use the word that the code already has for it; [Words in the code](./architecture.md#words-in-the-code) has the ones that surprise people.
+- **Use whole words that say what something means:** `withoutHolder`, not `miss` or `data2`. Use the word that the code already has for it; [Words in the code](./architecture.md#words-in-the-code) has the ones that surprise people.
 - **A function does one thing that its name can tell.** If you need "and" in the name, or have to scroll to follow it, split it where the subject changes. A long list of routes or fields may stay long.
 - **Deal with the exceptions first and return**, so that the normal case is not buried in nested `if`s. Do not put a `? :` inside another one.
 - **Build what is needed now.** No option, setting or layer for a wish that nobody has yet.
@@ -20,7 +20,7 @@ Tools already check formatting, types, unused variables and the borders between 
 
 ## Comments
 
-Write a comment only for what the code cannot say: a reason, a rule from the Statutes with its number, a trap, or what goes wrong without this line.
+Write a comment only for what the code cannot say: a reason, a rule from the Statutes with its number, a trap, or what goes wrong without this line. Text on the screen never has the number of an article: every organisation has statutes of its own.
 
 ```ts
 // Says what the next line already says

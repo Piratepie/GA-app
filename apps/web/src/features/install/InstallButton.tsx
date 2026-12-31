@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { useTranslation } from 'react-i18next';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
@@ -9,21 +9,15 @@ import { InstallSteps } from './InstallSteps';
 export function InstallButton({
   way,
   variant,
-  onAnswer,
 }: {
   way: InstallWay;
   variant?: ButtonProps['variant'];
-  /** Whether somebody installed it. Closing the steps is not an answer. */
-  onAnswer?: (isInstalled: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const [showsSteps, setShowsSteps] = useState(false);
 
   const install = async () => {
-    const isInstalled = await askToInstall();
-    if (isInstalled) notify(t('install.installed'), 'success');
-    onAnswer?.(isInstalled);
+    if (await askToInstall()) notify(t('install.installed'), 'success');
   };
 
   if (way === 'prompt') {
@@ -34,19 +28,11 @@ export function InstallButton({
     );
   }
   return (
-    <>
-      <Button variant={variant} onClick={() => setShowsSteps(true)}>
+    <BaseDialog.Root>
+      <BaseDialog.Trigger render={<Button variant={variant} />}>
         {t('install.showSteps')}
-      </Button>
-      <InstallSteps
-        way={way}
-        open={showsSteps}
-        onClose={() => setShowsSteps(false)}
-        onAdded={() => {
-          setShowsSteps(false);
-          onAnswer?.(true);
-        }}
-      />
-    </>
+      </BaseDialog.Trigger>
+      <InstallSteps way={way} />
+    </BaseDialog.Root>
   );
 }

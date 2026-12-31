@@ -273,6 +273,7 @@ test.describe('Tier 1 — F27: Opportunities CRUD & Lifecycle', () => {
 
       // Somebody who edits it in another time zone sees what applicants will read
       await page.goto(`${e2eEnv.baseUrl}/opportunities/${opp.id}/edit`);
+      await page.getByRole('tab', { name: 'Publishing' }).click();
       await expect(page.getByText(/13 January 2099.*23:59 \(Europe\/Brussels\)/)).toBeVisible();
 
       await oppClient.post(`/api/v1/opportunities/${opp.id}/close`);
@@ -312,7 +313,9 @@ test.describe('Tier 1 — F27: Opportunities CRUD & Lifecycle', () => {
       await main.getByRole('link', { name: 'Search all calls' }).click();
       await page.getByLabel('Search').fill(runId);
       await expect(main.getByRole('link', { name: `Current ${runId}` })).toBeVisible();
+      await page.getByRole('button', { name: 'Filters' }).click();
       await page.getByLabel('Show').selectOption(String(new Date().getUTCFullYear()));
+      await page.keyboard.press('Escape');
       await main.getByRole('link', { name: `Archived ${runId}` }).click();
       await expect(page.getByRole('heading', { name: `Archived ${runId}` })).toBeVisible();
 

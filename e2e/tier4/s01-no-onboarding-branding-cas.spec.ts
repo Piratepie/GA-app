@@ -53,13 +53,14 @@ test.describe
           await loginViaCasUI(adminPage, PERSONAS.admin.id);
           await expect(adminPage.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 
-          // 2. Branding + logo upload on /configurations?tab=general
-          await adminPage.goto(`${e2eEnv.baseUrl}/configurations?tab=general`);
-          await assertWcagAA(adminPage, 'S01 Configurations General');
-
+          // 2. Basics and appearance
+          await adminPage.goto(`${e2eEnv.baseUrl}/configurations`);
           await adminPage.getByLabel('Name of the app').fill(customTitle);
-          await adminPage.getByLabel('Line below the name').fill(`Spring Assembly ${runId}`);
-          await adminPage.getByLabel('What a seat stands for').fill('Section');
+          await adminPage.getByRole('button', { name: 'Save changes' }).click();
+          await expect(adminPage.getByText('Settings saved.')).toBeVisible();
+
+          await adminPage.goto(`${e2eEnv.baseUrl}/configurations?tab=general`);
+          await assertWcagAA(adminPage, 'S01 Appearance');
 
           await adminPage.getByLabel('Logo on a white background', { exact: true }).setInputFiles({
             name: `logo-${runId}.png`,
@@ -92,12 +93,14 @@ test.describe
           // 4. Email Template preview + test email delivery to Mailpit
           await adminPage.goto(`${e2eEnv.baseUrl}/configurations?tab=emails`);
           await expect(adminPage.getByText('New Q&A Question')).toBeVisible();
-          await adminPage.getByRole('button', { name: 'Edit: New Q&A Question' }).click();
+          await adminPage.getByRole('button', { name: 'View: New Q&A Question' }).click();
           const tplDialog = adminPage.getByRole('dialog');
-          await tplDialog.getByRole('button', { name: 'Preview HTML' }).click();
-          await expect(tplDialog.locator('iframe[title="Preview"]')).toBeVisible();
+          await expect(tplDialog.locator('iframe[title="Email preview"]')).toBeVisible();
+          await tplDialog.getByRole('button', { name: 'Close dialog' }).click();
+          await expect(tplDialog).toHaveCount(0);
 
           const sentAt = new Date();
+          await adminPage.getByRole('button', { name: 'Send test: New Q&A Question' }).click();
           await tplDialog.getByRole('button', { name: 'Send test email' }).click();
           await expect(
             adminPage.getByText(`Test email sent to ${PERSONAS.admin.email}.`),
@@ -110,7 +113,7 @@ test.describe
           });
           expect(testMail.HTML).toContain('<html');
 
-          await tplDialog.getByRole('button', { name: 'Close dialog' }).click();
+          await expect(tplDialog).toHaveCount(0);
 
           // 5. Country login restriction: allowedCountries = ["Netherlands"]
           await adminPage.goto(`${e2eEnv.baseUrl}/configurations?tab=access`);

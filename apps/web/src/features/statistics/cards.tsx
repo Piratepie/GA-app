@@ -2,7 +2,6 @@ import type { StatisticEntityType, StatisticsOverviewDto } from '@ga-app/shared'
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Card } from '@/components/ui/card';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { ShareBar } from './ShareBar';
 
@@ -27,15 +26,15 @@ function ListCard({
 }) {
   const { t } = useTranslation();
   return (
-    <Card className="space-y-3 p-5">
+    <div className="min-w-0 space-y-3 pt-3">
       <h2 className="text-lg font-semibold">{title}</h2>
       {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       {isEmpty ? (
         <p className="text-sm text-muted-foreground">{t('statistics.nothing')}</p>
       ) : (
-        <ul className="divide-y divide-border text-sm">{children}</ul>
+        <ul className="text-sm">{children}</ul>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -62,7 +61,10 @@ export function MostReadCard({ items }: { items: StatisticsOverviewDto['mostRead
   return (
     <ListCard title={t('statistics.mostRead')} isEmpty={items.length === 0}>
       {items.map(({ entityType, entityId, name, people }) => (
-        <li key={entityId} className="flex items-center justify-between gap-3 py-1">
+        <li
+          key={entityId}
+          className="flex items-center justify-between gap-3 py-1 hover:bg-surface"
+        >
           <span className="min-w-0">
             <Link
               to={`${PATHS[entityType]}/${entityId}`}

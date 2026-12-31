@@ -1,12 +1,4 @@
-import {
-  assertWcagAA,
-  chooseInRow,
-  e2eEnv,
-  expect,
-  loginAs,
-  PERSONAS,
-  test,
-} from '../fixtures/index.js';
+import { assertWcagAA, e2eEnv, expect, loginAs, PERSONAS, test } from '../fixtures/index.js';
 
 test.describe('Tier 1 — F42: Badges for the teams that run the assembly', () => {
   test('T1-F42-01: An administrator adds a host to the Organising Committee, who finds the badge on a phone @m6 @ui @wcag', async ({
@@ -34,10 +26,8 @@ test.describe('Tier 1 — F42: Badges for the teams that run the assembly', () =
       const phone = await phoneContext.newPage();
       await loginAs(phone, host.id);
       await phone.goto(`${e2eEnv.baseUrl}/profile`);
-      const badge = phone.getByText('Be in the Organising Committee of an assembly.');
-      await expect(badge).toBeHidden();
-      await phone.getByText('more for the teams that run the assembly').click();
-      await expect(badge).toBeVisible();
+      await expect(phone.getByRole('heading', { name: 'Your badges' })).toBeVisible();
+      await expect(phone.getByText('Home of the GA')).toHaveCount(0);
       await assertWcagAA(phone, 'F42 team badges on a phone');
       const overflow = await phone.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -46,13 +36,15 @@ test.describe('Tier 1 — F42: Badges for the teams that run the assembly', () =
 
       await loginAs(page, PERSONAS.admin.id);
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=badges`);
+      await page.getByRole('tab', { name: 'Automatic' }).click();
       await expect(
         page.getByRole('heading', { name: 'For the teams that run the assembly' }),
       ).toBeVisible();
       await assertWcagAA(page, 'F42 badge settings');
       await page.goto(`${e2eEnv.baseUrl}/configurations?tab=roles`);
-      await chooseInRow(page, 'Organising Committee', 'Edit');
+      await page.getByRole('button', { name: 'Edit: Organising Committee', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Edit role' });
+      await dialog.getByRole('tab', { name: 'Assignment' }).click();
       await dialog.getByRole('combobox').fill(host.id);
       await dialog.getByRole('combobox').press('Enter');
       await dialog.getByRole('button', { name: 'Save role' }).click();

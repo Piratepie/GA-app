@@ -67,7 +67,9 @@ test.describe('Tier 1 — F79: Changes to the agenda', () => {
       await expect(next.getByRole('listitem')).toHaveCount(4);
       await expect(next.getByText('Moved')).toHaveCount(1);
       await expect(next.getByRole('listitem').last()).toContainText(/Party.*New/);
-      // The short list on top has only what differs.
+      await assertWcagAA(phone, 'The previous and the new agenda on a phone');
+      await phone.keyboard.press('Escape');
+      // The short list on the page has only what differs.
       const different = phone.getByRole('region', { name: 'What is different' });
       await expect(different.getByRole('listitem')).toContainText([
         /Closing.*Removed/,

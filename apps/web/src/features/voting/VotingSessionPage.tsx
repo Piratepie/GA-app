@@ -1,122 +1,105 @@
-import type { VotingSessionDto, VotingTicketDto } from '@ga-app/shared';
+import {
+  type VotingSessionDto,
+  VotingSessionStatus,
+  VotingSessionType,
+  type VotingTicketDto,
+} from '@ga-app/shared';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
-import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Alert } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { choiceClass } from '@/components/ui/choice';
+import { Facts } from '@/components/ui/facts';
 import { NotLoaded } from '@/components/ui/not-loaded';
 import { LinkedDates } from '@/features/calendar';
-import { cn } from '@/lib/cn';
-import { formatDateTime } from '@/lib/dates';
-import { describeMajority } from '@/lib/describeMajority';
-import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { useSubmitVote, useVotingResults, useVotingSession } from './api';
+import { useAuth } from '@/lib/AuthContext';
+import { BallotCard } from './components/BallotCard';
 import { BallotForm } from './components/BallotForm';
+import { PlannedTimes } from './components/PlannedTimes';
 import { ResultsView } from './components/ResultsView';
-import { SessionStatusBadge, SessionTypeBadge } from './components/SessionBadges';
+import { SeatLine } from './components/SeatLine';
+import { BesideVoteInfo } from './components/VoteInfo';
+import { VotePage } from './components/VotePage';
 import { VoteReceipt } from './components/VoteReceipt';
+import { roleInVote, VotingRole } from './domain/access';
+import { useSubmitVote, useVotingResults, useVotingSession } from './queries';
 
 export function VotingSessionPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
-  const { config } = usePublicConfig();
+  const { isAdmin } = useAuth();
   const query = useVotingSession(id);
 
   if (!query.data) return <PageNotLoaded error={query.error} />;
   const session = query.data;
 
+  const action = session.canManage && (
+    <Link to={`/voting/${session.id}/manage`} className={buttonVariants({ variant: 'outline' })}>
+      {t(
+        roleInVote(session, isAdmin) === VotingRole.Auditor
+          ? 'voting.manage.inspect'
+          : 'voting.manage.open',
+      )}
+    </Link>
+  );
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader
-        title={session.name}
-        back={{ to: '/voting', label: t('voting.back') }}
-        badges={
-          <>
-            <SessionStatusBadge session={session} />
-            <SessionTypeBadge type={session.type} />
-          </>
-        }
-      >
-        {session.description && (
-          <p className="text-base whitespace-pre-wrap text-muted-foreground">
-            {session.description}
-          </p>
-        )}
-        {session.status === 'OPEN' && session.endsAt && (
-          <p className="text-sm font-medium text-foreground">
-            {t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) })}
-          </p>
-        )}
-        {session.plannedOpening && (
-          <p className="text-sm font-medium text-foreground">
-            {t('voting.plan.summary', {
-              start: formatDateTime(session.plannedOpening.startsAt, config.timezone),
-              end: formatDateTime(session.plannedOpening.endsAt, config.timezone),
-            })}
-          </p>
-        )}
-        {session.canManage && (
-          <Link
-            to={`/voting/${session.id}/manage`}
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          >
-            {t('voting.manage.open')}
-          </Link>
-        )}
-      </PageHeader>
-
-      <SessionBody session={session} />
-      <LinkedDates type="VOTE" id={session.id} name={session.name} />
-    </div>
+    <VotePage session={session} actions={action}>
+      <BesideVoteInfo session={session}>
+        <SessionBody session={session} />
+        <LinkedDates type="VOTE" id={session.id} name={session.name} />
+      </BesideVoteInfo>
+    </VotePage>
   );
 }
 
 /** What somebody can do or see in a vote now: the ballots, their receipt, the result or a notice. */
-export function SessionBody({ session }: { session: VotingSessionDto }) {
+export function SessionBody({
+  session,
+  isInPlenary = false,
+}: {
+  session: VotingSessionDto;
+  isInPlenary?: boolean;
+}) {
   const { t } = useTranslation();
   if (session.resultsPublished) return <Results id={session.id} />;
 
   const ownSeats = session.tickets.filter((ticket) => ticket.isOwn);
-  if (ownSeats.length > 0 && session.status === 'OPEN') {
-    return <VotingBooth session={session} seats={ownSeats} />;
+  if (ownSeats.length > 0 && session.status === VotingSessionStatus.OPEN) {
+    return <VotingBooth session={session} seats={ownSeats} isInPlenary={isInPlenary} />;
   }
-  if (session.type === 'ROLL_CALL') return <RollCallNotice session={session} seats={ownSeats} />;
+  if (session.type === VotingSessionType.ROLL_CALL)
+    return <RollCallNotice session={session} seats={ownSeats} />;
 
   return (
     <div className="space-y-4">
       <Alert variant="info">
         <p>{t(noticeKey(session, ownSeats.length > 0))}</p>
+        <PlannedTimes session={session} />
         <CountryVoter session={session} />
       </Alert>
-      {ownSeats.length > 0 && <SeatList seats={ownSeats} />}
-      {session.ballots.map((ballot) => (
-        <Card key={ballot.id} className="p-5">
-          <h2 className="text-base font-semibold whitespace-pre-wrap text-foreground">
-            {ballot.text}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {describeMajority(ballot.majority, t)}
-          </p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground">
-            {ballot.options.map((option) => (
-              <li key={option.id}>{option.label}</li>
+      {!isInPlenary && (
+        <>
+          {ownSeats.length > 0 && <SeatList seats={ownSeats} />}
+          <ul className="space-y-4">
+            {session.ballots.map((ballot) => (
+              <li key={ballot.id}>
+                <BallotCard ballot={ballot} />
+              </li>
             ))}
-            <li>{t('voting.abstain')}</li>
           </ul>
-        </Card>
-      ))}
+        </>
+      )}
     </div>
   );
 }
 
 function noticeKey(session: VotingSessionDto, hasSeat: boolean): string {
-  if (session.status === 'OPEN') return 'voting.notice.noSeat';
-  if (session.status === 'ENDED') return 'voting.notice.ended';
-  if (session.type === 'IMMEDIATE') return 'voting.notice.immediate';
+  if (session.status === VotingSessionStatus.OPEN) return 'voting.notice.noSeat';
+  if (session.status === VotingSessionStatus.ENDED) return 'voting.notice.ended';
+  if (session.type === VotingSessionType.IMMEDIATE) return 'voting.notice.immediate';
   return hasSeat ? 'voting.notice.notStarted' : 'voting.notice.notStartedNoSeat';
 }
 
@@ -128,10 +111,15 @@ function CountryVoter({ session: { type, countryVoter } }: { session: VotingSess
   if (!name) return <p>{t('voting.countryVoter.free', { seat })}</p>;
   return (
     <p>
-      {t(type === 'ROLL_CALL' ? 'voting.countryVoter.checksIn' : 'voting.countryVoter.votes', {
-        name,
-        seat,
-      })}
+      {t(
+        type === VotingSessionType.ROLL_CALL
+          ? 'voting.countryVoter.checksIn'
+          : 'voting.countryVoter.votes',
+        {
+          name,
+          seat,
+        },
+      )}
     </p>
   );
 }
@@ -139,14 +127,10 @@ function CountryVoter({ session: { type, countryVoter } }: { session: VotingSess
 function SeatList({ seats }: { seats: VotingTicketDto[] }) {
   const { t } = useTranslation();
   return (
-    <div className="text-sm">
-      <p className="font-medium text-foreground">{t('voting.yourSeats')}</p>
-      <ul className="list-disc pl-5 text-foreground">
-        {seats.map((seat) => (
-          <li key={seat.id}>{seat.label}</li>
-        ))}
-      </ul>
-    </div>
+    <Facts
+      className="sm:grid-cols-1"
+      facts={[[t('voting.yourSeats'), seats.map(({ label }) => label).join(', ')]]}
+    />
   );
 }
 
@@ -174,7 +158,15 @@ function RollCallNotice({
   );
 }
 
-function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: VotingTicketDto[] }) {
+function VotingBooth({
+  session,
+  seats,
+  isInPlenary,
+}: {
+  session: VotingSessionDto;
+  seats: VotingTicketDto[];
+  isInPlenary: boolean;
+}) {
   const { t } = useTranslation();
   const submitVote = useSubmitVote(session.id);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -187,20 +179,26 @@ function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: Vot
     seats[0];
   if (!selected) return null;
   const receipt = votedAt(selected);
+  const nextSeat = seats.find((seat) => !votedAt(seat));
 
   return (
-    <div className="space-y-5">
+    <div className={isInPlenary ? 'space-y-4' : 'space-y-5'}>
       {seats.length === 1 ? (
-        <p className="text-base font-semibold break-words">
-          {t('voting.votingAs', { seat: selected.label })}
-          {session.isWeighted && ` · ${t('voting.weight', { count: selected.weight })}`}
-        </p>
+        <SeatLine label={selected.label} weight={session.isWeighted ? selected.weight : null} />
       ) : (
         <section aria-labelledby="seat-heading">
-          <h2 id="seat-heading" className="text-sm font-medium text-muted-foreground">
-            {t('voting.chooseSeat')}
-          </h2>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 id="seat-heading" className="text-base font-semibold">
+              {t('voting.chooseSeat')}
+            </h2>
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {t('voting.seatsVoted', {
+                voted: seats.filter(votedAt).length,
+                total: seats.length,
+              })}
+            </p>
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
             {seats.map((seat) => (
               <button
                 key={seat.id}
@@ -208,13 +206,18 @@ function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: Vot
                 aria-pressed={seat.id === selected.id}
                 // Stay on this seat after voting, so its receipt remains visible.
                 onClick={() => setSelectedId(seat.id)}
-                className={cn(choiceClass, 'min-h-12 justify-between text-base')}
+                className={choiceClass}
               >
-                <span className="min-w-0 break-words">{seat.label}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {votedAt(seat)
-                    ? t('voting.ticketStatus.VOTED')
-                    : session.isWeighted && t('voting.weight', { count: seat.weight })}
+                <span className="min-w-0 flex-1 wrap-anywhere">{seat.label}</span>
+                <span className="flex items-center gap-1.5 text-sm font-normal text-muted-foreground">
+                  {votedAt(seat) ? (
+                    <>
+                      <Check className="size-4 text-success" aria-hidden="true" />
+                      {t('voting.ticketStatus.VOTED')}
+                    </>
+                  ) : (
+                    session.isWeighted && t('voting.weight', { count: seat.weight })
+                  )}
                 </span>
               </button>
             ))}
@@ -222,13 +225,33 @@ function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: Vot
         </section>
       )}
 
+      {session.type === VotingSessionType.FORM_PUBLIC && !receipt && (
+        <p className="text-sm text-muted-foreground">{t('voting.publicVoteNotice')}</p>
+      )}
       {receipt ? (
-        <VoteReceipt title={t('voting.recorded')} votedAt={receipt} timeZone={session.timezone} />
+        <>
+          <VoteReceipt
+            title={t('voting.recorded')}
+            votedAt={receipt}
+            timeZone={session.timezone}
+            isSecret={session.type === VotingSessionType.FORM_SECRET}
+          />
+          {nextSeat && (
+            <Button
+              size="lg"
+              className="mx-auto flex max-sm:w-full"
+              onClick={() => setSelectedId(nextSeat.id)}
+            >
+              {t('voting.nextSeat')}
+            </Button>
+          )}
+        </>
       ) : (
         <BallotForm
           key={selected.id}
           ballots={session.ballots}
           seatLabel={selected.label}
+          isCompact={isInPlenary}
           onSubmit={async (input) => {
             const result = await submitVote.mutateAsync({ ticketId: selected.id, ...input });
             setSelectedId(selected.id);
@@ -236,9 +259,6 @@ function VotingBooth({ session, seats }: { session: VotingSessionDto; seats: Vot
             return result;
           }}
         />
-      )}
-      {session.type === 'FORM_PUBLIC' && !receipt && (
-        <p className="text-sm text-muted-foreground">{t('voting.publicVoteNotice')}</p>
       )}
     </div>
   );

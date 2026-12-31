@@ -1,19 +1,25 @@
-import { formatUserOrigin, type LiveMessageDto, type TopicDto } from '@ga-app/shared';
-import { ThumbsUp } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
+import {
+  formatUserOrigin,
+  type LiveMessageDto,
+  LiveMessageType,
+  type TopicDto,
+  TopicType,
+} from '@ga-app/shared';
+import { Heart, type LucideIcon, Mic, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
+import { JoinCode } from '@/components/JoinCode';
 import { ProjectorFrame, ProjectorMessage } from '@/components/layout/ProjectorFrame';
 import { Button } from '@/components/ui/button';
-import { ApiError } from '@/lib/api';
-import { BASE_PATH } from '@/lib/basePath';
+import { MovingList } from '@/components/ui/moving-list';
+import { ApiError } from '@/lib/apiError';
 import { cn } from '@/lib/cn';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { usePageTitle } from '@/lib/usePageTitle';
-import { useLiveTopicUpdates, useMessages, useTopic } from '../api';
-import { sortMessages } from './sortMessages';
+import { sortMessages } from '../domain/messages';
+import { useLiveTopicUpdates, useMessages, useTopic } from '../queries';
 
 /** Full-screen live wall for the plenary: large text, no controls that change anything. */
 export function ProjectorPage() {
@@ -22,9 +28,8 @@ export function ProjectorPage() {
   const errorMessage = useErrorMessage();
   const topic = useTopic(id);
   usePageTitle(topic.data?.name ?? t('nav.topics'));
-  useLiveTopicUpdates(id, topic.data?.type === 'LIVE');
 
-  if (topic.data?.type === 'LIVE') return <Projector topic={topic.data} />;
+  if (topic.data?.type === TopicType.LIVE) return <Projector topic={topic.data} />;
   const isMissing = topic.error instanceof ApiError && topic.error.status === 404;
   return (
     <ProjectorFrame eventName={topic.data?.event.name} onClose="/topics">
@@ -45,7 +50,8 @@ function Projector({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
   const [showAppreciations, setShowAppreciations] = useState(true);
   const [showCompleted, setShowCompleted] = useState(true);
-  const { data } = useMessages(topic.id, true);
+  useLiveTopicUpdates(topic.id);
+  const { data } = useMessages(topic.id);
   const messages = sortMessages(data?.messages ?? [], 'upvotes').filter(
     (message) => showCompleted || message.completedAt === null,
   );
@@ -72,85 +78,112 @@ function Projector({ topic }: { topic: TopicDto }) {
         </>
       }
     >
-      <div className="flex items-start justify-between gap-8">
-        <h1 className="min-w-0 text-3xl font-bold break-words lg:text-5xl">{topic.name}</h1>
-        <figure className="shrink-0 space-y-2 text-center">
-          <div className="rounded-xl bg-white p-3" data-testid="projector-qr">
-            <QRCodeSVG
-              value={`${window.location.origin}${BASE_PATH}/topics/${topic.id}/live`}
-              size={208}
-              title={t('topics.live.qrTitle')}
+      <div className="grid flex-1 items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_12rem]">
+        <div className="min-w-0 space-y-8">
+          <h1 className="text-3xl font-bold break-words lg:text-5xl">{topic.name}</h1>
+          <div
+            className={cn(
+              'grid items-start gap-x-16 gap-y-8',
+              withAppreciations && 'lg:grid-cols-2',
+            )}
+          >
+            <Column
+              title={t('topics.live.lists.QUESTION')}
+              icon={Mic}
+              voteIcon={ThumbsUp}
+              empty={t('topics.live.empty.QUESTION')}
+              messages={messages.filter((message) => message.type === LiveMessageType.QUESTION)}
             />
+            {withAppreciations && (
+              <Column
+                title={t('topics.live.lists.APPRECIATION')}
+                icon={Heart}
+                voteIcon={Heart}
+                empty={t('topics.live.empty.APPRECIATION')}
+                messages={messages.filter(
+                  (message) => message.type === LiveMessageType.APPRECIATION,
+                )}
+              />
+            )}
           </div>
-          <figcaption className="text-lg text-muted-foreground lg:text-2xl">
-            {t('topics.live.scan')}
-          </figcaption>
-        </figure>
-      </div>
-      <div className={cn('grid flex-1 items-start gap-8', withAppreciations && 'grid-cols-2')}>
-        <Column
-          title={t('topics.live.questions')}
-          messages={messages.filter((message) => message.type === 'QUESTION')}
+        </div>
+        {/* Stays on the screen when the list is long, because people join all the time. */}
+        <JoinCode
+          path={`/topics/${topic.id}/live`}
+          caption={t('topics.live.scan')}
+          className="w-56 text-2xl lg:sticky lg:top-8 lg:w-full"
         />
-        {withAppreciations && (
-          <Column
-            title={t('topics.live.appreciations')}
-            messages={messages.filter((message) => message.type === 'APPRECIATION')}
-          />
-        )}
       </div>
     </ProjectorFrame>
   );
 }
 
-function Column({ title, messages }: { title: string; messages: LiveMessageDto[] }) {
+function Column({
+  title,
+  icon: Icon,
+  voteIcon: VoteIcon,
+  empty,
+  messages,
+}: {
+  title: string;
+  icon: LucideIcon;
+  voteIcon: LucideIcon;
+  empty: string;
+  messages: LiveMessageDto[];
+}) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   return (
-    <section className="min-w-0 space-y-4">
-      <h2 className="text-2xl font-semibold text-esn-cyan">{title}</h2>
-      <ul className="space-y-4">
+    <section className="min-w-0 space-y-3">
+      <h2 className="flex items-center justify-between gap-3 text-2xl font-semibold lg:text-3xl">
+        {title}
+        <Icon className="size-8" aria-hidden="true" />
+      </h2>
+      {messages.length === 0 && <p className="text-2xl text-muted-foreground">{empty}</p>}
+      <MovingList className="space-y-3 empty:hidden">
         {messages.map((message) => (
           <li
             key={message.id}
-            className={cn(
-              'flex justify-between gap-6 rounded-xl border p-5',
-              message.completedAt
-                ? 'border-border bg-background text-muted-foreground'
-                : 'border-border bg-surface',
-            )}
+            data-row={message.id}
+            className={cn('space-y-2', message.completedAt && 'text-muted-foreground')}
           >
-            <div className="min-w-0 space-y-2">
-              <p className="text-xl font-semibold break-words lg:text-3xl">
-                {message.summary ?? message.text}
-              </p>
-              {message.summary && message.text && (
-                <p className="line-clamp-4 break-words text-muted-foreground lg:text-2xl">
-                  {message.text}
-                </p>
-              )}
-              <p className="text-base text-muted-foreground lg:text-2xl">
-                {message.author
-                  ? [
-                      message.author.name,
-                      formatUserOrigin(message.author, config.usersOriginDisplay),
-                    ]
-                      .filter(Boolean)
-                      .join(', ')
-                  : t('topics.live.anonymousAuthor')}
+            <div className="flex items-start justify-between gap-4 text-lg lg:text-2xl">
+              <p className="min-w-0 wrap-anywhere">
+                {message.author ? (
+                  <>
+                    <b>{message.author.name}</b>
+                    {` - ${formatUserOrigin(message.author, config.usersOriginDisplay) ?? ''}`.replace(
+                      / - $/,
+                      '',
+                    )}
+                  </>
+                ) : (
+                  <i>{t('topics.live.anonymousAuthor')}</i>
+                )}
                 {message.completedAt && ` (${t('topics.live.completed')})`}
               </p>
+              <p
+                className={cn(
+                  'flex shrink-0 items-center gap-2 font-bold tabular-nums',
+                  message.type === LiveMessageType.QUESTION ? 'text-success' : 'text-esn-pink-text',
+                )}
+              >
+                <VoteIcon className="size-6" aria-hidden="true" />
+                <span>
+                  {message.numOfUpvotes}
+                  <span className="sr-only"> {t('topics.live.upvotesLabel')}</span>
+                </span>
+              </p>
             </div>
-            <p className="flex shrink-0 items-start gap-2 text-xl font-bold tabular-nums lg:text-3xl">
-              <ThumbsUp className="mt-1 h-6 w-6" aria-hidden="true" />
-              <span>
-                {message.numOfUpvotes}
-                <span className="sr-only"> {t('topics.live.upvotesLabel')}</span>
-              </span>
+            <p className="text-xl leading-snug font-semibold break-words lg:text-3xl">
+              {message.summary ?? message.text}
             </p>
+            {message.summary && message.text && (
+              <p className="line-clamp-4 break-words lg:text-2xl">{message.text}</p>
+            )}
           </li>
         ))}
-      </ul>
+      </MovingList>
     </section>
   );
 }

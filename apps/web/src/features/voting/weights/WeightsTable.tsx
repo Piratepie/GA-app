@@ -1,5 +1,6 @@
 import type { VotingWeightRow } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
+import { tableHead } from '@/components/ui/rows';
 import { formatShare } from '@/lib/formatShare';
 
 export function WeightsTable({
@@ -16,7 +17,7 @@ export function WeightsTable({
   const voters = rows.filter((row) => row.hasVotingRight);
   const others = rows.filter((row) => !row.hasVotingRight);
   const sections = voters.reduce((sum, row) => sum + row.sectionCount, 0);
-  const number = 'py-2 pl-2 text-right sm:pl-3 tabular-nums';
+  const number = 'px-2 py-2 text-right tabular-nums sm:px-3';
   return (
     <div className="space-y-3">
       {/* "relative" keeps the caption for screen readers inside, or it makes the page wider. */}
@@ -24,25 +25,28 @@ export function WeightsTable({
         <table className="w-full text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b border-border text-muted-foreground">
-              <th scope="col" className="py-2 text-left font-medium">
+            <tr className={tableHead}>
+              <th scope="col" className="text-left">
                 {t('voting.weights.organisation')}
               </th>
-              <th scope="col" className={`${number} font-medium`}>
+              <th scope="col" className="text-right">
                 {t('voting.weights.sections')}
               </th>
-              <th scope="col" className={`${number} font-medium`}>
+              <th scope="col" className="text-right">
                 {t('voting.weights.votes')}
               </th>
-              <th scope="col" className={`${number} font-medium`}>
+              <th scope="col" className="text-right">
                 {t('voting.weights.share')}
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody>
             {voters.map((row) => (
               <tr key={row.code}>
-                <th scope="row" className="py-2 text-left font-medium hyphens-auto wrap-anywhere">
+                <th
+                  scope="row"
+                  className="px-2 py-2 text-left sm:px-3 font-medium hyphens-auto wrap-anywhere"
+                >
                   {row.name}
                 </th>
                 <td className={number}>{row.sectionCount}</td>
@@ -52,8 +56,8 @@ export function WeightsTable({
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t border-border font-semibold">
-              <th scope="row" className="py-2 text-left">
+            <tr className="font-semibold">
+              <th scope="row" className="px-2 py-2 text-left sm:px-3">
                 {t('voting.weights.total', { count: voters.length })}
               </th>
               <td className={number}>{sections}</td>
@@ -68,7 +72,7 @@ export function WeightsTable({
           {t('voting.weights.withoutVote', { names: others.map((row) => row.name).join(', ') })}
         </p>
       )}
-      <p className="text-xs text-muted-foreground">{t('voting.weights.exact')}</p>
+      <p className="text-sm text-muted-foreground">{t('voting.weights.exact')}</p>
     </div>
   );
 }

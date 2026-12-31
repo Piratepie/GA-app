@@ -242,10 +242,16 @@ await rolf('POST', `/topics/${candidate.id}/questions`, {
 // --- Agenda --------------------------------------------------------------------------------------
 
 const items = [
-  { title: 'Opening and roll call', minutes: 15, votingSessionId: rollCall },
+  {
+    title: 'Opening and roll call',
+    startsAt: inFuture(0),
+    minutes: 15,
+    votingSessionId: rollCall,
+  },
   { title: 'Questions about the budget', minutes: 20, topicId: wall.id },
   { title: 'Vote on the budget', minutes: 10, votingSessionId: budget },
   { title: 'Choose the next host', minutes: 10, votingSessionId: nextHost },
+  { title: 'Meetings per region', startsAt: inFuture(DAY), minutes: 90 },
   { title: 'Closing', minutes: 5 },
 ];
 let agenda;

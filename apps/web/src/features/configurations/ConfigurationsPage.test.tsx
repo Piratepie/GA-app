@@ -13,7 +13,6 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/toast';
 import { ConfigurationsPage } from './ConfigurationsPage';
-import { SECTION_GROUPS } from './sections';
 
 let permissions: 'administrator' | Permission[] = 'administrator';
 vi.mock('@/lib/AuthContext', () => ({
@@ -87,15 +86,63 @@ const title = () => screen.getByRole('heading', { level: 1 }).textContent;
 describe('ConfigurationsPage', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('shows an administrator every section on one page, and opens the one they choose', async () => {
+  it('opens on editable settings and always shows the other sections', async () => {
     open('/configurations');
     expect(title()).toBe('Settings');
-    const all = SECTION_GROUPS.flatMap((group) => group.sections.map(({ key }) => key));
-    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(
-      all.map((key) => `/configurations?tab=${key}`),
+    expect(await screen.findByLabelText('Name of the app')).toBeVisible();
+
+    const menu = within(screen.getByRole('navigation', { name: 'Settings section' }));
+    expect(menu.getByRole('link', { name: 'Basics' })).toHaveAttribute('aria-current', 'page');
+    // Also what somebody seldom needs, such as the rules
+    expect(menu.getByRole('link', { name: 'Rules' })).toBeVisible();
+    await userEvent.click(menu.getByRole('link', { name: 'Privacy' }));
+    expect(title()).toBe('Privacy');
+    expect(menu.getByRole('link', { name: 'Privacy' })).toHaveAttribute('aria-current', 'page');
+
+    const search = screen.getByRole('searchbox', { name: 'Find a setting' });
+    await userEvent.type(search, 'majorities');
+    await userEvent.click(screen.getByRole('link', { name: 'Assembly Rules' }));
+    expect(title()).toBe('Assembly Rules');
+    expect(screen.getByRole('link', { name: 'Rules' })).toHaveAttribute('aria-current', 'page');
+    expect(search).toHaveValue('');
+  });
+
+  it('finds contact in Basics and does not repeat it in advanced appearance', async () => {
+    open('/configurations?tab=general&part=contact');
+    expect(await screen.findByLabelText('Organisation')).toBeVisible();
+    expect(screen.queryByLabelText('Contact address')).not.toBeInTheDocument();
+    const search = screen.getByRole('searchbox', { name: 'Find a setting' });
+    await userEvent.type(search, 'contact address');
+    await userEvent.click(screen.getByRole('link', { name: 'App essentials' }));
+    expect(await screen.findByLabelText('Contact address')).toBeVisible();
+  });
+
+  it('saves only changed essentials without leaving the portal', async () => {
+    const { saved, changeElsewhere } = open('/configurations');
+    const form = within(await screen.findByRole('region', { name: 'App essentials' }));
+    const name = await form.findByLabelText('Name of the app');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Assembly desk');
+    await changeElsewhere({ supportEmail: 'colleague@example.org' });
+    await waitFor(() =>
+      expect(form.getByLabelText('Contact address')).toHaveValue('colleague@example.org'),
     );
-    await userEvent.click(screen.getByRole('link', { name: 'Events' }));
-    expect(title()).toBe('Events');
+    await userEvent.click(form.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(saved).toEqual([{ appTitle: 'Assembly desk' }]));
+    expect(title()).toBe('Settings');
+  });
+
+  it('keeps a module draft when switching settings sections', async () => {
+    const { saved } = open('/configurations');
+    await userEvent.click(screen.getByRole('link', { name: 'Modules' }));
+    const modules = within(await screen.findByRole('region', { name: 'Parts of the App' }));
+    const voting = modules.getByRole('switch', { name: 'Voting' });
+    await userEvent.click(voting);
+    await userEvent.click(screen.getByRole('link', { name: 'Basics' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Modules' }));
+    expect(voting).not.toBeChecked();
+    await userEvent.click(modules.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(saved).toEqual([{ hideVoting: true }]));
   });
 
   it('keeps the old addresses of the sections working', () => {
@@ -110,17 +157,33 @@ describe('ConfigurationsPage', () => {
 
   it('shows others only the sections their roles are for', () => {
     open('/configurations?tab=access', ['categories.manage']);
-    expect(title()).toBe('Settings');
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    expect(title()).toBe('Events');
+    expect(screen.queryByRole('region', { name: 'App essentials' })).not.toBeInTheDocument();
+    const menu = within(screen.getByRole('navigation', { name: 'Settings section' }));
+    expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Events',
       'Topic Categories',
     ]);
   });
 
+  it('finds a setting by what it does without searching sections somebody cannot open', async () => {
+    open('/configurations', ['categories.manage']);
+    const search = screen.getByRole('searchbox', { name: 'Find a setting' });
+    await userEvent.type(search, 'coloured labels');
+    const results = within(screen.getByRole('list', { name: 'Matching settings' }));
+    expect(results.getByRole('link', { name: 'Topic Categories' })).toBeVisible();
+    expect(results.queryByRole('link', { name: 'Events' })).not.toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, 'majorities');
+    expect(screen.getByText('No matching settings.')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Assembly Rules' })).not.toBeInTheDocument();
+  });
+
   it('opens the only section somebody has at once, without a way to an overview', () => {
     open('/configurations', ['emails.manage']);
     expect(title()).toBe('E-mail Texts');
-    expect(screen.queryByRole('link', { name: 'All settings' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Settings section' })).toBeNull();
   });
 
   it('has a switch that is on for every part of the app that people see', async () => {
@@ -137,6 +200,7 @@ describe('ConfigurationsPage', () => {
 
   it('does not undo what another administrator changed in the meantime', async () => {
     const { saved, changeElsewhere } = open('/configurations?tab=assembly');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Delegates' }));
     await userEvent.type(await screen.findByLabelText('Proxies that one holder can have'), '0');
     await changeElsewhere({ majorities: DEFAULT_MAJORITIES.slice(0, 2) });
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -145,12 +209,12 @@ describe('ConfigurationsPage', () => {
   });
 
   it('keeps what somebody is typing when another administrator saves something', async () => {
-    const { saved, changeElsewhere } = open('/configurations?tab=general');
+    const { saved, changeElsewhere } = open('/configurations');
     const name = await screen.findByLabelText('Name of the app');
     await userEvent.clear(name);
     await userEvent.type(name, 'GA 2027');
-    await changeElsewhere({ appSubtitle: 'From somebody else' });
-    await screen.findByDisplayValue('From somebody else');
+    await changeElsewhere({ supportEmail: 'colleague@example.org' });
+    await screen.findByDisplayValue('colleague@example.org');
     expect(name).toHaveValue('GA 2027');
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(saved).toEqual([{ appTitle: 'GA 2027' }]));
@@ -176,6 +240,7 @@ describe('ConfigurationsPage', () => {
 
   it('shows the group size that another administrator saved', async () => {
     const { changeElsewhere } = open('/configurations?tab=privacy');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Statistics' }));
     const size = await screen.findByLabelText('Smallest group with a number');
     await changeElsewhere({ statisticsSmallestGroup: 10 });
     await waitFor(() => expect(size).toHaveValue(10));
@@ -183,13 +248,16 @@ describe('ConfigurationsPage', () => {
 
   it('sends who was added or removed, and never the whole list', async () => {
     const { saved, changeElsewhere } = open('/configurations?tab=access');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Exceptions' }));
     await userEvent.type(
       await screen.findByRole('textbox', { name: 'Blocked members' }),
       'troll{Enter}',
     );
     await changeElsewhere({ bannedUsers: ['other_troll'], administrators: ['admin', 'second'] });
+    expect(screen.getByText('troll')).toBeVisible();
+    expect(await screen.findByText('other_troll')).toBeVisible();
     await userEvent.type(screen.getByRole('textbox', { name: 'Administrators' }), 'third{Enter}');
-    for (const person of ['troll', 'other_troll', 'second', 'third']) {
+    for (const person of ['second', 'third']) {
       expect(screen.getByText(person)).toBeInTheDocument();
     }
     await userEvent.click(
@@ -200,7 +268,6 @@ describe('ConfigurationsPage', () => {
     expect(saved[0]).toEqual({
       bannedUsers: { add: ['troll'], remove: [] },
       administrators: { add: ['third'], remove: ['second'] },
-      roleMapping: {},
     });
   });
 
@@ -217,15 +284,14 @@ describe('ConfigurationsPage', () => {
   });
 
   it('starts at the title of the section that somebody opens', async () => {
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     open('/configurations');
-    await userEvent.click(screen.getByRole('link', { name: 'Topic Categories' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
-    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    await userEvent.click(screen.getByRole('link', { name: 'Rules' }));
+    expect(screen.getByRole('heading', { name: 'Assembly Rules', level: 1 })).toHaveFocus();
   });
 
   it('saves an own majority together with the rule that needs it', async () => {
     const { saved } = open('/configurations?tab=assembly');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Voting' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Add a majority' }));
     // The form of the new majority is the only one that is open.
     const own = within(screen.getByText('New majority').closest('details') as HTMLElement);

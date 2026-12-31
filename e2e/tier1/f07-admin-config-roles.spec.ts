@@ -1,6 +1,7 @@
 import type { AuthUserDto } from '../fixtures/index.js';
 import {
   AT_LEAST_TWO_THIRDS,
+  assertWcagAA,
   e2eEnv,
   expect,
   getAdminConfig,
@@ -117,6 +118,57 @@ test.describe
       });
     });
 
+    test('T1-F07-06: The settings workspace starts with usable controls on a narrow phone @m1 @ui', async ({
+      adminClient,
+      browser,
+    }) => {
+      await withConfigBackup(adminClient, async () => {
+        const context = await browser.newContext({
+          viewport: { width: 320, height: 568 },
+          isMobile: true,
+          hasTouch: true,
+        });
+        try {
+          const page = await context.newPage();
+          await loginAs(page, PERSONAS.admin.id);
+          await page.goto(`${e2eEnv.baseUrl}/configurations`);
+          const name = page.getByLabel('Name of the app');
+          const section = page.getByRole('combobox', { name: 'Settings section' });
+          await expect(name).toBeInViewport({ ratio: 1 });
+          await expect(page.getByLabel('Contact address')).toBeInViewport({ ratio: 1 });
+          await expect(page.locator('main select, main datalist')).toHaveCount(0);
+          await assertWcagAA(page, 'Settings workspace on a narrow phone');
+          const open = async (name: string) => {
+            await section.tap();
+            await page.getByRole('option', { name, exact: true }).tap();
+          };
+          await open('Assembly: Rules');
+          await expect(
+            page.getByRole('heading', { name: 'Assembly Rules', level: 1 }),
+          ).toBeVisible();
+          await open('App: Basics');
+          const timezone = page.getByLabel('Time zone', { exact: true });
+          await timezone.fill('Lisbon');
+          await page.getByRole('option', { name: 'Europe/Lisbon' }).tap();
+          await expect(timezone).toHaveValue('Europe/Lisbon');
+          await name.fill('Assembly workspace');
+          await open('App: Modules');
+          await expect(page.getByRole('switch', { name: 'Voting' })).toBeVisible();
+          await open('App: Basics');
+          await expect(name).toHaveValue('Assembly workspace');
+          const save = page.getByRole('button', { name: 'Save changes' });
+          await expect(save).toBeInViewport({ ratio: 1 });
+          await save.tap();
+          await expect(page.getByText('Settings saved.')).toBeVisible();
+          await page.reload();
+          await expect(name).toHaveValue('Assembly workspace');
+          await expect(timezone).toHaveValue('Europe/Lisbon');
+        } finally {
+          await context.close();
+        }
+      });
+    });
+
     test('T1-F07-05: Admin UI /configurations updates branding and persists across reload @m1 @ui', async ({
       adminClient,
       browser,
@@ -127,17 +179,29 @@ test.describe
         const page = await context.newPage();
         try {
           await loginAs(page, PERSONAS.admin.id);
-          await page.goto(`${e2eEnv.baseUrl}/configurations?tab=general`);
+          await page.goto(`${e2eEnv.baseUrl}/configurations`);
 
           await page.getByLabel('Name of the app').fill(`ESN GA UI ${runId}`);
-          await page.getByLabel('Behind the name of a person').selectOption('country');
+          await page.getByRole('button', { name: 'Save changes' }).click();
+          await expect(page.getByText('Settings saved.')).toBeVisible();
+          await page.reload();
+          await expect(page.getByLabel('Name of the app')).toHaveValue(`ESN GA UI ${runId}`);
+
+          const tools = page.getByRole('navigation', { name: 'Settings section' });
+          await tools.getByRole('link', { name: 'Appearance' }).click();
+          const legal = page.getByRole('tab', { name: 'Legal', exact: true });
+          await legal.click();
+          await page.getByLabel('Organisation', { exact: true }).fill(`ESN ${runId}`);
           await page.getByRole('button', { name: 'Save changes' }).click();
 
           await expect(page.getByText('Settings saved.')).toBeVisible();
 
           await page.reload();
-          await expect(page.getByLabel('Name of the app')).toHaveValue(`ESN GA UI ${runId}`);
-          await expect(page.getByLabel('Behind the name of a person')).toHaveValue('country');
+          await expect(page.getByLabel('Name of the app')).toHaveCount(0);
+          await legal.click();
+          await expect(page.getByLabel('Organisation', { exact: true })).toHaveValue(
+            `ESN ${runId}`,
+          );
           await expect(page.getByRole('link', { name: `ESN GA UI ${runId}` })).toBeVisible();
         } finally {
           await context.close();
