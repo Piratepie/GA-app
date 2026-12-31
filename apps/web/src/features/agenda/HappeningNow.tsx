@@ -44,7 +44,7 @@ function AssemblyStatus({ hasVotes }: { hasVotes: boolean }) {
           {live && <LiveLabel>{t('dashboard.live')}</LiveLabel>}
           <h2
             id="happening-now"
-            className="font-display text-2xl leading-tight font-semibold wrap-anywhere sm:text-3xl"
+            className="text-2xl leading-tight font-semibold wrap-anywhere sm:text-3xl"
           >
             {shown?.name ?? t('agenda.noEvent')}
           </h2>

@@ -1,6 +1,6 @@
-import type { VotingBallotDto } from '@ga-app/shared';
+import type { Majority, VotingBallotDto } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/cn';
+import { InfoTip } from '@/components/ui/info-tip';
 import { describeMajority } from '@/lib/describeMajority';
 import { ABSTAIN } from '../domain/abstain';
 
@@ -13,18 +13,20 @@ export function useBallotOptions() {
   ];
 }
 
+/** Ballots below each other, as on paper. */
+export const ballotList = 'space-y-8';
+
 /** The question of a ballot. */
 export function BallotQuestion({ ballot }: { ballot: VotingBallotDto }) {
   return (
-    <span className={cn('block font-bold wrap-anywhere whitespace-pre-wrap', 'text-xl leading-7')}>
+    <span className="block text-lg leading-7 font-medium wrap-anywhere whitespace-pre-wrap">
       {ballot.text}
     </span>
   );
 }
 
-export function MajorityHint({ ballot }: { ballot: VotingBallotDto }) {
+/** The name of the majority. What it means opens when somebody presses it. */
+export function MajorityHint({ majority }: { majority: Majority }) {
   const { t } = useTranslation();
-  return (
-    <p className="mt-1 text-sm text-muted-foreground">{describeMajority(ballot.majority, t)}</p>
-  );
+  return <InfoTip label={majority.name}>{describeMajority(majority, t)}</InfoTip>;
 }

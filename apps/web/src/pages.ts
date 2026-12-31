@@ -39,9 +39,9 @@ export const CheckInProjectorPage = lazyPage(
   () => import('@/features/voting/manage/CheckInProjectorPage'),
   'CheckInProjectorPage',
 );
-export const VotingWeightsPage = lazyPage(
-  () => import('@/features/voting/weights/VotingWeightsPage'),
-  'VotingWeightsPage',
+export const VotersPage = lazyPage(
+  () => import('@/features/voting/voters/VotersPage'),
+  'VotersPage',
 );
 export const NowPage = lazyPage(() => import('@/features/agenda/NowPage'), 'NowPage');
 export const DelegatesPage = lazyPage(

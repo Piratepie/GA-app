@@ -7,25 +7,24 @@ import {
   type StartVotingSessionInput,
   type SubmitVoteInput,
   type UpdateVotingSessionInput,
-  type VotingRolesDto,
   type VotingSessionDto,
   VotingSessionStatus,
   type VotingSessionSummaryDto,
   type VotingTicketDto,
 } from '@ga-app/shared';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useChange } from '@/lib/useChange';
+import { AFTER_REFUSAL_TOO, useChange } from '@/lib/useChange';
 import { useEventSource } from '@/lib/useEventSource';
 import { selectCurrentVotes } from './domain/currentVotes';
-import type { SessionAction, SessionFilter } from './domain/session';
+import { isOver, type SessionAction, type SessionFilter } from './domain/session';
 import {
   guestGateway,
   type Reassignment,
   rollCallGateway,
+  seatListsGateway,
   sessionEventsUrl,
   sessionsGateway,
   ticketsGateway,
-  votersGateway,
 } from './gateway';
 
 const POLL_INTERVAL_MS = 15_000;
@@ -90,11 +89,9 @@ export function useVotingSession(id: string) {
     queryFn: () => sessionsGateway.get(id),
     // Always, also with a working stream: people without a seat get no event when a vote opens or
     // closes, and nobody gets one when the time is up.
+    // Before a vote opens too: a roll call of the event decides who can vote.
     refetchInterval: (query) =>
-      query.state.data?.status === VotingSessionStatus.OPEN ||
-      query.state.data?.status === VotingSessionStatus.READY
-        ? POLL_INTERVAL_MS
-        : false,
+      query.state.data && !isOver(query.state.data) ? POLL_INTERVAL_MS : false,
   });
 }
 
@@ -113,15 +110,6 @@ export function useQuorum(id: string) {
     queryFn: () => sessionsGateway.quorum(id),
     refetchInterval: POLL_INTERVAL_MS,
   });
-}
-
-/** Roles that can be given to somebody for one vote. */
-export function useVotingRoles(): VotingRolesDto['roles'] {
-  const query = useQuery({
-    queryKey: ['permission-roles', 'voting'],
-    queryFn: sessionsGateway.roles,
-  });
-  return query.data?.roles ?? [];
 }
 
 export const useCreateSession = () => useVotingChange(sessionsGateway.create);
@@ -154,62 +142,91 @@ export const useSubmitVote = (id: string) =>
 export const useSaveImmediateResults = (id: string) =>
   useVotingChange((input: ImmediateResultsPayload) => sessionsGateway.saveCount(id, input));
 
-// --- Seats and who holds them ------------------------------------------------------------------
+// --- Who may vote ------------------------------------------------------------------------------
 
-export function useTicketHistory(id: string, ticketId: string) {
+const listKey = (id: string) => [...VOTING, 'seats', id];
+
+export function useSeatList(id: string | null) {
   return useQuery({
-    queryKey: [...sessionKey(id), 'history', ticketId],
-    queryFn: () => ticketsGateway.history(id, ticketId),
+    queryKey: listKey(id ?? ''),
+    queryFn: () => seatListsGateway.get(id ?? ''),
+    enabled: id !== null,
   });
 }
 
-export function useHolderCandidates(id: string, text: string) {
+export function useSeatHistory(listId: string, seatId: string) {
   return useQuery({
-    queryKey: [...sessionKey(id), 'candidates', text],
-    queryFn: () => votersGateway.candidates(id, text),
+    queryKey: [...listKey(listId), 'history', seatId],
+    queryFn: () => seatListsGateway.history(listId, seatId),
+  });
+}
+
+export function useHolderCandidates(text: string) {
+  return useQuery({
+    queryKey: [...VOTING, 'candidates', text],
+    queryFn: () => seatListsGateway.candidates(text),
     enabled: text.trim().length >= 2,
     placeholderData: keepPreviousData,
   });
 }
 
-/** What the confirmed registrations of delegates and proxies would change on the voter list. */
-export function useRegisteredVoters(id: string) {
+/** What the confirmed registrations of delegates and proxies would change on the list. */
+export function useRegisteredVoters(listId: string) {
   return useQuery({
-    queryKey: [...sessionKey(id), 'registered'],
-    queryFn: () => votersGateway.registered(id),
+    queryKey: [...listKey(listId), 'registered'],
+    queryFn: () => seatListsGateway.registered(listId),
   });
 }
 
-export const useAssignRegisteredVoters = (id: string) =>
-  useVotingChange(() => votersGateway.assignRegistered(id));
+export const useAssignRegisteredVoters = (listId: string) =>
+  useVotingChange(() => seatListsGateway.assignRegistered(listId));
 
-export const useAddVoters = (id: string) =>
-  useVotingChange((voters: AddVotersPayload['voters']) => votersGateway.add(id, voters));
+export const useAddVoters = (listId: string) =>
+  useVotingChange((voters: AddVotersPayload['voters']) => seatListsGateway.add(listId, voters));
 
-export const useImportVoters = (id: string) =>
-  useVotingChange((file: File) => votersGateway.import(id, file));
+export const useImportVoters = (listId: string) =>
+  useVotingChange((file: File) => seatListsGateway.import(listId, file));
 
-export const useCopyVoters = (id: string) =>
-  useVotingChange((sourceSessionId: string) => votersGateway.copy(id, sourceSessionId));
+export const useCopyVoters = (listId: string) =>
+  useVotingChange((fromListId: string) => seatListsGateway.copy(listId, fromListId));
 
-export const useFillFromWeights = (id: string) =>
-  useVotingChange(() => votersGateway.fillFromWeights(id));
+export const useFillFromOrganisations = (listId: string) =>
+  useVotingChange(() => seatListsGateway.fillFromOrganisations(listId));
 
-export const useRemoveVoter = (id: string) =>
-  useVotingChange((ticketId: string) => votersGateway.remove(id, ticketId));
+export const useRemoveVoter = (listId: string) =>
+  useVotingChange((seatId: string) => seatListsGateway.remove(listId, seatId));
 
-export const useReassignTicket = (id: string) =>
-  useVotingChange((input: Reassignment) => ticketsGateway.reassign(id, input));
+export const useReassignSeat = (listId: string) =>
+  useVotingChange((input: Reassignment) => seatListsGateway.reassign(listId, input));
 
 export const useCreateGuestCode = (id: string) =>
   useVotingChange(({ ticketId, sendEmail }: { ticketId: string; sendEmail: boolean }) =>
     ticketsGateway.createGuestCode(id, ticketId, sendEmail),
   );
 
-export const useSetPresence = (id: string) =>
-  useVotingChange(({ ticketId, present }: { ticketId: string; present: boolean }) =>
-    ticketsGateway.setPresence(id, ticketId, present),
+/** Shows the tick at once: during a roll call somebody ticks one seat right after the other. */
+export function useSetPresence(id: string) {
+  const queryClient = useQueryClient();
+  return useChange(
+    [VOTING],
+    ({ ticketId, present }: { ticketId: string; present: boolean }) => {
+      void queryClient.cancelQueries({ queryKey: sessionKey(id) });
+      const presentAt = present ? new Date().toISOString() : null;
+      queryClient.setQueryData<VotingSessionDto>(
+        sessionKey(id),
+        (old) =>
+          old && {
+            ...old,
+            tickets: old.tickets.map((seat) =>
+              seat.id === ticketId ? { ...seat, presentAt } : seat,
+            ),
+          },
+      );
+      return ticketsGateway.setPresence(id, ticketId, present);
+    },
+    AFTER_REFUSAL_TOO,
   );
+}
 
 // --- Roll call ---------------------------------------------------------------------------------
 

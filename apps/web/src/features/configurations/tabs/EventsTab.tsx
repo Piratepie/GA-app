@@ -42,19 +42,22 @@ export function EventsTab() {
       {data?.events.length === 0 && <EmptyState>{t('common.noResults')}</EmptyState>}
       <Rows
         items={data?.events ?? []}
-        names={[t('columns.event'), t('columns.starts'), t('columns.status'), '']}
-        columns="lg:grid-cols-[minmax(0,1fr)_10rem_8rem_3rem]"
+        names={[t('columns.event'), t('columns.date'), t('columns.status'), '']}
+        columns="lg:grid-cols-[minmax(0,1fr)_16rem_8rem_3rem]"
       >
         {(event) => (
           <>
             <RowTitle>{event.name}</RowTitle>
             <Cell>
               {event.startsOn
-                ? formatDate(event.startsOn, 'UTC')
+                ? [event.startsOn, event.endsOn]
+                    .flatMap((day) => (day ? formatDate(day, 'UTC') : []))
+                    .join(' – ')
                 : !event.archivedAt && t('configurations.events.noStart')}
+              {event.place && <span className="block">{event.place}</span>}
             </Cell>
             <Cell>
-              {event.archivedAt && <Badge variant="outline">{t('common.archived')}</Badge>}
+              {event.archivedAt && <Badge variant="secondary">{t('common.archived')}</Badge>}
               {event.id === current?.id && (
                 <Badge variant="success">{t('configurations.events.current')}</Badge>
               )}
@@ -74,11 +77,13 @@ function EventDialog({ event, onClose }: { event: GaEventDto | null; onClose: ()
   const { t } = useTranslation();
   const [name, setName] = useState(event?.name ?? '');
   const [startsOn, setStartsOn] = useState(event?.startsOn ?? '');
+  const [endsOn, setEndsOn] = useState(event?.endsOn ?? '');
+  const [place, setPlace] = useState(event?.place ?? '');
   return (
     <ArchivableDialog
       kind="events"
       entry={event}
-      input={{ name: name.trim(), startsOn: startsOn || null }}
+      input={{ name: name.trim(), startsOn: startsOn || null, endsOn: endsOn || null, place }}
       save={useSaveEvent(event?.id ?? null)}
       archive={useArchiveEvent()}
       remove={useDeleteEvent()}
@@ -99,6 +104,23 @@ function EventDialog({ event, onClose }: { event: GaEventDto | null; onClose: ()
         type="date"
         value={startsOn}
         onChange={setStartsOn}
+      />
+      <TextField
+        id="event-end"
+        label={t('configurations.events.endsOn')}
+        hint={t('configurations.events.endsOnHint')}
+        type="date"
+        min={startsOn}
+        value={endsOn}
+        onChange={setEndsOn}
+      />
+      <TextField
+        id="event-place"
+        label={t('configurations.events.place')}
+        hint={t('configurations.events.placeHint')}
+        value={place}
+        onChange={setPlace}
+        maxLength={200}
       />
     </ArchivableDialog>
   );

@@ -1,7 +1,7 @@
 import { ProxyAnswer as Answer, type DelegationDto } from '@ga-app/shared';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useToast } from '@/components/ui/toast';
@@ -22,14 +22,20 @@ export function ProxyAnswer({ delegation }: { delegation: DelegationDto }) {
   };
 
   return (
-    <Alert variant="info" title={t('delegations.proxyAnswer.asked', { name })}>
-      <p>{t('delegations.proxyAnswer.explanation', { name })}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-1">
+      <div className="min-w-0 flex-1 basis-72 text-sm">
+        <p className="font-semibold">{t('delegations.proxyAnswer.asked', { name })}</p>
+        <p className="text-muted-foreground">
+          {t('delegations.proxyAnswer.explanation', { name })}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
         <Button
           aria-label={`${t('delegations.proxyAnswer.ACCEPTED.button')}: ${name}`}
           onClick={() => open('ACCEPTED')}
         >
           {t('delegations.proxyAnswer.ACCEPTED.button')}
+          <Check className="size-4" aria-hidden="true" />
         </Button>
         <Button
           variant="outline"
@@ -51,6 +57,6 @@ export function ProxyAnswer({ delegation }: { delegation: DelegationDto }) {
         }}
         onClose={() => setAnswer(null)}
       />
-    </Alert>
+    </div>
   );
 }

@@ -26,3 +26,7 @@ export const isOver = ({ status }: State): boolean =>
 /** People vote in the app, unlike a show of hands or a roll call. */
 export const isOnForm = ({ type }: Pick<VotingSessionSummaryDto, 'type'>): boolean =>
   type === VotingSessionType.FORM_SECRET || type === VotingSessionType.FORM_PUBLIC;
+
+/** Whether people can take part right now. */
+export const goesOn = ({ status }: Pick<VotingSessionSummaryDto, 'status'>): boolean =>
+  status === VotingSessionStatus.OPEN;

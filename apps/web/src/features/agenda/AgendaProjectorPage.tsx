@@ -61,7 +61,7 @@ function Screen({ agenda, receivedAt }: { agenda: AgendaDto; receivedAt: number 
     <div className="grid flex-1 items-start gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0 space-y-10">
         <header className="space-y-2">
-          <h1 className="font-display text-3xl font-semibold break-words">
+          <h1 className="text-3xl font-semibold break-words">
             {current ? `${index + 1}. ${current.title}` : t('agenda.break')}
           </h1>
           {next && (

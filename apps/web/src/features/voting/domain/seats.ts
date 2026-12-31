@@ -9,29 +9,32 @@ export const holderName = ({
   name || holderUserId || holderEmail;
 
 /** A guest votes with a link, so only a seat of a member can wait for somebody. */
-export const lacksHolder = (ticket: VotingTicketDto): boolean =>
-  !ticket.isGuest && !ticket.holderUserId && !ticket.holderEmail;
+export const lacksHolder = (ticket: Pick<VotingTicketDto, 'blockedBy'>): boolean =>
+  ticket.blockedBy === 'NO_VOTER';
+
+/** It missed the roll call that decides who can vote. */
+export const isAbsent = (ticket: Pick<VotingTicketDto, 'blockedBy'>): boolean =>
+  ticket.blockedBy === 'NOT_PRESENT';
 
 export const SEAT_FILTERS = {
   all: () => true,
   noHolder: lacksHolder,
-  notVoted: ({ votedAt }) => !votedAt,
+  notVoted: ({ votedAt, blockedBy }) => !votedAt && !blockedBy,
+  absent: isAbsent,
 } as const satisfies Record<string, (ticket: VotingTicketDto) => boolean>;
 export type SeatFilter = keyof typeof SEAT_FILTERS;
 
-/** The seats that match a filter and a search in their name, their code and who votes. */
+/** Searches in the name of a seat, its code and who votes with it. */
+export const matchesSearch = (ticket: VotingTicketDto, search: string): boolean =>
+  [ticket.label, ticket.voterIdentifier, ticket.holderUserId, ticket.holderName]
+    .join(' ')
+    .toLowerCase()
+    .includes(search.trim().toLowerCase());
+
 export function shownSeats(
   seats: readonly VotingTicketDto[],
   filter: SeatFilter,
   search: string,
 ): VotingTicketDto[] {
-  const query = search.trim().toLowerCase();
-  return seats.filter(
-    (ticket) =>
-      SEAT_FILTERS[filter](ticket) &&
-      [ticket.label, ticket.voterIdentifier, ticket.holderUserId, ticket.holderName]
-        .join(' ')
-        .toLowerCase()
-        .includes(query),
-  );
+  return seats.filter((ticket) => SEAT_FILTERS[filter](ticket) && matchesSearch(ticket, search));
 }

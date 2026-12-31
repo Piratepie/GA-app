@@ -50,7 +50,7 @@ export function CategoriesTab() {
               {category.name}
             </RowTitle>
             <Cell>
-              {category.archivedAt && <Badge variant="outline">{t('common.archived')}</Badge>}
+              {category.archivedAt && <Badge variant="secondary">{t('common.archived')}</Badge>}
             </Cell>
             <RowActions>
               <EditButton name={category.name} onClick={() => setForm(category)} />

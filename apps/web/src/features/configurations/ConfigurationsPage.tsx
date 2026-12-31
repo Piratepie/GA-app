@@ -23,7 +23,6 @@ import {
   type Tool,
 } from './SettingsNavigation';
 import { SECTION_GROUPS, type SectionKey } from './sections';
-import { AssemblyRulesTab } from './tabs/AssemblyRulesTab';
 import { BadgesTab } from './tabs/BadgesTab';
 import { CategoriesTab } from './tabs/CategoriesTab';
 import { EmailTemplatesTab } from './tabs/EmailTemplatesTab';
@@ -208,7 +207,7 @@ function TabBody({ tab }: { tab: SectionKey }) {
   }
 }
 
-function AdminTab({ tab }: { tab: 'general' | 'modules' | 'assembly' | 'access' | 'privacy' }) {
+function AdminTab({ tab }: { tab: 'general' | 'modules' | 'access' | 'privacy' }) {
   const { data: config, error } = useAdminConfig();
   if (!config) return <NotLoaded error={error} />;
   const Form = FORMS[tab];
@@ -218,7 +217,6 @@ function AdminTab({ tab }: { tab: 'general' | 'modules' | 'assembly' | 'access' 
 const FORMS = {
   general: GeneralBrandingTab,
   modules: ModulesFeaturesTab,
-  assembly: AssemblyRulesTab,
   access: RolesAccessTab,
   privacy: PrivacyTab,
 };

@@ -15,9 +15,11 @@ export function VoteReceipt({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col items-center gap-2 py-5 text-center" role="status">
-      <CheckCircle2 className="h-12 w-12 text-success" aria-hidden="true" />
-      <p className="text-lg font-semibold text-foreground">{title}</p>
+    <div className="space-y-1" role="status">
+      <p className="flex items-center gap-2 text-xl font-semibold text-success">
+        <CheckCircle2 className="size-6 shrink-0" aria-hidden="true" />
+        {title}
+      </p>
       <p className="text-sm text-muted-foreground">
         {t('voting.receiptTime', { time: formatDateTime(votedAt, timeZone) })}{' '}
         {t(isSecret ? 'voting.receiptSecret' : 'voting.receiptPublic')}

@@ -24,8 +24,9 @@ export function PublishDialog({
   const { t } = useTranslation();
   const change = useChangeAgenda(eventId);
   const last = agenda.publication?.stage;
-  const next = agenda.nextPublication;
-  const [stage, setStage] = useState<AgendaStage>(next?.stage ?? last ?? AgendaStage.FINAL);
+  const [stage, setStage] = useState<AgendaStage>(
+    last ? AgendaStage.FINAL : AgendaStage.PROVISIONAL,
+  );
   // To show again what everybody already got is no news.
   const isNews = !last || hasChanges || stage !== last;
   const [chosenNotify, setNotify] = useState<boolean>();
@@ -34,11 +35,8 @@ export function PublishDialog({
   const unanswered = data
     ? proceduralQuestions(data).filter(({ state }) => state === 'SUBMITTED').length
     : 0;
-  // The settings can leave out the provisional one, and it never comes after the final one.
-  const hasChoice =
-    last === AgendaStage.PROVISIONAL ||
-    next?.stage === AgendaStage.PROVISIONAL ||
-    next?.isProvisionalMissed === true;
+  // The provisional one never comes after the final one.
+  const hasChoice = last !== AgendaStage.FINAL;
 
   return (
     <FormDialog

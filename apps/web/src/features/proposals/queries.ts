@@ -60,7 +60,7 @@ export const useAddToAgenda = (proposal: ProposalDto) =>
     }),
   );
 
-/** Prepares a vote with the right majority and quorum. The chair checks and starts it there. */
+/** Prepares a vote with the question. The chair checks the majority and the quorum there. */
 export const useCreateVote = (proposal: ProposalDto, options: string[]) =>
   useProposalChange(async (type: VotingSessionType) => {
     const vote = await linkedGateway.createVote(voteAbout(proposal, type));

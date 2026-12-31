@@ -1,4 +1,5 @@
 import type { DelegationDto } from '@ga-app/shared';
+import { Signature } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,7 @@ export function SignButton({
     <>
       <Button aria-label={`${t('delegations.signature.open')}: ${organisation}`} onClick={open}>
         {t('delegations.signature.open')}
+        <Signature className="size-4" aria-hidden="true" />
       </Button>
       <ConfirmDialog
         open={shown !== null}

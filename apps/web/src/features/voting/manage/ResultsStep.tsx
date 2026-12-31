@@ -1,45 +1,45 @@
-import type { VotingSessionDto } from '@ga-app/shared';
+import type { VotingResultsDto, VotingSessionDto } from '@ga-app/shared';
+import { CircleCheck, Megaphone, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { ErrorAlert } from '@/components/ui/error-alert';
-import { Note } from '@/components/ui/note';
-import { Skeleton } from '@/components/ui/skeleton';
+import { NotLoaded } from '@/components/ui/not-loaded';
+import { cn } from '@/lib/cn';
 import { ResultsView } from '../components/ResultsView';
-import { canInVote, canSeeResults, VotingAction } from '../domain/access';
+import { addsUp } from '../domain/countCheck';
+import { isOnForm } from '../domain/session';
+import { countTurnout } from '../domain/turnout';
 import { useSessionAction, useVotingResults } from '../queries';
+import { useVotingAccess } from '../useVotingAccess';
 import { Step } from './Step';
 
-/** The results, and the button that shows them to everybody. */
+/** After a vote: the results, whether the count is right, and the button that shows them to all. */
 export function ResultsStep({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
-  const seesResults = canSeeResults(session);
-  const results = useVotingResults(session.id, seesResults);
+  const { canManage } = useVotingAccess();
+  const { data: results, error } = useVotingResults(session.id, true);
   const action = useSessionAction(session.id);
   const [publishing, setPublishing] = useState(false);
 
   return (
-    <div className="space-y-4">
-      {session.resultsPublished ? (
-        <Note>{t('voting.control.published')}</Note>
-      ) : (
+    <div className="space-y-6">
+      {!session.resultsPublished && (
         <Step
-          title={t('voting.control.reviewTitle')}
-          description={t(
-            seesResults ? 'voting.control.reviewText' : 'voting.control.resultsHidden',
-          )}
+          title={t(canManage ? 'voting.control.reviewTitle' : 'voting.control.notPublishedTitle')}
+          description={t('voting.control.reviewText')}
         >
-          {canInVote(session, VotingAction.Publish) && (
+          {canManage && (
             <Button onClick={() => setPublishing(true)}>
               {t('voting.control.publishResults')}
+              <Megaphone className="size-4" aria-hidden="true" />
             </Button>
           )}
         </Step>
       )}
-      {results.isLoading && <Skeleton className="h-48 w-full" />}
-      <ErrorAlert error={results.error} />
-      {results.data && <ResultsView results={results.data} />}
+      {!results && <NotLoaded error={error} className="h-48" />}
+      {results && isOnForm(session) && <CountCheck session={session} results={results} />}
+      {results && <ResultsView results={results} />}
       <ConfirmDialog
         open={publishing}
         title={t('voting.control.publishResultsTitle')}
@@ -48,6 +48,36 @@ export function ResultsStep({ session }: { session: VotingSessionDto }) {
         onConfirm={() => action.mutateAsync('publish-results')}
         onClose={() => setPublishing(false)}
       />
+    </div>
+  );
+}
+
+/** For scrutineers and auditors: the seats that voted next to the votes in the ballots. */
+function CountCheck({
+  session,
+  results,
+}: {
+  session: VotingSessionDto;
+  results: VotingResultsDto;
+}) {
+  const { t } = useTranslation();
+  const isRight = addsUp(results);
+  const Icon = isRight ? CircleCheck : TriangleAlert;
+  return (
+    <div className="flex items-start gap-3 text-sm">
+      <Icon
+        className={cn('mt-0.5 size-5 shrink-0', isRight ? 'text-success' : 'text-danger')}
+        aria-hidden="true"
+      />
+      <div>
+        <p className="font-semibold">{t(isRight ? 'voting.count.right' : 'voting.count.wrong')}</p>
+        <p className="text-muted-foreground">
+          {t('voting.control.turnout', countTurnout(session))}.{' '}
+          {t(isRight ? 'voting.count.rightText' : 'voting.count.wrongText', {
+            count: results.castWeight,
+          })}
+        </p>
+      </div>
     </div>
   );
 }

@@ -13,14 +13,13 @@ import type {
   RollCallCheckInDto,
   RollCallCheckInInput,
   RollCallQrTokenDto,
+  SeatListDto,
   StartVotingSessionInput,
   SubmitVoteInput,
   TicketHistoryDto,
   UpdateVotingSessionInput,
   VoteReceiptDto,
-  VoterRollDto,
   VotingResultsDto,
-  VotingRolesDto,
   VotingSessionDto,
   VotingSessionSummaryDto,
   VotingTicketDto,
@@ -60,28 +59,9 @@ export const sessionsGateway = {
     apiPost<VotingResultsDto>(`${one(id)}/immediate-results`, input),
   submit: (id: string, input: SubmitVoteInput) => apiPost<VoteReceiptDto>(`${one(id)}/vote`, input),
   quorum: (id: string) => apiGet<{ quorum: QuorumDto | null }>(`${one(id)}/quorum`),
-  /** Roles that can be given to somebody for one vote. */
-  roles: () => apiGet<VotingRolesDto>('/permission-roles/voting'),
 };
 
-/** The seats, and who holds them. */
-export const votersGateway = {
-  add: (id: string, voters: AddVotersPayload['voters']) =>
-    apiPost<VoterRollDto>(`${one(id)}/voters`, { voters }),
-  import: (id: string, file: File) => apiUploadFile<VoterRollDto>(`${one(id)}/voters/import`, file),
-  copy: (id: string, sourceSessionId: string) =>
-    apiPost<VoterRollDto>(`${one(id)}/voters/import-from-session`, { sourceSessionId }),
-  fillFromWeights: (id: string) => apiPost<VoterRollDto>(`${one(id)}/voters/from-weights`),
-  remove: (id: string, ticketId: string) =>
-    apiDelete<VoterRollDto>(`${one(id)}/voters/${ticketId}`),
-  /** What the confirmed registrations of delegates and proxies would change on the voter list. */
-  registered: (id: string) => apiGet<RegisteredVotersDto>(`${one(id)}/registered-voters`),
-  assignRegistered: (id: string) => apiPost<RegisteredVotersDto>(`${one(id)}/registered-voters`),
-  candidates: (id: string, text: string) =>
-    apiGet<{ users: HolderCandidateDto[] }>(withQuery(`${one(id)}/holder-candidates`, { q: text })),
-};
-
-const ticket = (id: string, ticketId: string) => `${one(id)}/tickets/${ticketId}`;
+const list = (id: string) => `/seat-lists/${id}`;
 
 export interface Reassignment {
   ticketId: string;
@@ -89,11 +69,32 @@ export interface Reassignment {
   reason: string;
 }
 
-export const ticketsGateway = {
-  history: (id: string, ticketId: string) =>
-    apiGet<TicketHistoryDto>(`${ticket(id, ticketId)}/history`),
+/** Who may vote. `id` is the event, or a vote without one. */
+export const seatListsGateway = {
+  get: (id: string) => apiGet<SeatListDto>(list(id)),
+  add: (id: string, voters: AddVotersPayload['voters']) =>
+    apiPost<SeatListDto>(`${list(id)}/seats`, { voters }),
+  import: (id: string, file: File) => apiUploadFile<SeatListDto>(`${list(id)}/import`, file),
+  copy: (id: string, fromListId: string) =>
+    apiPost<SeatListDto>(`${list(id)}/copy`, { fromListId }),
+  fillFromOrganisations: (id: string) => apiPost<SeatListDto>(`${list(id)}/from-organisations`),
+  remove: (id: string, seatId: string) => apiDelete<SeatListDto>(`${list(id)}/seats/${seatId}`),
+  /** What the confirmed registrations of delegates and proxies would change. */
+  registered: (id: string) => apiGet<RegisteredVotersDto>(`${list(id)}/registered-voters`),
+  assignRegistered: (id: string) => apiPost<RegisteredVotersDto>(`${list(id)}/registered-voters`),
+  candidates: (text: string) =>
+    apiGet<{ users: HolderCandidateDto[] }>(
+      withQuery('/seat-lists/holder-candidates', { q: text }),
+    ),
+  history: (id: string, seatId: string) =>
+    apiGet<TicketHistoryDto>(`${list(id)}/seats/${seatId}/history`),
   reassign: (id: string, { ticketId, ...input }: Reassignment) =>
-    apiPost<VotingTicketDto>(`${ticket(id, ticketId)}/reassign`, input),
+    apiPut<VotingTicketDto>(`${list(id)}/seats/${ticketId}/holder`, input),
+};
+
+const ticket = (id: string, ticketId: string) => `${one(id)}/tickets/${ticketId}`;
+
+export const ticketsGateway = {
   createGuestCode: (id: string, ticketId: string, sendEmail: boolean) =>
     apiPost<GuestCodeDto>(`${ticket(id, ticketId)}/guest-code`, { sendEmail }),
   setPresence: (id: string, ticketId: string, present: boolean) =>

@@ -1,10 +1,4 @@
-import {
-  type ProposalDeadline,
-  ProposalDeadlineType,
-  type ProposalListDto,
-  ProposalStatus,
-  type ProposalSummaryDto,
-} from '@ga-app/shared';
+import { type ProposalListDto, ProposalStatus, type ProposalSummaryDto } from '@ga-app/shared';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -13,11 +7,10 @@ import { HeaderLink } from '@/components/layout/HeaderLink';
 import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
-import { DetailDialog } from '@/components/ui/detail-dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { NotLoaded } from '@/components/ui/not-loaded';
-import { Cell, Rows, RowTitle } from '@/components/ui/rows';
+import { Cell, ListControls, Rows, RowTitle } from '@/components/ui/rows';
 import { cn } from '@/lib/cn';
-import { formatDate } from '@/lib/dates';
 import { ProposalStatusBadges } from './ProposalBadges';
 import { useProposals } from './queries';
 
@@ -26,18 +19,12 @@ export function ProposalsPage() {
   const [params] = useSearchParams();
   const { data, error } = useProposals(params.get('event') ?? '');
   const event = data?.event;
-  const canSubmitNow =
-    data?.canManage ||
-    (data?.canSubmit &&
-      data.deadlines.some(
-        (entry) => entry.type !== ProposalDeadlineType.AMENDMENT && entry.isOpen,
-      ));
+  const canSubmitNow = data?.canManage || (data?.canSubmit && data.isOpen);
 
   return (
     <Page>
       <PageHeader
         title={t('proposals.title')}
-        intro={<EventSwitcher event={event} />}
         actions={
           event &&
           canSubmitNow && (
@@ -52,14 +39,20 @@ export function ProposalsPage() {
       />
       {!data && <NotLoaded error={error} className="h-64" />}
       {data && !event && <Alert variant="info">{t('agenda.noEvent')}</Alert>}
-      {data && event && <Overview data={data} startsOn={event.startsOn} />}
+      {data && event && <Overview data={data} event={event} />}
     </Page>
   );
 }
 
-function Overview({ data, startsOn }: { data: ProposalListDto; startsOn: string | null }) {
+function Overview({
+  data,
+  event,
+}: {
+  data: ProposalListDto;
+  event: NonNullable<ProposalListDto['event']>;
+}) {
   const { t } = useTranslation();
-  const { proposals, canManage } = data;
+  const { proposals, canManage, canSubmit, isOpen } = data;
   const published = proposals.filter((entry) => entry.status === ProposalStatus.PUBLISHED);
   const publishedIds = new Set(published.map((entry) => entry.id));
   const main: ProposalSummaryDto[] = [];
@@ -92,19 +85,16 @@ function Overview({ data, startsOn }: { data: ProposalListDto; startsOn: string 
   ];
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)] xl:gap-8">
-      <div className="xl:col-start-2 xl:row-start-1">
-        {startsOn ? (
-          <Deadlines data={data} startsOn={startsOn} hasPublished={published.length > 0} />
-        ) : (
-          <Alert variant="info">
-            {t(canManage ? 'proposals.noStartManage' : 'proposals.noStart')}
-          </Alert>
+    <div>
+      <ListControls>
+        <EventSwitcher event={event} />
+      </ListControls>
+      <div className="space-y-6">
+        {canSubmit && !canManage && !isOpen && (
+          <Alert variant="info">{t('proposals.closed')}</Alert>
         )}
-      </div>
-      <div className="min-w-0 space-y-5 xl:col-start-1 xl:row-start-1 xl:space-y-7">
         {published.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('proposals.empty')}</p>
+          <EmptyState>{t('proposals.empty')}</EmptyState>
         ) : (
           <section aria-labelledby="proposals-published" className="space-y-3">
             <h2 id="proposals-published" className="text-lg font-semibold">
@@ -164,72 +154,3 @@ export function ProposalRows({ proposals }: { proposals: readonly ProposalSummar
     </Rows>
   );
 }
-
-function Deadlines({
-  data,
-  startsOn,
-  hasPublished,
-}: {
-  data: ProposalListDto;
-  startsOn: string;
-  hasPublished: boolean;
-}) {
-  const { t } = useTranslation();
-  const { deadlines, canManage, isBoard } = data;
-  let next: ProposalDeadline | undefined;
-  let latestClosed: ProposalDeadline | undefined;
-  for (const entry of deadlines) {
-    if (entry.type === ProposalDeadlineType.BOARD && !isBoard && !canManage) continue;
-    if (entry.type === ProposalDeadlineType.AMENDMENT && !hasPublished) continue;
-    if (entry.isOpen) {
-      if (!next || entry.submitBy < next.submitBy) next = entry;
-    } else if (!latestClosed || entry.submitBy > latestClosed.submitBy) {
-      latestClosed = entry;
-    }
-  }
-  const summary = next ?? latestClosed;
-
-  return (
-    <aside className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 xl:block">
-      {summary && (
-        <dl className="text-sm leading-5">
-          <Deadline entry={summary} />
-        </dl>
-      )}
-      <DetailDialog
-        label={t('proposals.deadlines.schedule')}
-        title={t('proposals.deadlines.title', { date: formatDay(startsOn) })}
-        variant="link"
-        className="max-w-28 px-0 text-end sm:max-w-none xl:text-start"
-      >
-        <dl className="text-sm leading-5">
-          {deadlines.map((entry) => (
-            <Deadline key={entry.type} entry={entry} canManage={canManage} />
-          ))}
-        </dl>
-      </DetailDialog>
-    </aside>
-  );
-}
-
-function Deadline({ entry, canManage }: { entry: ProposalDeadline; canManage?: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <div className="py-2">
-      <dt className="text-muted-foreground">{t(`proposals.deadlines.${entry.type}`)}</dt>
-      <dd className="font-semibold">
-        {t(entry.isOpen ? 'proposals.deadlines.until' : 'proposals.deadlines.closed', {
-          date: formatDay(entry.submitBy),
-        })}
-      </dd>
-      {canManage && (
-        <dd className="text-muted-foreground">
-          {t('proposals.deadlines.publishBy', { date: formatDay(entry.publishBy) })}
-        </dd>
-      )}
-    </div>
-  );
-}
-
-/** A calendar day has no time zone, so it must not shift by one. */
-const formatDay = (day: string) => formatDate(day, 'UTC');

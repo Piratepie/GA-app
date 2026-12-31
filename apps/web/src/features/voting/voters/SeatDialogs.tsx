@@ -18,24 +18,22 @@ import { holderName, lacksHolder } from '../domain/seats';
 import {
   useCreateGuestCode,
   useHolderCandidates,
-  useReassignTicket,
-  useTicketHistory,
+  useReassignSeat,
+  useSeatHistory,
 } from '../queries';
 
 export function HolderInput({
   id,
-  sessionId,
   label,
   value,
   onChange,
 }: {
   id: string;
-  sessionId: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
 }) {
-  const candidates = useHolderCandidates(sessionId, value);
+  const candidates = useHolderCandidates(value);
   return (
     <Field id={id} label={label}>
       <SuggestInput
@@ -55,14 +53,15 @@ export function HolderInput({
 }
 
 interface SeatDialogProps {
-  sessionId: string;
+  /** The list of the seat. */
+  listId: string;
   ticket: VotingTicketDto;
   onClose: () => void;
 }
 
-export function ReassignDialog({ sessionId, ticket, onClose }: SeatDialogProps) {
+export function ReassignDialog({ listId, ticket, onClose }: SeatDialogProps) {
   const { t } = useTranslation();
-  const reassign = useReassignTicket(sessionId);
+  const reassign = useReassignSeat(listId);
   const [holder, setHolder] = useState('');
   const [reason, setReason] = useState('');
 
@@ -85,7 +84,6 @@ export function ReassignDialog({ sessionId, ticket, onClose }: SeatDialogProps) 
     >
       <HolderInput
         id="reassign-holder"
-        sessionId={sessionId}
         label={t('voting.voters.newHolder')}
         value={holder}
         onChange={setHolder}
@@ -101,9 +99,9 @@ export function ReassignDialog({ sessionId, ticket, onClose }: SeatDialogProps) 
   );
 }
 
-export function HistoryDialog({ sessionId, ticket, onClose }: SeatDialogProps) {
+export function HistoryDialog({ listId, ticket, onClose }: SeatDialogProps) {
   const { t } = useTranslation();
-  const history = useTicketHistory(sessionId, ticket.id);
+  const history = useSeatHistory(listId, ticket.id);
   const changes = history.data?.changes;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -139,7 +137,12 @@ export function HistoryDialog({ sessionId, ticket, onClose }: SeatDialogProps) {
   );
 }
 
-export function GuestCodeDialog({ sessionId, ticket, onClose }: SeatDialogProps) {
+/** A link belongs to one vote, so it is made there and not on the list. */
+export function GuestCodeDialog({
+  sessionId,
+  ticket,
+  onClose,
+}: Omit<SeatDialogProps, 'listId'> & { sessionId: string }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const createCode = useCreateGuestCode(sessionId);

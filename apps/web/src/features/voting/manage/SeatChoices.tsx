@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { choiceClass } from '@/components/ui/choice';
 import { cn } from '@/lib/cn';
+import { formatShare } from '@/lib/formatShare';
 import { ABSTAIN } from '../domain/abstain';
 import type { SeatChoiceMap } from '../domain/handCount';
 
@@ -26,6 +27,7 @@ export function SeatChoices({
   const list = useRef<HTMLUListElement>(null);
   const options = [...ballot.options, { id: ABSTAIN, label: t('voting.abstain') }];
   const open = seats.filter((seat) => !choices[seat.id]);
+  const totalWeight = seats.reduce((sum, seat) => sum + seat.weight, 0);
   const weightOf = (optionId: string) =>
     seats.reduce((sum, seat) => sum + (choices[seat.id] === optionId ? seat.weight : 0), 0);
 
@@ -51,7 +53,9 @@ export function SeatChoices({
         {options.map((option) => (
           <div key={option.id}>
             <dt className="inline">{option.label}: </dt>
-            <dd className="inline font-semibold tabular-nums">{weightOf(option.id)}</dd>
+            <dd className="inline font-semibold tabular-nums">
+              {isWeighted ? formatShare(weightOf(option.id), totalWeight) : weightOf(option.id)}
+            </dd>
           </div>
         ))}
       </dl>
@@ -92,7 +96,7 @@ export function SeatChoices({
               <legend className="contents">
                 <span className="min-w-0 basis-full text-sm font-medium break-words sm:flex-1 sm:basis-0">
                   {seat.label}
-                  {isWeighted && ` (${seat.weight})`}
+                  {isWeighted && ` (${formatShare(seat.weight, totalWeight)})`}
                 </span>
               </legend>
               {options.map((option) => (

@@ -1,4 +1,4 @@
-import type { VotingSessionDto } from '@ga-app/shared';
+import type { SeatListDto } from '@ga-app/shared';
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -7,13 +7,15 @@ import { DetailDialog } from '@/components/ui/detail-dialog';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { useToast } from '@/components/ui/toast';
 import { useAssignRegisteredVoters, useRegisteredVoters } from '../queries';
+import { useVotingAccess } from '../useVotingAccess';
 
 /** Compares the voter list with the Voting Delegates and proxies that the GA CT confirmed. */
-export function RegisteredVoters({ session }: { session: VotingSessionDto }) {
+export function RegisteredVoters({ list }: { list: SeatListDto }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const { data } = useRegisteredVoters(session.id);
-  const assign = useAssignRegisteredVoters(session.id);
+  const { canManage } = useVotingAccess();
+  const { data } = useRegisteredVoters(list.id);
+  const assign = useAssignRegisteredVoters(list.id);
   if (!data || data.changes.length + data.missing.length === 0) return null;
   const { changes, missing } = data;
 
@@ -49,7 +51,7 @@ export function RegisteredVoters({ session }: { session: VotingSessionDto }) {
           <p className="text-sm break-words">
             {t('voting.registered.missing', { names: missing.join(', ') })}{' '}
             <Link
-              to={`/voting/delegates?event=${session.eventId}`}
+              to={`/voting/delegates?event=${list.id}`}
               className="font-semibold text-esn-cyan-text underline underline-offset-4"
             >
               {t('voting.registered.open')}
@@ -57,7 +59,7 @@ export function RegisteredVoters({ session }: { session: VotingSessionDto }) {
           </p>
         )}
         <ErrorAlert error={assign.error} />
-        {changes.length > 0 && (
+        {canManage && changes.length > 0 && (
           <Button
             disabled={assign.isPending}
             onClick={() =>

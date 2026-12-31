@@ -1,5 +1,5 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
-import { type VotingSessionDto, VotingSessionStatus } from '@ga-app/shared';
+import type { VotingSessionDto } from '@ga-app/shared';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
@@ -11,19 +11,25 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useNotifyError } from '@/lib/useNotifyError';
 import { PlannedTimes } from '../components/PlannedTimes';
-import { canInVote, VotingAction } from '../domain/access';
 import { useCancelPlan, usePlanVoting } from '../queries';
+import { useVotingAccess } from '../useVotingAccess';
 
 const SUGGESTED_LENGTH_MS = 30 * 60_000;
 
 /** When the vote opens and closes by itself, and what still stands in the way of that. */
-export function PlannedOpening({ session }: { session: VotingSessionDto }) {
+export function PlannedOpening({
+  session,
+  isReady,
+}: {
+  session: VotingSessionDto;
+  isReady: boolean;
+}) {
   const { t } = useTranslation();
   const notifyError = useNotifyError();
   const cancelPlan = useCancelPlan(session.id);
+  const { canManage } = useVotingAccess();
   const plan = session.plannedOpening;
   if (!plan) return null;
-  const isReady = session.ballots.length > 0 && session.tickets.length > 0;
 
   return (
     <Alert variant={isReady ? 'info' : 'warning'}>
@@ -31,9 +37,8 @@ export function PlannedOpening({ session }: { session: VotingSessionDto }) {
         <PlannedTimes session={session} />
       </div>
       {!isReady && <p>{t('voting.plan.notReady')}</p>}
-      {session.status !== VotingSessionStatus.READY && <p>{t('voting.plan.publishes')}</p>}
       {plan.sendOpenEmail && <p>{t('voting.plan.sendsEmail')}</p>}
-      {canInVote(session, VotingAction.Run) && (
+      {canManage && (
         <Button
           className="mt-2"
           size="sm"
@@ -53,15 +58,9 @@ export function PlannedOpening({ session }: { session: VotingSessionDto }) {
 }
 
 /** Out of the way, because most votes in a plenary are started by hand. */
-export function PlanOpeningRow({ session }: { session: VotingSessionDto }) {
+export function PlanOpeningButton({ session }: { session: VotingSessionDto }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  // Opening a draft publishes it
-  if (
-    !canInVote(session, VotingAction.Run) ||
-    (session.status !== VotingSessionStatus.READY && !canInVote(session, VotingAction.SetUp))
-  )
-    return null;
   const title = t(session.plannedOpening ? 'voting.plan.change' : 'voting.plan.title');
 
   return (

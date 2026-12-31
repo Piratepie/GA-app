@@ -181,9 +181,7 @@ function QuestionCells({
         </Cell>
       </div>
       <div className="max-lg:order-1">
-        <Badge variant={BADGE[state]} isLive={state === 'DISCUSSED'}>
-          {t(`agenda.amendments.status.${state}`)}
-        </Badge>
+        <Badge variant={BADGE[state]}>{t(`agenda.amendments.status.${state}`)}</Badge>
       </div>
       {/* On a phone beside the state, so that they take no line of their own. */}
       <div className="empty:hidden max-lg:order-1 max-lg:ms-auto">{actions}</div>

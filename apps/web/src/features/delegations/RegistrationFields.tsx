@@ -1,11 +1,10 @@
 import type { DelegationDto, DelegationListDto, UserSummaryDto } from '@ga-app/shared';
-import { X } from 'lucide-react';
+import { Flag, Handshake, UserCheck, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PersonSearch } from '@/components/PersonSearch';
 import { Button } from '@/components/ui/button';
-import { Field } from '@/components/ui/field';
-import { SelectField, toOptions } from '@/components/ui/fields';
-import { Input } from '@/components/ui/input';
+import { choiceClass } from '@/components/ui/choice';
+import { SelectField } from '@/components/ui/fields';
 
 /** Who votes for the organisation. */
 export const Way = {
@@ -17,6 +16,7 @@ export const Way = {
 export type Way = (typeof Way)[keyof typeof Way];
 
 const WAYS = Object.values(Way);
+const WAY_ICONS = { DELEGATE: UserCheck, ORGANISATION: Flag, PERSON: Handshake };
 
 export function formOf(current: DelegationDto | undefined) {
   return {
@@ -27,6 +27,13 @@ export function formOf(current: DelegationDto | undefined) {
     person: current?.proxyPerson ?? null,
   };
 }
+
+/** Who votes, as it is in the form now. Only the chosen way counts. */
+export const voterOf = ({ way, voterId, holderId, person }: RegistrationValues) => ({
+  votingDelegateId: (way === Way.Delegate && voterId) || null,
+  proxyOrganisationId: (way === Way.Organisation && holderId) || null,
+  proxyUserId: (way === Way.Person && person?.id) || null,
+});
 
 export type RegistrationValues = ReturnType<typeof formOf>;
 
@@ -47,13 +54,27 @@ export function RegistrationFields({
   return (
     <div className="space-y-5">
       <div className="grid gap-4">
-        <SelectField
-          id="delegation-way"
-          label={t('delegations.form.way')}
-          value={way}
-          options={toOptions(WAYS, (option) => t(`delegations.ways.${option}`))}
-          onChange={(chosen) => change({ way: chosen })}
-        />
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-sm font-semibold">{t('delegations.form.way')}</legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {WAYS.map((option) => {
+              const Icon = WAY_ICONS[option];
+              return (
+                <label key={option} className={choiceClass}>
+                  <input
+                    type="radio"
+                    name="delegation-way"
+                    className="sr-only"
+                    checked={way === option}
+                    onChange={() => change({ way: option })}
+                  />
+                  <Icon className="size-5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0">{t(`delegations.ways.${option}`)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
 
         {way === Way.Organisation && (
           <HolderField
@@ -64,17 +85,12 @@ export function RegistrationFields({
           />
         )}
         {way === Way.Person && (
-          <PersonField
-            max={data.maxProxies}
-            person={person}
-            onChange={(chosen) => change({ person: chosen })}
-          />
+          <PersonField person={person} onChange={(chosen) => change({ person: chosen })} />
         )}
       </div>
 
       <Delegates
         delegates={delegates}
-        max={data.maxDelegates}
         onChange={(next) =>
           change({
             delegates: next,
@@ -83,11 +99,10 @@ export function RegistrationFields({
           })
         }
       />
-      {way === Way.Delegate && delegates.length > 0 && (
+      {way === Way.Delegate && delegates.length > 1 && (
         <SelectField
           id="delegation-voter"
           label={t('delegations.form.votingDelegate')}
-          hint={t('delegations.form.votingDelegateHint')}
           value={voterId}
           options={delegates}
           onChange={(chosen) => change({ voterId: chosen })}
@@ -99,39 +114,33 @@ export function RegistrationFields({
 
 function Delegates({
   delegates,
-  max,
   onChange,
 }: {
   delegates: UserSummaryDto[];
-  max: number;
   onChange: (delegates: UserSummaryDto[]) => void;
 }) {
   const { t } = useTranslation();
   return (
     <fieldset className="min-w-0 space-y-3">
-      <legend className="mb-2 text-sm font-semibold">
-        {t('delegations.form.delegates', { count: delegates.length, max })}
-      </legend>
+      <legend className="mb-2 text-sm font-semibold">{t('delegations.form.delegates')}</legend>
       <Chosen
         people={delegates}
         onRemove={(id) => onChange(delegates.filter((delegate) => delegate.id !== id))}
       />
-      {delegates.length < max && (
-        // A new key after each choice empties the search field for the next one.
-        <PersonSearch
-          key={delegates.length}
-          id="delegation-delegate"
-          label={t('delegations.form.addDelegate')}
-          hint={t('delegations.form.addDelegateHint')}
-          path="/delegations/people"
-          selected={null}
-          onSelect={(found) => {
-            if (found && !delegates.some((delegate) => delegate.id === found.id)) {
-              onChange([...delegates, found]);
-            }
-          }}
-        />
-      )}
+      {/* A new key after each choice empties the search field for the next one. */}
+      <PersonSearch
+        key={delegates.length}
+        id="delegation-delegate"
+        label={t('delegations.form.addDelegate')}
+        hint={t('delegations.form.addDelegateHint')}
+        path="/delegations/people"
+        selected={null}
+        onSelect={(found) => {
+          if (found && !delegates.some((delegate) => delegate.id === found.id)) {
+            onChange([...delegates, found]);
+          }
+        }}
+      />
     </fieldset>
   );
 }
@@ -171,38 +180,6 @@ function wayOf(current: DelegationDto | undefined): Way {
   return current?.proxyPerson ? Way.Person : Way.Delegate;
 }
 
-export function LetterField({
-  letter,
-  canSign,
-  onChange,
-}: {
-  /** The one that was uploaded before. */
-  letter: DelegationDto['document'];
-  /** Signing in the app is the other way to prove it. */
-  canSign: boolean;
-  onChange: (file: File | null) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Field
-      id="delegation-letter"
-      label={t('delegations.form.letterOptional')}
-      hint={
-        letter
-          ? t('delegations.form.keepsLetter', { name: letter.name })
-          : t(canSign ? 'delegations.form.letterOrSign' : 'delegations.form.letterHint')
-      }
-    >
-      <Input
-        id="delegation-letter"
-        type="file"
-        accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
-        onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-      />
-    </Field>
-  );
-}
-
 /** Another organisation that votes for this one. */
 function HolderField({
   data,
@@ -220,7 +197,7 @@ function HolderField({
     <SelectField
       id="delegation-holder"
       label={t('delegations.form.holder')}
-      hint={t('delegations.form.holderHint', { count: data.maxProxies })}
+      hint={t('delegations.form.holderHint')}
       required
       value={value}
       options={[
@@ -234,11 +211,9 @@ function HolderField({
 
 /** Somebody who is no delegate and votes for this organisation. */
 function PersonField({
-  max,
   person,
   onChange,
 }: {
-  max: number;
   person: DelegationDto['proxyPerson'];
   onChange: (person: DelegationDto['proxyPerson']) => void;
 }) {
@@ -248,7 +223,7 @@ function PersonField({
       <PersonSearch
         id="delegation-person"
         label={t('delegations.form.person')}
-        hint={t('delegations.form.personHint', { count: max })}
+        hint={t('delegations.form.personHint')}
         path="/delegations/people"
         selected={person}
         onSelect={onChange}

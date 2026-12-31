@@ -19,11 +19,8 @@ export const voteAbout = (
   type,
   isWeighted: true,
   eventId: proposal.event.id,
-  quorumRule: proposal.quorumRule,
 });
 
 export const ballotAbout = (proposal: ProposalDto, options: string[]): ReplaceBallotsInput => ({
-  ballots: [
-    { text: titleOf(proposal), majorityType: proposal.majority.id, isApproval: true, options },
-  ],
+  ballots: [{ text: titleOf(proposal), majorityType: 'SIMPLE', isApproval: true, options }],
 });

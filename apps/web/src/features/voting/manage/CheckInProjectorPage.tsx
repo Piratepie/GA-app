@@ -23,7 +23,7 @@ export function CheckInProjectorPage() {
     <ProjectorFrame eventName={event?.name} onClose={`/voting/${id}/manage`}>
       {session && qr.data && !problem ? (
         <div className="m-auto grid w-full max-w-5xl items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-10">
-          <h1 className="font-display text-center text-4xl font-bold wrap-anywhere lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left lg:text-6xl">
+          <h1 className="text-center text-4xl font-bold wrap-anywhere lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left lg:text-6xl">
             {session.name}
           </h1>
           <div className="min-w-0 text-center lg:col-start-2 lg:row-span-2 lg:row-start-1">

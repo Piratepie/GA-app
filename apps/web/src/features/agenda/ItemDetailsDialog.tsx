@@ -69,9 +69,7 @@ export function ItemDetailsDialog({
               <StateBadge item={item} state={isCurrent ? 'now' : null} />
             </p>
             <div className="flex items-start gap-1 pe-10">
-              <DialogTitle className="pe-0 font-display text-2xl wrap-anywhere">
-                {item.title}
-              </DialogTitle>
+              <DialogTitle className="pe-0 text-2xl wrap-anywhere">{item.title}</DialogTitle>
               {agenda.canManage && <EditButton onClick={() => setView('edit')} />}
             </div>
             <p className="flex flex-wrap gap-x-2 text-sm tabular-nums empty:hidden">

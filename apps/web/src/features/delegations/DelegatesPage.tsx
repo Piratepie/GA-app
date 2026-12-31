@@ -1,19 +1,24 @@
 import { type DelegationDto, type DelegationListDto, DelegationStatus } from '@ga-app/shared';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { ListSearch } from '@/components/ListSearch';
 import { EventSwitcher } from '@/components/layout/EventSwitcher';
 import { EditorLink } from '@/components/layout/editor-route';
 import { Page } from '@/components/layout/Page';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Section } from '@/components/layout/Section';
+import { VoterPages } from '@/components/layout/VoterPages';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { NotLoaded } from '@/components/ui/not-loaded';
 import { Note } from '@/components/ui/note';
-import { Cell, Rows, RowTitle } from '@/components/ui/rows';
-import { formatDate } from '@/lib/dates';
+import { Cell, ListControls, Nothing, RowActions, Rows, RowTitle } from '@/components/ui/rows';
+import { useAuth } from '@/lib/AuthContext';
 import { DelegationCells } from './DelegationCells';
-import { formPath, stateOf } from './domain/delegation';
+import { formPath, heldBy, holderOf, letterPath, stateOf } from './domain/delegation';
+import { LetterLink } from './LetterField';
+import { OwnDelegation } from './OwnDelegation';
 import { useDelegations } from './queries';
 
 /** Who represents each National Organisation at an assembly, and who casts its vote. */
@@ -28,8 +33,10 @@ export function DelegatesPage() {
       <PageHeader
         title={t('delegations.title')}
         back={{ to: '/voting', label: t('voting.back') }}
-        intro={<EventSwitcher event={event} />}
+        intro={event && isClosedFor(data) && t('delegations.closed')}
+        actions={event && data.canManage && <LetterLink path={letterPath(event.id)} />}
       />
+      <VoterPages eventId={event?.id} />
       {!data && <NotLoaded error={error} className="h-64" />}
       {data && !event && <Note>{t('agenda.noEvent')}</Note>}
       {data && event && <Overview data={data} eventId={event.id} />}
@@ -41,27 +48,38 @@ type Entry = { id: string; name: string; delegation?: DelegationDto };
 
 /** What needs work first; who is confirmed needs nothing any more. */
 const WORK_ORDER = ['SUBMITTED', 'toSign', 'RETURNED', 'missing', 'CONFIRMED'] as const;
+const isProxy = ({ delegation }: Entry) =>
+  delegation !== undefined && holderOf(delegation) !== undefined;
 const stateOfEntry = ({ delegation }: Entry) => (delegation ? stateOf(delegation) : 'missing');
 
 function Overview({ data, eventId }: { data: DelegationListDto; eventId: string }) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const { delegations, organisations, ownOrganisation, canManage } = data;
   const entriesOf = (list: readonly { id: string; name: string }[]): Entry[] =>
     list.map(({ id, name }) => {
       const delegation = delegations.find((entry) => entry.organisation.id === id);
       return { id, name, ...(delegation && { delegation }) };
     });
-  const own = ownOrganisation ? entriesOf([ownOrganisation]) : [];
-  const shown = new Set([
-    ownOrganisation?.id,
-    ...data.regions.flatMap((region) => region.organisations.map(({ id }) => id)),
-  ]);
-  const others = entriesOf(
-    delegations.map(({ organisation }) => organisation).filter(({ id }) => !shown.has(id)),
+  const ownDelegation = delegations.find(
+    ({ organisation }) => organisation.id === ownOrganisation?.id,
   );
-  const isRegistered = own[0]?.delegation !== undefined;
+  const inRegions = new Set(
+    data.regions.flatMap((region) => region.organisations.map(({ id }) => id)),
+  );
+  const rest = delegations.filter(
+    ({ organisation }) =>
+      organisation.id !== ownOrganisation?.id && !inRegions.has(organisation.id),
+  );
+  const isHeld = ({ proxyOrganisation, proxyPerson }: DelegationDto) =>
+    (ownOrganisation !== null && proxyOrganisation?.id === ownOrganisation.id) ||
+    (proxyPerson !== null && proxyPerson.id === user?.id);
+  const held = entriesOf(rest.filter(isHeld).map(({ organisation }) => organisation));
+  const others = entriesOf(
+    rest.filter((entry) => !isHeld(entry)).map(({ organisation }) => organisation),
+  );
   const table = (entries: Entry[]) => (
-    <DelegationRows entries={entries} eventId={eventId} canManage={canManage} />
+    <DelegationRows entries={entries} data={data} eventId={eventId} />
   );
 
   if (canManage) {
@@ -71,51 +89,42 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
       ...organisations,
       ...delegations.map(({ organisation }) => organisation).filter(({ id }) => !known.has(id)),
     ]);
-    const counts = WORK_ORDER.map((state) => ({
-      state,
-      count: entries.filter((entry) => stateOfEntry(entry) === state).length,
-    })).filter(({ count }) => count > 0);
     return (
-      <div className="space-y-4">
-        <Deadline data={data} />
-        {organisations.length === 0 && <Note>{t('delegations.noOrganisations')}</Note>}
-        {entries.length > 0 && (
+      <div>
+        {entries.length === 0 && (
           <>
-            <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              {counts.map(({ state, count }) => (
-                <li key={state}>
-                  <b className="me-1.5 text-xl tabular-nums">{count}</b>
-                  {t(`delegations.groups.${state}`)}
-                </li>
-              ))}
-            </ul>
-            {table(
-              WORK_ORDER.flatMap((state) =>
-                entries.filter((entry) => stateOfEntry(entry) === state),
-              ),
-            )}
+            <ListControls>
+              <EventSwitcher event={data.event} />
+            </ListControls>
+            <Note>{t('delegations.noOrganisations')}</Note>
           </>
+        )}
+        {entries.length > 0 && (
+          <TeamList
+            entries={entries}
+            data={data}
+            eventId={eventId}
+            leading={<EventSwitcher event={data.event} />}
+          />
         )}
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <Deadline data={data} />
-      {ownOrganisation && !isRegistered && (
-        <section className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="min-w-0 text-lg font-semibold break-words">
-            {t('delegations.notRegistered', { name: ownOrganisation.name })}
-          </h2>
-          {data.isOpen && (
-            <EditorLink to={formPath(eventId, ownOrganisation.id)} className={buttonVariants()}>
-              {t('delegations.register')}
-            </EditorLink>
-          )}
-        </section>
+    <div className="space-y-8">
+      <ListControls>
+        <EventSwitcher event={data.event} />
+      </ListControls>
+      {ownOrganisation && (
+        <OwnDelegation
+          data={data}
+          eventId={eventId}
+          organisation={ownOrganisation}
+          delegation={ownDelegation}
+        />
       )}
-      {isRegistered && <Section title={t('delegations.groups.own')}>{table(own)}</Section>}
+      {held.length > 0 && <Section title={t('delegations.groups.held')}>{table(held)}</Section>}
       {data.regions.map((region) => {
         const entries = entriesOf(region.organisations);
         return (
@@ -133,50 +142,142 @@ function Overview({ data, eventId }: { data: DelegationListDto; eventId: string 
         );
       })}
       {others.length > 0 && (
-        <Section title={t('delegations.groups.others')}>{table(others)}</Section>
+        <Section
+          title={t(
+            ownOrganisation || held.length > 0 || inRegions.size > 0
+              ? 'delegations.groups.others'
+              : 'delegations.groups.part',
+          )}
+        >
+          {table(others)}
+        </Section>
       )}
-      {!ownOrganisation && others.length === 0 && data.regions.length === 0 && (
+      {!ownOrganisation && rest.length === 0 && data.regions.length === 0 && (
         <Note>{t('delegations.nothing')}</Note>
       )}
     </div>
   );
 }
 
-function DelegationRows({
+type Shown = 'all' | 'proxy' | (typeof WORK_ORDER)[number];
+
+/** All organisations, with how many wait for what. A choice shows only those. */
+function TeamList({
   entries,
+  data,
   eventId,
-  canManage,
+  leading,
 }: {
   entries: readonly Entry[];
+  data: DelegationListDto;
   eventId: string;
-  canManage: boolean;
+  leading: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Shown>('all');
+  const inOrder = WORK_ORDER.flatMap((each) =>
+    entries.filter((entry) => stateOfEntry(entry) === each),
+  );
+  const inState = (state: Shown) => {
+    if (state === 'all') return inOrder;
+    if (state === 'proxy') return inOrder.filter(isProxy);
+    return entries.filter((entry) => stateOfEntry(entry) === state);
+  };
+  const filters = (['all', ...WORK_ORDER, 'proxy'] as const)
+    .map((id) => ({ id, label: t(`delegations.groups.${id}`), count: inState(id).length }))
+    // Nothing to look at behind a zero, except for the one that is open.
+    .filter(({ id, count }) => id === 'all' || id === filter || count > 0);
+  const shown = inState(filter).filter((entry) => matchesSearch(entry, search));
+  return (
+    <div>
+      <ListSearch
+        leading={leading}
+        label={t('delegations.search')}
+        filterLabel={t('delegations.filter')}
+        search={search}
+        onSearch={setSearch}
+        filter={filter}
+        filters={filters}
+        onFilter={setFilter}
+      />
+      {shown.length === 0 ? (
+        <p role="status" className="py-6 text-sm text-muted-foreground">
+          {t('common.noResults')}
+        </p>
+      ) : (
+        <DelegationRows entries={shown} data={data} eventId={eventId} />
+      )}
+    </div>
+  );
+}
+
+/** Searches in the organisation and in the people who vote for it or represent it. */
+const matchesSearch = ({ name, delegation }: Entry, search: string): boolean =>
+  [
+    name,
+    delegation?.organisation.code,
+    delegation?.voter?.name,
+    delegation?.proxyOrganisation?.name,
+    ...(delegation?.delegates.map((person) => person.name) ?? []),
+  ]
+    .join(' ')
+    .toLowerCase()
+    .includes(search.trim().toLowerCase());
+
+function DelegationRows({
+  entries,
+  data: { canManage, delegations },
+  eventId,
+}: {
+  entries: readonly Entry[];
+  data: DelegationListDto;
+  eventId: string;
 }) {
   const { t } = useTranslation();
   return (
     <Rows
       items={entries}
-      names={[t('columns.organisation'), t('columns.voter'), t('columns.status')]}
-      columns="lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_16rem]"
+      names={[
+        t('columns.organisation'),
+        t('columns.voter'),
+        t('delegations.proof'),
+        t('columns.status'),
+        '',
+      ]}
+      columns="lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_8.5rem_9.5rem_10.5rem]"
     >
       {({ id, name, delegation }) =>
         delegation ? (
-          <DelegationCells delegation={delegation} eventId={eventId} canManage={canManage} />
+          <DelegationCells
+            delegation={delegation}
+            eventId={eventId}
+            canManage={canManage}
+            holds={heldBy(delegations, id)}
+          />
         ) : (
           <>
             <RowTitle headingLevel={3}>{name}</RowTitle>
-            <Cell>{t('delegations.nobody')}</Cell>
-            <div className="flex flex-1 items-center justify-between gap-2">
+            <Cell>
+              <Nothing />
+            </Cell>
+            <Cell>
+              <Nothing />
+            </Cell>
+            <div>
               <Badge>{t('delegations.groups.missing')}</Badge>
+            </div>
+            <RowActions>
               {canManage && (
                 <EditorLink
                   to={formPath(eventId, id)}
                   aria-label={`${t('delegations.enter')}: ${name}`}
-                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  className={buttonVariants({ variant: 'outline' })}
                 >
                   {t('delegations.enter')}
                 </EditorLink>
               )}
-            </div>
+            </RowActions>
           </>
         )
       }
@@ -184,16 +285,6 @@ function DelegationRows({
   );
 }
 
-function Deadline({ data }: { data: DelegationListDto }) {
-  const { t } = useTranslation();
-  if (!data.submitBy) {
-    return <Note>{t(data.canManage ? 'delegations.noStartManage' : 'delegations.noStart')}</Note>;
-  }
-  // A calendar day has no time zone, so it must not shift by one.
-  const date = formatDate(data.submitBy, 'UTC');
-  return (
-    <p className="text-sm text-muted-foreground">
-      {t(data.isOpen ? 'delegations.until' : 'delegations.closed', { date })}
-    </p>
-  );
-}
+/** Who can register has to know when that is over. */
+const isClosedFor = (data: DelegationListDto) =>
+  !data.isOpen && (data.canManage || data.ownOrganisation !== null || data.regions.length > 0);

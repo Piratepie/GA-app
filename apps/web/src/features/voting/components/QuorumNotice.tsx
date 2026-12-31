@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Note } from '@/components/ui/note';
 import { cn } from '@/lib/cn';
 
-type Count = Omit<QuorumDto, 'seatsNotOnRollCall' | 'rollCallName'> &
+type Count = Omit<QuorumDto, 'seatsNotOnRollCall' | 'rollCallName' | 'rollCallId'> &
   Partial<Pick<QuorumDto, 'seatsNotOnRollCall' | 'rollCallName'>>;
 
 const percent = (part: number, total: number) =>
@@ -20,13 +20,13 @@ export function QuorumNotice({ quorum }: { quorum: Count }) {
   const present = countsVotes ? quorum.presentWeight : quorum.presentSeats;
   const total = countsVotes ? quorum.totalWeight : quorum.totalSeats;
   return (
-    <div role={quorum.isMet ? 'status' : 'alert'} className="flex items-start gap-3 text-sm">
+    <div role={quorum.isMet ? 'status' : 'alert'} className="flex items-start gap-5">
       <Icon
-        className={cn('mt-0.5 size-4 shrink-0', quorum.isMet ? 'text-success' : 'text-danger')}
+        className={cn('size-5 shrink-0', quorum.isMet ? 'text-success' : 'text-danger')}
         aria-hidden="true"
       />
-      <div className="min-w-0 space-y-0.5">
-        <p className="font-semibold">
+      <div className="min-w-0 space-y-0.5 text-sm text-muted-foreground">
+        <p className="text-base text-foreground">
           {t(quorum.isMet ? 'voting.quorum.met' : 'voting.quorum.notMet')}
         </p>
         <p>

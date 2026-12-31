@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
+import { rowClass } from '@/components/ui/rows';
 import { cn } from '@/lib/cn';
 import { ItemShortcuts, useItemTarget } from './ItemLinks';
 import { ItemDuration, StartTime } from './ItemTime';
@@ -12,12 +13,7 @@ type RowState = 'now' | 'next' | null;
 
 export function StateBadge({ item, state }: { item: AgendaItemDto; state: RowState }) {
   const { t } = useTranslation();
-  if (state === 'now')
-    return (
-      <Badge variant="default" isLive>
-        {t('agenda.now')}
-      </Badge>
-    );
+  if (state === 'now') return <Badge variant="default">{t('agenda.now')}</Badge>;
   if (item.isDone) return <Badge>{t('agenda.done')}</Badge>;
   return state === 'next' && <Badge variant="warning">{t('agenda.nextUp')}</Badge>;
 }
@@ -34,8 +30,8 @@ interface TableShape {
 export const itemColumns = ({ isUnderWay, canManage, canTick }: TableShape): string => {
   if (canTick)
     return isUnderWay
-      ? 'lg:grid-cols-[2rem_1.25rem_5.5rem_minmax(0,1fr)_13rem_4.5rem_7rem]'
-      : 'lg:grid-cols-[2rem_1.25rem_5.5rem_minmax(0,1fr)_6rem_7rem]';
+      ? 'lg:grid-cols-[2.5rem_1.25rem_5.5rem_minmax(0,1fr)_13rem_4.5rem_7rem]'
+      : 'lg:grid-cols-[2.5rem_1.25rem_5.5rem_minmax(0,1fr)_6rem_7rem]';
   if (canManage) return 'lg:grid-cols-[1.25rem_5.5rem_minmax(0,1fr)_6rem_3rem]';
   return isUnderWay
     ? 'lg:grid-cols-[1.25rem_5.5rem_minmax(0,1fr)_13rem_4.5rem]'
@@ -78,11 +74,11 @@ export function ItemRow({
       aria-current={isCurrent ? 'step' : undefined}
       className={cn(
         itemColumns(shape),
-        'group relative -mx-3 grid min-h-14 items-center gap-x-4 gap-y-1 px-3 py-2 transition-colors max-lg:gap-x-3',
+        rowClass({ isMarked: isCurrent, canOpen: target !== null }),
+        'group grid min-h-14 items-center gap-x-4 gap-y-1 py-2 max-lg:gap-x-3',
         canTick && 'grid-cols-[1.25rem_1.25rem_minmax(0,1fr)_auto]',
         !canTick && canManage && 'grid-cols-[1.25rem_minmax(0,1fr)_auto]',
         !canManage && 'grid-cols-[1.25rem_minmax(0,1fr)]',
-        isCurrent ? 'bg-accent-surface' : target && 'hover:bg-surface',
       )}
     >
       {canTick && (

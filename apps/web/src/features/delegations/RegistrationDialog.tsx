@@ -10,9 +10,10 @@ import { LongTextField } from '@/components/ui/fields';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { useToast } from '@/components/ui/toast';
 import { useNotifyError } from '@/lib/useNotifyError';
+import { DelegationSteps } from './DelegationSteps';
 import { formPath } from './domain/delegation';
 import { useDeleteDelegation, useReviewDelegation } from './queries';
-import { RegistrationDetails } from './RegistrationDetails';
+import { Representatives } from './RegistrationFacts';
 import { SignButton } from './SignButton';
 
 export interface DelegationProps {
@@ -21,16 +22,24 @@ export interface DelegationProps {
   canManage: boolean;
 }
 
+export type RegistrationView = 'details' | 'return' | 'delete';
+
 export function RegistrationDialog({
   delegation,
   eventId,
   canManage,
+  initialView = 'details',
   onClose,
-}: DelegationProps & { onClose: () => void }) {
+}: DelegationProps & {
+  /** Somebody who wants to send it back or delete it does not have to see it first. */
+  initialView?: RegistrationView;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const remove = useDeleteDelegation(delegation.id);
-  const [view, setView] = useState<'details' | 'return' | 'delete'>('details');
+  const [view, setView] = useState<RegistrationView>(initialView);
   const { name } = delegation.organisation;
+  const leave = () => (initialView === 'details' ? setView('details') : onClose());
 
   if (view === 'delete') {
     return (
@@ -41,22 +50,21 @@ export function RegistrationDialog({
           await remove.mutateAsync(undefined);
           onClose();
         }}
-        onClose={() => setView('details')}
+        onClose={leave}
       />
     );
   }
 
   if (view === 'return') {
-    return (
-      <ReturnForm delegation={delegation} onDone={onClose} onCancel={() => setView('details')} />
-    );
+    return <ReturnForm delegation={delegation} onDone={onClose} onCancel={leave} />;
   }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent bodyClassName="space-y-3 sm:space-y-4">
         <DialogTitle className="wrap-anywhere">{name}</DialogTitle>
-        <RegistrationDetails delegation={delegation} />
+        <DelegationSteps delegation={delegation} />
+        <Representatives delegation={delegation} />
         {delegation.canEdit && (
           <RegistrationActions
             delegation={delegation}
@@ -116,6 +124,26 @@ function ReturnForm({
   );
 }
 
+/** The registration is right as it was read. */
+export function useConfirmDelegation(delegation: DelegationDto, onDone?: () => void) {
+  const { t } = useTranslation();
+  const { notify } = useToast();
+  const onError = useNotifyError();
+  const review = useReviewDelegation(delegation.id);
+  const confirm = () =>
+    review.mutate(
+      { decision: DelegationReview.CONFIRM, note: '', updatedAt: delegation.updatedAt },
+      {
+        onSuccess: () => {
+          notify(t('delegations.review.confirmed'), 'success');
+          onDone?.();
+        },
+        onError,
+      },
+    );
+  return { confirm, isPending: review.isPending };
+}
+
 function RegistrationActions({
   delegation,
   eventId,
@@ -125,23 +153,10 @@ function RegistrationActions({
   onDone,
 }: DelegationProps & { onReturn: () => void; onDelete: () => void; onDone: () => void }) {
   const { t } = useTranslation();
-  const { notify } = useToast();
-  const notifyError = useNotifyError();
-  const review = useReviewDelegation(delegation.id);
+  const { confirm, isPending } = useConfirmDelegation(delegation, onDone);
   const { id, name } = delegation.organisation;
   const isToReview = canManage && delegation.status === DelegationStatus.SUBMITTED;
   const editPath = formPath(eventId, id);
-  const confirm = () =>
-    review.mutate(
-      { decision: DelegationReview.CONFIRM, note: '', updatedAt: delegation.updatedAt },
-      {
-        onSuccess: () => {
-          notify(t('delegations.review.confirmed'), 'success');
-          onDone();
-        },
-        onError: notifyError,
-      },
-    );
   return (
     <ActionBar
       label={name}
@@ -161,7 +176,7 @@ function RegistrationActions({
         <>
           {!delegation.isToSign && (
             <Button
-              disabled={review.isPending}
+              disabled={isPending}
               aria-label={`${t('delegations.review.confirm')}: ${name}`}
               onClick={confirm}
             >

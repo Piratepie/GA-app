@@ -9,7 +9,6 @@
     "save": "Save changes",
     "inTimeZone": "That is {{time}} in the time zone of the app ({{zone}}).",
     "saving": "Saving...",
-    "dividedBy": "Divided by",
     "cancel": "Cancel",
     "delete": "Delete",
     "edit": "Edit",
@@ -303,8 +302,12 @@
       "unarchivedMsg": "Event restored.",
       "deleted": "Event deleted.",
       "startsOn": "First day of the assembly",
-      "startsOnHint": "The app shows the assembly that is going on, or else the next one, and the deadlines for proposals count back from this day. Without it, nobody can submit proposals.",
-      "noStart": "No first day yet, so there are no deadlines",
+      "startsOnHint": "The app shows the assembly that is going on, or else the next one. Members can send in proposals and register their delegates until this day.",
+      "endsOn": "Last day (optional)",
+      "endsOnHint": "Leave this empty for an assembly of one day.",
+      "place": "Place (optional)",
+      "placeHint": "For example: Amsterdam, Netherlands (online). The letter to delegate a vote names the place and the days.",
+      "noStart": "No first day yet",
       "current": "Current"
     },
     "badges": {
@@ -339,7 +342,7 @@
       "retentionTab": "Retention",
       "memberTab": "Member data",
       "retentionTitle": "How long the app keeps data",
-      "retentionDescription": "Every night, the app deletes personal data that nobody needs any more. Votes, results, proposals, decisions, published voting weights, topics, questions and answers always stay.",
+      "retentionDescription": "Every night, the app deletes personal data that nobody needs any more. Votes, results, proposals, decisions, topics, questions and answers always stay.",
       "retentionLabel": "Personal data",
       "retentionHint": "Applications and their documents, counted from when the call closes. E-mail addresses in voter lists, delegates and proxies, and procedural questions about the agenda, counted from the vote or the assembly.",
       "addressLabel": "IP addresses and browsers of voters",
@@ -398,66 +401,6 @@
       "permissionCount_one": "{{count}} permission",
       "permissionCount_other": "{{count}} permissions"
     },
-    "assembly": {
-      "deadlines": "Deadlines",
-      "deadlinesHint": "In calendar days before the first day of the assembly. The last day itself still counts. Fill in what your own statutes say.",
-      "boardSubmitDays": "Board: submit changes to the Statutes or Internal Rules",
-      "boardPublishDays": "Board: publish them",
-      "submitDays": "National Organisations, and all other proposals: submit",
-      "publishDays": "National Organisations, and all other proposals: publish",
-      "amendmentSubmitDays": "Amendments to proposals: submit",
-      "amendmentPublishDays": "Amendments to proposals: publish",
-      "majorities": "Which majority for what",
-      "statutesMajority": "Changes to the Statutes",
-      "internalRulesMajority": "Changes to the Internal Rules",
-      "otherMajority": "Other proposals",
-      "amendmentMajority": "Amendments to proposals",
-      "minutesDays": "Days after the assembly to send the minutes",
-      "delegationSubmitDays": "National Organisations: register delegates and proxies",
-      "maxDelegates": "Delegates per National Organisation",
-      "maxProxies": "Proxies that one holder can have",
-      "delegationDocumentRequired": "National Organisations have to sign in the app or add a signed letter",
-      "weightReferenceDays": "Voting weights: reference date",
-      "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
-      "weightPublishDays": "Voting weights: publish",
-      "equalVoteShare": "Part of all votes that is shared equally",
-      "delegatesTab": "Delegates",
-      "agendaProvisionalDays": "Publish the provisional agenda",
-      "agendaFinalDays": "Publish the final agenda",
-      "default": "Default: {{value}}.",
-      "defaultDays_one": "Default: {{count}} day.",
-      "defaultDays_other": "Default: {{count}} days.",
-      "hints": {
-        "agendaProvisionalDays": "Leave it empty if you publish only one agenda.",
-        "delegationSubmitDays": "The number of days before the meeting begins.",
-        "maxProxies": "Raise it if your statutes allow more for some decisions.",
-        "delegationDocumentRequired": "Switch it off if your statutes do not ask for a signature.",
-        "equalVoteShare": "The rest is shared by number of Sections. With 1/1 everybody has the same weight; with 0/1 the number of Sections is the weight, so you can fill in any weight there. Published weights do not change.",
-        "minutesDays": "The draft minutes show the date."
-      },
-      "minutesTab": "Minutes"
-    },
-    "majorities": {
-      "title": "Majorities",
-      "text": "What an option needs to win. A change also counts for votes that are prepared, but not for votes that have started or ended.",
-      "add": "Add a majority",
-      "new": "New majority",
-      "name": "Name",
-      "needed": "What is needed",
-      "comparisons": {
-        "mostVotes": "The most votes",
-        "moreThan": "More than a part",
-        "atLeast": "At least a part"
-      },
-      "part": "Which part",
-      "countedOver": "Counted over",
-      "over": {
-        "VOTES_FOR_OPTIONS": "The votes for an option, without abstentions",
-        "VOTES_CAST": "All votes cast, with abstentions",
-        "ALL_VOTES": "All votes, also of those who do not vote"
-      },
-      "inUse": "This majority is chosen below, so you cannot remove it."
-    },
     "organisations": {
       "add": "New NO",
       "edit": "Edit National Organisation",
@@ -476,7 +419,7 @@
       "deleteTitle": "Delete this National Organisation?",
       "deleteText": "{{name}} will no longer be in the list. To take away only its vote, switch off the right to vote instead.",
       "weight": "Weight",
-      "publishLink": "See all voting weights and publish them for an assembly"
+      "votersLink": "Voters of the assembly"
     },
     "regions": {
       "description": "A coordinator sees under Voting > Delegates and proxies which National Organisations of the region have registered, who their delegates are and what the GA team sent back. They cannot change anything, and do not see the signed letter.",
@@ -531,7 +474,7 @@
       },
       "events": {
         "title": "Events",
-        "text": "Add the next assembly and its first day. All deadlines count back from that day."
+        "text": "Add the next assembly and its first day."
       },
       "organisations": {
         "title": "National Organisations",
@@ -540,10 +483,6 @@
       "regions": {
         "title": "Regions",
         "text": "Which National Organisations belong together, and who coordinates them."
-      },
-      "assembly": {
-        "title": "Assembly Rules",
-        "text": "Deadlines, majorities, delegates and proxies of your organisation."
       },
       "categories": {
         "title": "Topic Categories",
@@ -590,19 +529,18 @@
   "errors": {
     "AT_LEAST_ONE_ADMIN_REQUIRED": "Keep one named administrator under Access → Exceptions so somebody can get in if ESN Accounts does not report the Chairing Team role.",
     "CATEGORY_IN_USE": "Cannot delete this category because it is currently used by one or more topics. Archive it instead.",
-    "EVENT_IN_USE": "Cannot delete this event because it is used by topics, votes, voting weights, proposals or an agenda. Archive it instead.",
+    "EVENT_IN_USE": "Cannot delete this event because it is used by topics, votes, proposals or an agenda. Archive it instead.",
+    "EVENT_ENDS_FIRST": "The last day is before the first day.",
     "LOGIN_RESTRICTED": "Your ESN Accounts country or section is not permitted to sign in to this instance.",
     "OPEN_LOGIN_NOT_CONFIRMED": "Somebody else also changed who can sign in, and now no country and no section is left. Look at the list, and save again if everybody may sign in.",
     "MODULE_DISABLED": "This module is currently disabled.",
-    "MAJORITIES_CHANGED": "Somebody else changed the majorities in the meantime. Nothing is saved. Reload the page and make your change again.",
-    "MAJORITY_IN_USE": "Somebody removed a majority that is still chosen under Settings > Assembly Rules. Reload the page and try again.",
     "UNKNOWN_MAJORITY": "This majority is no longer in the settings. Reload the page and choose another one.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "INVALID_EMAIL_TEMPLATE": "The email template contains invalid Handlebars or MJML syntax.",
     "VALIDATION_ERROR": "Please check the highlighted form fields and try again.",
     "NETWORK": "Could not reach the server. Check your connection and try again.",
-    "GUEST_CODE_MISSING": "This link is incomplete. Open the full link you received, or ask a scrutineer for a new one.",
-    "INVALID_GUEST_CODE": "This voting link is not valid any more. Ask a scrutineer for a new one.",
+    "GUEST_CODE_MISSING": "This link is incomplete. Open the full link you received, or ask the GA CT for a new one.",
+    "INVALID_GUEST_CODE": "This voting link is not valid any more. Ask the GA CT for a new one.",
     "ALREADY_VOTED": "This seat has already voted.",
     "VOTING_CLOSED": "Voting has closed. Your vote was not counted.",
     "NOT_SEAT_HOLDER": "You do not hold this seat (any more).",
@@ -664,7 +602,7 @@
     "AGENDA_ITEM_DISCUSSED": "An item that was already discussed has to stay on the agenda.",
     "AGENDA_ITEM_CHANGED": "Somebody else just changed this. You see the new version now: change it again if you still need to.",
     "PROPOSAL_NOT_FOUND": "This proposal does not exist, or it is not published yet.",
-    "PROPOSAL_DEADLINE_PASSED": "The deadline for this has passed, or submitting is not open yet.",
+    "PROPOSALS_CLOSED": "The assembly has begun, so this cannot be sent in any more.",
     "PROPOSAL_CHANGED": "Somebody else changed this proposal in the meantime. Look at the new version and try again.",
     "CONTEXT_CHANGED": "Somebody else changed this text in the meantime. Copy what you wrote, open the text again and add it there.",
     "PROPOSAL_NOT_AMENDABLE": "This proposal cannot be amended any more.",
@@ -693,17 +631,10 @@
     "REGISTRATION_CLOSED": "Registration is closed. Contact the GA team.",
     "NO_RIGHT_TO_PROPOSE": "Only confirmed delegates, the board and the GA team can ask procedural questions.",
     "NO_VOTING_RIGHT": "This National Organisation does not have the right to vote.",
-    "TOO_MANY_DELEGATES": "There are more delegates than spots.",
-    "TOO_MANY_PROXIES": "The holder would have too many proxies. Choose another holder.",
     "DELEGATE_ELSEWHERE": "One of these people is already a delegate of another National Organisation.",
     "UNKNOWN_LETTERS": "The app cannot write some of the letters or symbols in the PDF. Type your name in other letters, or add a signed letter instead.",
     "NOT_SIGNED": "The legal representative has not signed this registration yet.",
     "ORGANISATION_IN_USE": "This National Organisation registered delegates or holds a proxy, so it cannot be deleted. Take away its right to vote instead.",
-    "WEIGHTS_TOO_LARGE": "The exact weights become too large. Choose a part with a smaller second number under Settings > Assembly Rules.",
-    "WEIGHTS_CHANGED": "Somebody changed the list of National Organisations or the rule for the weights in the meantime. Check the new weights and try again.",
-    "WEIGHTS_NOT_PUBLISHED": "The voting weights for this event are not published yet.",
-    "ASSEMBLY_DATE_MISSING": "Set the first day of this event first.",
-    "NO_WEIGHTS": "No National Organisation has both Sections and the right to vote.",
     "SESSION_WITHOUT_EVENT": "Choose the event of this vote first.",
     "NOTHING_TO_POSTPONE": "No deletion is planned, so there is nothing to postpone.",
     "REHEARSAL_NOT_RUNNING": "There is no rehearsal at the moment.",
@@ -721,7 +652,9 @@
     "REGION_NAME_TAKEN": "There is already a region with this name.",
     "REGION_CHANGED": "Somebody else changed this region in the meantime. Open it again to see the change.",
     "AGENDA_IN_USE": "This agenda was already published or used, so it cannot be deleted. You can hide it instead.",
-    "AMENDMENT_WITHDRAWN": "Whoever asked this took it back in the meantime."
+    "AMENDMENT_WITHDRAWN": "Whoever asked this took it back in the meantime.",
+    "NOT_PRESENT": "This seat cannot vote: it was not present at the last roll call.",
+    "NO_ROLL_CALL": "No roll call decides who can vote here."
   },
   "voting": {
     "back": "Voting",
@@ -731,6 +664,8 @@
     "columns": {
       "vote": "Vote",
       "type": "Type",
+      "questions": "Questions",
+      "when": "Date",
       "status": "Status"
     },
     "filters": {
@@ -740,7 +675,8 @@
     "when": {
       "opens": "Opens {{time}}",
       "closes": "Closes {{time}}",
-      "closed": "Closed {{time}}"
+      "closed": "Closed {{time}}",
+      "since": "Since {{time}}"
     },
     "newSession": "New vote",
     "eventFilter": "Event",
@@ -753,18 +689,18 @@
     "chooseSeat": "Choose the seat you are voting for",
     "votingAs": "You are voting for {{seat}}",
     "answered": "{{answered}} of {{total}} answered",
+    "publicVoteNotice": "The results will show how every seat voted.",
+    "didNotVote": "Did not vote",
     "submit": "Submit vote",
     "recorded": "Your vote was recorded",
     "receiptTime": "Received on {{time}}.",
-    "publicVoteNotice": "This is a public vote: the results will show how every seat voted.",
     "status": {
       "DRAFT": "Draft",
       "SCHEDULED": "Scheduled",
-      "READY": "Not started",
-      "checkInOpen": "Check-in open",
-      "OPEN": "Open for voting",
+      "READY": "Not open yet",
+      "OPEN": "Open",
       "ENDED": "Closed",
-      "PUBLISHED": "Results available"
+      "PUBLISHED": "Results"
     },
     "types": {
       "FORM_PUBLIC": "Public vote",
@@ -775,8 +711,8 @@
     "typeHints": {
       "FORM_PUBLIC": "Everybody votes in the app; the results show how each seat voted.",
       "FORM_SECRET": "Everybody votes in the app; nobody can see how a seat voted.",
-      "IMMEDIATE": "Hands are counted in the room and a scrutineer enters the numbers.",
-      "ROLL_CALL": "Records who is present. It never decides who may vote."
+      "IMMEDIATE": "Hands are raised in the room, and the GA CT enters the numbers.",
+      "ROLL_CALL": "Records who is present. The quorum follows from it."
     },
     "majority": {
       "mostVotes": "The option with the most votes wins.",
@@ -797,7 +733,7 @@
       "VOTED": "Voted"
     },
     "notice": {
-      "noSeat": "Voting is open. You do not hold a seat in this vote.",
+      "noSeat": "You do not hold a seat in this vote.",
       "ended": "Voting has closed. The results have not been published yet.",
       "immediate": "This vote takes place in the room by a show of hands. The results will appear here.",
       "notStarted": "Voting has not started yet. This page updates by itself when it does.",
@@ -829,10 +765,13 @@
       "votes": "Votes",
       "share": "Share",
       "abstentions": "Abstentions",
-      "cast": "Votes cast",
       "absent": "Did not vote",
       "whoVoted": "How each seat voted",
-      "noVotes": "No votes cast"
+      "noVotes": "No votes cast",
+      "raw": "Raw results",
+      "participation": "Participation",
+      "castOf_one": "{{count}} of {{total}} votes",
+      "castOf_other": "{{count}} of {{total}} votes"
     },
     "rollCall": {
       "present": "Present",
@@ -842,8 +781,7 @@
       "noSeat": "You do not hold a seat in this roll call.",
       "checkInTitle": "Roll call check-in",
       "openSession": "Go to the roll call",
-      "publishFirst": "Publish the roll call first, so that delegates can check in.",
-      "noEvent": "This roll call has no event, so votes cannot use it to check the quorum. Choose the event under Edit details.",
+      "noEvent": "Without an event, votes cannot use this roll call for their quorum. Choose the event under Edit details.",
       "presentCount": "{{present}} of {{total}} present",
       "attendanceList": "Attendance list",
       "publish": "Close and publish attendance",
@@ -857,43 +795,31 @@
       "confirmPresent": "I am present",
       "code": "Check-in code",
       "codeText": "For delegates who check in with their own phone. Show it on the screen in the room, or tick the seats yourself.",
-      "notHere": "Not here"
+      "notHere": "Not here",
+      "notOpen": "The check-in is not open yet.",
+      "attendance": "Attendance"
     },
     "form": {
       "editTitle": "Edit vote",
       "setupTab": "Setup",
-      "rulesTab": "Rules",
       "advancedTab": "Advanced",
-      "teamTab": "Team",
       "name": "Name",
       "description": "Description",
       "type": "Type of vote",
       "weighted": "Seats have different numbers of votes",
       "event": "Event",
       "noEvent": "No event",
-      "scrutineers": "Scrutineers",
-      "scrutineersHint": "ESN usernames separated by commas. They can run this vote, next to the administrators.",
-      "helpers": "Helpers in this vote",
-      "helpersHint": "They get one role, and only here. Administrators set up the roles in the settings.",
-      "helperName": "ESN username of helper {{number}}",
-      "helperRole": "Role of helper {{number}}",
-      "removeHelper": "Remove helper {{number}}",
-      "addHelper": "Add helper",
       "quorum": "Quorum",
-      "quorumHint": "Who is present comes from the roll call of the same event."
+      "quorumHint": "Who is present comes from the roll call of the same event.",
+      "eventVoters": "This vote then uses the voters of this event. If it has none yet, it gets those of this vote.",
+      "weightedHint": "With the voting weights of the assembly. When it is off, every seat has one vote. You cannot change this later."
     },
     "tabs": {
-      "count": "Count",
-      "attendance": "Attendance",
-      "ballots": "Ballots",
+      "general": "Details",
       "voters": "Voters",
-      "DRAFT": "Prepare",
-      "SCHEDULED": "Prepare",
-      "READY": "Start",
-      "OPEN": "In progress",
-      "ENDED": "Results",
-      "PUBLISHED": "Results",
-      "details": "Details"
+      "start": "Start",
+      "running": "In progress",
+      "rollCall": "Roll call"
     },
     "manage": {
       "open": "Manage",
@@ -902,35 +828,36 @@
       "editDetails": "Edit details",
       "duplicate": "Duplicate",
       "done": "Done.",
-      "locked": "This can no longer be changed, because voting has started or the results are public.",
       "deleteTitle": "Delete this vote?",
       "deleteDescription": "\"{{name}}\" will be deleted with its ballots and voter roll. This cannot be undone.",
       "deleteVotesDescription": "\"{{name}}\" will be deleted with all its votes and results, for everybody and also in the decision register. This cannot be undone. Archive it instead to keep them.",
       "deleteAgree": "Delete the votes and results for good",
-      "inspect": "Inspect"
+      "inspect": "Check this vote",
+      "checking": "You are checking this vote. Only the GA CT can change something."
     },
     "ballots": {
-      "add": "Add ballot",
-      "empty": "Add the first question to vote on.",
-      "question": "Ballot question",
+      "title": "Questions",
+      "abstainHint": "\"Abstain\" is always one of the answers, so you do not need to add it.",
+      "add": "Add question",
+      "empty": "Add the first question to vote on. \"Abstain\" is always one of the answers.",
+      "question": "Question",
       "majority": "Required majority",
       "options": "Options",
       "optionLabel": "Option {{number}}",
       "addOption": "Add option",
       "removeOption": "Remove option {{number}}",
-      "abstainHint": "\"Abstain\" is always added automatically.",
       "isApproval": "Option 1 adopts a proposal and option 2 rejects it",
       "approve": "Approve",
       "reject": "Reject",
-      "save": "Save ballot",
-      "saved": "Ballots saved.",
+      "save": "Save question",
+      "saved": "Questions saved.",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "startFrom": "Start from:",
       "templateMotion": "Approve or reject",
       "templateElection": "Election",
       "noneOfTheAbove": "None of the above",
-      "edit": "Edit ballot"
+      "edit": "Edit question"
     },
     "projector": {
       "open": "Voting is open",
@@ -938,13 +865,9 @@
       "how": "Open the app and choose Now to vote."
     },
     "control": {
-      "publishTitle": "Publish the vote",
-      "publishText": "Only the people who work on this vote can see this draft. Publishing shows it to all members; voting starts later.",
-      "publish": "Publish vote",
+      "publish": "Show to members",
       "scheduled": "Members will see this vote from {{time}}.",
-      "startTitle": "Start voting",
-      "startText": "Ballots and voters can no longer be changed once voting has started.",
-      "duration": "Keep voting open for",
+      "duration": "Keep it open for",
       "minutes_one": "{{count}} minute",
       "minutes_other": "{{count}} minutes",
       "hours_one": "{{count}} hour",
@@ -954,31 +877,30 @@
       "customEnd": "Until a specific time",
       "endsAt": "Voting ends at",
       "endsAtHint": "In the time zone of this device.",
-      "sendEmail": "Also tell voters by email that voting is open",
-      "start": "Start voting",
-      "startConfirmTitle": "Start voting now?",
-      "startConfirmText": "Everybody with a seat can vote immediately. The ballots and voter roll are locked.",
+      "sendEmail": "Also email the voters",
+      "start": "Open voting",
+      "startConfirmTitle": "Open voting now?",
+      "startConfirmText": "Everybody who can vote can do so immediately. The questions and voters can no longer be changed.",
       "turnout": "{{voted}} of {{total}} voted",
       "turnoutLabel": "Turnout",
-      "extend": "More time:",
+      "extend": "More time",
       "extendBy": "+{{count}} min",
       "extended": "Voting now closes at {{time}}",
       "endEarly": "Everybody voted: close now",
-      "stop": "Stop voting",
-      "stopTitle": "Stop voting now?",
+      "stop": "Close voting",
+      "stopTitle": "Close voting now?",
       "stopText": "{{remaining}} seat(s) have not voted yet and will not be able to.",
       "reviewTitle": "Check and publish the results",
-      "reviewText": "Only the people who work on this vote can see these results until you publish them.",
+      "reviewText": "Until you publish them, only the GA CT, scrutineers and auditors can see the results.",
       "publishResults": "Publish results",
       "publishResultsTitle": "Publish the results?",
       "publishResultsText": "All members will see the results. This cannot be undone.",
-      "published": "The results are visible to all members.",
-      "waitingTitle": "Ready to start",
-      "waitingText": "Somebody who may run votes can start this one.",
-      "resultsHidden": "You can see the results once they are published.",
       "stillToVote": "Still to vote",
       "allVoters": "All voters",
-      "opened": "Opened the ballot"
+      "draft": "Members cannot see it until it opens.",
+      "notPublishedTitle": "The results are not published yet",
+      "startedVoting": "Started voting",
+      "ofTotal": "{{voted}} of {{total}}"
     },
     "plan": {
       "title": "Open and close at a set time",
@@ -990,13 +912,11 @@
       "save": "Save times",
       "saved": "The times are saved.",
       "summary": "Voting opens on {{start}} and closes on {{end}}.",
-      "notReady": "It can only open with at least one ballot and one voter. Add them before that time.",
-      "publishes": "Members also see it from the moment it opens, or earlier if you publish it first.",
+      "notReady": "It can only open with a question and a voter. Add them before that time.",
       "sendsEmail": "Voters then get an email as well.",
       "cancel": "Don't open by itself"
     },
     "immediate": {
-      "noBallots": "Add a ballot first, then enter the counts here.",
       "participants": "Who takes part",
       "all": "Select all",
       "none": "Select none",
@@ -1016,7 +936,7 @@
     "voters": {
       "search": "Search seats",
       "importTab": "From a file",
-      "copyTab": "From another vote",
+      "copyTab": "Copy",
       "export": "Download voter list",
       "identifier": "Seat code",
       "label": "Seat name",
@@ -1025,22 +945,21 @@
       "email": "Email of the holder",
       "isGuest": "Guest without ESN account",
       "add": "Add seat",
-      "saved_one": "Saved. The roll now has {{count}} seat.",
-      "saved_other": "Saved. The roll now has {{count}} seats.",
+      "saved_one": "Saved. The list now has {{count}} seat.",
+      "saved_other": "Saved. The list now has {{count}} seats.",
       "import": "Import Excel or CSV",
       "template": "Download template",
-      "copyFrom": "Copy from another vote",
-      "chooseSession": "Choose a vote",
+      "copyFrom": "Copy from",
       "copy": "Copy seats",
       "guestSeat": "Guest seat",
-      "noHolder": "Nobody votes yet",
+      "noHolder": "No voter assigned",
       "nobody": "nobody",
       "guestCode": "Voting link",
       "reassign": "Change who votes",
       "history": "History",
       "remove": "Remove",
       "removeTitle": "Remove this seat?",
-      "removeText": "{{seat}} will no longer be on the voter roll.",
+      "removeText": "{{seat}} will no longer be on the list of voters.",
       "reassignTitle": "Who votes for {{seat}}?",
       "reassignText": "{{name}} can no longer vote with this seat. The change is recorded.",
       "newHolder": "Name or ESN username",
@@ -1058,16 +977,8 @@
       "linkCopied": "Link copied.",
       "copyFailed": "Could not copy. Select the link and copy it by hand.",
       "addSection": "Add voters",
-      "fillFromWeights": "Add all NOs with their voting weight",
-      "updateFromWeights": "Update to the published weights",
-      "fillHint": "Adds a seat for every National Organisation with the right to vote, with the weights published for this event.",
-      "fillHintUnweighted": "Adds a seat with one vote for every National Organisation with the right to vote. This vote does not use weights.",
-      "weightsUpToDate": "The seats of the National Organisations match the published voting weights.",
-      "seatsNotInWeights_one": "One seat is not in the published voting weights: {{seats}}. Remove it below if it should not vote.",
-      "seatsNotInWeights_other": "{{count}} seats are not in the published voting weights: {{seats}}. Remove them below if they should not vote.",
-      "weightsDiffer": "The seats do not match the voting weights published for this event. Updating keeps the holders, and removes National Organisations without the right to vote.",
-      "weightsNoEvent": "To add all National Organisations with their voting weight, first choose the event of this vote with “Edit details”.",
-      "weightsNotPublished": "To add all National Organisations with their voting weight, publish the weights of this event first:",
+      "fill": "Add or update all National Organisations",
+      "fillHint": "A seat for every National Organisation with the right to vote. Half of all votes is shared equally, the other half by number of Sections. Doing it again updates the weights and keeps who votes.",
       "seat": "Seat",
       "whoVotes": "Who votes",
       "status": "Status",
@@ -1076,13 +987,25 @@
       "filters": {
         "all": "All seats",
         "noHolder": "Without a voter",
-        "notVoted": "Not voted yet"
+        "notVoted": "Not voted yet",
+        "absent": "Not present"
       },
-      "organisationsTab": "National Organisations",
+      "organisationsTab": "Organisations",
       "manualTab": "By hand",
-      "empty": "Nobody can vote yet",
+      "empty": "Nobody can vote yet.",
       "total": "All votes",
-      "locked": "Voting has started, so no seats can be added or removed. You can still change who votes for a seat."
+      "title": "Voters",
+      "seatCount_one": "{{count}} seat",
+      "seatCount_other": "{{count}} seats",
+      "openList": "Voters of the assembly",
+      "fromEvent": "These are the voters of the assembly, the same for all its votes and roll calls.",
+      "copyOpen": "These are the voters from the moment it opened. A new voter for a seat counts here too, until that seat has voted.",
+      "copyOver": "These were the voters when it was open.",
+      "emptyList": "Nobody can vote yet. Add the National Organisations once: every vote and roll call of this assembly uses this list.",
+      "chooseEvent": "Choose an event",
+      "pages": "Voters and proxies",
+      "share": "Weight",
+      "importHint": "One row for each seat, with its number of votes or its percentage of all votes. A seat that is already on the list gets the new number and keeps who votes."
     },
     "toCast_one": "{{count}} vote to cast",
     "toCast_other": "{{count}} votes to cast",
@@ -1093,8 +1016,8 @@
       "met": "Quorum reached",
       "notMet": "Quorum not reached",
       "notNeeded": "No quorum is needed for this vote.",
-      "unknown": "The app cannot check the quorum yet, because nobody has been checked in at a roll call of the same event.",
-      "noEvent": "The app cannot check the quorum, because this vote has no event. Under Edit details, give this vote and its roll call the same event.",
+      "unknown": "Nobody has checked in at a roll call of this event yet. Until then every seat can vote and the quorum is not known.",
+      "noEvent": "Without an event, the app cannot check the quorum. Choose the event under Edit details.",
       "votes": "{{present}} of {{total}} votes are present ({{percent}}%).",
       "seats": "{{present}} of {{total}} seats are present ({{percent}}%).",
       "needed": {
@@ -1105,16 +1028,21 @@
       "source": "Counted from the roll call \"{{name}}\".",
       "notOnRollCall_one": "{{count}} seat of this vote is not on that roll call and counts as absent.",
       "notOnRollCall_other": "{{count}} seats of this vote are not on that roll call and count as absent.",
-      "startUnchecked": "The app could not check the quorum, so the results will not say whether there was one. Everybody with a seat can vote immediately, and the ballots and voter roll are locked. Do you want to start anyway?",
-      "startAnyway": "The quorum is not reached, so decisions may not be valid. Everybody with a seat can vote immediately, and the ballots and voter roll are locked. Do you want to start anyway?",
+      "startUnchecked": "The app could not check the quorum, so the results will not say whether there was one. Everybody with a seat can vote immediately, present or not. Open voting anyway?",
+      "startAnyway": "The quorum is not reached, so decisions may not be valid. The seats that are present can vote immediately. Open voting anyway?",
       "rules": {
         "HALF_OF_VOTES": "More than half of the votes (normal decisions)",
         "HALF_OF_SEATS": "More than half of the seats",
         "FOUR_FIFTHS_OF_SEATS": "Four fifths of the seats (dissolving the association)",
         "NONE": "No quorum (second meeting for the same purpose)"
+      },
+      "short": {
+        "HALF_OF_VOTES": "More than half of the votes",
+        "HALF_OF_SEATS": "More than half of the seats",
+        "FOUR_FIFTHS_OF_SEATS": "Four fifths of the seats",
+        "NONE": "None"
       }
     },
-    "toVotePage": "Open the page of this vote",
     "registered": {
       "title": "Registered delegates and proxies",
       "changes_one": "{{count}} seat is not held by who was registered and confirmed.",
@@ -1128,116 +1056,66 @@
       "missingCount_one": "{{count}} seat has no confirmed Voting Delegate or proxy.",
       "missingCount_other": "{{count}} seats have no confirmed Voting Delegate or proxy."
     },
-    "weights": {
-      "title": "Voting weights",
-      "publishedStatus": "Published weights",
-      "explanation": {
-        "both": "Of all votes, {{share}} is shared equally among the National Organisations with the right to vote. The rest is shared by their number of Sections.",
-        "equal": "Every National Organisation with the right to vote has the same number of votes.",
-        "bySections": "The votes are shared among the National Organisations with the right to vote by their number of Sections."
-      },
-      "ruleChanged": "The rule in the settings changed after these weights were published. It is now:",
-      "organisation": "NO",
-      "sections": "Sections",
-      "votes": "Votes",
-      "share": "Weight",
-      "total_one": "Total ({{count}} NO)",
-      "total_other": "Total ({{count}} NOs)",
-      "withoutVote": "Without the right to vote: {{names}}.",
-      "exact": "The app counts with the exact votes. Only the percentages on this screen are rounded.",
-      "notPublished": "The voting weights for this assembly are not published yet.",
-      "publishBy": "The weights have to be published by {{date}}.",
-      "published": "Voting weights for {{event}}",
-      "publishedInfo": "Reference date: {{reference}}. Published on {{time}}.",
-      "download": "Download Excel",
-      "current": "Weights as the list is now",
-      "currentText": "Only people who manage the list of National Organisations see this part. Members see the weights after you publish them.",
-      "sameAsPublished": "The list of National Organisations has the same values as the published weights.",
-      "noDate": "Set the first day of this event first, under Settings > Events. The dates count back from it.",
-      "nothing": "Fill in the number of Sections of the National Organisations first.",
-      "onlineVoting": "There is online voting before the assembly",
-      "reference": "The reference date is {{date}}.",
-      "tooEarly": "The reference date is still to come, so the values can still change.",
-      "tooLate": "The last day to publish has passed. You can still publish, for example to correct a mistake.",
-      "publish": "Publish weights",
-      "publishAgain": "Publish again",
-      "changeValues": "Change values",
-      "withdraw": "Withdraw",
-      "publishTitle": "Publish the weights for {{event}}?",
-      "publishText": "Every member can then see and download them. Later changes to the list do not change what you published.",
-      "publishAgainText": "This replaces the published weights. Votes that were already prepared keep their old weights until you update their voter list.",
-      "publishedMessage": "Voting weights published.",
-      "withdrawTitle": "Withdraw the published weights?",
-      "withdrawText": "Members can no longer see them. Voter lists that were already filled stay as they are."
-    },
     "seatsVoted": "{{voted}} of {{total}} voted",
-    "nextSeat": "Vote for the next seat",
-    "checks": {
-      "ballots": {
-        "ok_one": "{{count}} ballot",
-        "ok_other": "{{count}} ballots",
-        "missing": "No ballot yet"
-      },
-      "seats": {
-        "ok_one": "{{count}} seat",
-        "ok_other": "{{count}} seats",
-        "missing": "No voters yet"
-      },
-      "holders": {
-        "ok": "Every seat has a voter",
-        "warning_one": "{{count}} seat has nobody who votes",
-        "warning_other": "{{count}} seats have nobody who votes"
-      },
-      "published": {
-        "ok": "Members can see this vote",
-        "missing": "Members cannot see this vote yet"
-      },
-      "fix": {
-        "ballots": "Add a ballot",
-        "voters": "Go to voters"
-      },
-      "ready": "Ready to start",
-      "notReady": "Not ready to start yet"
-    },
-    "role": {
-      "ADMIN": {
-        "name": "Administrator",
-        "text": "You can do everything in this vote."
-      },
-      "SCRUTINEER": {
-        "name": "Scrutineer",
-        "text": "You prepare this vote, run it and publish the results."
-      },
-      "HELPER": {
-        "name": "Helper",
-        "text": "In this vote you can: {{actions}}."
-      },
-      "AUDITOR": {
-        "name": "Audit, read only",
-        "text": "You see the ballots, voters, turnout and results. You cannot change anything."
-      }
-    },
-    "can": {
-      "voting": {
-        "view": "look into it",
-        "setup": "prepare it",
-        "run": "start and stop it",
-        "checkin": "check people in",
-        "seats": "reassign seats",
-        "publish": "publish the results"
-      }
-    },
+    "nextSeat": "Vote for {{seat}}",
     "details": {
-      "settings": "Settings",
       "weighted": "Different for each seat",
       "oneEach": "One for each seat",
       "started": "Started",
-      "team": "Who works on this vote",
-      "teamHint": "Administrators can do everything. A role under Settings > Team Roles, such as Scrutineer or Audit Commission, counts for all votes. It is given to an ESN role or to single accounts.",
       "ended": "Closed at"
     },
     "receiptSecret": "For your privacy, your choices are not shown again.",
-    "receiptPublic": "The results will show how your seat voted."
+    "receiptPublic": "The results will show how your seat voted.",
+    "open": {
+      "ready": "Ready to open",
+      "notReady": "Not ready to open yet",
+      "questions": {
+        "done_one": "{{count}} question to vote on",
+        "done_other": "{{count}} questions to vote on",
+        "missing": "There is no question to vote on yet"
+      },
+      "seats": {
+        "done_one": "{{count}} seat on the list of voters",
+        "done_other": "{{count}} seats on the list of voters",
+        "missing": "Nobody can vote yet: add the voters"
+      },
+      "holders": {
+        "done": "Every seat has somebody who votes",
+        "open_one": "{{count}} seat has nobody who votes",
+        "open_other": "{{count}} seats have nobody who votes"
+      },
+      "start": {
+        "ROLL_CALL": "Open the roll call",
+        "IMMEDIATE": "Start counting"
+      },
+      "present": {
+        "open_one": "{{count}} seat cannot vote: not present at the last roll call",
+        "open_other": "{{count}} seats cannot vote: not present at the last roll call"
+      }
+    },
+    "count": {
+      "right": "The count is right",
+      "wrong": "The count is not right",
+      "rightText_one": "They have {{count}} vote, and so does every question.",
+      "rightText_other": "They have {{count}} votes, and so does every question.",
+      "wrongText_one": "They have {{count}} vote, but a question has a different number. Do not publish the results.",
+      "wrongText_other": "They have {{count}} votes, but a question has a different number. Do not publish the results."
+    },
+    "cannotChange": "You cannot change your vote after sending it.",
+    "blocked": {
+      "title": "Cannot vote",
+      "NO_VOTER": "No voter",
+      "NOT_PRESENT": "Not present",
+      "letIn": "Mark present",
+      "notice": "{{seats}} cannot vote: not present at the last roll call. Ask the GA team to check you in."
+    },
+    "questionCount_one": "{{count}} question",
+    "questionCount_other": "{{count}} questions",
+    "shown_one": "{{shown}} of {{count}} vote",
+    "shown_other": "{{shown}} of {{count}} votes",
+    "votingAsSeat": "You are voting for <seat>{{seat}}</seat>",
+    "chooseFirst": "Choose an answer first",
+    "shareOfAll": "{{share}} of all votes"
   },
   "roles": {
     "INTERNATIONAL_BOARD": "International Board",
@@ -1629,7 +1507,11 @@
     "expectedFileName": "Name of requested document {{number}}",
     "required": "Required",
     "addExpectedFile": "Ask for a document",
-    "applicationGone": "The application this link points at was withdrawn, or is not visible to you."
+    "applicationGone": "The application this link points at was withdrawn, or is not visible to you.",
+    "columns": {
+      "call": "Call",
+      "applications": "Applications"
+    }
   },
   "badges": {
     "title": "Your badges",
@@ -1812,36 +1694,12 @@
     },
     "voting": {
       "view": {
-        "label": "Look into votes",
-        "hint": "See drafts, voter lists and turnout, and results before they are published. Never how an open vote is going."
+        "label": "Check votes",
+        "hint": "See drafts, voters and turnout, check the count and see results before they are published. Never how an open vote is going. For scrutineers and auditors, who cannot hold a seat."
       },
-      "create": {
-        "label": "Create votes",
-        "hint": "Whoever creates a vote becomes its scrutineer."
-      },
-      "setup": {
-        "label": "Prepare votes",
-        "hint": "Change details, ballots and the voter list, publish the draft, duplicate and archive."
-      },
-      "run": {
-        "label": "Run votes",
-        "hint": "Start, plan, extend and stop the voting, and enter a show of hands."
-      },
-      "checkin": {
-        "label": "Check people in",
-        "hint": "Show the QR code of a roll call and mark who is present."
-      },
-      "seats": {
-        "label": "Reassign seats",
-        "hint": "Give a seat to somebody else and hand out guest codes, also during the vote. Every change is recorded."
-      },
-      "publish": {
-        "label": "Publish results",
-        "hint": "Make the results of a vote or roll call visible to all members."
-      },
-      "delete": {
-        "label": "Delete votes",
-        "hint": "Remove votes with their results for good. Includes looking into votes."
+      "manage": {
+        "label": "Manage votes",
+        "hint": "Prepare votes and roll calls, keep the list of voters, open and close voting, count hands, and publish or delete results."
       }
     },
     "opportunities": {
@@ -1935,7 +1793,7 @@
     "organisations": {
       "manage": {
         "label": "Manage National Organisations",
-        "hint": "Keep the list of National Organisations, their number of Sections and their right to vote, and publish the voting weights."
+        "hint": "Keep the list of National Organisations, their number of Sections and their right to vote."
       }
     },
     "delegations": {
@@ -1997,15 +1855,7 @@
         "PROVISIONAL": "Provisional agenda",
         "FINAL": "Final agenda"
       },
-      "publishedOn": "Published on {{day}}",
-      "deadline": {
-        "PROVISIONAL": "Provisional agenda due {{day}}",
-        "FINAL": "Final agenda due {{day}}"
-      },
-      "deadlinePast": {
-        "PROVISIONAL": "Provisional agenda was due {{day}}",
-        "FINAL": "Final agenda was due {{day}}"
-      }
+      "publishedOn": "Published on {{day}}"
     },
     "amendments": {
       "empty": "Nobody has asked anything yet.",
@@ -2216,8 +2066,7 @@
     "yours": "Your proposals",
     "published": "Published",
     "submittedBy": "From {{name}}, submitted by {{person}} on {{date}}",
-    "noStart": "The date of this assembly is not known yet, so proposals cannot be submitted.",
-    "noStartManage": "Fill in the first day of this event under Settings > Events. The deadlines count back from it, and until then only your team can submit proposals.",
+    "closed": "The assembly has begun, so proposals cannot be sent in any more.",
     "kinds": {
       "STATUTES": "Statutes",
       "INTERNAL_RULES": "Internal Rules",
@@ -2237,16 +2086,6 @@
       "BOARD": "Board",
       "ORGANISATION": "National Organisation"
     },
-    "deadlines": {
-      "schedule": "Full deadline schedule",
-      "title": "Deadlines for the assembly of {{date}}",
-      "BOARD": "Board, for the Statutes and Internal Rules",
-      "GENERAL": "National Organisations, and all other proposals",
-      "AMENDMENT": "Amendments to proposals",
-      "until": "Until {{date}}",
-      "closed": "Closed since {{date}}",
-      "publishBy": "Publish by {{date}}"
-    },
     "currentText": "Current text",
     "proposedText": "Proposed text",
     "originalText": "Text of the proposal",
@@ -2260,8 +2099,6 @@
     "amendments": "Amendments",
     "amendmentsFirst": "The assembly votes on these before it votes on the proposal.",
     "amend": "Propose an amendment",
-    "neededMajority": "Majority:",
-    "neededQuorum": "Quorum:",
     "withdraw": "Withdraw",
     "withdrawTitle": "Withdraw this proposal?",
     "withdrawText": "The assembly will not vote on it. This cannot be undone.",
@@ -2298,7 +2135,7 @@
       "onAgenda": "The proposal is on the agenda.",
       "createVote": "Create the vote",
       "openVote": "Open the vote",
-      "createVoteText": "Prepares a weighted vote with the question filled in: {{majority}}. You still add the voters and start it yourself.",
+      "createVoteText": "Prepares a weighted vote with the question filled in and a simple majority. Check the majority and the quorum there before you open it.",
       "outcome": "Decision",
       "open": "Not decided yet"
     },
@@ -2325,7 +2162,6 @@
       "agenda": {
         "provisional": "The provisional agenda is out",
         "final": "The final agenda is out",
-        "deadline": "The agenda has to go out soon",
         "amended": "Somebody asked a procedural question",
         "amendmentAccepted": "Your procedural question was accepted",
         "amendmentDeclined": "Your procedural question was declined"
@@ -2520,9 +2356,6 @@
     },
     "automatic": {
       "ASSEMBLY": "{{name}} starts",
-      "PROPOSALS_BOARD": "Last day for the board to propose changes to the Statutes or Internal Rules",
-      "PROPOSALS_GENERAL": "Last day to submit proposals",
-      "PROPOSALS_AMENDMENT": "Last day to submit amendments",
       "OPPORTUNITY_one": "Applications close: {{name}}",
       "OPPORTUNITY_other": "Applications close for {{count}} calls",
       "OPPORTUNITY_OPENS_one": "Applications open: {{name}}",
@@ -2727,23 +2560,25 @@
   },
   "delegations": {
     "title": "Delegates and proxies",
-    "until": "National Organisations can register until {{date}}.",
-    "closed": "Registration closed on {{date}}. The GA team can still change it.",
-    "noStart": "The date of this assembly is not known yet, so registration is not open.",
-    "noStartManage": "Fill in the first day of this event under Settings > Events. Until then only your team can register National Organisations.",
+    "closed": "Registration is closed. The GA team can still change it.",
     "noOrganisations": "There are no National Organisations with the right to vote yet. Add them under Settings.",
     "nothing": "You are not a delegate or proxy holder for this assembly. National boards register their delegates here.",
     "notRegistered": "{{name}} has not registered yet.",
     "register": "Register",
     "enter": "Enter",
+    "search": "Search organisations or people",
+    "filter": "Which organisations",
     "groups": {
-      "toSign": "Waiting for a signature",
+      "all": "All",
+      "toSign": "To sign",
       "SUBMITTED": "To check",
       "RETURNED": "Sent back",
       "CONFIRMED": "Confirmed",
-      "missing": "Not registered yet",
-      "own": "Your National Organisation",
-      "others": "You also have a part in"
+      "missing": "Not registered",
+      "others": "You also have a part in",
+      "part": "You have a part in",
+      "proxy": "By proxy",
+      "held": "Proxies you hold"
     },
     "region": {
       "confirmed_one": "{{confirmed}} of {{count}} National Organisation is confirmed.",
@@ -2751,21 +2586,21 @@
     },
     "status": {
       "toSign": "To be signed",
-      "SUBMITTED": "Waiting for a check",
+      "SUBMITTED": "To check",
       "RETURNED": "To be changed",
       "CONFIRMED": "Confirmed"
     },
     "proxyBy": "Proxy: {{name}}",
     "problem": "Problem",
     "toAccept": "To be accepted",
-    "voter": "Casts the vote",
     "nobody": "Nobody yet",
     "delegates": "Delegates",
     "letter": "Signed letter",
+    "downloadTemplate": "Download template",
     "signedBy": "Signed in the app by",
     "proxyAcceptedBy": "Proxy accepted by",
     "signature": {
-      "toDo": "The legal representative of {{name}} still has to sign this. The GA team can only confirm it after that.",
+      "toDo": "The legal representative of {{name}} has to sign.",
       "open": "Sign",
       "title": "Sign for {{name}}",
       "description": "Read this text. The app puts it in a PDF with your name, your account and the time.",
@@ -2775,7 +2610,7 @@
     },
     "proxyAnswer": {
       "asked": "{{name}} asks you to cast its vote",
-      "explanation": "This proxy only counts if you accept it. If you decline, {{name}} has to choose somebody else.",
+      "explanation": "It only counts if you accept.",
       "ACCEPTED": {
         "button": "Accept",
         "title": "Accept the proxy of {{name}}?",
@@ -2790,12 +2625,11 @@
       }
     },
     "toChange": "What has to change",
-    "remark": "Remark from the GA team",
     "problems": {
       "NO_VOTER": "The account of the person who would vote does not exist any more. Choose somebody else.",
       "HOLDER_NOT_REGISTERED": "The holder of this proxy has not registered its own Voting Delegate yet.",
       "HOLDER_GAVE_PROXY": "The holder of this proxy gave its own vote to somebody else. A proxy cannot be passed on, so choose another holder.",
-      "PROXY_NOT_ANSWERED": "The holder of this proxy still has to accept it in this app. It does not count until then.",
+      "PROXY_NOT_ANSWERED": "The holder still has to accept it.",
       "PROXY_DECLINED": "The holder of this proxy declined it. Choose somebody else. When registration is closed, the GA team can enter that for you."
     },
     "ways": {
@@ -2808,21 +2642,23 @@
       "way": "Who casts your vote?",
       "choose": "Choose",
       "holder": "National Organisation that votes for you",
-      "holderHint_one": "Its Voting Delegate casts your vote. It can hold {{count}} proxy at most. It has to accept first, and gets a message.",
-      "holderHint_other": "Its Voting Delegate casts your vote. It can hold {{count}} proxies at most. It has to accept first, and gets a message.",
+      "holderHint": "Its Voting Delegate casts your vote. It has to accept first, and gets a message.",
       "person": "Person who votes for you",
-      "personHint_one": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxy at most. They have to accept first, and get a message.",
-      "personHint_other": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. One person can hold {{count}} proxies at most. They have to accept first, and get a message.",
-      "delegates": "Your delegates ({{count}} of {{max}})",
+      "personHint": "Not a member of the International Board, Arbitration Board, Audit Commission or GA team. They have to accept first, and get a message.",
+      "delegates": "Delegates",
       "addDelegate": "Add a delegate",
       "addDelegateHint": "Search by name, section or ESN username. They have to sign in to this app once before you can find them.",
       "remove": "Remove",
       "votingDelegate": "Voting Delegate",
-      "votingDelegateHint": "The delegate who votes for your National Organisation.",
-      "letterOptional": "Signed letter (optional)",
-      "letterHint": "A PDF or photo, signed by the legal representative of your National Organisation. Only you and the GA team can open it.",
-      "letterOrSign": "Leave this empty to sign in the app, which is the next step. Or add a PDF or photo that the legal representative signed, on paper or for example with a national eID. Only you and the GA team can open it.",
-      "keepsLetter": "Leave this empty to keep {{name}}.",
+      "downloadStep": "1. Download the template",
+      "downloadStepText": "Let the legal representative sign it.",
+      "uploadStep": "2. Upload it signed",
+      "uploadStepText": "A PDF or photo. Only you and the GA team can open it.",
+      "chooseFile": "Choose file",
+      "replaceFile": "Choose another file",
+      "orSign": "Or skip both steps: after saving, the legal representative can sign in the app.",
+      "outdatedLetter": "The letter you uploaded names somebody else, so it does not count any more.",
+      "uploadLetter": "Upload the signed letter",
       "send": "Send to the GA team",
       "next": "Save, then sign",
       "toSign": "Saved. The legal representative now has to sign it.",
@@ -2842,7 +2678,19 @@
       "returnText": "Whoever sent it gets your message by e-mail."
     },
     "deleteTitle": "Delete the registration of {{name}}?",
-    "deleteText": "It then counts as not registered. Seats that were already given stay as they are. This cannot be undone."
+    "deleteText": "It then counts as not registered. Seats that were already given stay as they are. This cannot be undone.",
+    "proxy": "By proxy",
+    "holds": "Also votes for {{names}}",
+    "proof": "Signature",
+    "signedInApp": "Signed in the app",
+    "registerHint": "Say who casts your vote: your own Voting Delegate, or somebody else by proxy. Then sign it.",
+    "steps": {
+      "voter": "Casts the vote",
+      "accept": "Proxy accepted",
+      "sign": "Signature",
+      "check": "Check by the GA team",
+      "checkNext": "The vote counts once they have confirmed it."
+    }
   },
   "activity": {
     "description": "Who did what in the app, newest first. Nobody can change this list, administrators included. Who voted, reactions and anonymous messages are left out on purpose.",
@@ -3141,7 +2989,7 @@
   "rehearsal": {
     "title": "Rehearsal",
     "tabTitle": "Rehearsal: {{title}}",
-    "intro": "Practise a GA with made-up countries, people and votes. It uses your real settings, such as majorities and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
+    "intro": "Practise a GA with made-up countries, people and votes. It uses your real settings, such as the name of the app and roles, but it is kept completely apart: nothing you do in it changes the real app, and nobody gets an e-mail.",
     "off": "There is no rehearsal at the moment.",
     "running": "Running since {{date}}",
     "start": "Start a rehearsal",
@@ -3215,7 +3063,6 @@
     "outcome": "Result",
     "proposal": "Proposal",
     "by": "Proposed by",
-    "starts": "First day",
     "category": "Category",
     "badge": "Badge",
     "description": "Description",

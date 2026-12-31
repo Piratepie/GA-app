@@ -5,6 +5,7 @@ import { formatClock } from '@/lib/formatClock';
 import { useServerClock } from '@/lib/useServerClock';
 import { countTurnout } from '../domain/turnout';
 import { useSessionUpdates, useVotingSession } from '../queries';
+import { useVotingAccess } from '../useVotingAccess';
 import { Turnout } from './Turnout';
 
 /** A clock with hours on it says less than the time itself. */
@@ -22,8 +23,9 @@ export function ProjectorVote({
   receivedAt: number;
 }) {
   const { t } = useTranslation();
+  const { canCheck } = useVotingAccess();
   const { data } = useVotingSession(summary.id);
-  useSessionUpdates(summary.id, summary.canManage);
+  useSessionUpdates(summary.id, canCheck);
   const session = data ?? summary;
   const headingId = `projector-vote-${summary.id}`;
   const isOpen = session.status === VotingSessionStatus.OPEN;
@@ -49,7 +51,7 @@ export function ProjectorVote({
         )}
       </div>
       {/* Only who manages the vote gets every seat, so for others there is nothing to count. */}
-      {isOpen && data?.canManage && <Turnout {...countTurnout(data)} isLarge />}
+      {isOpen && canCheck && data && <Turnout {...countTurnout(data)} isLarge />}
       {isOpen && <p className="text-2xl text-muted-foreground">{t('voting.projector.how')}</p>}
     </section>
   );

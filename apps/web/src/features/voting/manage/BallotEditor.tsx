@@ -1,4 +1,4 @@
-import { type BallotInput, type Majority, MIN_BALLOT_OPTIONS } from '@ga-app/shared';
+import { type BallotInput, MAJORITIES, MIN_BALLOT_OPTIONS } from '@ga-app/shared';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,13 +20,11 @@ const toDrafts = (labels: readonly string[]): OptionDraft[] =>
 
 export function BallotEditor({
   isNew = false,
-  majorities,
   initial,
   onSave,
   onClose,
 }: {
   isNew?: boolean;
-  majorities: Majority[];
   initial: BallotInput;
   onSave: (ballot: BallotInput) => Promise<unknown>;
   onClose: () => void;
@@ -34,7 +32,7 @@ export function BallotEditor({
   const { t } = useTranslation();
   const [text, setText] = useState(initial.text);
   const [majorityType, setMajorityType] = useState(initial.majorityType);
-  const majority = majorities.find(({ id }) => id === majorityType);
+  const majority = MAJORITIES.find(({ id }) => id === majorityType);
   const [options, setOptions] = useState(() => toDrafts(initial.options));
   const [isApproval, setIsApproval] = useState(initial.isApproval);
 
@@ -65,7 +63,7 @@ export function BallotEditor({
         label={t('voting.ballots.majority')}
         {...(majority && { hint: describeMajority(majority, t) })}
         value={majorityType}
-        options={majorities}
+        options={MAJORITIES}
         onChange={setMajorityType}
       />
 

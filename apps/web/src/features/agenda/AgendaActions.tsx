@@ -63,10 +63,7 @@ function TeamActions({
   >(null);
   const close = () => setOpen(null);
   const { items, isPublished, publication } = agenda;
-  const isFinalNext =
-    isPublished &&
-    publication?.stage === AgendaStage.PROVISIONAL &&
-    agenda.nextPublication?.stage === AgendaStage.FINAL;
+  const isFinalNext = isPublished && publication?.stage === AgendaStage.PROVISIONAL;
   const publishLabel = t(
     `agenda.publish.${isFinalNext ? 'final' : isPublished && publication ? 'again' : 'title'}`,
   );

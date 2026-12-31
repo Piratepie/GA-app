@@ -1,8 +1,9 @@
-import type { VotingSessionDto } from '@ga-app/shared';
-import { MAX_TICKET_WEIGHT } from '@ga-app/shared';
+import { MAX_TICKET_WEIGHT, type SeatListDto } from '@ga-app/shared';
+import { Download } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { DetailDialog } from '@/components/ui/detail-dialog';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { Field } from '@/components/ui/field';
 import { SelectField, SwitchField } from '@/components/ui/fields';
@@ -12,23 +13,37 @@ import { TabSet } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
 import { apiUrl } from '@/lib/basePath';
 import { useAttempt } from '@/lib/useAttempt';
-import { useAddVoters, useCopyVoters, useImportVoters, useVotingSessions } from '../queries';
+import { useEventOptions } from '@/lib/useEventOptions';
+import { useAddVoters, useCopyVoters, useImportVoters } from '../queries';
+import { OrganisationSeats } from './OrganisationSeats';
 import { HolderInput } from './SeatDialogs';
-import { WeightsSeats } from './WeightsSeats';
 
 /** Says how many seats were saved, or what went wrong. True when it worked. */
-type Attempt = (work: () => Promise<{ count: number }>) => Promise<boolean>;
+type Attempt = (work: () => Promise<SeatListDto>) => Promise<boolean>;
 
-/** The ways to fill the voter list, the usual one first. */
-export function AddSeats({ session }: { session: VotingSessionDto }) {
+/** The button that adds voters to a list. */
+export function AddSeats({ list }: { list: SeatListDto }) {
+  const { t } = useTranslation();
+  return (
+    <DetailDialog
+      title={t('voting.voters.addSection')}
+      variant={list.seats.length === 0 ? 'default' : 'outline'}
+    >
+      <WaysToAdd list={list} />
+    </DetailDialog>
+  );
+}
+
+/** The usual way first. */
+function WaysToAdd({ list }: { list: SeatListDto }) {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const [tab, setTab] = useState('organisations');
+  const [tab, setTab] = useState(list.isOfEvent ? 'organisations' : 'manual');
   const { error, attempt } = useAttempt();
   const save: Attempt = (work) =>
     attempt(async () => {
-      const { count } = await work();
-      notify(t('voting.voters.saved', { count }), 'success');
+      const { seats } = await work();
+      notify(t('voting.voters.saved', { count: seats.length }), 'success');
     });
 
   return (
@@ -37,28 +52,32 @@ export function AddSeats({ session }: { session: VotingSessionDto }) {
         value={tab}
         onValueChange={setTab}
         tabs={[
-          {
-            id: 'organisations',
-            label: t('voting.voters.organisationsTab'),
-            content: <WeightsSeats session={session} />,
-          },
+          ...(list.isOfEvent
+            ? [
+                {
+                  id: 'organisations',
+                  label: t('voting.voters.organisationsTab'),
+                  content: <OrganisationSeats list={list} />,
+                },
+              ]
+            : []),
           {
             id: 'manual',
             label: t('voting.voters.manualTab'),
             keepMounted: true,
-            content: <SeatForm session={session} attempt={save} />,
+            content: <SeatForm list={list} attempt={save} />,
           },
           {
             id: 'import',
             label: t('voting.voters.importTab'),
             keepMounted: true,
-            content: <ImportSeats sessionId={session.id} attempt={save} />,
+            content: <ImportSeats listId={list.id} attempt={save} />,
           },
           {
             id: 'copy',
             label: t('voting.voters.copyTab'),
             keepMounted: true,
-            content: <CopySeats sessionId={session.id} attempt={save} />,
+            content: <CopySeats listId={list.id} attempt={save} />,
           },
         ]}
       />
@@ -67,9 +86,9 @@ export function AddSeats({ session }: { session: VotingSessionDto }) {
   );
 }
 
-function SeatForm({ session, attempt }: { session: VotingSessionDto; attempt: Attempt }) {
+function SeatForm({ list, attempt }: { list: SeatListDto; attempt: Attempt }) {
   const { t } = useTranslation();
-  const addVoters = useAddVoters(session.id);
+  const addVoters = useAddVoters(list.id);
   const [isGuest, setIsGuest] = useState(false);
   const [holder, setHolder] = useState('');
 
@@ -104,7 +123,7 @@ function SeatForm({ session, attempt }: { session: VotingSessionDto; attempt: At
       <Field id="seat-label" label={t('voting.voters.label')}>
         <Input id="seat-label" name="label" required maxLength={200} />
       </Field>
-      {session.isWeighted && (
+      {list.isWeighted && (
         <Field id="seat-weight" label={t('voting.voters.weight')}>
           <Input
             id="seat-weight"
@@ -119,7 +138,6 @@ function SeatForm({ session, attempt }: { session: VotingSessionDto; attempt: At
       {!isGuest && (
         <HolderInput
           id="seat-holder"
-          sessionId={session.id}
           label={t('voting.voters.holder')}
           value={holder}
           onChange={setHolder}
@@ -145,48 +163,51 @@ function SeatForm({ session, attempt }: { session: VotingSessionDto; attempt: At
 }
 
 interface FillProps {
-  sessionId: string;
+  listId: string;
   attempt: Attempt;
 }
 
 /** From a spreadsheet, for which there is an empty example. */
-function ImportSeats({ sessionId, attempt }: FillProps) {
+function ImportSeats({ listId, attempt }: FillProps) {
   const { t } = useTranslation();
-  const importVoters = useImportVoters(sessionId);
+  const importVoters = useImportVoters(listId);
   return (
-    <div className="flex flex-wrap gap-2">
-      <FileButton
-        inputLabel={t('voting.voters.import')}
-        accept=".xlsx,.csv"
-        disabled={importVoters.isPending}
-        onChoose={([file]) => void attempt(() => importVoters.mutateAsync(file))}
-      >
-        {t('voting.voters.import')}
-      </FileButton>
-      <a
-        className={buttonVariants({ variant: 'outline' })}
-        href={apiUrl(`/voting-sessions/${sessionId}/voters/template`)}
-        download
-      >
-        {t('voting.voters.template')}
-      </a>
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">{t('voting.voters.importHint')}</p>
+      <div className="flex flex-wrap gap-2">
+        <FileButton
+          inputLabel={t('voting.voters.import')}
+          accept=".xlsx,.csv"
+          disabled={importVoters.isPending}
+          onChoose={([file]) => void attempt(() => importVoters.mutateAsync(file))}
+        >
+          {t('voting.voters.import')}
+        </FileButton>
+        <a
+          className={buttonVariants({ variant: 'outline' })}
+          href={apiUrl('/seat-lists/template')}
+          download
+        >
+          <Download className="size-4" aria-hidden="true" />
+          {t('voting.voters.template')}
+        </a>
+      </div>
     </div>
   );
 }
 
-function CopySeats({ sessionId, attempt }: FillProps) {
+function CopySeats({ listId, attempt }: FillProps) {
   const { t } = useTranslation();
-  const copyVoters = useCopyVoters(sessionId);
-  const { data } = useVotingSessions({ archived: false, eventId: '' });
+  const copyVoters = useCopyVoters(listId);
   const [copyFrom, setCopyFrom] = useState('');
-  const others = data?.sessions.filter((other) => other.canManage && other.id !== sessionId) ?? [];
+  const events = useEventOptions().filter(({ id }) => id !== listId);
   return (
     <div className="space-y-3">
       <SelectField
         id="copy-source"
         label={t('voting.voters.copyFrom')}
         value={copyFrom}
-        options={[{ id: '', name: t('voting.voters.chooseSession') }, ...others]}
+        options={[{ id: '', name: t('voting.voters.chooseEvent') }, ...events]}
         onChange={setCopyFrom}
       />
       <Button

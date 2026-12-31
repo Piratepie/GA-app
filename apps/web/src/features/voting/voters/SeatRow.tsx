@@ -1,96 +1,113 @@
-import type { VotingSessionDto, VotingTicketDto } from '@ga-app/shared';
+import type { SeatListDto, VotingSessionDto, VotingTicketDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ProxyBadge } from '@/components/ProxyBadge';
 import { ActionBar } from '@/components/ui/action-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EditButton } from '@/components/ui/edit-button';
-import { canInVote, VotingAction } from '../domain/access';
+import { formatShare } from '@/lib/formatShare';
 import { holderName, lacksHolder } from '../domain/seats';
 import { isOnForm, isOver } from '../domain/session';
 import { useRemoveVoter } from '../queries';
+import { useVotingAccess } from '../useVotingAccess';
 import { GuestCodeDialog, HistoryDialog, ReassignDialog } from './SeatDialogs';
 import { TicketStatus } from './TicketStatus';
 
-/** A roll call and a show of hands have no ballots that somebody opens or sends. */
+/**
+ * Whether there is something to say about each seat: who voted or, before that, who cannot vote. A
+ * roll call and a show of hands have no ballots that somebody opens or sends.
+ */
 export const hasStatus = (session: VotingSessionDto) =>
-  session.startsAt !== null && isOnForm(session);
+  isOnForm(session) &&
+  (session.startsAt !== null || session.tickets.some((ticket) => ticket.blockedBy));
 
 type SeatDialog = 'reassign' | 'history' | 'guest-code' | 'remove';
 
 export function SeatRow({
+  list,
   session,
-  ticket,
-  isLocked,
+  seat,
+  totalWeight,
+  proxyHolder,
+  canRemove,
 }: {
-  session: VotingSessionDto;
-  ticket: VotingTicketDto;
-  isLocked: boolean;
+  list: SeatListDto;
+  session?: VotingSessionDto;
+  seat: VotingTicketDto;
+  /** Of the whole list. */
+  totalWeight: number;
+  /** The organisation or person with a confirmed proxy for this seat. */
+  proxyHolder: string | undefined;
+  canRemove: boolean;
 }) {
   const { t } = useTranslation();
+  const { canManage } = useVotingAccess();
   const [dialog, setDialog] = useState<SeatDialog | null>(null);
-  const isFinished = isOver(session);
-  const canChangeHolder =
-    canInVote(session, VotingAction.ChangeSeats) && !ticket.votedAt && !isFinished;
+  const showsStatus = session !== undefined && hasStatus(session);
+  const status = <TicketStatus ticket={seat} isOpened={Boolean(session?.startsAt)} />;
+  const canChangeHolder = canManage && !seat.votedAt && !(session && isOver(session));
+  // A link is for one vote. In a vote of an event, the seat is there once it opened.
+  const canInvite =
+    session !== undefined && isOnForm(session) && (!list.isOfEvent || session.startsAt !== null);
 
   return (
-    <tr className="transition-colors *:px-3 *:py-1.5 hover:bg-surface sm:*:px-4">
+    <tr className="transition-colors hover:bg-surface">
       <th
         scope="row"
         className="text-start hyphens-auto break-words max-sm:w-2/5 max-sm:wrap-anywhere"
       >
-        {ticket.label}
-        {session.isWeighted && (
+        {seat.label}
+        {list.isWeighted && (
           <span className="block font-normal text-muted-foreground sm:hidden">
-            {t('voting.weight', { count: ticket.weight })}
+            {formatShare(seat.weight, totalWeight)}
           </span>
         )}
       </th>
       <td className="wrap-anywhere">
-        <SeatHolder
-          ticket={ticket}
-          canChange={canChangeHolder}
-          onChange={() => setDialog('reassign')}
-        />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <SeatHolder
+            ticket={seat}
+            canChange={canChangeHolder}
+            onChange={() => setDialog('reassign')}
+          />
+          {proxyHolder && (
+            <ProxyBadge holder={proxyHolder === holderName(seat) ? undefined : proxyHolder} />
+          )}
+        </div>
         {/* A phone has no room for a column of its own. */}
-        {hasStatus(session) && (
-          <div className="sm:hidden">
-            <TicketStatus ticket={ticket} />
-          </div>
-        )}
+        {showsStatus && <div className="sm:hidden">{status}</div>}
       </td>
-      {session.isWeighted && (
-        <td className="text-end tabular-nums max-sm:hidden">{ticket.weight}</td>
-      )}
-      {hasStatus(session) && (
-        <td className="max-sm:hidden">
-          <TicketStatus ticket={ticket} />
+      {list.isWeighted && (
+        <td className="text-end tabular-nums max-sm:hidden">
+          {formatShare(seat.weight, totalWeight)}
         </td>
       )}
+      {showsStatus && <td className="max-sm:hidden">{status}</td>}
       <td className="w-px whitespace-nowrap">
         <ActionBar
           isInRow
-          label={ticket.label}
+          label={seat.label}
           more={[
-            isOnForm(session) &&
-              ticket.isGuest &&
+            canInvite &&
+              seat.isGuest &&
               canChangeHolder && {
                 label: t('voting.voters.guestCode'),
                 onSelect: () => setDialog('guest-code'),
               },
             { label: t('voting.voters.history'), onSelect: () => setDialog('history') },
-            canInVote(session, VotingAction.SetUp) &&
-              !isLocked && {
-                label: t('voting.voters.remove'),
-                onSelect: () => setDialog('remove'),
-                isDestructive: true,
-              },
+            canRemove && {
+              label: t('voting.voters.remove'),
+              onSelect: () => setDialog('remove'),
+              isDestructive: true,
+            },
           ]}
         />
         <SeatDialogs
-          session={session}
-          ticket={ticket}
+          listId={list.id}
+          sessionId={session?.id}
+          seat={seat}
           dialog={dialog}
           onClose={() => setDialog(null)}
         />
@@ -135,36 +152,34 @@ function SeatHolder({
 }
 
 function SeatDialogs({
-  session,
-  ticket,
+  listId,
+  sessionId,
+  seat,
   dialog,
   onClose,
 }: {
-  session: VotingSessionDto;
-  ticket: VotingTicketDto;
+  listId: string;
+  sessionId: string | undefined;
+  seat: VotingTicketDto;
   dialog: SeatDialog | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const removeVoter = useRemoveVoter(session.id);
+  const removeVoter = useRemoveVoter(listId);
   return (
     <>
-      {dialog === 'reassign' && (
-        <ReassignDialog sessionId={session.id} ticket={ticket} onClose={onClose} />
-      )}
-      {dialog === 'history' && (
-        <HistoryDialog sessionId={session.id} ticket={ticket} onClose={onClose} />
-      )}
-      {dialog === 'guest-code' && (
-        <GuestCodeDialog sessionId={session.id} ticket={ticket} onClose={onClose} />
+      {dialog === 'reassign' && <ReassignDialog listId={listId} ticket={seat} onClose={onClose} />}
+      {dialog === 'history' && <HistoryDialog listId={listId} ticket={seat} onClose={onClose} />}
+      {dialog === 'guest-code' && sessionId && (
+        <GuestCodeDialog sessionId={sessionId} ticket={seat} onClose={onClose} />
       )}
       <ConfirmDialog
         open={dialog === 'remove'}
         title={t('voting.voters.removeTitle')}
-        description={t('voting.voters.removeText', { seat: ticket.label })}
+        description={t('voting.voters.removeText', { seat: seat.label })}
         confirmLabel={t('voting.voters.remove')}
         destructive
-        onConfirm={() => removeVoter.mutateAsync(ticket.id)}
+        onConfirm={() => removeVoter.mutateAsync(seat.id)}
         onClose={onClose}
       />
     </>

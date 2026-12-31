@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { DetailDialog } from '@/components/ui/detail-dialog';
 import { RichText } from '@/components/ui/rich-text';
-import { rowsHead } from '@/components/ui/rows';
+import { rowClass, rowsHead } from '@/components/ui/rows';
 import { cn } from '@/lib/cn';
 import { formatFullDay, formatPeriod, formatWeekday } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
@@ -54,9 +54,9 @@ export function ComparedItems({
               {isNewDay && <li className="-mx-3 px-3 py-2 text-sm font-semibold">{days[index]}</li>}
               <li
                 className={cn(
+                  rowClass({ isMarked: change !== undefined, canOpen: false }),
                   COLUMNS,
-                  '-mx-3 items-baseline px-3 py-2.5',
-                  change && 'bg-accent-surface',
+                  'items-baseline py-2.5',
                 )}
               >
                 <Place number={index + 1} />

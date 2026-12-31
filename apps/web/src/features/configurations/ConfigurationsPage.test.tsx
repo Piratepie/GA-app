@@ -1,11 +1,4 @@
-import {
-  type AdminConfiguration,
-  DEFAULT_GA_RULES,
-  DEFAULT_MAJORITIES,
-  ESN_DEFAULT_ROLE_MAP,
-  type Permission,
-  type UpdateConfigurationInput,
-} from '@ga-app/shared';
+import { type AdminConfiguration, ESN_DEFAULT_ROLE_MAP, type Permission } from '@ga-app/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -31,12 +24,9 @@ const CONFIG: Partial<AdminConfiguration> = {
   appTitle: 'GA app',
   appSubtitle: '',
   votingEntityLabel: 'Country',
-  equalVoteShare: DEFAULT_GA_RULES.equalVoteShare,
-  majorities: DEFAULT_MAJORITIES,
   hideVoting: false,
   statisticsSmallestGroup: 5,
   hideProposals: true,
-  gaRules: DEFAULT_GA_RULES,
   roleMapping: ESN_DEFAULT_ROLE_MAP,
   administrators: ['admin'],
   teamAdministrators: [],
@@ -92,16 +82,17 @@ describe('ConfigurationsPage', () => {
     const menu = within(screen.getByRole('navigation', { name: 'Settings section' }));
     expect(menu.getByRole('link', { name: 'Basics' })).toHaveAttribute('aria-current', 'page');
     // Also what somebody seldom needs, such as the rules
-    expect(menu.getByRole('link', { name: 'Rules' })).toBeVisible();
+    expect(menu.getByRole('link', { name: 'Regions' })).toBeVisible();
     await userEvent.click(menu.getByRole('link', { name: 'Privacy' }));
     expect(title()).toBe('Privacy');
     expect(menu.getByRole('link', { name: 'Privacy' })).toHaveAttribute('aria-current', 'page');
 
     const search = screen.getByRole('searchbox', { name: 'Find a setting' });
-    await userEvent.type(search, 'majorities');
-    await userEvent.click(screen.getByRole('link', { name: 'Assembly Rules' }));
-    expect(title()).toBe('Assembly Rules');
-    expect(screen.getByRole('link', { name: 'Rules' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.type(search, 'coordinates');
+    const results = within(screen.getByRole('list', { name: 'Matching settings' }));
+    await userEvent.click(results.getByRole('link', { name: 'Regions' }));
+    expect(title()).toBe('Regions');
+    expect(menu.getByRole('link', { name: 'Regions' })).toHaveAttribute('aria-current', 'page');
     expect(search).toHaveValue('');
   });
 
@@ -173,9 +164,9 @@ describe('ConfigurationsPage', () => {
     expect(results.queryByRole('link', { name: 'Events' })).not.toBeInTheDocument();
 
     await userEvent.clear(search);
-    await userEvent.type(search, 'majorities');
+    await userEvent.type(search, 'coordinates');
     expect(screen.getByText('No matching settings.')).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Assembly Rules' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Regions' })).not.toBeInTheDocument();
   });
 
   it('opens the only section somebody has at once, without a way to an overview', () => {
@@ -194,16 +185,6 @@ describe('ConfigurationsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toEqual({ hideVoting: true });
-  });
-
-  it('does not undo what another administrator changed in the meantime', async () => {
-    const { saved, changeElsewhere } = open('/configurations?tab=assembly');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Delegates' }));
-    await userEvent.type(await screen.findByLabelText('Proxies that one holder can have'), '0');
-    await changeElsewhere({ majorities: DEFAULT_MAJORITIES.slice(0, 2) });
-    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toEqual({ gaRules: { maxProxies: DEFAULT_GA_RULES.maxProxies * 10 } });
   });
 
   it('keeps what somebody is typing when another administrator saves something', async () => {
@@ -283,53 +264,7 @@ describe('ConfigurationsPage', () => {
 
   it('starts at the title of the section that somebody opens', async () => {
     open('/configurations');
-    await userEvent.click(screen.getByRole('link', { name: 'Rules' }));
-    expect(screen.getByRole('heading', { name: 'Assembly Rules', level: 1 })).toHaveFocus();
-  });
-
-  it('saves an own majority together with the rule that needs it', async () => {
-    const { saved } = open('/configurations?tab=assembly');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Voting' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add a majority' }));
-    // The form of the new majority is the only one that is open.
-    const own = within(screen.getByText('New majority').closest('details') as HTMLElement);
-    await userEvent.type(own.getByLabelText('Name'), 'Three quarters');
-    await userEvent.selectOptions(own.getByLabelText('What is needed'), 'At least a part');
-    await userEvent.clear(own.getByLabelText('Which part'));
-    await userEvent.type(own.getByLabelText('Which part'), '3');
-    await userEvent.clear(own.getByLabelText('Divided by'));
-    await userEvent.type(own.getByLabelText('Divided by'), '4');
-    await userEvent.selectOptions(
-      own.getByLabelText('Counted over'),
-      'All votes, also of those who do not vote',
-    );
-    expect(own.getByText(/^An option needs at least 3\/4 of all votes, also of/)).toBeVisible();
-
-    await userEvent.selectOptions(
-      screen.getByLabelText('Changes to the Statutes'),
-      'Three quarters',
-    );
-    // Now that a rule needs it, it has to stay.
-    expect(own.getByRole('button', { name: 'Delete' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const change = (saved[0] as UpdateConfigurationInput).majorities;
-    const added = change?.to.at(-1);
-    expect(saved[0]).toEqual({
-      gaRules: { statutesMajority: added?.id },
-      majorities: {
-        from: DEFAULT_MAJORITIES,
-        to: [
-          ...DEFAULT_MAJORITIES,
-          {
-            id: expect.any(String),
-            name: 'Three quarters',
-            needed: { numerator: 3, denominator: 4 },
-            isInclusive: true,
-            countedOver: 'ALL_VOTES',
-          },
-        ],
-      },
-    });
+    await userEvent.click(screen.getByRole('link', { name: 'Regions' }));
+    expect(screen.getByRole('heading', { name: 'Regions', level: 1 })).toHaveFocus();
   });
 });

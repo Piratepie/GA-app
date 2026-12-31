@@ -48,7 +48,7 @@ function Screen({ data }: { data: StartingOrganisationDto }) {
             <p className="text-4xl lg:text-6xl">{t('startingCountry.spinning')}</p>
           ) : newest ? (
             <>
-              <p className="font-display text-5xl leading-tight font-bold wrap-anywhere text-accent-foreground lg:text-7xl">
+              <p className="text-5xl leading-tight font-bold wrap-anywhere text-accent-foreground lg:text-7xl">
                 {newest.name}
               </p>
               <PickFacts pick={newest} />

@@ -1,16 +1,8 @@
-import {
-  VotingSessionStatus,
-  type VotingSessionSummaryDto,
-  VotingSessionType,
-} from '@ga-app/shared';
-import { isOver } from './session';
+import type { VotingSessionSummaryDto } from '@ga-app/shared';
+import { goesOn, isOver } from './session';
+import { voteMoment } from './voteMoment';
 
 type State = Pick<VotingSessionSummaryDto, 'status' | 'type'>;
-
-/** Whether people can take part right now. A roll call never starts: it is open once published. */
-export const goesOn = ({ status, type }: State): boolean =>
-  status === VotingSessionStatus.OPEN ||
-  (type === VotingSessionType.ROLL_CALL && status === VotingSessionStatus.READY);
 
 /** The order of the votes on the voting screen. */
 const PHASES = ['open', 'coming', 'over'] as const;
@@ -27,14 +19,37 @@ export function inOrder<T extends State>(sessions: readonly T[]): T[] {
   return [...sessions].sort((a, b) => place(a) - place(b));
 }
 
-/** The votes with this in their name and of this kind. */
+type Sortable = State &
+  Pick<VotingSessionSummaryDto, 'name' | 'endsAt' | 'startsAt' | 'plannedOpening'>;
+export interface VoteSort {
+  by: 'name' | 'type' | 'date';
+  direction: 'up' | 'down';
+}
+
+const VALUE: Record<VoteSort['by'], (vote: Sortable) => string> = {
+  name: ({ name }) => name,
+  type: ({ type }) => type,
+  date: (vote) => voteMoment(vote)?.at ?? '',
+};
+
+/** The votes with this in their name, of this kind and in this state. */
 export function shownSessions<T extends State & { name: string }>(
   sessions: readonly T[],
-  filter: { name: string; type: string },
+  filter: { name: string; type: string; state: string },
 ): T[] {
   const name = filter.name.trim().toLowerCase();
   return sessions.filter(
     (session) =>
-      session.name.toLowerCase().includes(name) && (!filter.type || session.type === filter.type),
+      session.name.toLowerCase().includes(name) &&
+      (!filter.type || session.type === filter.type) &&
+      (!filter.state || goesOn(session) === (filter.state === 'open')),
   );
+}
+
+/** As people sorted them, or else in the usual order. */
+export function sorted<T extends Sortable>(sessions: readonly T[], sort: VoteSort | null): T[] {
+  if (!sort) return inOrder(sessions);
+  const value = VALUE[sort.by];
+  const sign = sort.direction === 'up' ? 1 : -1;
+  return [...sessions].sort((a, b) => sign * value(a).localeCompare(value(b)));
 }

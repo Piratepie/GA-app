@@ -1,9 +1,9 @@
-import { type AgendaDto, AgendaStage, DeadlineStatus } from '@ga-app/shared';
+import { type AgendaDto, AgendaStage } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
-import { formatDate, formatWeekday } from '@/lib/dates';
+import { formatDate } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
 
@@ -20,7 +20,7 @@ export function AgendaStateBadge({ agenda }: { agenda: AgendaDto }) {
   );
 }
 
-/** One line below the title: since when people see it, what changed, and what the team has to do. */
+/** One line below the title: since when people see it, and what changed. */
 export function AgendaState({
   agenda,
   eventId,
@@ -36,8 +36,7 @@ export function AgendaState({
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const { event: currentEvent } = useCurrentEvent();
-  const { isPublished, canManage, publication, nextPublication } = agenda;
-  const { stage, deadline } = nextPublication ?? {};
+  const { isPublished, canManage, publication } = agenda;
   const facts: [key: string, fact: ReactNode][] = [];
   if (!isPublished) facts.push(['draft', t('agenda.draftNotice')]);
   if (isPublished && publication) {
@@ -54,18 +53,6 @@ export function AgendaState({
       >
         {t('agenda.changes.count', { count: numOfChanges })}
       </Link>,
-    ]);
-  }
-  if (stage && deadline) {
-    const key = deadline.status === DeadlineStatus.PAST ? 'deadlinePast' : 'deadline';
-    facts.push([
-      'deadline',
-      <span
-        key="deadline"
-        className={deadline.status === DeadlineStatus.FAR ? '' : 'font-semibold text-warning'}
-      >
-        {t(`agenda.publications.${key}.${stage}`, { day: formatWeekday(deadline.day, 'UTC') })}
-      </span>,
     ]);
   }
   if (isPublished && canManage && currentEvent && currentEvent.id !== eventId) {

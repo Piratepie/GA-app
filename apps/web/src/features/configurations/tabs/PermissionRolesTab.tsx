@@ -31,7 +31,7 @@ import {
 } from '../queries';
 import { SettingDelete } from '../SettingRows';
 
-/** "voting.run" belongs to the group "voting"; single subjects are listed together at the end. */
+/** "voting.manage" belongs to the group "voting"; single subjects are listed together at the end. */
 const AREAS = ['topics', 'voting', 'other'] as const;
 const areaOf = (permission: Permission) =>
   AREAS.find((area) => permission.startsWith(`${area}.`)) ?? 'other';
@@ -96,7 +96,7 @@ export function PermissionRolesTab() {
                   <ul className="flex flex-wrap gap-1.5">
                     {role.permissions.map((permission) => (
                       <li key={permission}>
-                        <Badge variant="outline">{t(`permissions.${permission}.label`)}</Badge>
+                        <Badge variant="secondary">{t(`permissions.${permission}.label`)}</Badge>
                       </li>
                     ))}
                   </ul>

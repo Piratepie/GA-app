@@ -3,15 +3,14 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { CoverBand } from '@/components/layout/CoverBand';
-import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatDateTime } from '@/lib/dates';
+import { formatShare } from '@/lib/formatShare';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useErrorMessage } from '@/lib/useErrorMessage';
 import { BallotForm } from './components/BallotForm';
 import { SeatLine } from './components/SeatLine';
-import { SessionStatusBadge, SessionTypeBadge } from './components/SessionBadges';
+import { VoteHeader } from './components/VoteHeader';
 import { VoteReceipt } from './components/VoteReceipt';
 import { isOver } from './domain/session';
 import { useGuestSession, useSubmitGuestVote } from './queries';
@@ -85,6 +84,10 @@ function GuestBallot({ session, code }: { session: GuestVotingSessionDto; code: 
         isSecret={session.type === VotingSessionType.FORM_SECRET}
       />
     );
+  } else if (session.blockedBy && !isOver(session)) {
+    body = (
+      <Alert variant="warning">{t('voting.blocked.notice', { seats: session.seatLabel })}</Alert>
+    );
   } else if (session.status === VotingSessionStatus.OPEN) {
     body = (
       <BallotForm
@@ -103,25 +106,14 @@ function GuestBallot({ session, code }: { session: GuestVotingSessionDto; code: 
 
   return (
     <>
-      <PageHeader
-        title={session.name}
-        badges={
-          <>
-            <SessionStatusBadge session={session} />
-            <SessionTypeBadge type={session.type} />
-          </>
-        }
-      >
-        {session.description && (
-          <p className="max-w-prose break-words whitespace-pre-wrap">{session.description}</p>
-        )}
-        <SeatLine label={session.seatLabel} weight={session.isWeighted ? session.weight : null} />
-        {session.status === VotingSessionStatus.OPEN && session.endsAt && (
-          <p className="text-sm font-medium text-foreground">
-            {t('voting.closesAt', { time: formatDateTime(session.endsAt, session.timezone) })}
-          </p>
-        )}
-      </PageHeader>
+      <VoteHeader session={{ ...session, plannedOpening: null }} />
+      {session.description && (
+        <p className="max-w-prose wrap-anywhere whitespace-pre-wrap">{session.description}</p>
+      )}
+      <SeatLine
+        label={session.seatLabel}
+        share={session.isWeighted ? formatShare(session.weight, session.totalWeight) : null}
+      />
       {body}
     </>
   );

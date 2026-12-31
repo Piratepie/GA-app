@@ -1,4 +1,4 @@
-import { calculateVotingWeights, type NationalOrganisationDto } from '@ga-app/shared';
+import { type NationalOrganisationDto, votingWeights } from '@ga-app/shared';
 import { Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,6 @@ import { useToast } from '@/components/ui/toast';
 import { apiUrl } from '@/lib/basePath';
 import { formatShare } from '@/lib/formatShare';
 import { useNationalOrganisations } from '@/lib/nationalOrganisations';
-import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
 import { OrganisationDialog } from '../OrganisationDialog';
 import {
@@ -31,7 +30,6 @@ const savedValues = (row: NationalOrganisationDto): Draft => ({
 
 /** The numbers that somebody types, and what they do to the weights before they are saved. */
 function useDrafts(rows: NationalOrganisationDto[]) {
-  const { equalVoteShare } = usePublicConfig().config;
   const { markChanged, markSaved } = useUnsavedGuard();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const valuesOf = (row: NationalOrganisationDto) => drafts[row.id] ?? savedValues(row);
@@ -43,13 +41,13 @@ function useDrafts(rows: NationalOrganisationDto[]) {
     );
   });
 
-  const { rows: weights, totalWeight } = calculateVotingWeights(
+  const weights = votingWeights(
     rows.map((row) => {
       const { sectionCount, hasVotingRight } = valuesOf(row);
-      return { ...row, sectionCount: Number(sectionCount), hasVotingRight };
+      return { sectionCount: Number(sectionCount), hasVotingRight };
     }),
-    equalVoteShare,
   );
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
   const isPossible = rows.every((row) => /^\d+$/.test(valuesOf(row).sectionCount));
 
   const change = (row: NationalOrganisationDto, patch: Partial<Draft>) => {
@@ -64,7 +62,7 @@ function useDrafts(rows: NationalOrganisationDto[]) {
     markSaved();
   };
   const shareOf = (row: NationalOrganisationDto) =>
-    isPossible ? formatShare(weights[rows.indexOf(row)]?.weight ?? 0, totalWeight) : '–';
+    isPossible ? formatShare(weights[rows.indexOf(row)] ?? 0, totalWeight) : '–';
   return { valuesOf, changedRows, shareOf, change, discard };
 }
 
@@ -108,10 +106,10 @@ export function OrganisationsTab() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {rows.length > 0 && (
           <Link
-            to="/voting/weights"
+            to="/voting/voters"
             className={buttonVariants({ variant: 'link', className: 'text-left' })}
           >
-            {t('configurations.organisations.publishLink')}
+            {t('configurations.organisations.votersLink')}
           </Link>
         )}
         <ListActions

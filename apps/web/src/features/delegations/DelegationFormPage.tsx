@@ -13,8 +13,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { apiUploadAttachment } from '@/lib/uploads';
 import { useDraft } from '@/lib/useDraft';
 import { useErrorMessage } from '@/lib/useErrorMessage';
+import { isSameVoter, letterPath } from './domain/delegation';
+import { LetterField } from './LetterField';
 import { useDelegations, useSaveDelegation } from './queries';
-import { formOf, LetterField, RegistrationFields, Way } from './RegistrationFields';
+import { formOf, RegistrationFields, voterOf, Way } from './RegistrationFields';
 
 export function DelegationFormPage() {
   const errorMessage = useErrorMessage();
@@ -50,11 +52,14 @@ function DelegationForm({
   );
   const saveDelegation = useSaveDelegation(eventId, organisation.id);
   const [form, change] = useDraft(() => formOf(current));
-  const { way, delegates, voterId, holderId, person } = form;
+  const { way, delegates, voterId, person } = form;
+  const voter = voterOf(form);
   const [file, setFile] = useState<File | null>(null);
-  // A change ends a signature in the app, so only an uploaded letter can stay.
-  const letter = current?.signedAt ? null : (current?.document ?? null);
-  const needsProof = data.isDocumentRequired && !data.canManage;
+  // A letter names who votes, and a signature in the app is for everything on the form.
+  const isOfSameVoter = isSameVoter(voter, voterOf(formOf(current)));
+  const letter =
+    current?.signedAt || !(isOfSameVoter || data.canManage) ? null : (current?.document ?? null);
+  const needsProof = !data.canManage;
   const isNextToSign = needsProof && !file && !letter;
 
   const problem =
@@ -68,9 +73,7 @@ function DelegationForm({
       : (letter?.id ?? null);
     await saveDelegation.mutateAsync({
       delegateIds: delegates.map((delegate) => delegate.id),
-      votingDelegateId: way === Way.Delegate ? voterId : null,
-      proxyOrganisationId: way === Way.Organisation ? holderId : null,
-      proxyUserId: way === Way.Person ? (person?.id ?? null) : null,
+      ...voter,
       documentId,
       updatedAt: current?.updatedAt ?? null,
     });
@@ -81,7 +84,16 @@ function DelegationForm({
     <RegistrationFields data={data} organisationId={organisation.id} form={form} change={change} />
   );
 
-  const letterField = <LetterField letter={letter} canSign={isNextToSign} onChange={setFile} />;
+  const letterField = (
+    <LetterField
+      path={letterPath(eventId, organisation.id, voter)}
+      file={file}
+      letter={letter}
+      canSign={needsProof && !letter}
+      isOutdated={Boolean(current?.document) && !current?.signedAt && !letter}
+      onChange={setFile}
+    />
+  );
 
   const registrationTab = { id: 'basics', label: t('common.basics'), content: registration };
   const letterTab = { id: 'letter', label: t('delegations.letter'), content: letterField };

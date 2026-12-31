@@ -87,18 +87,16 @@ function StartingCountry({ data }: { data: StartingOrganisationDto }) {
         <div className="min-w-0 space-y-5">
           <div aria-live="polite" className="space-y-2">
             {isSpinning ? (
-              <p className="font-display text-3xl font-semibold">{t('startingCountry.spinning')}</p>
+              <p className="text-3xl font-semibold">{t('startingCountry.spinning')}</p>
             ) : newest ? (
               <>
-                <p className="font-display text-4xl leading-tight font-bold wrap-anywhere text-accent-foreground sm:text-5xl">
+                <p className="text-4xl leading-tight font-bold wrap-anywhere text-accent-foreground sm:text-5xl">
                   {newest.name}
                 </p>
                 <PickFacts pick={newest} />
               </>
             ) : (
-              <p className="font-display text-3xl font-semibold">
-                {t('startingCountry.inDraw', { count })}
-              </p>
+              <p className="text-3xl font-semibold">{t('startingCountry.inDraw', { count })}</p>
             )}
           </div>
           <p className="max-w-prose">

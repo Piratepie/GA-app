@@ -79,8 +79,7 @@ export function DecisionPanel({ proposal }: { proposal: ProposalDto }) {
           </Link>
         ) : (
           !config.hideVoting &&
-          can('voting.create') &&
-          can('voting.setup') && (
+          can('voting.manage') && (
             <Button onClick={() => setCreating(true)}>{t('proposals.decision.createVote')}</Button>
           )
         )}
@@ -89,9 +88,7 @@ export function DecisionPanel({ proposal }: { proposal: ProposalDto }) {
       <ConfirmDialog
         open={creating}
         title={t('proposals.decision.createVote')}
-        description={t('proposals.decision.createVoteText', {
-          majority: proposal.majority.name,
-        })}
+        description={t('proposals.decision.createVoteText')}
         confirmLabel={t('common.create')}
         onConfirm={async () => {
           const session = await createVote.mutateAsync(type);

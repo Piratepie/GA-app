@@ -1,19 +1,19 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
-/** Whose vote somebody casts, for who has one seat. */
+/** Whose vote somebody casts. In the green band of the app before this one. */
 export function SeatLine({
   label,
-  weight,
+  share,
 }: {
   label: string;
-  /** Null when every seat has one vote. */
-  weight: number | null;
+  /** Its part of all votes. Null when every seat has one vote. */
+  share: string | null;
 }) {
   const { t } = useTranslation();
   return (
-    <p className="font-semibold wrap-anywhere">
-      {t('voting.votingAs', { seat: label })}
-      {weight !== null && ` · ${t('voting.weight', { count: weight })}`}
+    <p className="rounded-control bg-esn-green px-4 py-3 text-black wrap-anywhere">
+      <Trans i18nKey="voting.votingAsSeat" values={{ seat: label }} components={{ seat: <b /> }} />
+      {share !== null && ` · ${t('voting.shareOfAll', { share })}`}
     </p>
   );
 }

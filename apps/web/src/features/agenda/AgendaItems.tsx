@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { EventSwitcher } from '@/components/layout/EventSwitcher';
 import { EmptyState } from '@/components/ui/empty-state';
-import { rowsHead } from '@/components/ui/rows';
+import { ListControls, rowsHead } from '@/components/ui/rows';
 import { Segments } from '@/components/ui/segments';
 import { cn } from '@/lib/cn';
 import { formatPeriod, formatWeekday } from '@/lib/dates';
@@ -121,7 +121,7 @@ export function AgendaItems({
   return (
     <section aria-label={t('agenda.programme')} className="min-w-0">
       {/* One line of controls right above the table, as on the other pages with a list. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
+      <ListControls>
         <EventSwitcher event={agenda.event} />
         {choosesDay && (
           <Segments
@@ -144,7 +144,7 @@ export function AgendaItems({
             <ViewSwitch isCalendar={isCalendar} onChange={setView} />
           </div>
         )}
-      </div>
+      </ListControls>
       {agenda.items.length === 0 ? (
         <EmptyState>{t(agenda.canManage ? 'agenda.emptyDraft' : 'agenda.empty')}</EmptyState>
       ) : (

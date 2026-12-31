@@ -1,9 +1,4 @@
-import {
-  type AdminConfiguration,
-  DEFAULT_GA_RULES,
-  DEFAULT_MAJORITIES,
-  ESN_DEFAULT_ROLE_MAP,
-} from '@ga-app/shared';
+import { type AdminConfiguration, ESN_DEFAULT_ROLE_MAP } from '@ga-app/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -32,8 +27,6 @@ function makeAdminConfig(): AdminConfiguration {
     enabledLanguages: ['en'],
     defaultLanguage: 'en',
     votingEntityLabel: 'Section',
-    equalVoteShare: DEFAULT_GA_RULES.equalVoteShare,
-    majorities: DEFAULT_MAJORITIES,
     privacyPolicyUrl: '',
     legalEntityName: 'ESN',
     authProviders: { cas: true, oauth: false, dev: true },
@@ -45,7 +38,6 @@ function makeAdminConfig(): AdminConfiguration {
     openLoginConfirmed: false,
     gaCtAreAdministrators: true,
     roleMapping: { ...ESN_DEFAULT_ROLE_MAP },
-    gaRules: DEFAULT_GA_RULES,
     personalDataRetentionMonths: 12,
     voterAddressMonths: 3,
     personalDataDeletionFrom: null,

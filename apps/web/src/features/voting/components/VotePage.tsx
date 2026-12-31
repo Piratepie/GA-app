@@ -1,39 +1,36 @@
 import type { VotingSessionDto } from '@ga-app/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { SessionStatusBadge, SessionTypeBadge } from './SessionBadges';
+import { cn } from '@/lib/cn';
+import { useEventOptions } from '@/lib/useEventOptions';
+import { VoteHeader } from './VoteHeader';
 
-/** The top of a vote, the same for who votes and who runs it. */
+/** The page of a vote, the same for who votes and who runs it. */
 export function VotePage({
   session,
   actions,
-  intro,
-  hasBackLink = true,
+  isInNow = false,
+  isNarrow = false,
   children,
 }: {
   session: VotingSessionDto;
   actions?: ReactNode;
-  intro?: ReactNode;
-  hasBackLink?: boolean;
+  /** The page Now already says which event it is. */
+  isInNow?: boolean;
+  /** One column in the middle, for who has to vote. */
+  isNarrow?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const event = useEventOptions().find(({ id }) => id === session.eventId);
   return (
-    <div className="space-y-5">
-      <PageHeader
-        title={session.name}
-        {...(hasBackLink && { back: { to: '/voting', label: t('voting.back') } })}
-        badges={
-          <>
-            <SessionTypeBadge type={session.type} />
-            <SessionStatusBadge session={session} />
-          </>
-        }
+    <div className={cn('space-y-6', isNarrow && 'mx-auto max-w-2xl')}>
+      <VoteHeader
+        session={session}
+        back={isInNow ? undefined : { to: '/voting', label: t('voting.back') }}
+        eventName={isInNow ? undefined : event?.name}
         actions={actions}
-      >
-        {intro}
-      </PageHeader>
+      />
       {children}
     </div>
   );

@@ -1,7 +1,7 @@
 import type { VotingResultsDto, VotingSessionDto } from '@ga-app/shared';
+import { Megaphone } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DetailDialog } from '@/components/ui/detail-dialog';
@@ -10,9 +10,11 @@ import { NotLoaded } from '@/components/ui/not-loaded';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import { useCallingOrder } from '@/features/starting-organisation';
+import { cn } from '@/lib/cn';
+import { formatShare } from '@/lib/formatShare';
 import { useNotifyError } from '@/lib/useNotifyError';
 import { useUnsavedGuard } from '@/lib/useUnsavedGuard';
-import { canInVote, VotingAction } from '../domain/access';
+import { ResultsView } from '../components/ResultsView';
 import {
   type Counts,
   countPerSeat,
@@ -21,31 +23,25 @@ import {
   seatChoicesFrom,
 } from '../domain/handCount';
 import { useSaveImmediateResults, useVotingResults } from '../queries';
+import { useVotingAccess } from '../useVotingAccess';
 import { BallotCounts } from './BallotCounts';
 import { CurrentQuorum } from './CurrentQuorum';
-import { ResultsStep } from './ResultsStep';
 import { SeatChoices } from './SeatChoices';
 
-/** Entering the counts of a show of hands, or who raised a hand for what. */
-export function ImmediateTab({ session }: { session: VotingSessionDto }) {
-  const isCounting = canInVote(session, VotingAction.Run) && !session.resultsPublished;
-  return isCounting ? <Counting session={session} /> : <ResultsStep session={session} />;
-}
-
-function Counting({ session }: { session: VotingSessionDto }) {
+/** An open show of hands: entering the counts, or who raised a hand for what. */
+export function HandCount({ session }: { session: VotingSessionDto }) {
+  const { canManage } = useVotingAccess();
   const results = useVotingResults(session.id, true);
 
   if (!results.data) return <NotLoaded error={results.error} className="h-48" />;
+  if (!canManage) return <ResultsView results={results.data} />;
   return (
-    <div className="space-y-5">
-      <CurrentQuorum session={session} />
-      <CountForm
-        // Start over when the ballots themselves were edited, not on every background refresh.
-        key={session.ballots.map((ballot) => ballot.id).join()}
-        session={session}
-        results={results.data}
-      />
-    </div>
+    <CountForm
+      // Start over when the ballots themselves were edited, not on every background refresh.
+      key={session.ballots.map((ballot) => ballot.id).join()}
+      session={session}
+      results={results.data}
+    />
   );
 }
 
@@ -88,24 +84,20 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
     setPresent(seatIds);
   };
 
-  if (session.ballots.length === 0) {
-    return <Alert variant="info">{t('voting.immediate.noBallots')}</Alert>;
-  }
-
   return (
     <div className="space-y-6">
-      {session.tickets.length > 0 && (
-        <CountMode
-          session={session}
-          isPerSeat={isPerSeat}
-          present={present}
-          onChangeMode={setIsPerSeat}
-          onChangePresent={changePresent}
-        />
-      )}
-      {session.tickets.length > 0 && isPerSeat && notice}
+      <CurrentQuorum session={session} />
 
-      <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-2">
+      <CountMode
+        session={session}
+        isPerSeat={isPerSeat}
+        present={present}
+        onChangeMode={setIsPerSeat}
+        onChangePresent={changePresent}
+      />
+      {isPerSeat && notice}
+
+      <div className={cn('space-y-8', !isPerSeat && 'max-w-3xl')}>
         {session.ballots.map((ballot) => (
           <section key={ballot.id} className="space-y-3">
             <h2 className="text-lg font-semibold break-words whitespace-pre-wrap">{ballot.text}</h2>
@@ -138,15 +130,14 @@ function CountForm({ session, results }: { session: VotingSessionDto; results: V
         ))}
       </div>
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={saveResults.isPending} onClick={() => setPublishing(true)}>
+          {t('voting.immediate.savePublish')}
+          <Megaphone className="size-4" aria-hidden="true" />
+        </Button>
         <Button variant="outline" disabled={saveResults.isPending} onClick={() => void saveDraft()}>
           {t('voting.immediate.saveDraft')}
         </Button>
-        {canInVote(session, VotingAction.Publish) && (
-          <Button disabled={saveResults.isPending} onClick={() => setPublishing(true)}>
-            {t('voting.immediate.savePublish')}
-          </Button>
-        )}
       </div>
       <ConfirmDialog
         open={publishing}
@@ -185,7 +176,7 @@ function CountMode({
         <Label htmlFor="count-per-seat">{t('voting.immediate.perSeat')}</Label>
       </div>
       {!isPerSeat && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-sm text-muted-foreground tabular-nums">
             {t('voting.immediate.participantCount', {
               present: present.size,
@@ -242,7 +233,7 @@ function ParticipantsDialog({
               />
               <span className="min-w-0 break-words">
                 {ticket.label}
-                {session.isWeighted && ` (${ticket.weight})`}
+                {session.isWeighted && ` (${formatShare(ticket.weight, session.totalWeight)})`}
               </span>
             </label>
           </li>

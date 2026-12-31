@@ -23,7 +23,6 @@ export const SECTION_GROUPS = [
       { key: 'events', permission: 'categories.manage' },
       { key: 'organisations', permission: 'organisations.manage' },
       { key: 'regions' },
-      { key: 'assembly' },
       { key: 'rehearsal', permission: 'rehearsal.manage' },
       { key: 'categories', permission: 'categories.manage' },
     ],

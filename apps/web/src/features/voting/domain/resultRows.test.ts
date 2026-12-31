@@ -49,4 +49,9 @@ describe('resultRows', () => {
     expect(percentages('VOTES_CAST')).toEqual([25, null]);
     expect(percentages('ALL_VOTES')).toEqual([20, 20]);
   });
+
+  it('counts the raw results over all votes, whatever the majority is', () => {
+    const raw = resultRows(ballot('VOTES_FOR_OPTIONS', true), names, true);
+    expect(raw.map((row) => row.percent)).toEqual([20, 40, 20, 20]);
+  });
 });

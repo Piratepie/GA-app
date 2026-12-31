@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { Columns } from '@/components/layout/Columns';
 import { EditorLink } from '@/components/layout/editor-route';
+import { ItemHeader } from '@/components/layout/ItemHeader';
 import { Page } from '@/components/layout/Page';
-import { PageHeader } from '@/components/layout/PageHeader';
 import { PageNotLoaded } from '@/components/layout/PageNotLoaded';
 import { Section } from '@/components/layout/Section';
 import { FollowButton } from '@/components/notifications/FollowButton';
@@ -17,7 +17,6 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EditButton } from '@/components/ui/edit-button';
 import { LinkedDates } from '@/features/calendar';
 import { formatDateTime } from '@/lib/dates';
-import { describeMajority } from '@/lib/describeMajority';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { DecisionPanel } from './DecisionPanel';
 import { titleOf } from './domain/proposal';
@@ -48,13 +47,13 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
 
   return (
     <Page as="article">
-      <PageHeader
+      <ItemHeader
         title={proposal.title}
         back={{
           to: `/proposals?event=${proposal.event.id}`,
           label: t('proposals.back', { event: proposal.event.name }),
         }}
-        intro={[
+        facts={[
           proposal.reference,
           t(`proposals.kinds.${proposal.kind}`),
           t('proposals.submittedBy', {
@@ -67,7 +66,7 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
           .join(' · ')}
         badges={
           status === ProposalStatus.PUBLISHED && !proposal.outcome ? (
-            <Badge variant="outline">{t('proposals.status.PUBLISHED')}</Badge>
+            <Badge variant="secondary">{t('proposals.status.PUBLISHED')}</Badge>
           ) : (
             <ProposalStatusBadges proposal={proposal} />
           )
@@ -97,7 +96,7 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
         {status === ProposalStatus.SUBMITTED && !proposal.canManage && (
           <p className="text-sm text-muted-foreground">{t('proposals.waiting')}</p>
         )}
-      </PageHeader>
+      </ItemHeader>
 
       {proposal.reviewNote && (
         <Alert
@@ -111,17 +110,6 @@ function Proposal({ proposal }: { proposal: ProposalDto }) {
       <Columns
         aside={
           <>
-            <dl className="space-y-3 text-sm">
-              <div className="space-y-0.5">
-                <dt className="text-muted-foreground">{t('proposals.neededMajority')}</dt>
-                <dd className="font-semibold">{proposal.majority.name}</dd>
-                <dd>{describeMajority(proposal.majority, t)}</dd>
-              </div>
-              <div className="space-y-0.5">
-                <dt className="text-muted-foreground">{t('proposals.neededQuorum')}</dt>
-                <dd className="font-semibold">{t(`voting.quorum.rules.${proposal.quorumRule}`)}</dd>
-              </div>
-            </dl>
             {vote && (
               <Link
                 to={`/voting/${vote.id}`}

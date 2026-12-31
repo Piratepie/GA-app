@@ -68,10 +68,10 @@ import {
   TopicSearchPage,
   TopicsListPage,
   UsefulLinksPage,
+  VotersPage,
   VotingListPage,
   VotingSearchPage,
   VotingSessionPage,
-  VotingWeightsPage,
 } from './pages';
 
 // Loaded on demand, so a delegate on a phone does not download the administration screens.
@@ -255,7 +255,7 @@ export const assemblyRoutes = (
       <Route index element={<VotingListPage />} />
       <Route path="search" element={<VotingSearchPage />} />
       <Route path="delegates" element={<DelegatesPage />} />
-      <Route path="weights" element={<VotingWeightsPage />} />
+      <Route path="voters" element={allowed(['voting.view'], <VotersPage />)} />
       <Route path=":id" element={<VotingSessionPage />} />
       <Route path=":id/manage" element={<ManageSessionPage />} />
       <Route path=":id/check-in" element={<CheckInPage />} />
