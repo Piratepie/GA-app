@@ -71,7 +71,7 @@ export class MinutesRepository {
   getConfiguration() {
     return this.prisma.appConfiguration.findUniqueOrThrow({
       where: { id: 1 },
-      select: { timezone: true, gaRules: true, votingEntityLabel: true, usersOriginDisplay: true },
+      select: { timezone: true, votingEntityLabel: true, usersOriginDisplay: true },
     });
   }
 }

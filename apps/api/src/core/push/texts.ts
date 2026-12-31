@@ -7,7 +7,6 @@ import type { NotificationEvent } from '@ga-app/shared';
 export const PUSH_TEXTS: Record<NotificationEvent, string> = {
   'agenda.provisional': 'The provisional agenda is out',
   'agenda.final': 'The final agenda is out',
-  'agenda.deadline': 'The agenda has to go out soon',
   'agenda.amended': 'Somebody asked a procedural question',
   'agenda.amendmentAccepted': 'Your procedural question was accepted',
   'agenda.amendmentDeclined': 'Your procedural question was declined',

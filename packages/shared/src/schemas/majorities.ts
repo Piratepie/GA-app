@@ -13,7 +13,7 @@ export const CountedOverSchema = z.enum([
 export type CountedOver = z.infer<typeof CountedOverSchema>;
 export const CountedOver = CountedOverSchema.enum;
 
-/** What an option needs to win. Every organisation can make its own. */
+/** What an option needs to win. */
 export const MajoritySchema = z
   .object({
     id: z.string().min(1).max(60),
@@ -37,21 +37,8 @@ export const MajoritySchema = z
   });
 export type Majority = z.infer<typeof MajoritySchema>;
 
-export const MAX_MAJORITIES = 30;
-const isUnique = (values: string[]) => new Set(values).size === values.length;
-
-export const MajoritiesSchema = z
-  .array(MajoritySchema)
-  .min(1)
-  .max(MAX_MAJORITIES)
-  .refine((list) => isUnique(list.map(({ id }) => id)), 'Two majorities have the same id')
-  .refine(
-    (list) => isUnique(list.map(({ name }) => name.toLowerCase())),
-    'Two majorities have the same name',
-  );
-
-/** ESN Statutes 33.2, July 2026. The names are only a start: every organisation can change them. */
-export const DEFAULT_MAJORITIES: Majority[] = [
+/** What each question of a vote can choose from. The question keeps a copy of its choice. */
+export const MAJORITIES: Majority[] = [
   {
     id: 'RELATIVE',
     name: 'Relative majority',
@@ -67,7 +54,7 @@ export const DEFAULT_MAJORITIES: Majority[] = [
     countedOver: 'VOTES_FOR_OPTIONS',
   },
   {
-    // 33.2(c): "more than two-thirds (2/3) of the votes cast", so exactly 2/3 is not enough.
+    // Exactly 2/3 is not enough.
     id: 'TWO_THIRDS',
     name: 'Two-thirds majority',
     needed: { numerator: 2, denominator: 3 },
@@ -75,16 +62,3 @@ export const DEFAULT_MAJORITIES: Majority[] = [
     countedOver: 'VOTES_FOR_OPTIONS',
   },
 ];
-
-/** Reads what is stored. Something unreadable gives the defaults instead of an error. */
-export function parseMajorities(stored: unknown): Majority[] {
-  return MajoritiesSchema.safeParse(stored).data ?? DEFAULT_MAJORITIES;
-}
-
-/** The majority that one of the assembly rules points to. */
-export function findMajority(majorities: readonly Majority[], id: string): Majority {
-  // The defaults are for a rule that was added after an organisation removed a majority.
-  const majority = [...majorities, ...DEFAULT_MAJORITIES].find((item) => item.id === id);
-  if (!majority) throw new Error(`There is no majority "${id}"`);
-  return majority;
-}

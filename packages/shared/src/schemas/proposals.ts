@@ -1,12 +1,9 @@
 import { z } from 'zod';
-import { MajoritySchema } from './majorities.js';
 import { UserSummarySchema } from './users.js';
-import { QuorumRuleSchema } from './voting.js';
 
 export const ProposalKindSchema = z.enum(['STATUTES', 'INTERNAL_RULES', 'OTHER']);
 export type ProposalKind = z.infer<typeof ProposalKindSchema>;
 
-/** The International Board has an earlier deadline than the National Organisations. */
 export const ProposerTypeSchema = z.enum(['BOARD', 'ORGANISATION']);
 export type ProposerType = z.infer<typeof ProposerTypeSchema>;
 export const ProposerType = ProposerTypeSchema.enum;
@@ -19,20 +16,6 @@ export const ProposalStatus = ProposalStatusSchema.enum;
 export const ProposalOutcomeSchema = z.enum(['ADOPTED', 'REJECTED']);
 export type ProposalOutcome = z.infer<typeof ProposalOutcomeSchema>;
 export const ProposalOutcome = ProposalOutcomeSchema.enum;
-
-export const ProposalDeadlineTypeSchema = z.enum(['BOARD', 'GENERAL', 'AMENDMENT']);
-export type ProposalDeadlineType = z.infer<typeof ProposalDeadlineTypeSchema>;
-export const ProposalDeadlineType = ProposalDeadlineTypeSchema.enum;
-
-export const ProposalDeadlineSchema = z.object({
-  type: ProposalDeadlineTypeSchema,
-  /** Last day to submit, in the time zone of the app. */
-  submitBy: z.string(),
-  /** Last day for the team to publish what came in. */
-  publishBy: z.string(),
-  isOpen: z.boolean(),
-});
-export type ProposalDeadline = z.infer<typeof ProposalDeadlineSchema>;
 
 export const ProposalSummarySchema = z.object({
   id: z.string(),
@@ -68,8 +51,6 @@ export const ProposalSchema = ProposalSummarySchema.extend({
   canAmend: z.boolean(),
   /** `name` is null when the current user may not see the vote yet. */
   votingSession: z.object({ id: z.string(), name: z.string().nullable() }).nullable(),
-  majority: MajoritySchema,
-  quorumRule: QuorumRuleSchema,
   parent: ProposalSummarySchema.nullable(),
   /** The order in which they were published; the assembly votes on them before the proposal. */
   amendments: z.array(ProposalSummarySchema),
@@ -85,8 +66,8 @@ export const ProposalListSchema = z.object({
   isBoard: z.boolean(),
   /** Filled in when somebody submits for their own organisation. */
   organisation: z.string(),
-  /** Empty while the first day of the event is not set. */
-  deadlines: z.array(ProposalDeadlineSchema),
+  /** Until the assembly begins. After that only the team can add something. */
+  isOpen: z.boolean(),
   proposals: z.array(ProposalSummarySchema),
 });
 export type ProposalListDto = z.infer<typeof ProposalListSchema>;

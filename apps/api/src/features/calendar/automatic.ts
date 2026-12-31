@@ -1,12 +1,4 @@
-import {
-  type CalendarItemDto,
-  type CalendarLinkDto,
-  type CalendarSource,
-  dayIn,
-  parseGaRules,
-  proposalDeadlines,
-} from '@ga-app/shared';
-import { isoDay } from '../../core/dates.js';
+import type { CalendarItemDto, CalendarLinkDto, CalendarSource } from '@ga-app/shared';
 import type { CalendarRepository } from './repository.js';
 
 type Settings = Awaited<ReturnType<CalendarRepository['findSettings']>>;
@@ -36,16 +28,14 @@ export async function automaticItems(
   const moments: Moment[] = [];
 
   for (const { startsOn, ...event } of assemblies) {
-    const firstDay = isoDay(startsOn);
-    if (!startsOn || !firstDay) continue;
-    const allDay = { name: event.name, event, isAllDay: true };
-    moments.push({ ...allDay, source: 'ASSEMBLY', startsAt: startsOn });
-    if (settings.hideProposals) continue;
-    const today = dayIn(settings.timezone, now);
-    for (const deadline of proposalDeadlines(firstDay, parseGaRules(settings.gaRules), today)) {
-      const startsAt = new Date(deadline.submitBy);
-      moments.push({ ...allDay, source: `PROPOSALS_${deadline.type}`, startsAt });
-    }
+    if (!startsOn) continue;
+    moments.push({
+      source: 'ASSEMBLY',
+      name: event.name,
+      event,
+      isAllDay: true,
+      startsAt: startsOn,
+    });
   }
   for (const { id, name, willOpenAt, willCloseAt, closedAt } of opportunities) {
     const link = { type: 'OPPORTUNITY', id, name } as const;

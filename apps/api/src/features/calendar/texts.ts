@@ -8,9 +8,6 @@ type Text = string | { one: string; other: string };
  */
 export const AUTOMATIC_TITLES: Record<Exclude<CalendarSource, 'MANUAL' | 'GOOGLE'>, Text> = {
   ASSEMBLY: '{{name}} starts',
-  PROPOSALS_BOARD: 'Last day for the board to propose changes to the Statutes or Internal Rules',
-  PROPOSALS_GENERAL: 'Last day to submit proposals',
-  PROPOSALS_AMENDMENT: 'Last day to submit amendments',
   OPPORTUNITY: {
     one: 'Applications close: {{name}}',
     other: 'Applications close for {{count}} calls',

@@ -3,15 +3,17 @@ import { describe, expect, it } from 'vitest';
 import {
   type CountedOver,
   CountedOverSchema,
-  DEFAULT_MAJORITIES,
-  findMajority,
-  MajoritiesSchema,
+  MAJORITIES,
   type Majority,
   MajoritySchema,
 } from '../schemas/majorities.js';
 import { evaluateBallot } from './index.js';
 
-const byDefault = (id: string) => findMajority(DEFAULT_MAJORITIES, id);
+function byDefault(id: string): Majority {
+  const found = MAJORITIES.find((item) => item.id === id);
+  if (!found) throw new Error(`There is no majority "${id}"`);
+  return found;
+}
 
 function majority(
   comparison: 'more than' | 'at least',
@@ -188,7 +190,7 @@ describe('evaluateBallot: exact vote maths', () => {
   });
 });
 
-describe('the majorities of an organisation', () => {
+describe('MajoritySchema', () => {
   it('refuses a majority that nobody can reach, or that says nothing', () => {
     expect(MajoritySchema.safeParse(majority('at least', [1, 1])).success).toBe(true);
     expect(MajoritySchema.safeParse(majority('more than', [1, 1])).success).toBe(false);
@@ -196,12 +198,5 @@ describe('the majorities of an organisation', () => {
     expect(MajoritySchema.safeParse(majority('at least', [4, 3])).success).toBe(false);
     const mostOfAll = { ...majority('at least', [1, 1], 'ALL_VOTES'), needed: null };
     expect(MajoritySchema.safeParse(mostOfAll).success).toBe(false);
-  });
-
-  it('refuses two majorities with one name or one id', () => {
-    const own = majority('at least', [3, 4]);
-    expect(MajoritiesSchema.safeParse([...DEFAULT_MAJORITIES, own]).success).toBe(true);
-    expect(MajoritiesSchema.safeParse([own, { ...own, id: 'other' }]).success).toBe(false);
-    expect(MajoritiesSchema.safeParse([own, { ...own, name: 'Other' }]).success).toBe(false);
   });
 });

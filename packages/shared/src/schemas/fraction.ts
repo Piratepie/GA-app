@@ -11,6 +11,3 @@ export const FractionSchema = z
     message: 'A part cannot be more than the whole',
   });
 export type Fraction = z.infer<typeof FractionSchema>;
-
-export const isSameFraction = (a: Fraction, b: Fraction): boolean =>
-  a.numerator * b.denominator === b.numerator * a.denominator;

@@ -1,25 +1,9 @@
-import {
-  type AgendaDto,
-  type AgendaStage,
-  dayIn,
-  daysBefore,
-  type GaRules,
-  type NextPublicationDto,
-  type PublishAgendaInput,
-  parseGaRules,
-} from '@ga-app/shared';
-import { isoDay } from '../../core/dates.js';
+import type { AgendaDto, PublishAgendaInput } from '@ga-app/shared';
 import { conflict } from '../../core/errors.js';
-import { isModuleEnabled } from '../../core/modules/registry.js';
-import { type CurrentUser, findPeopleWith } from '../../core/permissions/index.js';
-import type { Agenda, GaEvent } from '../../generated/prisma/client.js';
+import type { CurrentUser } from '../../core/permissions/index.js';
+import type { Agenda } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
 import type { AgendaRepository, Tx } from './repository.js';
-
-/** From this many days before a deadline, the agenda warns about it. */
-const NEAR_DAYS = 7;
-/** On these days before a deadline, the team also gets a notification. */
-const REMINDER_DAYS = [NEAR_DAYS, 1];
 
 const NOTIFICATION_EVENTS = { PROVISIONAL: 'agenda.provisional', FINAL: 'agenda.final' } as const;
 
@@ -34,7 +18,7 @@ export type ChangeAgenda = (
 export class AgendaPublications {
   constructor(
     private readonly repo: AgendaRepository,
-    private readonly deps: Pick<AppDeps, 'prisma' | 'notifier'>,
+    private readonly deps: Pick<AppDeps, 'notifier'>,
     private readonly change: ChangeAgenda,
   ) {}
 
@@ -68,76 +52,4 @@ export class AgendaPublications {
     );
     return agenda;
   }
-
-  async next(
-    event: GaEvent,
-    agenda: Pick<Agenda, 'isPublished'>,
-    lastStage: AgendaStage | null,
-    now = new Date(),
-  ): Promise<NextPublicationDto | null> {
-    const { rules, today } = await this.settings(now);
-    const startsOn = isoDay(event.startsOn);
-    // An assembly that has begun with an agenda that people can see does not need another one.
-    if (startsOn && startsOn <= today && agenda.isPublished) return null;
-    return nextPublication(lastStage, startsOn, rules, today);
-  }
-
-  /** Runs once a day, for events with an agenda. The agenda itself shows the deadline all the time. */
-  async remindTeam(now = new Date()): Promise<void> {
-    if (!(await isModuleEnabled(this.deps.prisma, 'agenda'))) return;
-    const { today } = await this.settings(now);
-    for (const event of await this.repo.listEventsWithAgendaAfter(today)) {
-      const last = await this.repo.findLastPublication(event.id);
-      const next = await this.next(event, { isPublished: false }, last?.stage ?? null, now);
-      const day = next?.deadline?.day;
-      if (!day || !REMINDER_DAYS.some((days) => daysBefore(day, days) === today)) continue;
-      await this.deps.notifier.notify(
-        {
-          event: 'agenda.deadline',
-          target: { type: 'agenda', id: event.id },
-          title: event.name,
-          path: `/agenda?event=${event.id}`,
-        },
-        await findPeopleWith(this.deps.prisma, ['agenda.manage']),
-      );
-    }
-  }
-
-  private async settings(now: Date): Promise<{ rules: GaRules; today: string }> {
-    const stored = await this.repo.storedRules();
-    return {
-      rules: parseGaRules(stored?.gaRules),
-      today: dayIn(stored?.timezone ?? 'UTC', now),
-    };
-  }
-}
-
-/** Which agenda has to go out next, and until when. Null after the final one. */
-export function nextPublication(
-  lastStage: AgendaStage | null,
-  startsOn: string | null,
-  rules: Pick<GaRules, 'agendaProvisionalDays' | 'agendaFinalDays'>,
-  today: string,
-): NextPublicationDto | null {
-  if (lastStage === 'FINAL') return null;
-  const deadlineOf = (days: number) => {
-    if (!startsOn) return null;
-    const day = daysBefore(startsOn, days);
-    return { day, status: deadlineStatus(day, today) };
-  };
-  const final = deadlineOf(rules.agendaFinalDays);
-  if (lastStage === null && rules.agendaProvisionalDays !== null) {
-    const provisional = deadlineOf(rules.agendaProvisionalDays);
-    const isMissed = provisional?.status === 'PAST' && final?.status !== 'FAR';
-    if (!isMissed) {
-      return { stage: 'PROVISIONAL', deadline: provisional, isProvisionalMissed: false };
-    }
-    return { stage: 'FINAL', deadline: final, isProvisionalMissed: true };
-  }
-  return { stage: 'FINAL', deadline: final, isProvisionalMissed: false };
-}
-
-function deadlineStatus(day: string, today: string): 'FAR' | 'NEAR' | 'PAST' {
-  if (day < today) return 'PAST';
-  return daysBefore(day, NEAR_DAYS) <= today ? 'NEAR' : 'FAR';
 }

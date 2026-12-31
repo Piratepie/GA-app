@@ -36,19 +36,6 @@ export const PublishAgendaSchema = z.object({
 });
 export type PublishAgendaInput = z.infer<typeof PublishAgendaSchema>;
 
-export const DeadlineStatusSchema = z.enum(['FAR', 'NEAR', 'PAST']);
-export type DeadlineStatus = z.infer<typeof DeadlineStatusSchema>;
-export const DeadlineStatus = DeadlineStatusSchema.enum;
-
-export const NextPublicationSchema = z.object({
-  stage: AgendaStageSchema,
-  /** The last day for it, as YYYY-MM-DD, with how close it is. Null when the event has no first day. */
-  deadline: z.object({ day: z.string(), status: DeadlineStatusSchema }).nullable(),
-  /** The provisional one can still go out late, although the final one is what counts now. */
-  isProvisionalMissed: z.boolean(),
-});
-export type NextPublicationDto = z.infer<typeof NextPublicationSchema>;
-
 export const AgendaSchema = z.object({
   /** Null when there are no events at all. */
   event: z.object({ id: z.string(), name: z.string() }).nullable(),
@@ -59,8 +46,6 @@ export const AgendaSchema = z.object({
   isPublished: z.boolean(),
   /** The last time that the team sent it out. Null for an agenda that people can only see. */
   publication: z.object({ stage: AgendaStageSchema, publishedAt: z.string() }).nullable(),
-  /** What the team has to send out next. Null for members, and when there is nothing left. */
-  nextPublication: NextPublicationSchema.nullable(),
   /** Where the plenary can be watched. Hidden together with the items. */
   streamUrl: z.string().nullable(),
   currentItemId: z.string().nullable(),

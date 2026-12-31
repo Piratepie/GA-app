@@ -1,4 +1,4 @@
-import { dayIn, daysBefore, parseGaRules } from '@ga-app/shared';
+import { dayIn } from '@ga-app/shared';
 import { isoDay } from '../../core/dates.js';
 import { toLink } from '../../core/db/links.js';
 import { proposalReference } from '../../core/db/proposals.js';
@@ -55,7 +55,6 @@ export class MinutesService {
       eventName: event.name,
       firstDay: days[0] ?? null,
       lastDay,
-      sendBy: lastDay && daysBefore(lastDay, -parseGaRules(config.gaRules).minutesDays),
       madeOn: dayOf(now),
       seatName: config.votingEntityLabel,
       items: event.agendaItems.map((item): MinutesItem => {

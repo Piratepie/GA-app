@@ -263,10 +263,10 @@ export class AgendaRepository {
     return tx.agendaItem.update({ where: { id: itemId }, data: { doneAt } });
   }
 
-  storedRules() {
+  findSettings() {
     return this.prisma.appConfiguration.findUnique({
       where: { id: 1 },
-      select: { gaRules: true, timezone: true },
+      select: { timezone: true },
     });
   }
 
@@ -492,12 +492,6 @@ export class AgendaRepository {
       select: { id: true },
     });
     return users.map((user) => user.id);
-  }
-
-  listEventsWithAgendaAfter(day: string): Promise<GaEvent[]> {
-    return this.prisma.gaEvent.findMany({
-      where: { archivedAt: null, startsOn: { gt: new Date(day) }, agenda: { isNot: null } },
-    });
   }
 }
 

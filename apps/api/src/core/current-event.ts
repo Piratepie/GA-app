@@ -35,3 +35,12 @@ export function currentEvent<T extends Pick<GaEvent, 'startsOn' | 'createdAt'>>(
   const next = dated.findLast(({ startsOn }) => startsOn > today);
   return (next ?? started)?.event ?? newestFirst[0];
 }
+
+/** Members can send in proposals and register delegates until the assembly begins. */
+export function takesRegistrations(
+  event: { startsOn: Date | null; archivedAt: Date | null },
+  today: string,
+): boolean {
+  const startsOn = isoDay(event.startsOn);
+  return !event.archivedAt && (startsOn === null || today < startsOn);
+}

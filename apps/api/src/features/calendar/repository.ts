@@ -148,7 +148,6 @@ export class CalendarRepository {
       where: { id: 1 },
       select: {
         timezone: true,
-        gaRules: true,
         hideOpportunities: true,
         hideQATopics: true,
         hideProposals: true,

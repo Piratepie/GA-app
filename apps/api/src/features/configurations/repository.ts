@@ -2,7 +2,6 @@ import {
   EMAIL_TEMPLATE_KEY_TO_PRISMA,
   type EmailTemplateKey,
   type ListChange,
-  type Majority,
   type UserListItem,
 } from '@ga-app/shared';
 import {
@@ -23,23 +22,6 @@ import type {
 export interface RoleLists {
   administrators: string[];
   bannedUsers: string[];
-}
-
-/** Only of votes that are still being prepared: a vote that opened keeps the rules it opened with. */
-async function updatePreparedBallots(
-  tx: Prisma.TransactionClient,
-  majorities: readonly Majority[],
-): Promise<void> {
-  for (const majority of majorities) {
-    await tx.$executeRaw`
-      UPDATE voting_ballots AS ballot
-      SET majority = ${JSON.stringify(majority)}::jsonb
-      FROM voting_sessions AS session
-      WHERE session.id = ballot.session_id
-        AND session.starts_at IS NULL
-        AND NOT session.results_published
-        AND ballot.majority->>'id' = ${majority.id}`;
-  }
 }
 
 export class ConfigurationsRepository {
@@ -80,9 +62,7 @@ export class ConfigurationsRepository {
    */
   async updateConfiguration(
     people: Record<keyof RoleLists, ListChange>,
-    settingsFrom: (
-      current: AppConfiguration,
-    ) => Prisma.AppConfigurationUpdateInput & { majorities?: Majority[] },
+    settingsFrom: (current: AppConfiguration) => Prisma.AppConfigurationUpdateInput,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await tx.appConfiguration.createMany({
@@ -111,9 +91,7 @@ export class ConfigurationsRepository {
         );
       }
 
-      const settings = settingsFrom(current);
-      await tx.appConfiguration.update({ where: { id: 1 }, data: settings });
-      if (settings.majorities) await updatePreparedBallots(tx, settings.majorities);
+      await tx.appConfiguration.update({ where: { id: 1 }, data: settingsFrom(current) });
     });
   }
 

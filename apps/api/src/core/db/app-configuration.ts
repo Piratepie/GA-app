@@ -1,4 +1,4 @@
-import { DEFAULT_MAJORITIES, ESN_DEFAULT_ROLE_MAP } from '@ga-app/shared';
+import { ESN_DEFAULT_ROLE_MAP } from '@ga-app/shared';
 import type { AppConfiguration, Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 export function buildDefaultAppConfigurationRow(): Prisma.AppConfigurationCreateManyInput {
@@ -21,7 +21,6 @@ export function buildDefaultAppConfigurationRow(): Prisma.AppConfigurationCreate
     allowedCountries: [],
     allowedSections: [],
     roleMapping: ESN_DEFAULT_ROLE_MAP,
-    majorities: DEFAULT_MAJORITIES,
     privacyPolicyUrl: '',
     legalEntityName: '',
   };

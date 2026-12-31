@@ -1,26 +1,17 @@
 import {
   type DecideProposalInput,
   dayIn,
-  deadlineTypeOf,
-  findMajority,
-  type GaRules,
-  type Majority,
   type NotificationEvent,
-  type ProposalDeadline,
   type ProposalDto,
   type ProposalListDto,
   type ProposalSummaryDto,
-  parseGaRules,
-  parseMajorities,
-  proposalDeadlines,
-  proposalMajority,
-  proposalQuorum,
   type ReviewProposalInput,
   RoleMappingSchema,
   resolveAppRoles,
   type SubmitProposalInput,
   type UpdateProposalInput,
 } from '@ga-app/shared';
+import { takesRegistrations } from '../../core/current-event.js';
 import { iso, isoDay } from '../../core/dates.js';
 import { toLink } from '../../core/db/links.js';
 import { proposalReference } from '../../core/db/proposals.js';
@@ -35,8 +26,6 @@ import type { ProposalRow, ProposalSummaryRow, ProposalsRepository } from './rep
 const BOARD_NAME = 'International Board';
 
 interface Settings {
-  rules: GaRules;
-  majorities: Majority[];
   /** The day it is now in the time zone of the app. */
   today: string;
   isBoard: boolean;
@@ -62,7 +51,7 @@ export class ProposalsService {
       canSubmit: actor.permissions.has('proposals.submit'),
       isBoard: settings.isBoard,
       organisation: organisationOf(actor),
-      deadlines: event ? deadlinesOf(event, settings) : [],
+      isOpen: event !== null && takesRegistrations(event, settings.today),
       proposals: rows.map((row) => toSummary(row, actor)),
     };
   }
@@ -100,8 +89,7 @@ export class ProposalsService {
     }
 
     const kind = parent?.kind ?? input.kind;
-    const type = deadlineTypeOf({ kind, proposer: input.proposer, isAmendment: parent !== null });
-    if (!canManage && !isOpen(event, settings, type)) throw deadlinePassed();
+    if (!canManage && !takesRegistrations(event, settings.today)) throw proposalsClosed();
 
     const currentText = parent?.proposedText ?? input.currentText;
     assertChangesSomething(currentText, input.proposedText);
@@ -121,14 +109,14 @@ export class ProposalsService {
     return this.get(id, actor);
   }
 
-  /** Until it is published. What was returned can still be changed after the deadline. */
+  /** Until it is published. What was returned can still be changed after the assembly began. */
   async update(id: string, input: UpdateProposalInput, actor: CurrentUser): Promise<ProposalDto> {
     const [row, settings] = await Promise.all([this.require(id, actor), this.settingsFor(actor)]);
     if (row.submittedById !== actor.id) {
       throw forbidden('FORBIDDEN', 'You can only change your own proposals');
     }
     if (!isEditable(row, actor, settings)) {
-      throw row.status === 'SUBMITTED' ? deadlinePassed() : changed();
+      throw row.status === 'SUBMITTED' ? proposalsClosed() : changed();
     }
     const currentText = row.parentId ? row.currentText : input.currentText;
     assertChangesSomething(currentText, input.proposedText);
@@ -198,8 +186,6 @@ export class ProposalsService {
     const config = await this.repo.getConfiguration();
     const mapping = RoleMappingSchema.safeParse(config.roleMapping).data;
     return {
-      rules: parseGaRules(config.gaRules),
-      majorities: parseMajorities(config.majorities),
       today: dayIn(config.timezone, new Date()),
       isBoard: resolveAppRoles(actor.roles, mapping).includes('INTERNATIONAL_BOARD'),
     };
@@ -263,8 +249,8 @@ export class ProposalsService {
   }
 }
 
-const deadlinePassed = () =>
-  conflict('PROPOSAL_DEADLINE_PASSED', 'It is not possible to submit this (any more)');
+const proposalsClosed = () =>
+  conflict('PROPOSALS_CLOSED', 'It is not possible to submit this (any more)');
 const changed = () =>
   conflict('PROPOSAL_CHANGED', 'Somebody else changed the proposal in the meantime');
 
@@ -277,16 +263,6 @@ function assertChangesSomething(currentText: string, proposedText: string): void
   if (currentText === proposedText) {
     throw badRequest('NOTHING_PROPOSED', 'The proposed text is the same as the current text');
   }
-}
-
-function deadlinesOf(event: GaEvent, { rules, today }: Settings): ProposalDeadline[] {
-  const startsOn = isoDay(event.startsOn);
-  return startsOn ? proposalDeadlines(startsOn, rules, today) : [];
-}
-
-function isOpen(event: GaEvent, settings: Settings, type: ProposalDeadline['type']): boolean {
-  if (event.archivedAt) return false;
-  return deadlinesOf(event, settings).some((entry) => entry.type === type && entry.isOpen);
 }
 
 const isVisible = (
@@ -305,8 +281,7 @@ function isEditable(row: ProposalRow, actor: CurrentUser, settings: Settings): b
   if (row.submittedById !== actor.id) return false;
   if (row.status === 'RETURNED') return true;
   if (row.status !== 'SUBMITTED') return false;
-  const type = deadlineTypeOf({ ...row, isAmendment: row.parentId !== null });
-  return actor.permissions.has('proposals.manage') || isOpen(row.event, settings, type);
+  return actor.permissions.has('proposals.manage') || takesRegistrations(row.event, settings.today);
 }
 
 function toSummary(row: ProposalSummaryRow, actor: CurrentUser): ProposalSummaryDto {
@@ -328,7 +303,6 @@ function toSummary(row: ProposalSummaryRow, actor: CurrentUser): ProposalSummary
 function toDto(row: ProposalRow, actor: CurrentUser, settings: Settings): ProposalDto {
   const canManage = actor.permissions.has('proposals.manage');
   const isOwn = row.submittedById === actor.id;
-  const isAmendment = row.parentId !== null;
   return {
     ...toSummary(row, actor),
     event: { id: row.event.id, name: row.event.name },
@@ -344,13 +318,9 @@ function toDto(row: ProposalRow, actor: CurrentUser, settings: Settings): Propos
     canAmend:
       isAmendable(row) &&
       (canManage ||
-        (actor.permissions.has('proposals.submit') && isOpen(row.event, settings, 'AMENDMENT'))),
+        (actor.permissions.has('proposals.submit') &&
+          takesRegistrations(row.event, settings.today))),
     votingSession: toLink(row.votingSession, actor.permissions.has('voting.view'), new Date()),
-    majority: findMajority(
-      settings.majorities,
-      proposalMajority({ kind: row.kind, isAmendment }, settings.rules),
-    ),
-    quorumRule: proposalQuorum(row.kind),
     parent: row.parent && isVisible(row.parent, actor) ? toSummary(row.parent, actor) : null,
     amendments: row.amendments
       .filter((amendment) => isVisible(amendment, actor))

@@ -4,12 +4,7 @@ import { UpdateConfigurationSchema } from './configurations.js';
 
 describe('UpdateConfigurationSchema validation hardening', () => {
   it('adds nothing to what somebody sent, because that would overwrite a setting', () => {
-    const changes = [
-      {},
-      { appTitle: 'GA 2027' },
-      { gaRules: {}, roleMapping: {} },
-      { gaRules: { maxProxies: 3 } },
-    ];
+    const changes = [{}, { appTitle: 'GA 2027' }, { roleMapping: {} }];
     for (const change of changes) expect(UpdateConfigurationSchema.parse(change)).toEqual(change);
   });
 

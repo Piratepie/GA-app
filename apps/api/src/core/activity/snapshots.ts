@@ -1,11 +1,4 @@
-import {
-  type Majority,
-  MajoritySchema,
-  type PostKind,
-  parseGaRules,
-  parseMajorities,
-  VotingWeightRowSchema,
-} from '@ga-app/shared';
+import { type Majority, MajoritySchema, type PostKind } from '@ga-app/shared';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { describeMajority } from '../majority.js';
 import type { Values } from './diff.js';
@@ -66,8 +59,6 @@ export const settings: Loader = async (prisma) => {
     label: '',
     values: {
       ...values,
-      gaRules: parseGaRules(config.gaRules),
-      majorities: parseMajorities(config.majorities).map(majorityText),
     } as Values,
   };
 };
@@ -101,7 +92,7 @@ export const category: Loader = async (prisma, id) => {
 export const event: Loader = async (prisma, id) => {
   const row = await prisma.gaEvent.findUnique({
     where: { id },
-    select: { name: true, startsOn: true },
+    select: { name: true, startsOn: true, endsOn: true, place: true },
   });
   return row && { label: row.name, values: row };
 };
@@ -355,35 +346,25 @@ export const vote: Loader = async (prisma, id) => {
       resultsPublished: true,
       quorumRule: true,
       event: { select: { name: true } },
-      scrutineers: { select: { userId: true } },
-      helpers: { select: { userId: true, role: { select: { name: true } } } },
       ballots: {
         orderBy: { sortOrder: 'asc' },
         select: {
           text: true,
           majority: true,
-          options: {
-            where: { isAbstain: false },
-            orderBy: { sortOrder: 'asc' },
-            select: { label: true },
-          },
+          options: true,
         },
       },
     },
   });
   if (!row) return null;
-  const scrutineers = ids(row.scrutineers);
   return {
     label: row.name,
-    mayMention: [...new Set([...scrutineers, ...ids(row.helpers)])],
     values: {
       ...row,
       event: row.event?.name,
-      scrutineers,
-      helpers: row.helpers.map((helper) => `${helper.userId} (${helper.role.name})`).sort(),
       ballots: row.ballots.map(
         (ballot) =>
-          `${quote(ballot.text)} [${majorityText(MajoritySchema.parse(ballot.majority))}] ${ballot.options.map((option) => option.label).join(' / ')}`,
+          `${quote(ballot.text)} [${majorityText(MajoritySchema.parse(ballot.majority))}] ${ballot.options.join(' / ')}`,
       ),
     },
   };
@@ -396,48 +377,45 @@ export const handCount: Loader = async (prisma, id) => {
     select: {
       name: true,
       resultsPublished: true,
-      results: {
-        select: {
-          totalWeight: true,
-          ballot: { select: { text: true } },
-          option: { select: { label: true } },
-        },
+      votes: {
+        select: { choice: true, weight: true, ballot: { select: { text: true, options: true } } },
       },
     },
   });
   if (!session) return null;
+  const totals = new Map<string, bigint>();
+  for (const { ballot, choice, weight } of session.votes) {
+    const option = choice === null ? 'Abstain' : ballot.options[choice];
+    const key = `${quote(ballot.text)}: ${option}`;
+    totals.set(key, (totals.get(key) ?? 0n) + weight);
+  }
   return {
     label: session.name,
     values: {
       resultsPublished: session.resultsPublished,
-      ...Object.fromEntries(
-        session.results.map((result) => [
-          `${quote(result.ballot.text)}: ${result.option.label}`,
-          result.totalWeight.toString(),
-        ]),
-      ),
+      ...Object.fromEntries([...totals].map(([key, weight]) => [key, weight.toString()])),
     },
   };
 };
 
 /** Who may vote and with which weight. Not who has voted already. */
 export const voters: Loader = async (prisma, id) => {
-  const session = await prisma.votingSession.findUnique({
-    where: { id },
-    select: {
-      name: true,
-      tickets: {
-        orderBy: { voterIdentifier: 'asc' },
-        select: { voterIdentifier: true, label: true, weight: true, holderUserId: true },
-      },
-    },
-  });
-  if (!session) return null;
+  const select = {
+    orderBy: { voterIdentifier: 'asc' },
+    select: { voterIdentifier: true, label: true, weight: true, holderUserId: true },
+  } as const;
+  const [event, session] = await Promise.all([
+    prisma.gaEvent.findUnique({ where: { id }, select: { name: true, seats: select } }),
+    prisma.votingSession.findUnique({ where: { id }, select: { name: true, tickets: select } }),
+  ]);
+  const name = event?.name ?? session?.name;
+  if (name === undefined) return null;
+  const seats = event?.seats ?? session?.tickets ?? [];
   return {
-    label: session.name,
-    mayMention: session.tickets.flatMap((ticket) => ticket.holderUserId ?? []),
+    label: name,
+    mayMention: seats.flatMap((ticket) => ticket.holderUserId ?? []),
     values: {
-      voters: session.tickets.map((ticket) =>
+      voters: seats.map((ticket) =>
         [
           `${ticket.label} (${ticket.voterIdentifier})`,
           `× ${ticket.weight}`,
@@ -456,12 +434,13 @@ export const seat: Loader = async (prisma, id) => {
       weight: true,
       holderUserId: true,
       presentAt: true,
+      event: { select: { name: true } },
       session: { select: { name: true } },
     },
   });
   return (
     row && {
-      label: `${row.session.name}: ${row.label}`,
+      label: `${(row.event ?? row.session)?.name}: ${row.label}`,
       people: row.holderUserId ? [row.holderUserId] : [],
       values: { holder: row.holderUserId, present: row.presentAt !== null, weight: row.weight },
     }
@@ -507,22 +486,6 @@ export const region: Loader = async (prisma, id) => {
       name: row.name,
       organisations: row.organisations.map(({ code }) => code),
       coordinators,
-    },
-  };
-};
-
-export const votingWeights: Loader = async (prisma, eventId) => {
-  const row = await prisma.gaEvent.findUnique({
-    where: { id: eventId },
-    select: { name: true, votingWeights: { select: { referenceDate: true, rows: true } } },
-  });
-  if (!row) return null;
-  const rows = VotingWeightRowSchema.array().parse(row.votingWeights?.rows ?? []);
-  return {
-    label: row.name,
-    values: {
-      referenceDate: row.votingWeights?.referenceDate,
-      votingWeights: rows.map(({ name, weight }) => `${name}: ${weight}`),
     },
   };
 };

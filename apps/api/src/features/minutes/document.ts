@@ -62,7 +62,6 @@ export interface MinutesInput {
   eventName: string;
   firstDay: string | null;
   lastDay: string | null;
-  sendBy: string | null;
   madeOn: string;
   /** What a seat is called here, such as "National Organisation". */
   seatName: string;
@@ -137,7 +136,7 @@ function frontPage({ eventName, firstDay, lastDay, madeOn }: MinutesInput): Bloc
   ];
 }
 
-function checklist({ lastDay, sendBy, items, votes }: MinutesInput): Block[] {
+function checklist({ items, votes }: MinutesInput): Block[] {
   const unpublished = votes.filter((vote) => !vote.results).map((vote) => vote.name);
   const notDone = items.filter((item) => !item.isDone).map((item) => item.title);
   const quoted = (names: string[]) => names.map((name) => `“${name}”`).join(', ');
@@ -168,13 +167,7 @@ function checklist({ lastDay, sendBy, items, votes }: MinutesInput): Block[] {
             ]
           : []),
         'Have the chairing team sign the minutes.',
-        sendBy && lastDay
-          ? [
-              'Send them to all members by ',
-              bold(formatDay(sendBy)),
-              `. This counts from ${formatDay(lastDay)}, the last day on the agenda.`,
-            ]
-          : 'Send them to all members in time. Fill in the first day of the event in the app to see the date here.',
+        'Send them to all members.',
         'Add the signed minutes to the register of the association.',
       ],
     },

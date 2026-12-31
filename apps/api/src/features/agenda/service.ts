@@ -65,10 +65,6 @@ export class AgendaService {
         stage: publication.stage,
         publishedAt: iso(publication.publishedAt),
       },
-      nextPublication:
-        event && agenda && canManage
-          ? await this.publications.next(event, agenda, publication?.stage ?? null, now)
-          : null,
       streamUrl: isVisible ? (agenda?.streamUrl ?? null) : null,
       currentItemId,
       wasChanged: event && isVisible ? await this.repo.wasChanged(event.id) : false,
@@ -357,7 +353,7 @@ export class AgendaService {
   }
 
   private async timeZone(): Promise<string> {
-    return (await this.repo.storedRules())?.timezone ?? 'UTC';
+    return (await this.repo.findSettings())?.timezone ?? 'UTC';
   }
 
   private async rowContext(event: GaEvent) {

@@ -56,6 +56,8 @@ const ownApplicationsOnly = ({ user, before }: SkipContext) =>
   !user.permissions.has('opportunities.manage') && !before?.mayMention?.includes(user.id);
 
 const SESSION = '/voting-sessions/:id';
+const SEATS = '/seat-lists/:listId';
+const seatList = { idFrom: 'listId' };
 const POST = '/topics/:id/posts/:postId';
 const post = { idFrom: 'postId' };
 const application = { idFrom: 'applicationId' };
@@ -220,10 +222,6 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   [`POST ${SESSION}/unarchive`]: on('voting.unarchived', load.vote),
   [`POST ${SESSION}/duplicate`]: created('voting.copied', load.vote),
   [`PUT ${SESSION}/ballots`]: on('voting.ballotsChanged', load.vote),
-  [`POST ${SESSION}/voters`]: on('voting.votersAdded', load.voters),
-  [`POST ${SESSION}/voters/import`]: on('voting.votersImported', load.voters),
-  [`POST ${SESSION}/voters/import-from-session`]: on('voting.votersImported', load.voters),
-  [`DELETE ${SESSION}/voters/:ticketId`]: on('voting.voterRemoved', load.seat, seat),
   [`GET ${SESSION}/voters/export`]: exported('voting.votersExported', load.vote),
   [`PUT ${SESSION}/plan`]: on('voting.planned', load.vote),
   [`DELETE ${SESSION}/plan`]: on('voting.planCancelled', load.vote),
@@ -235,9 +233,18 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
     // Asking whether everybody has voted changes nothing by itself.
     skip: (context) => context.answer.ended !== true,
   }),
-  [`POST ${SESSION}/tickets/:ticketId/reassign`]: on('voting.seatReassigned', load.seat, seat),
   [`POST ${SESSION}/tickets/:ticketId/guest-code`]: on('voting.guestCodeMade', load.seat, seat),
   [`PUT ${SESSION}/tickets/:ticketId/presence`]: on('voting.presenceChanged', load.seat, seat),
+  [`POST ${SEATS}/seats`]: on('voting.votersAdded', load.voters, seatList),
+  [`POST ${SEATS}/import`]: on('voting.votersImported', load.voters, seatList),
+  [`POST ${SEATS}/copy`]: on('voting.votersImported', load.voters, seatList),
+  [`POST ${SEATS}/from-organisations`]: on('voting.votersImported', load.voters, seatList),
+  [`POST ${SEATS}/registered-voters`]: on('voting.registeredVotersSeated', load.voters, seatList),
+  [`DELETE ${SEATS}/seats/:seatId`]: on('voting.voterRemoved', load.seat, { idFrom: 'seatId' }),
+  [`PUT ${SEATS}/seats/:seatId/holder`]: on('voting.seatReassigned', load.seat, {
+    idFrom: 'seatId',
+  }),
+  [`GET ${SEATS}/export`]: exported('voting.votersExported', load.voters, seatList),
   [`POST ${SESSION}/immediate-results`]: on('voting.countRecorded', load.handCount),
   [`POST ${SESSION}/roll-call/results`]: on('voting.rollCallPublished', load.vote),
   [`POST ${SESSION}/publish-results`]: on('voting.resultsPublished', load.vote),
@@ -260,10 +267,6 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'PUT /regions/:id': on('organisations.regionChanged', load.region),
   'DELETE /regions/:id': on('organisations.regionDeleted', load.region),
 
-  'PUT /voting-weights/:eventId': on('voting.weightsPublished', load.votingWeights, agenda),
-  'DELETE /voting-weights/:eventId': on('voting.weightsWithdrawn', load.votingWeights, agenda),
-  [`POST ${SESSION}/voters/from-weights`]: on('voting.votersImported', load.voters),
-
   // Without the names, because the address does not say which registration it is.
   'PUT /delegations/:eventId/:organisationId': on('delegations.registered', load.organisation, {
     idFrom: 'organisationId',
@@ -272,7 +275,6 @@ export const ACTIVITY_RULES: Record<string, ActivityRule> = {
   'POST /delegations/:id/proxy-answer': on('delegations.proxyAnswered', load.delegation),
   'POST /delegations/:id/review': on('delegations.reviewed', load.delegation),
   'DELETE /delegations/:id': on('delegations.deleted', load.delegation),
-  [`POST ${SESSION}/registered-voters`]: on('voting.registeredVotersSeated', load.voters),
 
   'POST /starting-organisation/:eventId': on(
     'agenda.startingOrganisationPicked',
