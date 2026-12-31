@@ -205,11 +205,7 @@ export class CalendarRepository {
       where: {
         archivedAt: null,
         publishedSince: { lte: now },
-        OR: [
-          { type: { not: 'LIVE' }, willOpenAt: inPeriod },
-          { type: { not: 'LIVE' }, willCloseAt: inPeriod },
-          { type: 'LIVE', shouldBeLiveAt: inPeriod },
-        ],
+        OR: [{ willOpenAt: inPeriod }, { willCloseAt: inPeriod }, { shouldBeLiveAt: inPeriod }],
       },
       orderBy: { name: 'asc' },
       select: {

@@ -1,5 +1,6 @@
 import type { ApiClient } from './api-client.js';
 import { uniqueRunId } from './isolation.js';
+import { PERSONAS } from './personas.js';
 
 export interface CategoryDto {
   id: string;
@@ -75,7 +76,6 @@ export interface TopicDto {
   willCloseAt: string | null;
   closedAt: string | null;
   archivedAt: string | null;
-  rolesAbleToInteract?: string[];
   acceptAnswersUntil?: string | null;
   mustBeSigned?: boolean;
   appreciations?: boolean;
@@ -157,11 +157,19 @@ export async function createVotingSession(
   return res.body;
 }
 
+/** A live topic starts closed and has somebody who answers, unless `payload` says otherwise. */
 export async function createTopic(
   adminClient: ApiClient,
   payload: Record<string, unknown>,
 ): Promise<TopicDto> {
-  const res = await adminClient.post<TopicDto>('/api/v1/topics', payload);
+  const live = {
+    opensByHand: true,
+    subjects: [{ type: 'USER', userId: PERSONAS.scrutineer.id }],
+  };
+  const res = await adminClient.post<TopicDto>('/api/v1/topics', {
+    ...(payload.type === 'LIVE' && live),
+    ...payload,
+  });
   if (res.status !== 201) {
     throw new Error(`POST /api/v1/topics failed (${res.status}): ${res.rawText}`);
   }
@@ -254,12 +262,6 @@ export const BUILT_IN_BADGE_SPECS: ReadonlyArray<{
     name: 'Standing ovation',
     description: 'What an answer! We can still hear the applause.',
     autoTrigger: 'STANDING_OVATION',
-  },
-  {
-    id: 'FIRST_SPEECH',
-    name: 'You have the floor',
-    description: 'Speaking up in front of a full plenary takes courage. Well done!',
-    autoTrigger: 'FIRST_SPEECH',
   },
   {
     id: 'LAWMAKER',
@@ -366,13 +368,6 @@ export const BUILT_IN_BADGE_SPECS: ReadonlyArray<{
     name: 'Know-It-All Streak',
     description: 'Soooo many questions, but you saw it through. Amazing job!',
     autoTrigger: 'KNOW_IT_ALL',
-  },
-  {
-    id: 'MIC_CATCHER',
-    name: 'Mic catcher',
-    description:
-      "The boogeyperson of the Speakers List and the GA Administrator's worst nightmare.",
-    autoTrigger: 'MIC_CATCHER',
   },
   {
     id: 'ONLOOKER',

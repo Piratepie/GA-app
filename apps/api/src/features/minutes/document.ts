@@ -4,8 +4,6 @@ import {
   lacksQuorum,
   type QuorumDto,
   type QuorumRule,
-  type SpeakerKind,
-  type SpeakerRequestType,
   toPercentage,
   type VotingResultsDto,
   type VotingSessionType,
@@ -38,6 +36,14 @@ export interface MinutesProposal {
   amendments: ReadonlyArray<Omit<MinutesProposal, 'amendments'>>;
 }
 
+export interface MinutesQuestion {
+  /** With the section or country, as the app shows it everywhere. */
+  askedBy: string;
+  isProcedural: boolean;
+  title: string;
+  text: string;
+}
+
 export interface MinutesItem {
   id: string;
   title: string;
@@ -48,17 +54,8 @@ export interface MinutesItem {
   proposalId: string | null;
   voteId: string | null;
   topic: { name: string; url: string } | null;
-  /** Everybody who had the floor, in that order, and then the questions that were covered already. */
-  speakers: ReadonlyArray<{
-    name: string;
-    origin: string;
-    type: SpeakerRequestType;
-    kind: SpeakerKind | null;
-    title: string;
-    context: string;
-    /** Who covered the question, when it did not need the floor any more. */
-    coveredBy: string | null;
-  }>;
+  /** What the room dealt with in the topic. */
+  questions: readonly MinutesQuestion[];
 }
 
 export interface MinutesInput {
@@ -88,18 +85,6 @@ const VOTE_TYPE: Record<VotingSessionType, string> = {
   ROLL_CALL: 'Roll call',
 };
 const PROPOSAL_RESULT = { ADOPTED: 'Adopted', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn' };
-const SPEAKER_NOTE: Record<SpeakerRequestType, string> = {
-  SPEAK: '',
-  RESPONSE: ' (response)',
-  PROCEDURAL: ' (procedural proposal)',
-};
-
-const SPEAKER_KIND: Record<SpeakerKind, string> = {
-  QUESTION: ' (question)',
-  COMMENT: ' (comment)',
-  DISCUSSION: ' (discussion)',
-};
-
 const todo = (text: string): TextPart => ({ text: `[${text}]`, highlight: true });
 const bold = (text: string): TextPart => ({ text, bold: true });
 const heading = (level: 1 | 2 | 3, text: string): Block => ({ type: 'heading', level, text });
@@ -304,13 +289,13 @@ function itemBlocks(
       : []),
     ...(proposal ? proposalBlocks(proposal) : []),
     // A roll call has no presentation or questions.
-    ...(isOnlyRollCall && item.speakers.length === 0
+    ...(isOnlyRollCall && item.questions.length === 0
       ? []
       : [
           heading(3, 'Presentation summary'),
           ...(item.description ? [paragraph(item.description)] : []),
           paragraph(todo('Summary of the presentation')),
-          ...discussion(item),
+          ...questionRound(item),
         ]),
     ...votes.flatMap((vote) => {
       const owner = owners.get(vote.id);
@@ -338,30 +323,23 @@ function proposalBlocks(proposal: MinutesProposal): Block[] {
   ];
 }
 
-function discussion({ speakers }: MinutesItem): Block[] {
+function questionRound({ questions }: MinutesItem): Block[] {
+  if (questions.length === 0) {
+    return [
+      heading(3, 'Question round'),
+      paragraph(todo('No questions in the app. Write that no questions were asked, or add them.')),
+    ];
+  }
   return [
     heading(3, 'Question round'),
-    ...(speakers.length > 0
-      ? speakers.flatMap(({ name, origin, type, kind, title, context, coveredBy }) => [
-          paragraph(
-            bold(
-              [name, origin].filter(Boolean).join(' - ') +
-                (kind ? SPEAKER_KIND[kind] : SPEAKER_NOTE[type]),
-            ),
-            title ? `: ${title}. ` : ': ',
-            coveredBy ? `Already covered by ${coveredBy}.` : todo('Summary'),
-          ),
-          // What they wrote beforehand helps to write the summary, but is not what they said.
-          // Outside the note, because the text of a note is not escaped.
-          ...(context ? [paragraph(todo('Written beforehand'), ' ', context)] : []),
-        ])
-      : [
-          paragraph(
-            todo(
-              'Nobody was on the speakers’ list. Write that no questions were asked, or add them.',
-            ),
-          ),
-        ]),
+    ...questions.flatMap(({ askedBy, isProcedural, title, text }) => [
+      paragraph(
+        bold(askedBy + (isProcedural ? ' (procedural question)' : '')),
+        `: ${title} `,
+        todo('Summary of the answer'),
+      ),
+      ...(text ? [paragraph(text)] : []),
+    ]),
   ];
 }
 

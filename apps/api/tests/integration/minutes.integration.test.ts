@@ -1,10 +1,11 @@
-import type { AgendaDto, SaveAgendaItemInput, VotingSessionDto } from '@ga-app/shared';
+import type { AgendaDto, PostDto, SaveAgendaItemInput, VotingSessionDto } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ApiClient, apiAs } from '../setup/api-client.js';
 import { expectOk } from '../setup/expect-ok.js';
 import { publishProposal, submitProposal } from '../setup/proposals.js';
 import { createTestAppBundle, type TestAppBundle } from '../setup/test-app.js';
+import { createLiveTopic, createTopicContext } from '../setup/topics.js';
 import { choicesFor, createVote, seatOf } from '../setup/voting.js';
 import { docxText } from '../setup/word.js';
 
@@ -101,7 +102,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     return session.id;
   };
 
-  it('has the attendance, the speakers and what was decided', async () => {
+  it('has the attendance, the questions and what was decided', async () => {
     const rollCallId = await rollCall();
     const voteId = await hold('FORM_SECRET');
     const proposal = await publishProposal(
@@ -119,33 +120,34 @@ describe('Draft minutes (PostgreSQL 18)', () => {
       startsAt: '2027-05-13T07:00:00.000Z',
       votingSessionId: rollCallId,
     });
-    const itemId = await addItem({
+    const topic = await createLiveTopic(admin, await createTopicContext(admin));
+    await addItem({
       title: 'Budget',
       description: 'The plans for <2028> & later',
       // Already the next day in Brussels.
       startsAt: '2027-05-15T22:30:00.000Z',
       proposalId: proposal.id,
+      topicId: topic.id,
     });
-    await expectOk(admin('PUT', `/agenda/${eventId}`, { isPublished: true }));
-    await expectOk(admin('PUT', `/agenda/${eventId}/current`, { itemId }));
-    const subject = { kind: 'QUESTION', title: 'Travel costs', context: 'Is it still enough?' };
-    for (const name of ['First speaker', 'Covered speaker', 'Rejected speaker', 'Never called']) {
-      await expectOk(admin('POST', `/agenda/${eventId}/speakers`, { name, ...subject }));
-    }
-    const { waiting } = await expectOk(admin<AgendaDto>('GET', `/agenda?eventId=${eventId}`));
-    await expectOk(admin('POST', `/agenda/${eventId}/speakers/${waiting[0]?.id}/call`));
-
-    await expectOk(
-      admin('POST', `/agenda/${eventId}/speakers/${waiting[1]?.id}/covered`, {
-        coveredBy: 'First speaker',
-      }),
-    );
-
-    await expectOk(
-      admin('POST', `/agenda/${eventId}/speakers/${waiting[2]?.id}/reject`, {
-        reason: 'In bad faith',
-      }),
-    );
+    // What the room dealt with is in the minutes. Not what nobody came to, or what was asked twice.
+    const ask = async (client: ApiClient, summary: string, extra: object = {}) =>
+      (
+        await expectOk(
+          client<PostDto>('POST', `/topics/${topic.id}/posts`, {
+            kind: 'QUESTION',
+            summary,
+            anonymous: false,
+            ...extra,
+          }),
+        )
+      ).id;
+    const act = (id: string, action: string, body?: object) =>
+      expectOk(admin('POST', `/topics/${topic.id}/posts/${id}/${action}`, body));
+    const travel = await ask(nl, 'Travel costs', { text: 'Is it still enough?' });
+    const double = await ask(italy, 'Train tickets');
+    await ask(italy, 'Nobody came to this');
+    await act(double, 'duplicate', { postId: travel });
+    await act(travel, 'mark-complete');
 
     const text = await minutes();
     expect(text).toMatch(/ESN Netherlands\n.+\nYes\n7\n/);
@@ -154,13 +156,10 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     expect(text).toContain('Sunday, 16 May 2027');
     expect(text).toContain('The plans for <2028> & later');
     expect(text).toContain('P1: More days for documents, proposed by');
-    expect(text).toContain('First speaker (question): Travel costs. [Summary]');
-    expect(text).toContain(
-      'Covered speaker (question): Travel costs. Already covered by First speaker.',
-    );
-    expect(text).toContain('[Written beforehand] Is it still enough?');
-    expect(text).not.toContain('Never called');
-    expect(text).not.toContain('Rejected speaker');
+    expect(text).toContain(': Travel costs [Summary of the answer]');
+    expect(text).toContain('Is it still enough?');
+    expect(text).not.toContain('Train tickets');
+    expect(text).not.toContain('Nobody came to this');
     // Of 10 votes 7 were for and 2 against; the absent one does not count for the majority.
     expect(text).toContain('Approve\n7\n70.00%\n77.78%\n');
     expect(text).toContain('Absent\n1\n10.00%\n');
@@ -193,18 +192,21 @@ describe('Draft minutes (PostgreSQL 18)', () => {
 
   it('is Markdown unless Word is asked for', async () => {
     await hold('FORM_SECRET');
-    await addItem({ title: '1. Budget | *2028*', description: '# not a heading\n- not a list' });
-    await expectOk(admin('PUT', `/agenda/${eventId}`, { isPublished: true }));
-    const { items } = await expectOk(admin<AgendaDto>('GET', `/agenda?eventId=${eventId}`));
-    await expectOk(admin('PUT', `/agenda/${eventId}/current`, { itemId: items[0]?.id }));
-    const { waiting } = await expectOk(
-      admin<AgendaDto>('POST', `/agenda/${eventId}/speakers`, {
-        name: 'Guest',
-        title: '[Click](https://example.org)',
-        context: '<img src="https://example.org">',
+    const topic = await createLiveTopic(admin, await createTopicContext(admin));
+    await addItem({
+      title: '1. Budget | *2028*',
+      description: '# not a heading\n- not a list',
+      topicId: topic.id,
+    });
+    const { id } = await expectOk(
+      nl<PostDto>('POST', `/topics/${topic.id}/posts`, {
+        kind: 'QUESTION',
+        summary: '[Click](https://example.org)',
+        text: '<img src="https://example.org">',
+        anonymous: false,
       }),
     );
-    await expectOk(admin('POST', `/agenda/${eventId}/speakers/${waiting[0]?.id}/call`));
+    await expectOk(admin('POST', `/topics/${topic.id}/posts/${id}/mark-complete`));
     const response = await bundle.app.request(`/api/v1/minutes/${eventId}`, {
       headers: { cookie: admin.cookie ?? '' },
     });
@@ -217,7 +219,7 @@ describe('Draft minutes (PostgreSQL 18)', () => {
     expect(text).toContain('| **Approve** | **7** | **70.00%** | **77.78%** |');
     // What members write cannot become a link or a picture.
     expect(text).not.toMatch(/(?<!\\)\[Click|(?<!\\)<img/);
-    expect(text).toContain('**[Written beforehand]** ');
+    expect(text).toContain('**[Summary of the answer]**');
     expect(text).toContain('**Outcome:** Adopted: “Approve” had 77.78%.');
   });
 

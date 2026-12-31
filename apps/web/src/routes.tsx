@@ -1,6 +1,6 @@
 import { type ModuleKey, type Permission, REHEARSAL_PATH } from '@ga-app/shared';
 import { type ReactNode, Suspense, useEffect } from 'react';
-import { type Location, Navigate, Outlet, Route, useParams } from 'react-router';
+import { type Location, Navigate, Outlet, Route, useParams, useSearchParams } from 'react-router';
 import { EditorDialog } from '@/components/layout/editor-route';
 import { SETTINGS_PERMISSIONS } from '@/components/layout/navRegistry';
 import {
@@ -16,7 +16,7 @@ import { LegalLayout } from '@/features/legal/LegalLayout';
 import { PracticePeoplePage } from '@/features/rehearsal';
 import { IS_REHEARSAL } from '@/lib/basePath';
 import {
-  AgendaChangesPage,
+  AgendaHistoryPage,
   AgendaPage,
   AgendaProjectorPage,
   ArticlePage,
@@ -39,7 +39,6 @@ import {
   GuestVotePage,
   LegalDocumentPage,
   LegalPage,
-  LiveTopicPage,
   ManageSessionPage,
   NewArticlePage,
   NewCalendarEntryPage,
@@ -53,6 +52,7 @@ import {
   NewTopicPage,
   NotificationsPage,
   NowPage,
+  OldTopicAddress,
   OpportunitiesListPage,
   OpportunityPage,
   OpportunitySearchPage,
@@ -61,11 +61,10 @@ import {
   ProposalPage,
   ProposalsPage,
   QaOverviewPage,
-  StandardTopicPage,
   StartingOrganisationPage,
   StartingOrganisationProjectorPage,
   StatisticsPage,
-  TopicRedirectPage,
+  TopicPage,
   TopicSearchPage,
   TopicsListPage,
   UsefulLinksPage,
@@ -81,6 +80,12 @@ import {
 function OldArticleAddress() {
   const { id = '' } = useParams();
   return <Navigate to={`/news/${id}`} replace />;
+}
+
+/** The name of the page before it had every version. */
+function OldAgendaChanges() {
+  const [params] = useSearchParams();
+  return <Navigate to={`/agenda/history?${params}`} replace />;
 }
 
 /** Signing in can lead to an address of the practice GA, which is another load of this app. */
@@ -164,10 +169,8 @@ export const openRoutes = (
 /** One screen without the menu, for the beamer. */
 export const projectorRoutes = (
   <>
-    <Route
-      path="/topics/:id/live/projector"
-      element={signedIn(inModule('live', <ProjectorPage />))}
-    />
+    <Route path="/topics/:id/projector" element={signedIn(inModule('topics', <ProjectorPage />))} />
+    <Route path="/topics/:id/live/projector" element={<OldTopicAddress />} />
     <Route
       path="/agenda/projector"
       element={signedIn(inModule('agenda', <AgendaProjectorPage />))}
@@ -222,7 +225,9 @@ export const assemblyRoutes = (
   <>
     <Route path="/now" element={inModule('agenda', <NowPage />)} />
     <Route path="/agenda" element={inModule('agenda', <AgendaPage />)} />
-    <Route path="/agenda/changes" element={inModule('agenda', <AgendaChangesPage />)} />
+    <Route path="/agenda/plenary" element={<Navigate to="/now" replace />} />
+    <Route path="/agenda/history" element={inModule('agenda', <AgendaHistoryPage />)} />
+    <Route path="/agenda/changes" element={<OldAgendaChanges />} />
     <Route path="/proposals" element={inModule('proposals', <Outlet />)}>
       <Route index element={<ProposalsPage />} />
       <Route path=":id" element={<ProposalPage />} />
@@ -233,9 +238,9 @@ export const assemblyRoutes = (
       <Route index element={<TopicsListPage />} />
       <Route path="search" element={<TopicSearchPage />} />
       <Route path="overview" element={<QaOverviewPage />} />
-      <Route path=":id" element={<TopicRedirectPage />} />
-      <Route path=":id/standard" element={<StandardTopicPage />} />
-      <Route path=":id/live" element={<LiveTopicPage />} />
+      <Route path=":id" element={<TopicPage />} />
+      <Route path=":id/standard" element={<OldTopicAddress />} />
+      <Route path=":id/live" element={<OldTopicAddress />} />
     </Route>
     <Route path="/opportunities" element={inModule('opportunities', <Outlet />)}>
       <Route index element={<OpportunitiesListPage />} />

@@ -111,7 +111,9 @@ export type { AdminConfigurationDto, MajorityDto } from './isolation.js';
 export {
   AT_LEAST_TWO_THIRDS,
   getAdminConfig,
+  MANAGER_ROLES,
   patchConfig,
+  setRoleMember,
   uniqueRunId,
   withConfigBackup,
   withMajority,

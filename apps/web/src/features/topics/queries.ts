@@ -1,40 +1,31 @@
 import type {
-  CreateLiveMessageInput,
   CreateTopicPayload,
-  LiveMessageDto,
-  LiveMessageEventDto,
-  QuestionInput,
-  ReportAnsweredInput,
+  EditPostInput,
+  PostDto,
+  PostEventDto,
+  PostPayload,
 } from '@ga-app/shared';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useChange } from '@/lib/useChange';
+import { AFTER_REFUSAL_TOO, useChange } from '@/lib/useChange';
 import { useEventSource } from '@/lib/useEventSource';
-import { upsertMessage } from './domain/messages';
-import type { ReactionTarget } from './domain/reactions';
+import { type SavedPost, withoutPost, withPost } from './domain/posts';
 import type { TopicAction, TopicListFilter } from './domain/topic';
 import {
   type DraftValue,
   draftsGateway,
-  messagesGateway,
-  type QuestionFilter,
-  questionsGateway,
-  type ReportDecision,
-  reactionsGateway,
+  type PostStep,
+  postsGateway,
   topicEventsUrl,
   topicsGateway,
 } from './gateway';
 
 const POLL_INTERVAL_MS = 30_000;
-/** Reports are not in the event stream, because everybody can listen to that. */
-const REPORTS_INTERVAL_MS = 10_000;
 
 const topicKeys = {
   all: ['topics'] as const,
   lists: ['topics', 'list'] as const,
   topic: (id: string) => ['topics', 'detail', id] as const,
-  questions: (id: string) => ['topics', 'detail', id, 'questions'] as const,
-  messages: (id: string) => ['topics', 'detail', id, 'messages'] as const,
-  reports: (id: string) => ['topics', 'detail', id, 'reports'] as const,
+  posts: (id: string) => ['topics', 'detail', id, 'posts'] as const,
 };
 
 // --- Topics ------------------------------------------------------------------------------------
@@ -81,6 +72,23 @@ export function useTopicAction(id: string) {
   return useChange([topicKeys.all], (action: TopicAction) => topicsGateway.run(id, action));
 }
 
+/** The same for several topics. What works is done, also when one of them is refused. */
+export function useTopicsAction() {
+  return useChange(
+    [topicKeys.all],
+    async ({ ids, action }: { ids: readonly string[]; action: TopicAction | 'delete' }) => {
+      const results = await Promise.allSettled(
+        ids.map((id) =>
+          action === 'delete' ? topicsGateway.delete(id) : topicsGateway.run(id, action),
+        ),
+      );
+      const refusal = results.find((result) => result.status === 'rejected');
+      if (refusal) throw refusal.reason;
+    },
+    AFTER_REFUSAL_TOO,
+  );
+}
+
 export function useDeleteTopic(id: string) {
   return useChange([topicKeys.lists], () => topicsGateway.delete(id));
 }
@@ -91,29 +99,33 @@ export function useSetRelated(id: string) {
   );
 }
 
-// --- Questions and answers ---------------------------------------------------------------------
+// --- Posts -------------------------------------------------------------------------------------
 
-export function useQuestions(topicId: string, filter: QuestionFilter) {
+/** Everything people wrote in a topic. */
+export function usePosts(topicId: string) {
   return useQuery({
-    queryKey: [...topicKeys.questions(topicId), filter],
-    queryFn: () => questionsGateway.list(topicId, filter),
+    queryKey: topicKeys.posts(topicId),
+    queryFn: () => postsGateway.list(topicId),
+    refetchInterval: POLL_INTERVAL_MS,
+  });
+}
+
+/** The ids of the questions that `search` finds, or nothing without words to search for. */
+export function useFoundQuestions(topicId: string, search: string) {
+  return useQuery({
+    enabled: search !== '',
+    queryKey: [...topicKeys.posts(topicId), 'search', search],
+    queryFn: () => postsGateway.list(topicId, search),
+    select: ({ posts }): ReadonlySet<string> => new Set(posts.map(({ id }) => id)),
     placeholderData: (previous) => previous,
   });
 }
 
-/** One question by itself, for links that point at it. */
-export function useQuestion(topicId: string, id: string) {
-  return useQuery({
-    queryKey: [...topicKeys.questions(topicId), 'one', id],
-    queryFn: () => questionsGateway.get(topicId, id),
-  });
-}
-
-/** Written questions that look like `text`, which somebody is typing in this topic. */
+/** Questions that look like `text`, which somebody is typing in this topic. */
 export function useSimilarQuestions(topicId: string, text: string, enabled: boolean) {
   return useQuery({
     queryKey: [...topicKeys.all, 'similar', topicId, text],
-    queryFn: () => questionsGateway.similar(topicId, text),
+    queryFn: () => postsGateway.similar(topicId, text),
     enabled,
     placeholderData: (previous) => previous,
     // Only a hint: a failure must not get in the way of asking.
@@ -121,58 +133,105 @@ export function useSimilarQuestions(topicId: string, text: string, enabled: bool
   });
 }
 
-export function useSaveQuestion(topicId: string, id?: string) {
-  return useChange([topicKeys.questions(topicId)], (input: QuestionInput) =>
-    questionsGateway.save(topicId, id, input),
+/** Changes the list on the screen without asking the server for it again. */
+function useUpdatePosts(topicId: string) {
+  const queryClient = useQueryClient();
+  return (update: (posts: PostDto[]) => PostDto[]) =>
+    queryClient.setQueryData<{ posts: PostDto[] }>(
+      topicKeys.posts(topicId),
+      (old) => old && { posts: update(old.posts) },
+    );
+}
+
+function usePostMutation<TInput>(topicId: string, mutationFn: (input: TInput) => Promise<PostDto>) {
+  const updatePosts = useUpdatePosts(topicId);
+  return useMutation<PostDto, Error, TInput>({
+    mutationFn,
+    onSuccess: (post) => {
+      updatePosts((posts) => withPost(posts, post));
+    },
+  });
+}
+
+export function useCreatePost(topicId: string) {
+  return usePostMutation(topicId, (input: PostPayload) => postsGateway.create(topicId, input));
+}
+
+export function useEditPost(topicId: string, id: string) {
+  return usePostMutation(topicId, (input: EditPostInput) => postsGateway.edit(topicId, id, input));
+}
+
+/** Discusses, completes, or takes that back. */
+export function usePostStep(topicId: string, id: string) {
+  return usePostMutation(topicId, (step: PostStep) => postsGateway.run(topicId, id, step));
+}
+
+export function useMarkDuplicate(topicId: string, id: string) {
+  return usePostMutation(topicId, (originalId: string) =>
+    postsGateway.markDuplicate(topicId, id, originalId),
   );
 }
 
-export function useDeleteQuestion(topicId: string, id: string) {
-  return useChange([topicKeys.questions(topicId)], () => questionsGateway.delete(topicId, id));
+export function useReaction(topicId: string, id: string) {
+  return usePostMutation(topicId, (isOn: boolean) => postsGateway.react(topicId, id, isOn));
 }
 
-export function useSaveAnswer(topicId: string, questionId: string, id?: string) {
-  return useChange([topicKeys.questions(topicId)], (text: string) =>
-    questionsGateway.saveAnswer(topicId, questionId, id, text),
-  );
-}
-
-export function useDeleteAnswer(topicId: string, questionId: string, id: string) {
-  return useChange([topicKeys.questions(topicId)], () =>
-    questionsGateway.deleteAnswer(topicId, questionId, id),
-  );
-}
-
-/** Upvotes a question, or claps for an answer. */
-export function useReaction(target: ReactionTarget) {
-  return useChange([topicKeys.questions(target.topicId)], (active: boolean) =>
-    active ? reactionsGateway.add(target) : reactionsGateway.remove(target),
-  );
-}
-
-export function useReactors(target: ReactionTarget) {
+export function useReactors(topicId: string, id: string) {
   return useQuery({
-    queryKey: [...topicKeys.topic(target.topicId), 'reactors', target],
-    queryFn: () => reactionsGateway.people(target),
+    queryKey: [...topicKeys.topic(topicId), 'reactors', id],
+    queryFn: () => postsGateway.reactors(topicId, id),
     staleTime: 0,
   });
 }
 
-/** Refreshes a STANDARD topic when somebody asks, answers or reacts. */
-export function useStandardTopicUpdates(topicId: string): void {
+export function useDeletePost(topicId: string, id: string) {
+  const updatePosts = useUpdatePosts(topicId);
+  return useMutation<unknown, Error, { ban: boolean }>({
+    mutationFn: ({ ban }) =>
+      ban ? postsGateway.deleteAndBan(topicId, id) : postsGateway.delete(topicId, id),
+    onSuccess: () => {
+      updatePosts((posts) => withoutPost(posts, id));
+    },
+  });
+}
+
+const isObject = (data: unknown): data is object => typeof data === 'object' && data !== null;
+const hasPost = (data: unknown): data is { post: PostEventDto } => isObject(data) && 'post' in data;
+const hasPostId = (data: unknown): data is { postId: string } => isObject(data) && 'postId' in data;
+
+/** The page of a topic shows a part of the agenda. The server tells its topics when that changes. */
+const AGENDA_KEY = ['agenda'];
+
+/**
+ * Keeps a topic current. Events carry the whole post, so hundreds of open phones do not all ask the
+ * server for the list again after every question.
+ */
+export function useTopicUpdates(topicId: string): void {
   const queryClient = useQueryClient();
-  const refreshTopic = () =>
+  const updatePosts = useUpdatePosts(topicId);
+  const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: topicKeys.topic(topicId) });
-  const refreshQuestions = () =>
-    void queryClient.invalidateQueries({ queryKey: topicKeys.questions(topicId) });
+    void queryClient.invalidateQueries({ queryKey: AGENDA_KEY });
+  };
+
+  const save = (data: unknown) => {
+    if (!hasPost(data)) return;
+    const post: SavedPost = data.post;
+    updatePosts((posts) => withPost(posts, post));
+  };
+  const remove = (data: unknown) => {
+    if (hasPostId(data)) updatePosts((posts) => withoutPost(posts, data.postId));
+  };
+
   useEventSource(
     topicEventsUrl(topicId),
     {
-      'topic.updated': refreshTopic,
-      'topic.deleted': refreshTopic,
-      'question.updated': refreshQuestions,
+      'post.saved': save,
+      'post.deleted': remove,
+      'topic.updated': refresh,
+      'topic.deleted': refresh,
     },
-    refreshTopic,
+    refresh,
   );
 }
 
@@ -201,140 +260,4 @@ export function useDeleteDraft(topicId: string) {
     mutationFn: draftsGateway.delete,
     onSettled: () => queryClient.invalidateQueries({ queryKey: draftsKey(topicId) }),
   });
-}
-
-// --- Live messages -----------------------------------------------------------------------------
-
-export function useMessages(topicId: string) {
-  return useQuery({
-    queryKey: topicKeys.messages(topicId),
-    queryFn: () => messagesGateway.list(topicId),
-    refetchInterval: POLL_INTERVAL_MS,
-  });
-}
-
-/** Changes the list on the screen without asking the server for it again. */
-function useUpdateMessages(topicId: string) {
-  const queryClient = useQueryClient();
-  return (update: (messages: LiveMessageDto[]) => LiveMessageDto[]) =>
-    queryClient.setQueryData<{ messages: LiveMessageDto[] }>(
-      topicKeys.messages(topicId),
-      (old) => old && { messages: update(old.messages) },
-    );
-}
-
-function useMessageMutation<TInput>(
-  topicId: string,
-  mutationFn: (input: TInput) => Promise<LiveMessageDto>,
-) {
-  const updateMessages = useUpdateMessages(topicId);
-  return useMutation<LiveMessageDto, Error, TInput>({
-    mutationFn,
-    onSuccess: (message) => {
-      updateMessages((messages) => upsertMessage(messages, message));
-    },
-  });
-}
-
-export function usePostMessage(topicId: string) {
-  return useMessageMutation(topicId, (input: CreateLiveMessageInput) =>
-    messagesGateway.post(topicId, input),
-  );
-}
-
-export function useCompleteMessage(topicId: string, id: string) {
-  return useMessageMutation(topicId, (completed: boolean) =>
-    messagesGateway.setCompleted(topicId, id, completed),
-  );
-}
-
-export function useUpvoteMessage(topicId: string, message: LiveMessageDto) {
-  return useMessageMutation(topicId, async (upvoted: boolean) => {
-    const target = { topicId, type: 'message', id: message.id } as const;
-    if (upvoted) return reactionsGateway.add<LiveMessageDto>(target);
-    await reactionsGateway.remove(target);
-    // The new count arrives over the event stream; this only makes the button respond at once.
-    return {
-      ...message,
-      hasUpvoted: false,
-      numOfUpvotes: Math.max(0, message.numOfUpvotes - 1),
-    };
-  });
-}
-
-export function useDeleteMessage(topicId: string, id: string) {
-  const updateMessages = useUpdateMessages(topicId);
-  return useMutation<unknown, Error, { ban: boolean }>({
-    mutationFn: ({ ban }) =>
-      ban ? messagesGateway.deleteAndBan(topicId, id) : messagesGateway.delete(topicId, id),
-    onSuccess: () => {
-      updateMessages((messages) => messages.filter((item) => item.id !== id));
-    },
-  });
-}
-
-export function useReportAnswered(topicId: string, id: string) {
-  return useMessageMutation(topicId, (input: ReportAnsweredInput) =>
-    messagesGateway.report(topicId, id, input),
-  );
-}
-
-/** What moderators still have to look at. */
-export function useReports(topicId: string) {
-  return useQuery({
-    queryKey: topicKeys.reports(topicId),
-    queryFn: () => messagesGateway.reports(topicId),
-    refetchInterval: REPORTS_INTERVAL_MS,
-  });
-}
-
-export function useDecideReports(topicId: string) {
-  const queryClient = useQueryClient();
-  return useMutation<unknown, Error, ReportDecision>({
-    mutationFn: (decision) => messagesGateway.decideReports(topicId, decision),
-    // Also after a failure: somebody else in the team may have decided already.
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: topicKeys.reports(topicId) }),
-        queryClient.invalidateQueries({ queryKey: topicKeys.messages(topicId) }),
-      ]),
-  });
-}
-
-function hasMessage(data: unknown): data is { message: LiveMessageEventDto } {
-  return typeof data === 'object' && data !== null && 'message' in data;
-}
-
-function hasMessageId(data: unknown): data is { messageId: string } {
-  return typeof data === 'object' && data !== null && 'messageId' in data;
-}
-
-/**
- * Keeps the live wall current. Events carry the whole message, so hundreds of open phones do not
- * all ask the server for the list again after every post.
- */
-export function useLiveTopicUpdates(topicId: string): void {
-  const queryClient = useQueryClient();
-  const updateMessages = useUpdateMessages(topicId);
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: topicKeys.topic(topicId) });
-
-  const upsert = (data: unknown) => {
-    if (hasMessage(data)) updateMessages((messages) => upsertMessage(messages, data.message));
-  };
-  const remove = (data: unknown) => {
-    if (!hasMessageId(data)) return;
-    updateMessages((messages) => messages.filter((item) => item.id !== data.messageId));
-  };
-
-  useEventSource(
-    topicEventsUrl(topicId),
-    {
-      'message.created': upsert,
-      'message.updated': upsert,
-      'message.deleted': remove,
-      'topic.updated': refresh,
-      'topic.deleted': refresh,
-    },
-    refresh,
-  );
 }

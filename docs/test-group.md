@@ -1,6 +1,6 @@
 # Join the test group
 
-We are building an app for General Assemblies: you follow the agenda, ask for the floor and vote on your phone. Before a real assembly uses it, we want to see where people get stuck. You do not need technical knowledge. If something is unclear to you, it will be unclear to others in the room, and that is what we want to find out.
+We are building an app for General Assemblies: you follow the agenda, ask questions and vote on your phone. Before a real assembly uses it, we want to see where people get stuck. You do not need technical knowledge. If something is unclear to you, it will be unclear to others in the room, and that is what we want to find out.
 
 This is a community project by volunteers, not an official ESN website. Everything in the test is made up.
 
@@ -29,8 +29,7 @@ The organiser says when each part starts. We do not tell you which button to pre
 **Everybody**
 
 - Find out what the assembly is discussing now.
-- Ask for the floor.
-- Ask a question about the budget without your name.
+- Ask a question about the budget, and thank somebody without your name.
 - Find the result of a vote.
 
 **You play Vera, Vito, Greta, Felix or Pola: you vote for your country**
@@ -51,7 +50,7 @@ The organiser says when each part starts. We do not tell you which button to pre
 
 **You play Ada: you are the chair**
 
-- Give the floor to somebody who is waiting.
+- Bring a question from the list to the room, and mark it as done.
 - Close the vote on the budget and show the result.
 - Go to the next item, and start the vote on the next host.
 
@@ -73,9 +72,9 @@ Tell us five things:
 4. Which phone or computer, and which browser?
 5. How much did it bother you?
 
-**Hard to use:** "Speaking is confusing."
+**Hard to use:** "Asking is confusing."
 
-**Useful:** "I was Ruben, on an iPhone 13 with Safari. I wanted to ask for the floor while a vote was open. I expected a button at the top, but I only saw the vote. After a minute I found it under the speakers' list. In a real assembly I would have been too late."
+**Useful:** "I was Ruben, on an iPhone 13 with Safari. I wanted to ask a question while a vote was open. I expected a button at the top, but I only saw the vote. After a minute I found it under Topics. In a real assembly I would have been too late."
 
 **Hard to use:** "Voting doesn't work!!"
 
@@ -90,11 +89,11 @@ You do not need a solution, good English or polite words about our work. Describ
 - that anybody can sign in as the chair, which is only possible in the test;
 - that no e-mails arrive.
 
-Did you find a way to see how somebody voted, or who wrote a question without a name? Do not put it in the form or a group chat. [Report it privately](https://github.com/Piratepie/GA-app/security/advisories/new), or tell only the organiser.
+Did you find a way to see how somebody voted, or who wrote an appreciation without a name? Do not put it in the form or a group chat. [Report it privately](https://github.com/Piratepie/GA-app/security/advisories/new), or tell only the organiser.
 
 ## What happens with it
 
-A person reads everything. We put the problems on the [public list](https://github.com/Piratepie/GA-app/issues) in our own words and without your name. What stops people from voting or speaking goes first. We cannot build every idea, and as volunteers we cannot say when something is ready.
+A person reads everything. We put the problems on the [public list](https://github.com/Piratepie/GA-app/issues) in our own words and without your name. What stops people from voting or asking goes first. We cannot build every idea, and as volunteers we cannot say when something is ready.
 
 ## Try it alone
 

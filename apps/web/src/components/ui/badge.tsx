@@ -5,16 +5,16 @@ import { CATEGORY_COLOR_STYLES } from '@/lib/categoryColors';
 import { cn } from '@/lib/cn';
 
 const badgeVariants = cva(
-  'inline-flex min-w-0 max-w-full items-center gap-1 rounded-sm border px-2 py-0.5 text-sm leading-5 font-bold wrap-anywhere [&>svg]:shrink-0',
+  'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-control border px-2 text-sm leading-[1.375rem] font-semibold wrap-anywhere [&>svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-esn-dark-blue text-white',
-        secondary: 'border-transparent bg-track text-foreground',
-        outline: 'border-transparent bg-track text-foreground',
-        destructive: 'border-transparent bg-destructive text-destructive-foreground',
-        warning: 'border-transparent bg-esn-orange text-black',
-        success: 'border-transparent bg-esn-green text-black',
+        default: 'border-accent-foreground/20 bg-accent-surface text-accent-foreground',
+        secondary: 'border-border bg-surface text-muted-foreground',
+        outline: 'border-border bg-surface text-muted-foreground',
+        destructive: 'border-danger/25 bg-danger-surface text-danger',
+        warning: 'border-warning/25 bg-warning-surface text-warning',
+        success: 'border-success/25 bg-success-surface text-success',
       },
     },
     defaultVariants: {
@@ -23,10 +23,19 @@ const badgeVariants = cva(
   },
 );
 
-interface BadgeProps extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
+interface BadgeProps extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {
+  /** For something that goes on right now, such as an open vote. */
+  isLive?: boolean;
+}
 
-export function Badge({ className, variant, ...props }: BadgeProps) {
-  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
+/** The state of something, in a pale colour, so that it never looks like a button. */
+export function Badge({ className, variant, isLive = false, children, ...props }: BadgeProps) {
+  return (
+    <span className={cn(badgeVariants({ variant }), className)} {...props}>
+      {isLive && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />}
+      {children}
+    </span>
+  );
 }
 
 export function CategoryBadge({ color, name }: { color: CategoryColor; name: string }) {

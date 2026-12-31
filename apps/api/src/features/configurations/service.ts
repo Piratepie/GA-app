@@ -129,8 +129,6 @@ export class ConfigurationsService {
       ...buildPublicProjection(config, this.env),
       administrators: roles.administrators,
       teamAdministrators,
-      dashboardManagers: roles.dashboardManagers,
-      opportunitiesManagers: roles.opportunitiesManagers,
       bannedUsers: roles.bannedUsers,
       allowedCountries: config.allowedCountries,
       allowedSections: config.allowedSections,
@@ -151,8 +149,6 @@ export class ConfigurationsService {
   async updateConfiguration(input: UpdateConfigurationInput): Promise<AdminConfiguration> {
     const {
       administrators,
-      dashboardManagers,
-      opportunitiesManagers,
       bannedUsers,
       allowedCountries,
       allowedSections,
@@ -171,10 +167,8 @@ export class ConfigurationsService {
     const banned = normalizePeople(bannedUsers);
     await this.repo.updateConfiguration(
       {
-        isAdmin: normalizePeople(administrators),
-        isDashboardManager: normalizePeople(dashboardManagers),
-        isOpportunitiesManager: normalizePeople(opportunitiesManagers),
-        isBanned: banned,
+        administrators: normalizePeople(administrators),
+        bannedUsers: banned,
       },
       (current) => {
         const enabledLanguages = settings.enabledLanguages ?? current.enabledLanguages;

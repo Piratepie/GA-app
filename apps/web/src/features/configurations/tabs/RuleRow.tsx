@@ -10,7 +10,6 @@ const EXPLAINED = [
   'maxProxies',
   'delegationDocumentRequired',
   'equalVoteShare',
-  'speakingSeconds',
   'minutesDays',
 ] as const satisfies readonly (keyof GaRules)[];
 

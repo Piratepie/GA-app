@@ -14,7 +14,7 @@ import {
   futureIso,
   loginAs,
   PERSONAS,
-  patchConfig,
+  setRoleMember,
   test,
   uniqueRunId,
   withConfigBackup,
@@ -29,35 +29,29 @@ test.describe
     }) => {
       const runId = uniqueRunId('s16');
 
-      await withConfigBackup(adminClient, async (orig) => {
+      await withConfigBackup(adminClient, async () => {
         const targetClient = await clientAs('delegateIT', 'cas');
         const observerClient = await clientAs('delegateNL');
 
         // Step 1: Verify initial permissions via CAS session
         const meInitial = await targetClient.get<AuthUserDto>('/api/v1/auth/me');
         expect(meInitial.status).toBe(200);
-        expect(meInitial.body.isDashboardManager).toBe(false);
+        expect(meInitial.body.permissions).toEqual([]);
         expect(meInitial.body.isBanned).toBe(false);
 
         // Step 2: Live grant of Dashboard Manager role without re-login
-        const grantRes = await patchConfig(adminClient, {
-          dashboardManagers: [...orig.dashboardManagers, PERSONAS.delegateIT.id],
-        });
-        expect(grantRes.status).toBe(200);
+        await setRoleMember(adminClient, 'role-dashboard-managers', PERSONAS.delegateIT.id, true);
 
         const meGranted = await targetClient.get<AuthUserDto>('/api/v1/auth/me');
         expect(meGranted.status).toBe(200);
-        expect(meGranted.body.isDashboardManager).toBe(true);
+        expect(meGranted.body.permissions).toContain('dashboard.manage');
 
         // Step 3: Live revocation of Dashboard Manager role without re-login
-        const revokeRes = await patchConfig(adminClient, {
-          dashboardManagers: [...orig.dashboardManagers],
-        });
-        expect(revokeRes.status).toBe(200);
+        await setRoleMember(adminClient, 'role-dashboard-managers', PERSONAS.delegateIT.id, false);
 
         const meRevoked = await targetClient.get<AuthUserDto>('/api/v1/auth/me');
         expect(meRevoked.status).toBe(200);
-        expect(meRevoked.body.isDashboardManager).toBe(false);
+        expect(meRevoked.body.permissions).toEqual([]);
 
         const deniedImg = await targetClient.uploadMultipart('/api/v1/media/images', {
           file: { name: 'denied.png', mimeType: 'image/png', buffer: createPngBuffer(32, 32) },
@@ -145,9 +139,9 @@ test.describe
 
           // Target posts anonymous live message + observer posts a normal message
           const seedMsg = await observerClient.post<{ id: string }>(
-            `/api/v1/topics/${topic.id}/messages`,
+            `/api/v1/topics/${topic.id}/posts`,
             {
-              type: 'QUESTION',
+              kind: 'QUESTION',
               summary: `Constructive Q ${runId}`,
               text: 'Valid question',
               anonymous: false,
@@ -156,18 +150,17 @@ test.describe
           expect(seedMsg.status).toBe(201);
 
           const anonMsg = await targetClient.post<{ id: string }>(
-            `/api/v1/topics/${topic.id}/messages`,
+            `/api/v1/topics/${topic.id}/posts`,
             {
-              type: 'QUESTION',
-              summary: `Disruptive Anon ${runId}`,
-              text: 'Rule violation',
+              kind: 'APPRECIATION',
+              text: `Disruptive Anon ${runId}`,
               anonymous: true,
             },
           );
           expect(anonMsg.status).toBe(201);
 
           await loginAs(obsPage, PERSONAS.delegateNL.id);
-          await obsPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
+          await obsPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}`);
           await expect(obsPage.getByText(`Disruptive Anon ${runId}`)).toBeVisible();
           const obsHtml = await obsPage.content();
           expect(obsHtml).not.toContain('authorUserId');
@@ -176,7 +169,7 @@ test.describe
 
           // Atomic delete-and-ban on the anonymous message
           const banRes = await adminClient.post(
-            `/api/v1/topics/${topic.id}/messages/${anonMsg.body.id}/delete-and-ban`,
+            `/api/v1/topics/${topic.id}/posts/${anonMsg.body.id}/delete-and-ban`,
           );
           expect(banRes.status).toBe(200);
           await expect(obsPage.getByText(`Disruptive Anon ${runId}`)).toHaveCount(0, {
@@ -191,8 +184,8 @@ test.describe
           // Blocked from posting signed/anonymous messages and upvoting
           expect(
             (
-              await targetClient.post(`/api/v1/topics/${topic.id}/messages`, {
-                type: 'QUESTION',
+              await targetClient.post(`/api/v1/topics/${topic.id}/posts`, {
+                kind: 'QUESTION',
                 summary: 'Signed while banned',
                 text: 'Blocked',
                 anonymous: false,
@@ -201,10 +194,9 @@ test.describe
           ).toBe(403);
           expect(
             (
-              await targetClient.post(`/api/v1/topics/${topic.id}/messages`, {
-                type: 'QUESTION',
-                summary: 'Anon while banned',
-                text: 'Blocked',
+              await targetClient.post(`/api/v1/topics/${topic.id}/posts`, {
+                kind: 'APPRECIATION',
+                text: 'Anon while banned',
                 anonymous: true,
               })
             ).status,
@@ -212,13 +204,13 @@ test.describe
           expect(
             (
               await targetClient.post(
-                `/api/v1/topics/${topic.id}/messages/${seedMsg.body.id}/upvotes`,
+                `/api/v1/topics/${topic.id}/posts/${seedMsg.body.id}/reactions`,
               )
             ).status,
           ).toBe(403);
 
           // Retains read access to Live Wall
-          const readWhileBanned = await targetClient.get(`/api/v1/topics/${topic.id}/messages`);
+          const readWhileBanned = await targetClient.get(`/api/v1/topics/${topic.id}/posts`);
           expect(readWhileBanned.status).toBe(200);
 
           // Retains statutory voting seat access on mobile 390x844

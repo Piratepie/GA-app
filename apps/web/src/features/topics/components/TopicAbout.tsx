@@ -6,15 +6,18 @@ import { Section } from '@/components/layout/Section';
 import { RichText } from '@/components/ui/rich-text';
 import { LinkedDates } from '@/features/calendar';
 import { useRelatedTopics } from '../queries';
-import { Subjects } from './Subjects';
 
-/** What a topic is about: its text, its people and its files. It comes before the questions. */
+/** What a topic is about: its text and its files. The people are at the top of the page. */
 export function TopicAbout({ topic }: { topic: TopicDto }) {
   const { t } = useTranslation();
   return (
-    <div className="space-y-5 empty:hidden">
-      <RichText html={topic.content} />
-      {topic.subjects.length > 0 && <Subjects subjects={topic.subjects} />}
+    // The files stand beside the text, above the second column of the messages.
+    <div className="grid gap-x-12 gap-y-5 empty:hidden lg:grid-cols-2">
+      {topic.content && (
+        <Section title={t('common.description')}>
+          <RichText html={topic.content} />
+        </Section>
+      )}
       {topic.attachments.length > 0 && (
         <Section title={t('attachments.title')}>
           <AttachmentList attachments={topic.attachments} />
@@ -46,7 +49,7 @@ export function TopicLinks({ topic }: { topic: TopicDto }) {
           </ul>
         </Section>
       )}
-      <LinkedDates type="TOPIC" id={topic.id} name={topic.name} />
+      <LinkedDates type="TOPIC" id={topic.id} name={topic.name} isReadOnly />
     </>
   );
 }

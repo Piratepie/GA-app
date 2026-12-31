@@ -89,9 +89,8 @@ export function ActivityCard({ activity }: { activity: StatisticsOverviewDto['ac
   const isUsed: Record<keyof typeof activity, boolean> = {
     questions: !config.hideQATopics,
     answers: !config.hideQATopics,
-    liveMessages: !config.hideQATopics,
+    appreciations: !config.hideQATopics,
     upvotes: !config.hideQATopics,
-    floorRequests: !config.hideAgenda,
     proposals: !config.hideProposals,
     applications: !config.hideOpportunities,
   };

@@ -6,23 +6,21 @@ import {
   isEntityDraft,
   type NotificationEvent,
   type PaginationQuery,
-  type RoleMapping,
   type TopicDto,
   type TopicSort,
   type TopicSubjectInput,
   type TopicSummaryDto,
   type TopicsListDto,
   type UpdateTopicInput,
-  type UserRole,
 } from '@ga-app/shared';
 import {
   assertPublicAttachments,
   buildAttachments,
   toAttachmentDto,
 } from '../../core/attachments.js';
-import { parseRoleMapping } from '../../core/auth/index.js';
 import { iso, toDate } from '../../core/dates.js';
-import { ensureUserStubs, fullName } from '../../core/db/users.js';
+import { ensureUserStubs, fullName, nameUserStubs } from '../../core/db/users.js';
+import { mayAskProcedural } from '../../core/delegations.js';
 import { badRequest, conflict, notFound } from '../../core/errors.js';
 import { sanitizeRichText } from '../../core/html.js';
 import { planJob } from '../../core/jobs/plan.js';
@@ -32,7 +30,7 @@ import { assertOpensBeforeClosing, planOpening } from '../../core/planned-openin
 import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { Prisma, Topic } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
-import { type Actor, toSummaryDto } from './mappers.js';
+import { type Actor, topicEnd, toSummaryDto } from './mappers.js';
 import type { TopicRow, TopicsRepository } from './repository.js';
 
 export const TOPICS_SWEEP_JOB = 'topics-sweep';
@@ -94,23 +92,30 @@ export class TopicsService {
 
   async get(id: string, actor: Actor): Promise<TopicDto> {
     const topic = await this.requireVisible(id, actor);
-    const [attachments, roleMap] = await Promise.all([
-      this.repo.listAttachments(id),
-      this.getRoleMap(),
-    ]);
+    const attachments = await this.repo.listAttachments(id);
     const now = new Date();
     return {
       ...toSummaryDto(topic, actor, now),
       content: topic.content,
-      rolesAbleToInteract: topic.rolesAbleToInteract as UserRole[],
       acceptAnswersUntil: iso(topic.acceptAnswersUntil),
       mustBeSigned: topic.mustBeSigned,
       appreciations: topic.appreciations,
+      endsAt: iso(topicEnd(topic)),
+      now: iso(now),
       attachments: attachments.map(toAttachmentDto),
-      canPost: canPost(topic, actor, roleMap, now),
-      canReact: canReact(topic, actor, roleMap, now),
+      canPost: canPost(topic, actor, now),
+      canAskProcedural: await this.canAskProcedural(topic, actor, now),
+      canReact: canReact(topic, actor, now),
       canAnswer: canAnswer(topic, actor, now),
     };
+  }
+
+  /** By whoever may propose at the event. Always possible, so also while the topic is closed. */
+  async canAskProcedural(topic: TopicRow, actor: Actor, now: Date): Promise<boolean> {
+    return (
+      canReact(topic, actor, now) &&
+      (await mayAskProcedural(this.deps.prisma, topic.eventId, actor))
+    );
   }
 
   async view(id: string, user: CurrentUser): Promise<TopicDto> {
@@ -119,23 +124,19 @@ export class TopicsService {
     return topic;
   }
 
-  async getRoleMap(): Promise<RoleMapping> {
-    return parseRoleMapping((await this.repo.getDefaults())?.roleMapping);
-  }
-
   // --- Editing ---------------------------------------------------------------------------------
 
   async create(input: CreateTopicInput, actor: Actor): Promise<TopicDto> {
-    if (input.type === 'STANDARD') assertHasSubjects(input.subjects);
+    assertHasSubjects(input.subjects);
     assertDates(input.willCloseAt, input.acceptAnswersUntil);
     const plan = planOpening(toDate(input.willOpenAt), null, {
-      opensByHand: input.type === 'LIVE',
+      opensByHand: input.opensByHand,
     });
     assertOpensBeforeClosing(plan.willOpenAt ?? null, toDate(input.willCloseAt) ?? null);
     await this.assertCategoryAndEvent(input.categoryId, input.eventId);
     await assertPublicAttachments(this.deps.prisma, input.attachments);
 
-    const { subjects, attachments, categoryId, eventId, ...fields } = input;
+    const { subjects, attachments, categoryId, eventId, opensByHand, ...fields } = input;
     const id = await this.repo.createTopic({
       ...fields,
       content: sanitizeRichText(input.content),
@@ -143,8 +144,7 @@ export class TopicsService {
       willCloseAt: toDate(input.willCloseAt),
       acceptAnswersUntil: toDate(input.acceptAnswersUntil),
       shouldBeLiveAt: toDate(input.shouldBeLiveAt),
-      // A live topic is prepared in advance and opened by the chair during the plenary.
-      closedAt: input.type === 'LIVE' ? new Date() : null,
+      closedAt: opensByHand ? new Date() : null,
       ...plan,
       category: { connect: { id: categoryId } },
       event: { connect: { id: eventId } },
@@ -157,7 +157,7 @@ export class TopicsService {
 
   async update(id: string, input: UpdateTopicInput, actor: Actor): Promise<TopicDto> {
     const topic = await this.requireVisible(id, actor);
-    if (input.subjects && topic.type === 'STANDARD') assertHasSubjects(input.subjects);
+    if (input.subjects) assertHasSubjects(input.subjects);
     assertDates(
       input.willCloseAt === undefined ? iso(topic.willCloseAt) : input.willCloseAt,
       input.acceptAnswersUntil === undefined
@@ -165,18 +165,28 @@ export class TopicsService {
         : input.acceptAnswersUntil,
     );
     const plan = planOpening(toDate(input.willOpenAt), topic, {
-      opensByHand: topic.type === 'LIVE',
+      opensByHand: input.opensByHand ?? false,
     });
+    const willOpen = plan.willOpenAt === undefined ? topic.willOpenAt : plan.willOpenAt;
+    // Once people could read it, opening and closing are steps of their own.
+    if (input.opensByHand !== undefined && isEntityDraft(topic) && !willOpen) {
+      plan.closedAt = input.opensByHand ? (topic.closedAt ?? new Date()) : null;
+    }
     const willCloseAt = toDate(input.willCloseAt);
-    assertOpensBeforeClosing(
-      plan.willOpenAt === undefined ? topic.willOpenAt : plan.willOpenAt,
-      willCloseAt === undefined ? topic.willCloseAt : willCloseAt,
-    );
+    assertOpensBeforeClosing(willOpen, willCloseAt === undefined ? topic.willCloseAt : willCloseAt);
     await this.assertCategoryAndEvent(input.categoryId, input.eventId);
     if (input.attachments) await assertPublicAttachments(this.deps.prisma, input.attachments);
     const before = await this.readable(topic);
 
-    const { subjects, attachments, categoryId, eventId, willOpenAt: _, ...fields } = input;
+    const {
+      subjects,
+      attachments,
+      categoryId,
+      eventId,
+      willOpenAt: _planned,
+      opensByHand: _byHand,
+      ...fields
+    } = input;
     await this.repo.updateTopic(id, {
       ...fields,
       ...(input.content === undefined ? {} : { content: sanitizeRichText(input.content) }),
@@ -249,13 +259,14 @@ export class TopicsService {
   }
 
   async delete(id: string, actor: Actor): Promise<void> {
-    await this.requireVisible(id, actor);
+    const { eventId } = await this.requireVisible(id, actor);
     await this.repo.deleteTopic(id);
     await this.deps.notifier.forget({ type: 'topic', id });
     this.publish(id, 'topic.deleted');
+    this.tellAgenda(eventId);
   }
 
-  /** Copies the setup to a new draft, without questions, messages or dates. */
+  /** Copies the setup to a new draft, without what people wrote and without dates. */
   async duplicate(id: string, actor: Actor): Promise<TopicDto> {
     const source = await this.get(id, actor);
     const base = `${source.name} (copy)`;
@@ -268,16 +279,17 @@ export class TopicsService {
         eventId: source.eventId,
         publishedSince: null,
         willOpenAt: null,
+        opensByHand: source.isClosed,
         willCloseAt: null,
         acceptAnswersUntil: null,
         shouldBeLiveAt: null,
-        rolesAbleToInteract: source.rolesAbleToInteract,
         mustBeSigned: source.mustBeSigned,
         appreciations: source.appreciations,
         subjects: source.subjects.map(({ type, userId, name, email }) => ({
           type,
           userId,
-          name,
+          // The account of a person has the name, maybe a newer one than this topic.
+          name: userId ? '' : name,
           email,
         })),
         attachments: source.attachments.map(({ mediaFileId, label }) => ({ mediaFileId, label })),
@@ -314,6 +326,11 @@ export class TopicsService {
     this.deps.realtime.publish(realtimeChannels.topic(topicId), event, { topicId, ...payload });
   }
 
+  /** The agenda lists the procedural questions of every topic of the event. */
+  tellAgenda(eventId: string): void {
+    this.deps.realtime.publish(realtimeChannels.agenda(eventId), 'questions.updated', { eventId });
+  }
+
   /** Without an actor when the app did it by itself. */
   async notifyFollowers(topic: Topic, event: NotificationEvent, actor?: Actor): Promise<void> {
     // A topic can become a draft again after people started to follow it.
@@ -327,7 +344,7 @@ export class TopicsService {
     });
   }
 
-  /** What followers read. A change to dates or roles alone is not news. */
+  /** What followers read. A change to dates or people alone is not news. */
   private async readable({ id, name, content }: Topic): Promise<string> {
     const attachments = await this.repo.listAttachments(id);
     return JSON.stringify([name, content, attachments.map((entry) => entry.mediaFileId)]);
@@ -336,6 +353,7 @@ export class TopicsService {
   private async afterChange(id: string, actor: Actor): Promise<TopicDto> {
     const topic = await this.get(id, actor);
     this.publish(id, 'topic.updated');
+    this.tellAgenda(topic.eventId);
     if (!topic.isDraft) {
       for (const { userId } of topic.subjects) {
         if (userId) await this.deps.badges.awardIfEligible(userId, 'RISING_STAR');
@@ -355,6 +373,10 @@ export class TopicsService {
   ): Promise<Prisma.TopicSubjectCreateWithoutTopicInput[]> {
     const userIds = subjects.flatMap((s) => (s.type === 'USER' && s.userId ? [s.userId] : []));
     await ensureUserStubs(this.deps.prisma, userIds);
+    await nameUserStubs(
+      this.deps.prisma,
+      new Map(subjects.flatMap(({ userId, name }) => (userId && name ? [[userId, name]] : []))),
+    );
     const users = new Map((await this.repo.findUsers(userIds)).map((user) => [user.id, user]));
     return subjects.map((subject, sortOrder) => {
       const user = subject.type === 'USER' ? users.get(subject.userId ?? '') : undefined;
@@ -397,25 +419,19 @@ function assertDates(willCloseAt: string | null, acceptAnswersUntil: string | nu
   }
 }
 
-// --- Rules shared by questions and live messages --------------------------------------------------
+// --- Who can do what -----------------------------------------------------------------------------
 
-export function canPost(topic: Topic, actor: Actor, roleMap: RoleMapping, now: Date): boolean {
-  return canUserInteract(actor, topic.rolesAbleToInteract as UserRole[], topic, now, roleMap);
+export function canPost(topic: Topic, actor: Actor, now: Date): boolean {
+  return canUserInteract(actor, topic, now);
 }
 
 /** Upvotes and claps stay possible after a topic closed, until it is archived. */
-export function canReact(topic: Topic, actor: Actor, roleMap: RoleMapping, now: Date): boolean {
-  const { publishedSince, archivedAt } = topic;
-  return canPost(
-    { ...topic, publishedSince, archivedAt, willOpenAt: null, closedAt: null, willCloseAt: null },
-    actor,
-    roleMap,
-    now,
-  );
+export function canReact(topic: Topic, actor: Actor, now: Date): boolean {
+  return canPost({ ...topic, willOpenAt: null, closedAt: null, willCloseAt: null }, actor, now);
 }
 
 export function canAnswer(topic: TopicRow, actor: Actor, now: Date): boolean {
   const subjectIds = topic.subjects.flatMap((subject) => subject.userId ?? []);
-  const user = { id: actor.id, mayActForAll: actor.permissions.has('topics.answer') };
+  const user = { id: actor.id, mayActForAll: actor.permissions.has('topics.manage') };
   return !actor.isBanned && canAnswerQuestion(topic, subjectIds, user, now);
 }

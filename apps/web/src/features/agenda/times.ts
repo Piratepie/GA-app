@@ -45,15 +45,11 @@ export function itemState(
   return isDone ? ItemState.Done : ItemState.ToCome;
 }
 
-/** How many minutes an item really took, or takes until now. Null when it never started. */
-export function itemMinutes(
-  { startedAt, doneAt }: Pick<AgendaItemDto, 'startedAt' | 'doneAt'>,
-  isCurrent: boolean,
-  now: string,
-): number | null {
-  const end = isCurrent ? now : doneAt;
-  if (!startedAt || !end || end < startedAt) return null;
-  return Math.round((Date.parse(end) - Date.parse(startedAt)) / 60_000);
+/** In seconds: how long an item takes already, how long it was planned, and how much it is over. */
+export function itemClock(startedAt: string, minutes: number | null, now: number) {
+  const taken = Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000));
+  const planned = minutes === null ? null : minutes * 60;
+  return { taken, planned, difference: planned === null ? null : taken - planned };
 }
 
 /** More than this is no delay: the item was taken up on another day, or to try the app out. */

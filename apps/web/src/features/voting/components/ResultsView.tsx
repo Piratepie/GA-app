@@ -2,7 +2,6 @@ import { type BallotResultDto, lacksQuorum, type VotingResultsDto } from '@ga-ap
 import { CheckCircle2, Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { DetailDialog } from '@/components/ui/detail-dialog';
 import { Figures } from '@/components/ui/figures';
 import { apiUrl } from '@/lib/basePath';
@@ -185,11 +184,11 @@ export function ResultsView({ results }: { results: VotingResultsDto }) {
           </DetailDialog>
         </div>
       )}
-      <div className="space-y-4 empty:hidden">
+      <div className="space-y-8 empty:hidden">
         {results.ballots.map((ballot) => (
-          <Card key={ballot.ballotId}>
+          <div key={ballot.ballotId}>
             <BallotResult ballot={ballot} isWithoutQuorum={lacksQuorum(results.quorum)} />
-          </Card>
+          </div>
         ))}
       </div>
     </section>

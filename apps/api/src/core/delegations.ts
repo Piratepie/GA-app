@@ -1,6 +1,7 @@
 import { findVoter, type RoleMapping, resolveAppRoles, type UserRole } from '@ga-app/shared';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { fullName, USER_SUMMARY_SELECT } from './db/users.js';
+import type { CurrentUser } from './permissions/index.js';
 
 /** Statutes 19.1b and 38.4: they cannot be a delegate and cannot hold a proxy. */
 const EXCLUDED_ROLES: readonly UserRole[] = [
@@ -65,4 +66,16 @@ export async function isConfirmedDelegate(
     select: { id: true },
   });
   return found !== null;
+}
+
+/** Confirmed delegates of the event, and whoever has the permission (Statutes 34.4). */
+export async function mayAskProcedural(
+  db: PrismaClient,
+  eventId: string,
+  actor: Pick<CurrentUser, 'id' | 'permissions' | 'isBanned'>,
+): Promise<boolean> {
+  if (actor.isBanned) return false;
+  return (
+    actor.permissions.has('agenda.propose') || (await isConfirmedDelegate(db, eventId, actor.id))
+  );
 }

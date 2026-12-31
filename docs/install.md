@@ -83,7 +83,7 @@ This is advice. Your organisation decides how it runs its assembly.
 We strongly advise this before your first assembly with the app, a few weeks ahead, so that there is time to solve what you find. The people who will run it can start alone, with **Settings > Assembly > Events > Rehearsal**. After that, invite a few of the people who will vote:
 
 - Let everybody use their own phone, with both iPhones and Android phones among them, and sign in with their own account.
-- Go through the agenda, the roll call, the speakers' list, a point of order, an open vote and a secret vote, on the projector too.
+- Go through the agenda, the roll call, a question, a procedural question, an open vote and a secret vote, on the projector too.
 - Let the chair lead without help from somebody technical.
 - Delete the practice votes afterwards, or keep them out of the register of decisions.
 

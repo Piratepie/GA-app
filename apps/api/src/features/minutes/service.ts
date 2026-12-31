@@ -12,6 +12,7 @@ import type { AppDeps } from '../../types.js';
 import {
   type MinutesItem,
   type MinutesProposal,
+  type MinutesQuestion,
   type MinutesVote,
   minutesBlocks,
 } from './document.js';
@@ -22,6 +23,7 @@ export type VoteRecordsReader = (
 ) => Promise<Array<MinutesVote & { isVisible: boolean }>>;
 
 type ItemRow = MinutesEvent['agendaItems'][number];
+type QuestionRow = NonNullable<ItemRow['topic']>['posts'][number];
 type ProposalRow = MinutesEvent['proposals'][number];
 
 export class MinutesService {
@@ -69,7 +71,10 @@ export class MinutesService {
           topic: topic?.name
             ? { name: topic.name, url: webUrl(this.deps, `/topics/${topic.id}`) }
             : null,
-          speakers: item.speakers.map((row) => toSpeaker(row, config.usersOriginDisplay)),
+          // Whoever may not see the topic yet does not see its questions either.
+          questions: topic?.name
+            ? (item.topic?.posts ?? []).map((row) => toQuestion(row, config.usersOriginDisplay))
+            : [],
         };
       }),
       proposals: event.proposals
@@ -81,24 +86,17 @@ export class MinutesService {
   }
 }
 
-function toSpeaker(
-  row: ItemRow['speakers'][number],
+function toQuestion(
+  { author, isAnonymous, isProcedural, summary, text }: QuestionRow,
   display: UsersOriginDisplay,
-): MinutesItem['speakers'][number] {
-  const user = row.user && toUserSummary(row.user);
-  const origins = {
-    country: [user?.country],
-    section: [user?.section],
-    both: [user?.section, user?.country],
-  }[display];
+): MinutesQuestion {
+  const { name, section, country } = toUserSummary(author);
+  const origins = { country: [country], section: [section], both: [section, country] }[display];
   return {
-    name: user?.name ?? row.guestName ?? '',
-    origin: origins.filter(Boolean).join(', '),
-    type: row.type,
-    kind: row.kind,
-    title: row.title,
-    coveredBy: row.coveredBy,
-    context: row.context,
+    askedBy: isAnonymous ? 'Anonymous' : [name, ...origins].filter(Boolean).join(' - '),
+    isProcedural,
+    title: summary ?? '',
+    text,
   };
 }
 

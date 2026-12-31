@@ -6,7 +6,7 @@ import {
   agendaTimes,
   currentAndNext,
   daySummary,
-  itemMinutes,
+  itemClock,
   itemTimes,
 } from './times';
 
@@ -216,16 +216,23 @@ describe('an agenda without any planned time', () => {
   });
 });
 
-describe('itemMinutes', () => {
-  const started = { startedAt: nine, doneAt: null };
+describe('itemClock', () => {
+  const at = (time: string) => Date.parse(`2027-05-01T${time}.000Z`);
 
-  it('counts until the end, or until now for the current item', () => {
-    expect(itemMinutes(started, true, noon)).toBe(180);
-    expect(itemMinutes({ ...started, doneAt: '2027-05-01T09:20:00.000Z' }, false, noon)).toBe(20);
+  it('says how much longer or shorter than planned an item takes', () => {
+    expect(itemClock(nine, 10, at('09:12:30'))).toEqual({
+      taken: 750,
+      planned: 600,
+      difference: 150,
+    });
+    expect(itemClock(nine, 10, at('09:04:00')).difference).toBe(-360);
   });
 
-  it('does not know it for an item that never started or never ended', () => {
-    expect(itemMinutes({ startedAt: null, doneAt: nine }, false, noon)).toBeNull();
-    expect(itemMinutes(started, false, noon)).toBeNull();
+  it('has no difference without a planned time, and never runs backwards', () => {
+    expect(itemClock(nine, null, at('08:59:58'))).toEqual({
+      taken: 0,
+      planned: null,
+      difference: null,
+    });
   });
 });

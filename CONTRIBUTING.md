@@ -104,7 +104,7 @@ pnpm dev:infra:down
 ## 2. Git Workflow & Branching Conventions
 
 - **Never commit directly to `main`.** Create a clearly named branch for every change:
-  - Features: `feat/<short-name>` (e.g., `feat/speakers-list`)
+  - Features: `feat/<short-name>` (e.g., `feat/live-stream`)
   - Tests: `test/<short-name>`
   - Documentation: `docs/<short-name>`
   - Bug fixes / chores: `fix/<short-name>`, `chore/<short-name>`

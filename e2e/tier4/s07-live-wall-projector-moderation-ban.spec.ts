@@ -54,11 +54,11 @@ test.describe
 
         try {
           await loginAs(projPage, PERSONAS.admin.id);
-          await projPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live/projector`);
+          await projPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/projector`);
           await assertWcagAA(projPage, 'S07 Live Wall Projector 1920x1080');
 
           await loginAs(nlPage, PERSONAS.delegateNL.id);
-          await nlPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}/live`);
+          await nlPage.goto(`${e2eEnv.baseUrl}/topics/${topic.id}`);
           await assertWcagAA(nlPage, 'S07 Live Wall Mobile');
           expect(
             await nlPage.evaluate(
@@ -67,9 +67,9 @@ test.describe
           ).toBe(true);
 
           const signedMsg = await nlClient.post<{ id: string }>(
-            `/api/v1/topics/${topic.id}/messages`,
+            `/api/v1/topics/${topic.id}/posts`,
             {
-              type: 'QUESTION',
+              kind: 'QUESTION',
               summary: `Signed Q ${runId}`,
               text: 'Plenary question',
               anonymous: false,
@@ -77,11 +77,10 @@ test.describe
           );
           expect(signedMsg.status).toBe(201);
           const anonMsg = await targetClient.post<{ id: string }>(
-            `/api/v1/topics/${topic.id}/messages`,
+            `/api/v1/topics/${topic.id}/posts`,
             {
-              type: 'QUESTION',
-              summary: `Abusive Anon ${runId}`,
-              text: 'Disruptive content',
+              kind: 'APPRECIATION',
+              text: `Abusive Anon ${runId}`,
               anonymous: true,
             },
           );
@@ -94,14 +93,14 @@ test.describe
           expect(
             (
               await adminClient.post(
-                `/api/v1/topics/${topic.id}/messages/${signedMsg.body.id}/mark-complete`,
+                `/api/v1/topics/${topic.id}/posts/${signedMsg.body.id}/mark-complete`,
               )
             ).status,
           ).toBe(200);
           expect(
             (
               await adminClient.post(
-                `/api/v1/topics/${topic.id}/messages/${signedMsg.body.id}/undo-complete`,
+                `/api/v1/topics/${topic.id}/posts/${signedMsg.body.id}/undo-complete`,
               )
             ).status,
           ).toBe(200);
@@ -109,7 +108,7 @@ test.describe
           expect(
             (
               await adminClient.post(
-                `/api/v1/topics/${topic.id}/messages/${anonMsg.body.id}/delete-and-ban`,
+                `/api/v1/topics/${topic.id}/posts/${anonMsg.body.id}/delete-and-ban`,
               )
             ).status,
           ).toBe(200);
@@ -117,8 +116,8 @@ test.describe
             timeout: 2_000,
           });
 
-          const blocked = await targetClient.post(`/api/v1/topics/${topic.id}/messages`, {
-            type: 'QUESTION',
+          const blocked = await targetClient.post(`/api/v1/topics/${topic.id}/posts`, {
+            kind: 'QUESTION',
             summary: 'After ban',
             text: 'Should fail',
             anonymous: false,

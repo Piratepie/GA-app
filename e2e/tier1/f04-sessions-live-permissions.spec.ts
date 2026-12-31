@@ -14,7 +14,7 @@ import {
 
 test.describe
   .serial('Tier 1 — F04: Session Management & Live Permissions', () => {
-    test('T1-F04-01: GET /api/v1/auth/me returns complete profile and live boolean role flags @m1', async ({
+    test('T1-F04-01: GET /api/v1/auth/me returns complete profile and live permissions @m1', async ({
       clientAs,
     }) => {
       const dashClient = await clientAs('dashboardMgr');
@@ -28,8 +28,7 @@ test.describe
       expect(res.body.country).toBe(PERSONAS.dashboardMgr.country);
       expect(Array.isArray(res.body.roles)).toBe(true);
       expect(res.body.isAdmin).toBe(false);
-      expect(res.body.isDashboardManager).toBe(true);
-      expect(res.body.isOpportunitiesManager).toBe(false);
+      expect(res.body.permissions).toContain('dashboard.manage');
       expect(res.body.isBanned).toBe(false);
     });
 

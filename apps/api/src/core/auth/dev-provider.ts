@@ -24,12 +24,10 @@ export class DevProvider {
         country: true,
         section: true,
         isAdmin: true,
-        isDashboardManager: true,
-        isOpportunitiesManager: true,
-        isBanned: true,
+        bannedAt: true,
       },
     });
-    return users;
+    return users.map(({ bannedAt, ...user }) => ({ ...user, isBanned: bannedAt !== null }));
   }
 
   async resolveUserProfile(prisma: PrismaClient, userId: string): Promise<AuthenticatedProfile> {

@@ -24,12 +24,12 @@ Write a comment only for what the code cannot say: a reason, a rule from the Sta
 
 ```ts
 // Says what the next line already says
-// Check if the list is closed
-if (item.isListClosed && !isResponse) throw listClosed();
+// Check if the topic is closed
+if (topic.isClosed && !isProcedural) throw topicClosed();
 
 // Says why
-// A closed list takes no new speakers, but somebody who is named may always respond.
-if (item.isListClosed && !isResponse) throw listClosed();
+// A closed topic takes no new questions, but one about the procedure is always possible.
+if (topic.isClosed && !isProcedural) throw topicClosed();
 ```
 
 When you change code, read the comments around it too. A comment that is wrong is worse than none. Leave out how the code used to be and which request led to it: that belongs in the commit.

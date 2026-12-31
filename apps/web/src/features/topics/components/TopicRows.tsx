@@ -1,94 +1,177 @@
-import { type TopicSummaryDto, TopicType } from '@ga-app/shared';
+import type { TopicSummaryDto } from '@ga-app/shared';
+import { ArrowRight } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
-import { Avatar } from '@/components/ui/avatar';
-import { LiveDot, Rows, rowLink } from '@/components/ui/rows';
+import { Cell, type Column, Rows, RowTitle } from '@/components/ui/rows';
+import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/cn';
-import { isTopicOpen } from '../domain/topic';
+import { formatDateTime, formatWeekday } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
+import { isLiveNow, nextSort, type TopicSort, topicMoment } from '../domain/topic';
 import { CategoryLabel } from './CategoryLabel';
+import { TopicSelection } from './TopicSelection';
 import { TopicStatusBadge } from './TopicStatusBadge';
-import { useNextMoment } from './useNextMoment';
 
-/** Shown next to each other; the others are counted. */
-const MAX_FACES = 3;
+const COLUMNS =
+  'lg:grid-cols-[minmax(0,1fr)_7rem_7rem_6rem_7rem_6rem] xl:grid-cols-[minmax(0,1fr)_7.5rem_9rem_6rem_9rem_9.5rem]';
 
-/** Topics in columns: what, which kind, about whom, what goes on, and whether it is open. */
+/**
+ * Topics in columns: what, the category, about whom, how many questions, when, and whether it is open. Whoever
+ * manages topics can select some, and open, close, archive or delete them together.
+ */
 export function TopicRows({
   topics,
-  showEvent = true,
+  currentEventId,
+  sort,
+  onSort,
 }: {
   topics: readonly TopicSummaryDto[];
-  /** Leave out where all topics are of the same event. */
-  showEvent?: boolean;
+  /** Topics of any other event say which one. */
+  currentEventId?: string | undefined;
+  /** Leave out where the names of the columns do not sort. */
+  sort?: TopicSort | null;
+  onSort?: (sort: TopicSort | null) => void;
 }) {
   const { t } = useTranslation();
-  const columns = showEvent
-    ? 'lg:grid-cols-[minmax(0,1fr)_10rem_10rem_9rem_10rem_7rem]'
-    : 'lg:grid-cols-[minmax(0,1fr)_11rem_10rem_12rem_7rem]';
-  const names = [
-    t('topics.columns.topic'),
-    t('topics.columns.category'),
-    showEvent && t('topics.columns.event'),
-    t('topics.columns.about'),
-    t('topics.columns.activity'),
-    t('topics.columns.status'),
-  ].filter((name) => name !== false);
+  const { can } = useAuth();
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  // Without the ones that a filter or somebody else took away in the meantime
+  const selected = topics.filter(({ id }) => selectedIds.includes(id));
+  const canManage = can('topics.manage') && topics.length > 0;
+  const sortable = (by: TopicSort['by']): Pick<Column, 'sort'> =>
+    onSort
+      ? {
+          sort: {
+            direction: sort?.by === by ? sort.direction : null,
+            onClick: () => onSort(nextSort(sort, by)),
+          },
+        }
+      : {};
+  const names: [Column, ...Column[]] = [
+    { name: t('topics.columns.topic'), ...sortable('name') },
+    { name: t('topics.columns.category'), ...sortable('category') },
+    { name: t('topics.columns.about') },
+    { name: t('topics.columns.activity'), isNumber: true, ...sortable('questions') },
+    { name: t('topics.columns.when'), ...sortable('date') },
+    { name: t('topics.columns.status') },
+  ];
   return (
-    <Rows items={topics} names={names} columns={columns}>
-      {(topic) => <TopicCells topic={topic} showEvent={showEvent} />}
+    <Rows
+      items={topics}
+      head={
+        canManage && (
+          <TopicSelection
+            topics={topics}
+            selected={selected}
+            onSelect={setSelectedIds}
+            names={names}
+            columns={COLUMNS}
+          />
+        )
+      }
+      names={names}
+      columns={COLUMNS}
+    >
+      {(topic) => (
+        <TopicCells
+          topic={topic}
+          showEvent={topic.eventId !== currentEventId}
+          checkbox={
+            canManage && (
+              <input
+                type="checkbox"
+                aria-label={t('topics.selection.select', { name: topic.name })}
+                className="relative z-10 me-3 mt-0.5 after:absolute after:-inset-3"
+                checked={selected.includes(topic)}
+                onChange={(event) =>
+                  setSelectedIds(
+                    event.target.checked
+                      ? [...selectedIds, topic.id]
+                      : selectedIds.filter((id) => id !== topic.id),
+                  )
+                }
+              />
+            )
+          }
+        />
+      )}
     </Rows>
   );
 }
 
-function TopicCells({ topic, showEvent }: { topic: TopicSummaryDto; showEvent: boolean }) {
+function TopicCells({
+  topic,
+  showEvent,
+  checkbox,
+}: {
+  topic: TopicSummaryDto;
+  showEvent: boolean;
+  checkbox: ReactNode;
+}) {
   const { t } = useTranslation();
-  const nextMoment = useNextMoment();
-  const isLiveNow = topic.type === TopicType.LIVE && isTopicOpen(topic);
-  const people = topic.subjects.map((subject) => subject.name).join(', ');
-  const activity = [
-    topic.type === TopicType.STANDARD && t('topics.questionCount', { count: topic.numOfQuestions }),
-    nextMoment(topic),
-  ].filter(Boolean);
+  const { config } = usePublicConfig();
+  const moment = topicMoment(topic);
   return (
     <>
-      <h2 className="min-w-0 flex-1 basis-[calc(100%-7rem)] text-base font-bold wrap-anywhere max-lg:order-first">
-        {isLiveNow && <LiveDot />}
-        <Link
-          to={`/topics/${topic.id}/${topic.type === TopicType.LIVE ? 'live' : 'standard'}`}
-          className={rowLink}
-        >
-          {topic.name}
-        </Link>
-      </h2>
-      <div className="min-w-0">
-        <CategoryLabel category={topic.category} />
+      <div className="flex items-start min-w-0 max-lg:order-1 max-lg:w-0 max-lg:grow">
+        {checkbox}
+        <div className="min-w-0 space-y-0.5">
+          <RowTitle to={`/topics/${topic.id}`}>{topic.name}</RowTitle>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
+            <span>{t(`topics.types.${topic.type}`)}</span>
+            {showEvent && <span className="wrap-anywhere">{topic.event.name}</span>}
+          </div>
+        </div>
       </div>
-      {showEvent && <p className="min-w-0 text-sm wrap-anywhere">{topic.event.name}</p>}
-      <div className={cn('flex min-w-0 items-center gap-1', !people && 'max-lg:hidden')}>
-        {topic.subjects.slice(0, MAX_FACES).map((subject) => (
-          <span key={subject.name} title={subject.name} className="relative">
-            <Avatar name={subject.name} className="size-7 text-xs" />
+      {/* On a phone these share one line below the title. */}
+      <div
+        className={cn(
+          'flex flex-wrap gap-x-3 max-lg:order-2 max-lg:basis-full lg:contents',
+          checkbox && 'max-lg:ps-8',
+        )}
+      >
+        <Cell>
+          <CategoryLabel category={topic.category} />
+        </Cell>
+        <Cell>{topic.subjects.map((subject) => subject.name).join(', ') || <Nothing />}</Cell>
+        <Cell isNumber>
+          <span aria-hidden="true" className="max-lg:hidden">
+            {topic.numOfQuestions}
           </span>
-        ))}
-        <span
-          className={topic.subjects.length === 1 ? 'ms-1 min-w-0 text-sm wrap-anywhere' : 'sr-only'}
-        >
-          {people}
-        </span>
-        {topic.subjects.length > MAX_FACES && (
-          <span aria-hidden="true" className="text-sm text-muted-foreground">
-            +{topic.subjects.length - MAX_FACES}
+          {/* A phone does not show the name of the column. */}
+          <span className="lg:sr-only">
+            {t('topics.questionCount', { count: topic.numOfQuestions })}
+          </span>
+        </Cell>
+        <Cell>
+          {moment ? (
+            t(`topics.when.${moment.kind}`, {
+              // The hour only matters for what still has to happen.
+              time: (moment.isPast ? formatWeekday : formatDateTime)(moment.at, config.timezone),
+            })
+          ) : (
+            <Nothing />
+          )}
+        </Cell>
+      </div>
+      <div className="flex items-center justify-between gap-3 max-lg:order-1 max-lg:self-start">
+        <TopicStatusBadge topic={topic} />
+        {isLiveNow(topic) && (
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-accent-foreground">
+            {t('topics.join')}
+            <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
           </span>
         )}
       </div>
-      <p className="min-w-0 text-sm text-muted-foreground">
-        {isLiveNow && <b className="text-esn-pink-text">{t('topics.liveNow')}</b>}
-        {isLiveNow && activity.length > 0 && ' · '}
-        {activity.join(' · ')}
-      </p>
-      <div className="max-lg:order-first">
-        <TopicStatusBadge topic={topic} />
-      </div>
     </>
+  );
+}
+
+/** Keeps the column readable; on a phone there are no columns. */
+function Nothing() {
+  return (
+    <span aria-hidden="true" className="max-lg:hidden">
+      –
+    </span>
   );
 }

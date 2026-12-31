@@ -1,6 +1,6 @@
 import type { VotingWeightRow } from '@ga-app/shared';
 import { useTranslation } from 'react-i18next';
-import { tableHead } from '@/components/ui/rows';
+import { tableHead, tableLines } from '@/components/ui/rows';
 import { formatShare } from '@/lib/formatShare';
 
 export function WeightsTable({
@@ -17,12 +17,12 @@ export function WeightsTable({
   const voters = rows.filter((row) => row.hasVotingRight);
   const others = rows.filter((row) => !row.hasVotingRight);
   const sections = voters.reduce((sum, row) => sum + row.sectionCount, 0);
-  const number = 'px-2 py-2 text-right tabular-nums sm:px-3';
+  const number = 'px-3 py-2 text-right tabular-nums sm:px-4';
   return (
     <div className="space-y-3">
       {/* "relative" keeps the caption for screen readers inside, or it makes the page wider. */}
       <div className="relative overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className={tableLines}>
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr className={tableHead}>
@@ -45,7 +45,7 @@ export function WeightsTable({
               <tr key={row.code}>
                 <th
                   scope="row"
-                  className="px-2 py-2 text-left sm:px-3 font-medium hyphens-auto wrap-anywhere"
+                  className="px-3 py-2 text-left sm:px-4 font-medium hyphens-auto wrap-anywhere"
                 >
                   {row.name}
                 </th>
@@ -57,7 +57,7 @@ export function WeightsTable({
           </tbody>
           <tfoot>
             <tr className="font-semibold">
-              <th scope="row" className="px-2 py-2 text-left sm:px-3">
+              <th scope="row" className="px-3 py-2 text-left sm:px-4">
                 {t('voting.weights.total', { count: voters.length })}
               </th>
               <td className={number}>{sections}</td>

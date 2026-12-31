@@ -17,7 +17,6 @@ export const MODULE_TOGGLE_MAP: Record<ModuleKey, ConfigHideFlag | null> = {
   agenda: 'hideAgenda',
   proposals: 'hideProposals',
   topics: 'hideQATopics',
-  live: 'hideQATopics',
   opportunities: 'hideOpportunities',
   voting: 'hideVoting',
   badges: 'hideBadges',

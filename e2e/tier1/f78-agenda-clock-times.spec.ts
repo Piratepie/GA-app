@@ -50,15 +50,15 @@ test.describe('Tier 1 — F78: Clock times on the agenda', () => {
       // Only the opening has a time of its own.
       await phone.goto(`${e2eEnv.baseUrl}/agenda?event=${event.id}`);
       const rows = phone.getByRole('main').getByRole('listitem');
-      await expect(rows.nth(0)).toContainText(/09:00\s*–\s*09:30/);
-      await expect(rows.nth(1)).toContainText(/09:30\s*–\s*10:30/);
+      await expect(rows.nth(0)).toContainText(/09:00\s*Duration: 30 min/);
+      await expect(rows.nth(1)).toContainText(/09:30\s*Duration: 1 h/);
       await expect(rows.nth(2)).toContainText('10:30');
       await assertWcagAA(phone, 'The agenda with clock times on a phone');
 
       // Somebody who follows from another time zone reads which clock this is.
       await abroad.goto(`${e2eEnv.baseUrl}/agenda?event=${event.id}`);
       await expect(abroad.getByRole('main').getByRole('listitem').nth(1)).toContainText(
-        /09:30\s*–\s*10:30 (CEST|GMT\+2)/,
+        /09:30 (CEST|GMT\+2)/,
       );
 
       // Lunch starts much later than planned, and lasts an hour from then.
@@ -66,7 +66,7 @@ test.describe('Tier 1 — F78: Clock times on the agenda', () => {
         await adminClient.put(`${agenda}/current`, { itemId: item.id });
       }
       await Promise.all([
-        page.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`),
+        page.goto(`${e2eEnv.baseUrl}/agenda?event=${event.id}`),
         phone.goto(`${e2eEnv.baseUrl}/now?event=${event.id}`),
         projector.goto(`${e2eEnv.baseUrl}/agenda/projector?event=${event.id}`),
       ]);
@@ -80,15 +80,16 @@ test.describe('Tier 1 — F78: Clock times on the agenda', () => {
       );
       const lunchStart = Date.parse(started.items[1]?.startedAt ?? '');
       const lunchEnd = clockOf(new Date(lunchStart + 60 * 60_000).toISOString());
-      for (const screen of [phone, projector]) {
-        await expect(screen.getByText(new RegExp(`\\d\\s*–.*${lunchEnd}`))).toBeVisible();
-      }
+      await expect(projector.getByText(new RegExp(`\\d\\s*–.*${lunchEnd}`))).toBeVisible();
 
       // A break that is not on the agenda: the chair decides when it ends.
       await adminClient.put(`${agenda}/current`, { itemId: null });
       await expect(phone.getByText('Next: Budget', { exact: true })).toBeVisible();
-      await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('button', { name: 'Change when the next item starts' }).click();
+      await page.getByRole('button', { name: 'More actions: Budget' }).click();
+      await page
+        .getByRole('group', { name: 'Budget' })
+        .getByRole('button', { name: 'Edit', exact: true })
+        .click();
       const inTenMinutes = futureIso(10);
       const start = page.getByLabel('Planned start');
       await start.fill(
@@ -140,11 +141,18 @@ test.describe('Tier 1 — F78: Clock times on the agenda', () => {
       await assertWcagAA(page, 'The days of an assembly on a phone');
 
       // What the chair adds comes on the day that is open.
-      await page.getByRole('tab').first().click();
+      await page
+        .getByRole('group', { name: 'Day', exact: true })
+        .getByRole('button')
+        .first()
+        .click();
       await expect(rows).toContainText(['Yesterday']);
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
       await page.getByRole('button', { name: 'New item' }).click();
-      await page.getByLabel('Title').fill('One more thing');
-      await page.getByRole('button', { name: 'Save changes' }).click();
+      const form = page.getByRole('dialog', { name: 'New item' });
+      await form.getByLabel('Title').fill('One more thing');
+      await form.getByRole('button', { name: 'Save changes' }).click();
+      await page.getByRole('button', { name: 'Done editing' }).click();
       await expect(rows).toContainText(['Yesterday', 'One more thing']);
 
       // A link opens its item, on the day it belongs to.

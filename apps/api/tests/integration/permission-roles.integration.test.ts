@@ -60,15 +60,17 @@ describe('Permission roles (PostgreSQL 18)', () => {
   const permissionsOf = async (client: ApiClient) =>
     (await expectOk(client<AuthUser>('GET', '/auth/me'))).permissions;
 
-  it('comes with roles that nobody has yet', async () => {
+  it('comes with ready-made roles', async () => {
     const { roles } = await expectOk(
       admin<{ roles: PermissionRoleDto[] }>('GET', '/permission-roles'),
     );
     expect(roles.map((role) => role.name)).toEqual([
       'Arbitration Board',
       'Audit Commission',
-      'Chairing Team',
+      'Calls managers',
       'Check-in helper',
+      'GA CT',
+      'Home page managers',
       'International Board',
       'National boards',
       'Organising Committee',
@@ -76,17 +78,19 @@ describe('Permission roles (PostgreSQL 18)', () => {
       'Right to propose',
       'Scrutineer',
     ]);
-    expect(roles.flatMap((role) => [...role.members, ...role.esnRoles])).toEqual([]);
+    expect(roles.flatMap((role) => role.esnRoles)).toEqual([]);
+    expect(await permissionsOf(await apiAs(bundle, 'dashboard_mgr'))).toContain('dashboard.manage');
+    expect(await permissionsOf(await apiAs(bundle, 'opp_mgr'))).toContain('opportunities.manage');
     expect(await permissionsOf(sam)).toEqual([]);
   });
 
   it('adds up several roles and takes them away at once', async () => {
     const first = await createRole({ members: ['SCRUTINEER'] });
-    await createRole({ name: 'Other', permissions: ['topics.answer'], members: ['scrutineer'] });
-    expect((await permissionsOf(sam)).sort()).toEqual(['topics.answer', 'voting.view']);
+    await createRole({ name: 'Other', permissions: ['topics.review'], members: ['scrutineer'] });
+    expect((await permissionsOf(sam)).sort()).toEqual(['topics.review', 'voting.view']);
 
     await expectOk(admin('DELETE', `/permission-roles/${first.id}`));
-    expect(await permissionsOf(sam)).toEqual(['topics.answer']);
+    expect(await permissionsOf(sam)).toEqual(['topics.review']);
   });
 
   it('gives a role to everybody with an ESN role, but not to who is banned', async () => {
@@ -97,7 +101,7 @@ describe('Permission roles (PostgreSQL 18)', () => {
 
     await bundle.deps.prisma.user.update({
       where: { id: 'scrutineer' },
-      data: { isBanned: true },
+      data: { bannedAt: new Date() },
     });
     expect(await permissionsOf(sam)).toEqual([]);
   });
@@ -272,7 +276,7 @@ describe('Permission roles (PostgreSQL 18)', () => {
 
     await bundle.deps.prisma.user.update({
       where: { id: 'scrutineer' },
-      data: { isBanned: true },
+      data: { bannedAt: new Date() },
     });
 
     expect((await sam('GET', `/voting-sessions/${draft.id}`)).status).toBe(404);
@@ -290,7 +294,7 @@ describe('Permission roles (PostgreSQL 18)', () => {
 
     await bundle.deps.prisma.user.updateMany({
       where: { id: { in: ['dashboard_mgr', 'opp_mgr'] } },
-      data: { isBanned: true },
+      data: { bannedAt: new Date() },
     });
 
     expect(await permissionsOf(dashMgr)).toEqual([]);

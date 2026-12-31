@@ -1,5 +1,4 @@
 import { isModuleEnabled } from '../../core/modules/registry.js';
-import { realtimeChannels } from '../../core/realtime/hub.js';
 import type { AppDeps } from '../../types.js';
 import { TopicsRepository } from './repository.js';
 import { TOPICS_SWEEP_JOB, TopicsService } from './service.js';
@@ -8,7 +7,8 @@ const PUBLISHED_LOOKBACK_MS = 5 * 60_000;
 
 /**
  * Runs every minute. Topics already behave as open from `willOpenAt` and as closed from
- * `willCloseAt` on; this only records it, tells open screens and, for an opening, the followers. It also awards the badge of topics that were scheduled for publication.
+ * `willCloseAt` on; this only records it, tells open screens and, for an opening, the followers. It
+ * also awards the badge of topics that were scheduled for publication.
  */
 export async function sweepTopics(deps: AppDeps, now = new Date()): Promise<void> {
   const repo = new TopicsRepository(deps.prisma);
@@ -20,7 +20,7 @@ export async function sweepTopics(deps: AppDeps, now = new Date()): Promise<void
     await service.notifyFollowers(topic, 'topic.opened');
   }
   for (const topicId of await repo.closeExpired(now)) {
-    deps.realtime.publish(realtimeChannels.topic(topicId), 'topic.updated', { topicId });
+    service.publish(topicId, 'topic.updated');
   }
   const since = new Date(now.getTime() - PUBLISHED_LOOKBACK_MS);
   for (const userId of await repo.subjectUserIdsPublishedBetween(since, now)) {

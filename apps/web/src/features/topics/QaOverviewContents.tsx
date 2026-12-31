@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { formatDateTime } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
-import { questionLink } from './domain/links';
+import { postLink } from './domain/links';
 
 export function QaOverviewContents({ topics }: { topics: QaOverviewTopicDto[] }) {
   const { t } = useTranslation();
@@ -41,7 +41,7 @@ export function TopicSection({ topic }: { topic: QaOverviewTopicDto }) {
     <section aria-labelledby={id} className="space-y-4">
       <div className="space-y-1 break-inside-avoid break-after-avoid">
         <h2 id={id} className="scroll-mt-24 text-lg font-semibold break-words">
-          <Link to={`/topics/${topic.id}/standard`} className="underline-offset-4 hover:underline">
+          <Link to={`/topics/${topic.id}`} className="underline-offset-4 hover:underline">
             {topic.name}
           </Link>
         </h2>
@@ -74,15 +74,14 @@ function QuestionWithAnswers({
     <>
       <div className="space-y-1 break-after-avoid">
         <h3 className="font-semibold break-words">
-          <Link
-            to={questionLink(topicId, question.id)}
-            className="underline-offset-4 hover:underline"
-          >
+          <Link to={postLink(topicId, question.id)} className="underline-offset-4 hover:underline">
             {question.summary}
           </Link>
         </h3>
         <Byline
-          label={t('topics.overview.askedBy', { name: question.author.name })}
+          label={t('topics.overview.askedBy', {
+            name: question.author?.name ?? t('topics.live.anonymousAuthor'),
+          })}
           author={question.author}
           date={question.createdAt}
           {...(question.numOfUpvotes > 0
@@ -118,12 +117,12 @@ function Byline({
   extra,
 }: {
   label: string;
-  author: UserSummaryDto;
+  author: UserSummaryDto | null;
   date: string;
   extra?: string;
 }) {
   const { config } = usePublicConfig();
-  const origin = formatUserOrigin(author, config.usersOriginDisplay);
+  const origin = author && formatUserOrigin(author, config.usersOriginDisplay);
   const time = formatDateTime(date, config.timezone);
   return (
     <p className="text-sm break-words text-muted-foreground">

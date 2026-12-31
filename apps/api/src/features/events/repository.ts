@@ -60,7 +60,9 @@ export class EventsRepository {
       this.prisma.topic.count({ where: { eventId: id } }),
       this.prisma.votingSession.count({ where: { eventId: id } }),
       this.prisma.agendaItem.count({ where: { eventId: id } }),
-      this.prisma.agendaPublication.count({ where: { eventId: id } }),
+      this.prisma.agendaVersion.count({
+        where: { eventId: id, kind: { in: ['PROVISIONAL', 'FINAL'] } },
+      }),
       this.prisma.proposal.count({ where: { eventId: id } }),
       this.prisma.delegation.count({ where: { eventId: id } }),
       this.prisma.publishedVotingWeights.count({ where: { eventId: id } }),

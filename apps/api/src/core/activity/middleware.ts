@@ -164,11 +164,12 @@ export function activityMiddleware(deps: AppDeps): MiddlewareHandler<AppEnv> {
 
     const who = { actorKind: actorKindOf(user, isElevated || rule.isView), actorId: user.id };
     const person = rule.person ? params[rule.person] : undefined;
-    const label = rule.load ? (after ?? before)?.label : targetId;
+    const snapshot = after ?? before;
+    const label = rule.load ? snapshot?.label : targetId;
     const details = toDetails(label, before, after, rule.isView, person);
     const entry: NewActivity = {
       ...who,
-      action: rule.action,
+      action: (snapshot?.kind && rule.byKind?.[snapshot.kind]) ?? rule.action,
       targetId: targetId ?? null,
       details,
     };

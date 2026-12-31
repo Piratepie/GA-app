@@ -798,7 +798,7 @@ describe('Voting (PostgreSQL 18)', () => {
 
       await bundle.deps.prisma.user.update({
         where: { id: 'scrutineer' },
-        data: { isBanned: true },
+        data: { bannedAt: new Date() },
       });
       const after = await scrutineer<{ sessions: VotingSessionDto[] }>('GET', '/voting-sessions');
       expect(after.body.sessions).toEqual([]);

@@ -41,7 +41,7 @@ test.describe('Tier 1 — F40: Draft minutes', () => {
 
       for (const viewport of [{ width: 1280, height: 800 }, PHONE]) {
         await page.setViewportSize(viewport);
-        const more = page.getByRole('button', { name: 'More actions' });
+        const more = page.getByRole('button', { name: 'More actions', exact: true });
         await more.click();
         const markdown = page.getByRole('link', { name: 'Draft minutes (Markdown)' });
         await expect(markdown).toBeVisible();

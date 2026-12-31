@@ -80,7 +80,6 @@ export const MODULE_KEYS = [
   'agenda',
   'proposals',
   'topics',
-  'live',
   'opportunities',
   'voting',
   'badges',
@@ -253,8 +252,6 @@ export const AUTOMATIC_BADGES = {
   RISING_STAR: { module: 'topics', goal: 1 },
   KNOW_IT_ALL: { module: 'topics', goal: 10 },
   STANDING_OVATION: { module: 'topics', goal: 10 },
-  FIRST_SPEECH: { module: 'agenda', goal: 1 },
-  MIC_CATCHER: { module: 'agenda', goal: 5 },
   LAWMAKER: { module: 'proposals', goal: 1 },
   CHANGE_MAKER: { module: 'proposals', goal: 1 },
   // For the teams that run the assembly, see TEAM_BADGE_IDS
@@ -362,11 +359,6 @@ export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
     description: 'What an answer! We can still hear the applause.',
   },
   {
-    id: 'FIRST_SPEECH',
-    name: 'You have the floor',
-    description: 'Speaking up in front of a full plenary takes courage. Well done!',
-  },
-  {
     id: 'LAWMAKER',
     name: 'Lawmaker',
     description: 'You put it in writing. Your idea is now up to the assembly.',
@@ -454,12 +446,6 @@ export const BUILT_IN_BADGES: readonly BuiltInBadgeDefinition[] = [
     id: 'KNOW_IT_ALL',
     name: 'Know-It-All Streak',
     description: 'Soooo many questions, but you saw it through. Amazing job!',
-  },
-  {
-    id: 'MIC_CATCHER',
-    name: 'Mic catcher',
-    description:
-      "The boogeyperson of the Speakers List and the GA Administrator's worst nightmare.",
   },
   {
     id: 'ONLOOKER',
@@ -559,3 +545,6 @@ export const DRAFT_TTL_DAYS = 365;
 
 export const MAX_NATIONAL_ORGANISATIONS = 200;
 export const MAX_SECTIONS_PER_ORGANISATION = 500;
+
+/** Has everything of people whose data was deleted, so what it did says nothing about one person. */
+export const FORMER_MEMBER_ID = '#former-member';

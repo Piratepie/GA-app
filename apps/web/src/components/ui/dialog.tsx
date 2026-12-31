@@ -44,7 +44,7 @@ export function DialogContent({
   const { t } = useTranslation();
   return (
     <BaseDialog.Portal>
-      <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-scrim/55 motion-safe:transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
+      <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-scrim/40 backdrop-blur-[2px] motion-safe:transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
       <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
         <BaseDialog.Popup
           aria-label={label}
@@ -54,21 +54,21 @@ export function DialogContent({
             className,
           )}
         >
-          {header && <div className="shrink-0 px-4 pt-4 sm:px-5 sm:pt-5">{header}</div>}
+          {header && <div className="shrink-0 px-5 pt-5 sm:px-6 sm:pt-6">{header}</div>}
           <div
             className={cn(
               // A field that gets the focus never lands below the title or the buttons.
-              'min-h-0 scroll-py-20 overflow-y-auto overscroll-contain px-4 py-4 sm:p-5',
+              'min-h-0 scroll-py-20 overflow-y-auto overscroll-contain p-5 sm:p-6',
               bodyClassName,
             )}
           >
             {children}
           </div>
-          {footer && <div className="shrink-0 px-4 py-3 sm:px-5">{footer}</div>}
+          {footer && <div className="shrink-0 px-5 py-4 sm:px-6">{footer}</div>}
           {hasCloseIcon && (
             <BaseDialog.Close
               aria-label={t('common.closeDialog')}
-              className="absolute end-2 top-1.5 z-20 inline-flex size-11 cursor-pointer items-center justify-center rounded-control bg-background text-muted-foreground hover:bg-workspace hover:text-foreground"
+              className="absolute end-2.5 top-2.5 sm:end-3 sm:top-3 z-20 inline-flex size-11 cursor-pointer items-center justify-center rounded-control bg-background text-muted-foreground hover:bg-workspace hover:text-foreground"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </BaseDialog.Close>
@@ -82,7 +82,7 @@ export function DialogContent({
 /** The title of a long form in a dialog. It stays in sight, beside the button to close the dialog. */
 export function DialogTop({ children }: { children: ReactNode }) {
   return (
-    <header className="sticky -top-4 z-10 -mx-4 -mt-4 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 bg-background px-4 py-3 sm:-top-5 sm:-mx-5 sm:-mt-5 sm:px-5">
+    <header className="sticky -top-5 z-10 -mx-5 -mt-5 flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 bg-background px-5 py-3 sm:-top-6 sm:-mx-6 sm:-mt-6 sm:px-6">
       {children}
     </header>
   );
@@ -91,7 +91,7 @@ export function DialogTop({ children }: { children: ReactNode }) {
 /** The buttons at the end of a form in a dialog. They stay in sight when the form is long. */
 export function DialogActions({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-wrap justify-end gap-2 bg-background px-4 py-3 sm:-bottom-5 sm:-mx-5 sm:-mb-5 sm:px-5">
+    <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-wrap justify-end gap-2 bg-background px-5 py-4 max-sm:[&>button]:flex-1 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
       {children}
     </div>
   );
@@ -110,10 +110,7 @@ export function DialogTitle({
   return (
     <BaseDialog.Title
       render={isPage ? <h1>{children}</h1> : undefined}
-      className={cn(
-        'pe-10 text-xl leading-tight font-bold tracking-tight text-foreground',
-        className,
-      )}
+      className={cn('pe-10 text-lg leading-snug font-semibold text-foreground', className)}
     >
       {children}
     </BaseDialog.Title>
@@ -130,7 +127,7 @@ export function DialogDescription({
   return (
     // On a phone, the button to close the dialog reaches down to the first line.
     <BaseDialog.Description
-      className={cn('mt-1 pe-10 text-sm text-muted-foreground sm:pe-0', className)}
+      className={cn('mt-1.5 pe-10 text-sm text-pretty text-muted-foreground sm:pe-0', className)}
     >
       {children}
     </BaseDialog.Description>

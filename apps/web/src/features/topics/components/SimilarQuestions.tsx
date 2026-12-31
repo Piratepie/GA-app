@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { useDebounced } from '@/lib/useDebounced';
-import { questionLink } from '../domain/links';
+import { postLink } from '../domain/links';
 import { useSimilarQuestions } from '../queries';
 
 const MIN_LENGTH = 3;
 
-/** Shows, while somebody types a question, whether it was already asked and answered in writing. */
+/** Shows, while somebody types a question, whether it was already asked and answered. */
 export function SimilarQuestions({ topicId, text }: { topicId: string; text: string }) {
   const { t } = useTranslation();
   const search = useDebounced(text.trim(), 500);
@@ -20,7 +20,7 @@ export function SimilarQuestions({ topicId, text }: { topicId: string; text: str
         {questions.length > 0 && t('topics.similar.title', { count: questions.length })}
       </p>
       {questions.length > 0 && (
-        <div className="mt-1 space-y-3 rounded-lg border border-border bg-surface p-4">
+        <div className="mt-1 space-y-3">
           <p className="text-xs text-muted-foreground">{t('topics.similar.hint')}</p>
           <ul>
             {questions.map((question) => (
@@ -33,7 +33,7 @@ export function SimilarQuestions({ topicId, text }: { topicId: string; text: str
                   )}
                 </Badge>
                 <a
-                  href={questionLink(question.topic.id, question.id)}
+                  href={postLink(question.topic.id, question.id)}
                   target="_blank"
                   rel="noreferrer"
                   className="flex min-h-11 items-center text-sm font-medium text-esn-cyan-text underline underline-offset-4"

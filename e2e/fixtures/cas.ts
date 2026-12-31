@@ -16,9 +16,8 @@ export interface AuthUserDto {
   origin: string;
   avatarUrl: string | null;
   isAdmin: boolean;
-  isDashboardManager: boolean;
-  isOpportunitiesManager: boolean;
   isBanned: boolean;
+  permissions: string[];
   emailNotificationsEnabled: boolean;
   preferredLocale: string | null;
 }

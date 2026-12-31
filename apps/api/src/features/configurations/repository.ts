@@ -18,21 +18,10 @@ import type {
   Prisma,
   PrismaClient,
   EmailTemplateKey as PrismaEmailTemplateKeyEnum,
-  User,
 } from '../../generated/prisma/client.js';
-
-const PERSON_FLAGS = [
-  'isAdmin',
-  'isDashboardManager',
-  'isOpportunitiesManager',
-  'isBanned',
-] as const satisfies readonly (keyof User)[];
-export type PersonFlag = (typeof PERSON_FLAGS)[number];
 
 export interface RoleLists {
   administrators: string[];
-  dashboardManagers: string[];
-  opportunitiesManagers: string[];
   bannedUsers: string[];
 }
 
@@ -61,38 +50,15 @@ export class ConfigurationsRepository {
   }
 
   async getRoleLists(): Promise<RoleLists> {
-    const flaggedUsers = await this.prisma.user.findMany({
-      where: {
-        OR: [
-          { isAdmin: true },
-          { isDashboardManager: true },
-          { isOpportunitiesManager: true },
-          { isBanned: true },
-        ],
-      },
+    const users = await this.prisma.user.findMany({
+      where: { OR: [{ isAdmin: true }, { bannedAt: { not: null } }] },
       orderBy: { id: 'asc' },
-      select: {
-        id: true,
-        isAdmin: true,
-        isDashboardManager: true,
-        isOpportunitiesManager: true,
-        isBanned: true,
-      },
+      select: { id: true, isAdmin: true, bannedAt: true },
     });
-
-    const administrators: string[] = [];
-    const dashboardManagers: string[] = [];
-    const opportunitiesManagers: string[] = [];
-    const bannedUsers: string[] = [];
-
-    for (const u of flaggedUsers) {
-      if (u.isAdmin) administrators.push(u.id);
-      if (u.isDashboardManager) dashboardManagers.push(u.id);
-      if (u.isOpportunitiesManager) opportunitiesManagers.push(u.id);
-      if (u.isBanned) bannedUsers.push(u.id);
-    }
-
-    return { administrators, dashboardManagers, opportunitiesManagers, bannedUsers };
+    return {
+      administrators: users.filter((user) => user.isAdmin).map((user) => user.id),
+      bannedUsers: users.filter((user) => user.bannedAt).map((user) => user.id),
+    };
   }
 
   /** Administrators as members of the GA Chairing Team, who are not in the list by name. */
@@ -113,7 +79,7 @@ export class ConfigurationsRepository {
    * the settings as they are at that moment, so that nobody saves over somebody else's change.
    */
   async updateConfiguration(
-    people: Record<PersonFlag, ListChange>,
+    people: Record<keyof RoleLists, ListChange>,
     settingsFrom: (
       current: AppConfiguration,
     ) => Prisma.AppConfigurationUpdateInput & { majorities?: Majority[] },
@@ -126,22 +92,18 @@ export class ConfigurationsRepository {
       await tx.$queryRaw`SELECT id FROM app_configurations WHERE id = 1 FOR UPDATE`;
       const current = await tx.appConfiguration.findUniqueOrThrow({ where: { id: 1 } });
 
-      await ensureUserStubs(
-        tx,
-        PERSON_FLAGS.flatMap((flag) => people[flag].add),
-      );
-      for (const flag of PERSON_FLAGS) {
-        const { add, remove } = people[flag];
-        const isBan = flag === 'isBanned';
-        await tx.user.updateMany({
-          where: { id: { in: remove }, [flag]: true },
-          data: { [flag]: false, ...(isBan && { bannedAt: null }) },
-        });
-        await tx.user.updateMany({
-          where: { id: { in: add }, [flag]: false },
-          data: { [flag]: true, ...(isBan && { bannedAt: new Date() }) },
-        });
-      }
+      const { administrators, bannedUsers } = people;
+      await ensureUserStubs(tx, [...administrators.add, ...bannedUsers.add]);
+      const change = (ids: string[], data: Prisma.UserUpdateManyMutationInput) =>
+        tx.user.updateMany({ where: { id: { in: ids } }, data });
+      await change(administrators.remove, { isAdmin: false });
+      await change(administrators.add, { isAdmin: true });
+      await change(bannedUsers.remove, { bannedAt: null });
+      // Who was blocked already keeps the first moment
+      await tx.user.updateMany({
+        where: { id: { in: bannedUsers.add }, bannedAt: null },
+        data: { bannedAt: new Date() },
+      });
       if ((await tx.user.count({ where: { isAdmin: true } })) === 0) {
         throw badRequest(
           'AT_LEAST_ONE_ADMIN_REQUIRED',
@@ -157,7 +119,7 @@ export class ConfigurationsRepository {
 
   async searchUsers(query: string, limit: number): Promise<UserListItem[]> {
     const trimmed = query.trim();
-    return this.prisma.user.findMany({
+    const users = await this.prisma.user.findMany({
       where: {
         id: { not: FORMER_MEMBER_ID },
         ...(trimmed && {
@@ -181,11 +143,10 @@ export class ConfigurationsRepository {
         country: true,
         section: true,
         isAdmin: true,
-        isDashboardManager: true,
-        isOpportunitiesManager: true,
-        isBanned: true,
+        bannedAt: true,
       },
     });
+    return users.map(({ bannedAt, ...user }) => ({ ...user, isBanned: bannedAt !== null }));
   }
 
   async listEmailTemplatesByLocale(locale: string): Promise<EmailTemplate[]> {

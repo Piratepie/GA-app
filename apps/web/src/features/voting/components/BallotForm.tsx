@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { choiceClass } from '@/components/ui/choice';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/cn';
 import { createRandomId } from '@/lib/randomId';
@@ -15,13 +15,10 @@ import { BallotQuestion, MajorityHint, useBallotOptions } from './BallotOption';
 export function BallotForm({
   ballots,
   seatLabel,
-  isCompact = false,
   onSubmit,
 }: {
   ballots: VotingBallotDto[];
   seatLabel: string;
-  /** On the Now page, where the whole ballot has to fit on a phone. */
-  isCompact?: boolean;
   onSubmit: (input: { idempotencyKey: string; choices: BallotChoice[] }) => Promise<VoteReceiptDto>;
 }) {
   const { t } = useTranslation();
@@ -64,7 +61,7 @@ export function BallotForm({
 
   return (
     <form
-      className="space-y-4"
+      className="space-y-8"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);
@@ -75,19 +72,14 @@ export function BallotForm({
         const field = (
           <BallotField
             ballot={ballot}
-            isCompact={isCompact}
             answer={answers[ballot.id]}
             onChange={(answer) => setAnswers((prev) => ({ ...prev, [ballot.id]: answer }))}
           />
         );
-        return isCompact ? (
-          <div key={ballot.id}>{field}</div>
-        ) : (
-          <Card key={ballot.id}>{field}</Card>
-        );
+        return <div key={ballot.id}>{field}</div>;
       })}
       <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
-        {!isCompact && ballots.length > 1 && (
+        {ballots.length > 1 && (
           <p className="text-muted-foreground" aria-live="polite">
             {t('voting.answered', { answered, total: ballots.length })}
           </p>
@@ -113,12 +105,10 @@ export function BallotForm({
 
 function BallotField({
   ballot,
-  isCompact,
   answer,
   onChange,
 }: {
   ballot: VotingBallotDto;
-  isCompact: boolean;
   answer: string | undefined;
   onChange: (answer: string) => void;
 }) {
@@ -126,15 +116,12 @@ function BallotField({
   return (
     <fieldset className="min-w-0">
       <legend>
-        <BallotQuestion ballot={ballot} isSmall={isCompact} />
+        <BallotQuestion ballot={ballot} />
       </legend>
       <MajorityHint ballot={ballot} />
-      <div className={cn('-mx-3', isCompact ? 'mt-1' : 'mt-3')}>
+      <div className="mt-4 grid gap-2">
         {optionsOf(ballot).map((option) => (
-          <label
-            key={option.id}
-            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-lg hover:bg-workspace has-checked:bg-accent-surface has-checked:font-bold has-focus-visible:outline-2 has-focus-visible:outline-ring"
-          >
+          <label key={option.id} className={cn(choiceClass, 'min-h-13 text-lg')}>
             <input
               type="radio"
               name={ballot.id}

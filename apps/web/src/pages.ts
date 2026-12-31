@@ -52,9 +52,9 @@ export const DelegationFormPage = lazyPage(
   () => import('@/features/delegations/DelegationFormPage'),
   'DelegationFormPage',
 );
-export const AgendaChangesPage = lazyPage(
-  () => import('@/features/agenda/AgendaChangesPage'),
-  'AgendaChangesPage',
+export const AgendaHistoryPage = lazyPage(
+  () => import('@/features/agenda/AgendaHistoryPage'),
+  'AgendaHistoryPage',
 );
 export const AgendaPage = lazyPage(() => import('@/features/agenda/AgendaPage'), 'AgendaPage');
 export const AgendaProjectorPage = lazyPage(
@@ -109,20 +109,13 @@ export const QaOverviewPage = lazyPage(
   () => import('@/features/topics/QaOverviewPage'),
   'QaOverviewPage',
 );
-export const TopicRedirectPage = lazyPage(
-  () => import('@/features/topics/TopicRedirectPage'),
-  'TopicRedirectPage',
-);
-export const StandardTopicPage = lazyPage(
-  () => import('@/features/topics/standard/StandardTopicPage'),
-  'StandardTopicPage',
-);
-export const LiveTopicPage = lazyPage(
-  () => import('@/features/topics/live/LiveTopicPage'),
-  'LiveTopicPage',
+export const TopicPage = lazyPage(() => import('@/features/topics/TopicPage'), 'TopicPage');
+export const OldTopicAddress = lazyPage(
+  () => import('@/features/topics/TopicPage'),
+  'OldTopicAddress',
 );
 export const ProjectorPage = lazyPage(
-  () => import('@/features/topics/live/ProjectorPage'),
+  () => import('@/features/topics/posts/ProjectorPage'),
   'ProjectorPage',
 );
 export const NewTopicPage = lazyPage(

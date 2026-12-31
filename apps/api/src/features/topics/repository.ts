@@ -1,9 +1,4 @@
-import {
-  isEntityClosed,
-  type PaginationQuery,
-  type QuestionSort,
-  type TopicSort,
-} from '@ga-app/shared';
+import { isEntityClosed, type PaginationQuery, type TopicSort } from '@ga-app/shared';
 import { ATTACHMENT_INCLUDE } from '../../core/attachments.js';
 import { searchCondition } from '../../core/db/search.js';
 import { ensureFormerMember, FORMER_MEMBER_ID, USER_SUMMARY_SELECT } from '../../core/db/users.js';
@@ -19,42 +14,40 @@ const TOPIC_INCLUDE = {
   category: { select: { name: true, color: true } },
   event: { select: { name: true } },
   subjects: { include: SUBJECT_INCLUDE, orderBy: { sortOrder: 'asc' } },
-  _count: { select: { questions: true, liveMessages: { where: { type: 'QUESTION' } } } },
+  agendaItems: {
+    where: { currentIn: { isNot: null } },
+    select: { startedAt: true, minutes: true },
+    take: 1,
+  },
+  _count: { select: { posts: { where: { kind: 'QUESTION' } } } },
 } satisfies Prisma.TopicInclude;
 
 const authorSelect = { select: USER_SUMMARY_SELECT } as const;
 
-const questionInclude = (viewerId: string) =>
+const ownReaction = (viewerId: string) =>
+  ({ where: { userId: viewerId }, select: { userId: true } }) as const;
+
+const postInclude = (viewerId: string) =>
   ({
     author: authorSelect,
-    upvotes: { where: { userId: viewerId }, select: { userId: true } },
+    reactions: ownReaction(viewerId),
+    _count: { select: { reactions: true } },
     answers: {
       include: {
         author: authorSelect,
-        claps: { where: { userId: viewerId }, select: { userId: true } },
-        _count: { select: { claps: true } },
+        reactions: ownReaction(viewerId),
+        _count: { select: { reactions: true } },
       },
       orderBy: { createdAt: 'asc' },
     },
-    _count: { select: { upvotes: true } },
-  }) satisfies Prisma.QuestionInclude;
-
-const LINKED_QUESTION = {
-  select: {
-    id: true,
-    summary: true,
-    topic: { select: { id: true, name: true, publishedSince: true } },
-  },
-} satisfies Prisma.QuestionDefaultArgs;
-
-const messageInclude = (viewerId: string) =>
-  ({
-    author: authorSelect,
-    answeredByQuestion: LINKED_QUESTION,
-    upvotes: { where: { userId: viewerId }, select: { userId: true } },
-    reports: { where: { reporterUserId: viewerId }, select: { id: true } },
-    _count: { select: { upvotes: true } },
-  }) satisfies Prisma.LiveMessageInclude;
+    sameAs: {
+      select: {
+        id: true,
+        summary: true,
+        topic: { select: { id: true, name: true, publishedSince: true } },
+      },
+    },
+  }) satisfies Prisma.PostInclude;
 
 const OVERVIEW_SELECT = {
   id: true,
@@ -63,14 +56,16 @@ const OVERVIEW_SELECT = {
   category: { select: { name: true, color: true } },
   event: { select: { name: true } },
   subjects: { select: { name: true }, orderBy: { sortOrder: 'asc' } },
-  questions: {
+  posts: {
+    where: { kind: 'QUESTION' },
     select: {
       id: true,
+      isAnonymous: true,
       author: authorSelect,
       summary: true,
       text: true,
       createdAt: true,
-      _count: { select: { upvotes: true } },
+      _count: { select: { reactions: true } },
       answers: {
         select: { id: true, author: authorSelect, text: true, createdAt: true },
         orderBy: { createdAt: 'asc' },
@@ -83,31 +78,12 @@ const OVERVIEW_SELECT = {
 export type OverviewRow = Prisma.TopicGetPayload<{ select: typeof OVERVIEW_SELECT }>;
 export type TopicRow = Prisma.TopicGetPayload<{ include: typeof TOPIC_INCLUDE }>;
 export type SubjectRow = TopicRow['subjects'][number];
-export type QuestionRow = Prisma.QuestionGetPayload<{
-  include: ReturnType<typeof questionInclude>;
-}>;
-export type MessageRow = Prisma.LiveMessageGetPayload<{
-  include: ReturnType<typeof messageInclude>;
-}>;
-
-const REPORT_INCLUDE = {
-  reporter: authorSelect,
-  question: LINKED_QUESTION,
-} satisfies Prisma.LiveMessageReportInclude;
-export type ReportRow = Prisma.LiveMessageReportGetPayload<{ include: typeof REPORT_INCLUDE }>;
-export type LinkedQuestionRow = NonNullable<ReportRow['question']>;
+export type PostRow = Prisma.PostGetPayload<{ include: ReturnType<typeof postInclude> }>;
 
 const TOPIC_ORDER: Record<TopicSort, Prisma.TopicOrderByWithRelationInput[]> = {
   newest: [{ createdAt: 'desc' }, { id: 'desc' }],
   oldest: [{ createdAt: 'asc' }, { id: 'asc' }],
   name: [{ name: 'asc' }, { id: 'asc' }],
-};
-
-const QUESTION_ORDER: Record<QuestionSort, Prisma.QuestionOrderByWithRelationInput[]> = {
-  activity: [{ updatedAt: 'desc' }, { id: 'desc' }],
-  newest: [{ createdAt: 'desc' }, { id: 'desc' }],
-  oldest: [{ createdAt: 'asc' }, { id: 'asc' }],
-  upvotes: [{ upvotes: { _count: 'desc' } }, { createdAt: 'desc' }],
 };
 
 /** Two topics are stored once, in id order, which makes the link work in both directions. */
@@ -166,8 +142,8 @@ export class TopicsRepository {
   /** Drafts point at topics and questions without a foreign key, so they are removed by hand. */
   async deleteTopic(id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const questions = await tx.question.findMany({
-        where: { topicId: id },
+      const questions = await tx.post.findMany({
+        where: { topicId: id, kind: 'QUESTION' },
         select: { id: true },
       });
       await tx.userDraft.deleteMany({
@@ -200,10 +176,10 @@ export class TopicsRepository {
     return rows.map((row) => row.id);
   }
 
-  /** Forgets who wrote the anonymous messages of topics that closed before `cutoff`. */
+  /** Forgets who wrote the anonymous appreciations of topics that closed before `cutoff`. */
   async forgetAnonymousAuthors(cutoff: Date): Promise<number> {
     await ensureFormerMember(this.prisma);
-    const { count } = await this.prisma.liveMessage.updateMany({
+    const { count } = await this.prisma.post.updateMany({
       where: {
         isAnonymous: true,
         authorUserId: { not: FORMER_MEMBER_ID },
@@ -275,7 +251,7 @@ export class TopicsRepository {
   getDefaults() {
     return this.prisma.appConfiguration.findUnique({
       where: { id: 1 },
-      select: { roleMapping: true, defaultLanguage: true },
+      select: { defaultLanguage: true },
     });
   }
 
@@ -323,36 +299,54 @@ export class TopicsRepository {
     return count > 0;
   }
 
-  // --- Questions and answers -------------------------------------------------------------------
+  // --- Posts -------------------------------------------------------------------------------------
 
   async searchQuestionIds(topicId: string, search: string): Promise<string[]> {
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "questions"
-      WHERE "topic_id" = ${topicId} AND ${searchCondition(Prisma.sql`"summary"`, search)}`;
+      SELECT "id" FROM "posts"
+      WHERE "topic_id" = ${topicId} AND "kind" = 'QUESTION' AND ${searchCondition(Prisma.sql`"summary"`, search)}`;
     return rows.map((row) => row.id);
   }
 
-  async listQuestions(
-    where: Prisma.QuestionWhereInput,
-    sort: QuestionSort,
-    page: PaginationQuery | null,
-    viewerId: string,
-  ): Promise<{ rows: QuestionRow[]; total: number }> {
-    const [rows, total] = await Promise.all([
-      this.prisma.question.findMany({
-        where,
-        include: questionInclude(viewerId),
-        orderBy: QUESTION_ORDER[sort],
-        ...(page ? paginate(page) : {}),
-      }),
-      this.prisma.question.count({ where }),
-    ]);
-    return { rows, total };
+  /** Questions with their answers inside, and appreciations. With `ids` only those of them. */
+  listPosts(topicId: string, viewerId: string, ids?: string[]): Promise<PostRow[]> {
+    return this.prisma.post.findMany({
+      where: {
+        topicId,
+        kind: { not: 'ANSWER' },
+        ...(ids && { id: { in: ids } }),
+      },
+      include: postInclude(viewerId),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+  }
+
+  findPost(topicId: string, id: string, viewerId: string): Promise<PostRow | null> {
+    return this.prisma.post.findFirst({
+      where: { id, topicId },
+      include: postInclude(viewerId),
+    });
+  }
+
+  /** A question of any topic that people can see. */
+  findVisibleQuestion(id: string, now: Date) {
+    return this.prisma.post.findFirst({
+      where: { id, kind: 'QUESTION', topic: { publishedSince: { lte: now } } },
+      select: { id: true, sameAsId: true },
+    });
+  }
+
+  async createPost(data: Prisma.PostUncheckedCreateInput): Promise<string> {
+    return (await this.prisma.post.create({ data, select: { id: true } })).id;
+  }
+
+  async updatePost(id: string, data: { text: string }): Promise<void> {
+    await this.prisma.post.update({ where: { id }, data });
   }
 
   listOverview(where: Prisma.TopicWhereInput): Promise<OverviewRow[]> {
     return this.prisma.topic.findMany({
-      where: { ...where, type: 'STANDARD', questions: { some: {} } },
+      where: { ...where, posts: { some: { kind: 'QUESTION' } } },
       select: OVERVIEW_SELECT,
       orderBy: [{ category: { name: 'asc' } }, { name: 'asc' }, { id: 'asc' }],
     });
@@ -379,14 +373,14 @@ export class TopicsRepository {
       total AS (SELECT count(*) AS words FROM words)
       SELECT q."id"
       FROM words
-      JOIN "questions" q ON q."search_vector" @@ words.query
+      JOIN "posts" q ON q."kind" = 'QUESTION' AND q."search_vector" @@ words.query
       JOIN "topics" t ON t."id" = q."topic_id"
       CROSS JOIN total
-      WHERE t."type" = 'STANDARD' AND t."published_since" <= ${now}
+      WHERE t."published_since" <= ${now}
       GROUP BY q."id", t."id", total.words
       HAVING count(*) * 2 >= total.words AND count(*) >= least(2, total.words)
       ORDER BY
-        EXISTS (SELECT 1 FROM "answers" a WHERE a."question_id" = q."id") DESC,
+        EXISTS (SELECT 1 FROM "posts" a WHERE a."parent_id" = q."id") DESC,
         count(*)::float / total.words
           + CASE WHEN t."id" = ${from.topicId} THEN 0.3
                  WHEN t."event_id" = ${from.eventId} THEN 0.15
@@ -397,7 +391,7 @@ export class TopicsRepository {
   }
 
   findQuestionPreviews(ids: readonly string[]) {
-    return this.prisma.question.findMany({
+    return this.prisma.post.findMany({
       where: { id: { in: [...ids] } },
       select: {
         id: true,
@@ -408,20 +402,9 @@ export class TopicsRepository {
     });
   }
 
-  findQuestion(topicId: string, id: string, viewerId: string): Promise<QuestionRow | null> {
-    return this.prisma.question.findFirst({
-      where: { id, topicId },
-      include: questionInclude(viewerId),
-    });
-  }
-
-  async createQuestion(data: Prisma.QuestionUncheckedCreateInput): Promise<string> {
-    return (await this.prisma.question.create({ data, select: { id: true } })).id;
-  }
-
   /** Changes a question only while it has no answers; false when somebody just answered it. */
   async updateUnanswered(id: string, data: { summary: string; text: string }): Promise<boolean> {
-    const { count } = await this.prisma.question.updateMany({
+    const { count } = await this.prisma.post.updateMany({
       where: { id, answers: { none: {} } },
       data,
     });
@@ -429,149 +412,80 @@ export class TopicsRepository {
   }
 
   async deleteUnanswered(id: string): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.question.deleteMany({ where: { id, answers: { none: {} } } });
-      if (count > 0) await tx.userDraft.deleteMany({ where: { type: 'ANSWER', refId: id } });
-      return count > 0;
-    });
-  }
-
-  setQuestionUpvote(questionId: string, userId: string, upvoted: boolean) {
-    return upvoted
-      ? this.prisma.questionUpvote.createMany({
-          data: [{ questionId, userId }],
-          skipDuplicates: true,
-        })
-      : this.prisma.questionUpvote.deleteMany({ where: { questionId, userId } });
-  }
-
-  listQuestionUpvoters(questionId: string) {
-    return this.prisma.user.findMany({
-      where: { questionUpvotes: { some: { questionId } } },
-      select: USER_SUMMARY_SELECT,
-      orderBy: { firstName: 'asc' },
-    });
-  }
-
-  /** Also bumps the question, so that sorting on activity shows it first. */
-  async createAnswer(questionId: string, authorUserId: string, text: string): Promise<string> {
-    const [answer] = await this.prisma.$transaction([
-      this.prisma.answer.create({ data: { questionId, authorUserId, text }, select: { id: true } }),
-      this.prisma.question.update({ where: { id: questionId }, data: { updatedAt: new Date() } }),
-    ]);
-    return answer.id;
-  }
-
-  findAnswer(questionId: string, id: string) {
-    return this.prisma.answer.findFirst({ where: { id, questionId } });
-  }
-
-  async updateAnswer(id: string, text: string): Promise<void> {
-    await this.prisma.answer.update({ where: { id }, data: { text } });
-  }
-
-  async deleteAnswer(id: string): Promise<void> {
-    await this.prisma.answer.deleteMany({ where: { id } });
-  }
-
-  setAnswerClap(answerId: string, userId: string, clapped: boolean) {
-    return clapped
-      ? this.prisma.answerClap.createMany({ data: [{ answerId, userId }], skipDuplicates: true })
-      : this.prisma.answerClap.deleteMany({ where: { answerId, userId } });
-  }
-
-  listAnswerClappers(answerId: string) {
-    return this.prisma.user.findMany({
-      where: { answerClaps: { some: { answerId } } },
-      select: USER_SUMMARY_SELECT,
-      orderBy: { firstName: 'asc' },
-    });
-  }
-
-  // --- Live messages ---------------------------------------------------------------------------
-
-  listMessages(topicId: string, viewerId: string): Promise<MessageRow[]> {
-    return this.prisma.liveMessage.findMany({
-      where: { topicId },
-      include: messageInclude(viewerId),
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    });
-  }
-
-  findMessage(topicId: string, id: string, viewerId: string): Promise<MessageRow | null> {
-    return this.prisma.liveMessage.findFirst({
-      where: { id, topicId },
-      include: messageInclude(viewerId),
-    });
-  }
-
-  createMessage(data: Prisma.LiveMessageUncheckedCreateInput): Promise<MessageRow> {
-    return this.prisma.liveMessage.create({ data, include: messageInclude(data.authorUserId) });
-  }
-
-  async setMessageCompleted(id: string, completedAt: Date | null): Promise<void> {
-    await this.prisma.liveMessage.updateMany({
-      where: { id },
-      data: { completedAt, answeredByQuestionId: null },
-    });
-  }
-
-  async setAnsweredElsewhere(id: string, questionId: string | null, now: Date): Promise<void> {
-    await this.prisma.liveMessage.updateMany({
-      where: { id },
-      data: { completedAt: now, answeredByQuestionId: questionId },
-    });
-  }
-
-  isPublishedQuestion(id: string, now: Date): Promise<boolean> {
-    return this.prisma.question
-      .count({ where: { id, topic: { publishedSince: { lte: now } } } })
-      .then((n) => n > 0);
-  }
-
-  /** False when this person reported this message before. */
-  async createReport(data: Prisma.LiveMessageReportCreateManyInput): Promise<boolean> {
-    const { count } = await this.prisma.liveMessageReport.createMany({
-      data: [data],
-      skipDuplicates: true,
-    });
+    const { count } = await this.prisma.post.deleteMany({ where: { id, answers: { none: {} } } });
     return count > 0;
   }
 
-  /** What moderators still have to look at. */
-  listOpenReports(topicId: string): Promise<ReportRow[]> {
-    return this.prisma.liveMessageReport.findMany({
-      where: { dismissedAt: null, message: { topicId, completedAt: null } },
-      include: REPORT_INCLUDE,
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  /** With its answers, and with what people were still writing as an answer to it. */
+  private deletionOf(id: string) {
+    return [
+      this.prisma.userDraft.deleteMany({ where: { type: 'ANSWER', refId: id } }),
+      this.prisma.post.deleteMany({ where: { id } }),
+    ];
+  }
+
+  async deletePost(id: string): Promise<void> {
+    await this.prisma.$transaction(this.deletionOf(id));
+  }
+
+  setReaction(postId: string, userId: string, isOn: boolean) {
+    return isOn
+      ? this.prisma.reaction.createMany({ data: [{ postId, userId }], skipDuplicates: true })
+      : this.prisma.reaction.deleteMany({ where: { postId, userId } });
+  }
+
+  listReactors(postId: string) {
+    return this.prisma.user.findMany({
+      where: { reactions: { some: { postId } } },
+      select: USER_SUMMARY_SELECT,
+      orderBy: { firstName: 'asc' },
     });
   }
 
-  findReport(topicId: string, id: string): Promise<ReportRow | null> {
-    return this.prisma.liveMessageReport.findFirst({
-      where: { id, message: { topicId } },
-      include: REPORT_INCLUDE,
+  /** Either way it is no longer in front of the room, or a double. */
+  async setCompleted(id: string, completedAt: Date | null): Promise<void> {
+    await this.prisma.post.updateMany({
+      where: { id },
+      data: { completedAt, sameAsId: null, discussedAt: null },
     });
   }
 
-  async dismissReports(topicId: string, ids: readonly string[], now: Date): Promise<void> {
-    await this.prisma.liveMessageReport.updateMany({
-      where: { id: { in: [...ids] }, dismissedAt: null, message: { topicId } },
-      data: { dismissedAt: now },
+  /** Returns the question that was discussed until now, if that is another one. */
+  setDiscussed(topicId: string, id: string, discussedAt: Date | null): Promise<string | null> {
+    return this.prisma.$transaction(async (tx) => {
+      // One at a time, so that two people who press at once do not leave two questions in front.
+      await tx.$queryRaw`SELECT id FROM topics WHERE id = ${topicId} FOR UPDATE`;
+      const others = {
+        topicId,
+        kind: 'QUESTION' as const,
+        discussedAt: { not: null },
+        id: { not: id },
+      };
+      const previous = discussedAt && (await tx.post.findFirst({ where: others }));
+      if (previous) await tx.post.updateMany({ where: others, data: { discussedAt: null } });
+      await tx.post.updateMany({ where: { id }, data: { discussedAt } });
+      return previous?.id ?? null;
     });
   }
 
-  async deleteMessage(id: string): Promise<void> {
-    await this.prisma.liveMessage.deleteMany({ where: { id } });
-  }
-
-  /** Both or neither: a message must not disappear while its author can go on, or the reverse. */
-  async deleteMessageAndBan(id: string, authorUserId: string, now: Date): Promise<void> {
+  /** Completes a double question. What was a double of it now points at the same question. */
+  async setDuplicate(id: string, sameAsId: string, now: Date): Promise<void> {
     await this.prisma.$transaction([
-      this.prisma.liveMessage.deleteMany({ where: { id } }),
+      this.prisma.post.updateMany({ where: { sameAsId: id }, data: { sameAsId } }),
+      this.prisma.post.updateMany({
+        where: { id },
+        data: { sameAsId, completedAt: now, discussedAt: null },
+      }),
+    ]);
+  }
+
+  /** Both or neither: a post must not disappear while its author can go on, or the reverse. */
+  async deletePostAndBan(id: string, authorUserId: string, now: Date): Promise<void> {
+    await this.prisma.$transaction([
+      ...this.deletionOf(id),
       this.prisma.user.updateMany({
-        where: { id: authorUserId, isBanned: false },
-        data: { isBanned: true, bannedAt: now },
+        where: { id: authorUserId, bannedAt: null },
+        data: { bannedAt: now },
       }),
     ]);
   }
@@ -581,29 +495,12 @@ export class TopicsRepository {
     return user !== null && (await withPermissions(this.prisma, user)).isAdmin;
   }
 
-  setMessageUpvote(messageId: string, userId: string, upvoted: boolean) {
-    return upvoted
-      ? this.prisma.liveMessageUpvote.createMany({
-          data: [{ messageId, userId }],
-          skipDuplicates: true,
-        })
-      : this.prisma.liveMessageUpvote.deleteMany({ where: { messageId, userId } });
-  }
-
-  listMessageUpvoters(messageId: string) {
-    return this.prisma.user.findMany({
-      where: { liveMessageUpvotes: { some: { messageId } } },
-      select: USER_SUMMARY_SELECT,
-      orderBy: { firstName: 'asc' },
-    });
-  }
-
   // --- Drafts ----------------------------------------------------------------------------------
 
   listDrafts(userId: string, topicId: string | null, now: Date) {
     return this.prisma.$transaction(async (tx) => {
       const questions = topicId
-        ? await tx.question.findMany({ where: { topicId }, select: { id: true } })
+        ? await tx.post.findMany({ where: { topicId, kind: 'QUESTION' }, select: { id: true } })
         : [];
       return tx.userDraft.findMany({
         where: {
@@ -640,8 +537,8 @@ export class TopicsRepository {
   }
 
   findQuestionTopicId(questionId: string): Promise<string | null> {
-    return this.prisma.question
-      .findUnique({ where: { id: questionId }, select: { topicId: true } })
+    return this.prisma.post
+      .findUnique({ where: { id: questionId, kind: 'QUESTION' }, select: { topicId: true } })
       .then((question) => question?.topicId ?? null);
   }
 }

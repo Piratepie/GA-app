@@ -139,7 +139,7 @@ test.describe('Tier 1 — F44: Links that do not work', () => {
     await expect(page).toHaveURL(/\/voting$/);
 
     await page.route('**/api/v1/topics/later', (route) => route.abort());
-    await page.goto(`${e2eEnv.baseUrl}/topics/later/standard`);
+    await page.goto(`${e2eEnv.baseUrl}/topics/later`);
     await expect(page.getByRole('heading', { name: 'This page did not load' })).toBeVisible();
     await page.unroute('**/api/v1/topics/later');
     await page.getByRole('button', { name: 'Try again' }).click();

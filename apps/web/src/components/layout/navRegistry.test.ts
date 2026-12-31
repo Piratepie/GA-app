@@ -53,8 +53,6 @@ const baseUser: AuthUser = {
   origin: 'ESN Amsterdam',
   avatarUrl: null,
   isAdmin: false,
-  isDashboardManager: false,
-  isOpportunitiesManager: false,
   isBanned: false,
   permissions: [],
   emailNotificationsEnabled: true,

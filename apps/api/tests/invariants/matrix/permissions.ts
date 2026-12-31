@@ -58,16 +58,9 @@ export const ACTIVITY_MATRIX: MatrixEntry[] = ['', '/check', '/export'].map((pat
 }));
 
 const SESSION = '/voting-sessions/:id';
-const QUESTION = '/topics/:id/questions/:questionId';
-const MESSAGE = '/topics/:id/messages/:messageId';
+const POST = '/topics/:id/posts/:postId';
 
 const PROPOSE_AMENDMENT = 'POST /agenda/:eventId/amendments';
-const PROPOSE_MOTIONS = [
-  'POST /agenda/:eventId/motions',
-  'PUT /agenda/:eventId/motions/:id/objection',
-  'DELETE /agenda/:eventId/motions/:id/objection',
-  PROPOSE_AMENDMENT,
-];
 
 /** Reading the voter list and the history of a seat comes with every permission in a vote. */
 const ANY_IN_SESSION = [
@@ -87,23 +80,22 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'PUT /agenda/items/:id',
     'PUT /agenda/items/:id/context',
     'DELETE /agenda/items/:id',
+    'PUT /agenda/items/:id/done',
+    'POST /agenda/:eventId/import',
+    'POST /agenda/:eventId/import/preview',
+    'POST /agenda/:eventId/versions/:id/restore',
     'PUT /agenda/:eventId',
+    'DELETE /agenda/:eventId',
     'POST /agenda/:eventId/publications',
     'POST /agenda/:eventId/items',
     'PUT /agenda/:eventId/order',
     'PUT /agenda/:eventId/current',
-    'POST /agenda/:eventId/speakers/finish',
-    'POST /agenda/:eventId/speakers/:id/call',
-    'DELETE /agenda/:eventId/speakers/:id',
-    'POST /agenda/:eventId/speakers/:id/covered',
-    'POST /agenda/:eventId/speakers/:id/reject',
     'GET /minutes/:eventId',
-    'PUT /agenda/:eventId/motions/:id',
     'PUT /agenda/:eventId/amendments/:id',
-    ...PROPOSE_MOTIONS,
+    PROPOSE_AMENDMENT,
     'POST /starting-organisation/:eventId',
   ],
-  'agenda.propose': PROPOSE_MOTIONS,
+  'agenda.propose': [PROPOSE_AMENDMENT],
   'proposals.submit': ['POST /proposals', 'PUT /proposals/:id', 'POST /proposals/:id/withdraw'],
   'proposals.manage': [
     'POST /proposals',
@@ -122,6 +114,8 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
   ],
   'topics.manage': [
     'POST /media/images',
+    // To find who answers in a topic
+    'GET /users',
     'POST /topics',
     'PUT /topics/:id',
     'DELETE /topics/:id',
@@ -133,21 +127,17 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     'GET /topics/:id/export',
     'POST /topics/:id/related/:otherId',
     'DELETE /topics/:id/related/:otherId',
+    `PUT ${POST}`,
+    `DELETE ${POST}`,
+    `POST ${POST}/mark-complete`,
+    `POST ${POST}/undo-complete`,
+    `POST ${POST}/discuss`,
+    `POST ${POST}/stop-discussing`,
+    `POST ${POST}/delete-and-ban`,
+    `POST ${POST}/duplicate`,
+    `POST ${POST}/undo-duplicate`,
   ],
-  'topics.answer': [`POST ${QUESTION}/answers`],
-  'topics.moderate': [
-    `PUT ${QUESTION}`,
-    `DELETE ${QUESTION}`,
-    `PUT ${QUESTION}/answers/:answerId`,
-    `DELETE ${QUESTION}/answers/:answerId`,
-    `DELETE ${MESSAGE}`,
-    `POST ${MESSAGE}/mark-complete`,
-    `POST ${MESSAGE}/undo-complete`,
-    `POST ${MESSAGE}/delete-and-ban`,
-    'GET /topics/:id/reports',
-    'POST /topics/:id/reports/dismiss',
-    'POST /topics/:id/reports/:reportId/confirm',
-  ],
+  'topics.review': [`POST ${POST}/duplicate`, `POST ${POST}/undo-duplicate`],
   'organisations.manage': [
     'GET /national-organisations/export',
     'POST /national-organisations',
@@ -206,13 +196,9 @@ export const PERMISSION_ROUTES: Record<Permission, string[]> = {
     `POST ${SESSION}/roll-call/results`,
   ],
   'voting.delete': [...ANY_IN_SESSION, VOTER_EXPORT, `DELETE ${SESSION}`],
-  'delegations.submit': [
-    'GET /delegations/people',
-    'PUT /delegations/:eventId/:organisationId',
-    PROPOSE_AMENDMENT,
-  ],
+  // These can ask to change the agenda too, but only before the assembly, which meets in this test
+  'delegations.submit': ['GET /delegations/people', 'PUT /delegations/:eventId/:organisationId'],
   'delegations.manage': [
-    PROPOSE_AMENDMENT,
     'GET /delegations/people',
     'PUT /delegations/:eventId/:organisationId',
     'POST /delegations/:id/review',

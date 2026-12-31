@@ -11,7 +11,6 @@ type TargetType =
   | 'agenda'
   | 'agendaItem'
   | 'agendaAmendment'
-  | 'speakerRequest'
   | 'delegation'
   | 'settings';
 

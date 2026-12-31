@@ -101,7 +101,11 @@ describe('Personal data (PostgreSQL 18)', () => {
       },
     });
     const question = await expectOk(
-      nl<{ id: string }>('POST', `/topics/${topic.id}/questions`, { summary: 'Why?', text: '' }),
+      nl<{ id: string }>('POST', `/topics/${topic.id}/posts`, {
+        kind: 'QUESTION',
+        summary: 'Why?',
+        text: '',
+      }),
     );
     const session = await createVote(admin, {
       seats: [{ voterIdentifier: 'NL', label: 'ESN Netherlands', holderUserId: 'delegate_nl' }],
@@ -121,7 +125,7 @@ describe('Personal data (PostgreSQL 18)', () => {
     expect(await findInDatabase('delegate_nl')).toEqual([]);
     expect(await findInDatabase('Fell ill')).toEqual([]);
     expect((await nl('GET', '/auth/me')).status).toBe(401);
-    const kept = await prisma.question.findUniqueOrThrow({
+    const kept = await prisma.post.findUniqueOrThrow({
       where: { id: question.id },
       include: { author: true },
     });
@@ -274,11 +278,8 @@ describe('Personal data (PostgreSQL 18)', () => {
         data: { ipAddress: '192.0.2.1', userAgent: 'Phone', holderEmail: 'nl@example.org' },
       });
       const event = await prisma.gaEvent.create({
-        data: { name: 'Old GA', agendaItems: { create: { title: 'Budget', sortOrder: 1 } } },
-        include: { agendaItems: true },
+        data: { name: 'Old GA' },
       });
-      const guest = { guestName: 'Guest' };
-      const itemId = event.agendaItems[0]?.id ?? '';
       const eventId = event.id;
       const organisations = await Promise.all(
         ['Oldland', 'Newland'].map((name) =>
@@ -286,12 +287,6 @@ describe('Personal data (PostgreSQL 18)', () => {
         ),
       );
       for (const [index, moment] of [longAgo, now].entries()) {
-        await prisma.speakerRequest.create({
-          data: { itemId, type: 'SPEAK', requestedAt: moment, ...guest },
-        });
-        await prisma.motion.create({
-          data: { eventId, kind: 'EXCLUDE', text: 'Somebody', createdAt: moment, ...guest },
-        });
         await prisma.agendaAmendment.create({
           data: { eventId, userId: 'delegate_nl', text: 'More time', createdAt: moment },
         });
@@ -315,7 +310,7 @@ describe('Personal data (PostgreSQL 18)', () => {
         { to: 'admin@esn.org', templateKey: 'notify-data-deletion' },
       ]);
       expect(emails()[0]?.variables.detail).toBe(
-        "1 application, 2 IP addresses of voters, 1 e-mail address in a voter list, 1 registration of delegates, 1 entry in a speakers' list, 1 point of order, 1 amendment to an agenda",
+        '1 application, 2 IP addresses of voters, 1 e-mail address in a voter list, 1 registration of delegates, 1 amendment to an agenda',
       );
       const { notifications } = await expectOk(admin<NotificationListDto>('GET', '/notifications'));
       expect(notifications).toMatchObject([{ event: 'data.deletion' }]);
@@ -330,8 +325,6 @@ describe('Personal data (PostgreSQL 18)', () => {
         voterAddresses: 2,
         voterEmails: 1,
         delegations: 1,
-        speakerRequests: 1,
-        motions: 1,
         agendaAmendments: 1,
       });
       expect(await prisma.application.findMany({ select: { opportunityId: true } })).toEqual([

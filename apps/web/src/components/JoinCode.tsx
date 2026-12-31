@@ -19,7 +19,7 @@ export function JoinCode({
   return (
     <figure className={cn('space-y-2 text-center', className)}>
       {/* Always dark on white, or else some phones cannot read it. */}
-      <div className="light rounded-control bg-white" data-testid="join-qr">
+      <div className="light overflow-hidden rounded-xl bg-white" data-testid="join-qr">
         <QRCodeSVG
           value={`${window.location.origin}${BASE_PATH}${path}`}
           title={t('common.qrTitle')}

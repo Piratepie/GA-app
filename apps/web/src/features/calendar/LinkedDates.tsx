@@ -11,15 +11,18 @@ export function LinkedDates({
   type,
   id,
   name,
+  isReadOnly = false,
 }: {
   type: CalendarLinkType;
   id: string;
   name: string;
+  /** For a page where adding a date is not what people come for. They can do it in the calendar. */
+  isReadOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const { can } = useAuth();
   const { data } = useLinkedDates(type, id);
-  const canAdd = can('calendar.manage');
+  const canAdd = can('calendar.manage') && !isReadOnly;
   if (!data || (data.items.length === 0 && !canAdd)) return null;
   const addDate = canAdd && (
     <EditorLink

@@ -1,19 +1,24 @@
 import type { AgendaDto, AgendaItemDto } from '@ga-app/shared';
 import { CalendarDays, List } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { EventSwitcher } from '@/components/layout/EventSwitcher';
+import { EmptyState } from '@/components/ui/empty-state';
+import { rowsHead } from '@/components/ui/rows';
 import { Segments } from '@/components/ui/segments';
-import { CountedTab, Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
 import { cn } from '@/lib/cn';
-import { formatFullDay, formatPeriod, formatWeekday } from '@/lib/dates';
+import { formatPeriod, formatWeekday } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { AgendaCalendar } from './AgendaCalendar';
 import { canMoveItem, movedItem } from './domain/itemOrder';
+import { programmePosition } from './domain/position';
+import { EditableItems } from './EditableItems';
+import { ItemActions } from './ItemActions';
 import { ItemDetailsDialog } from './ItemDetailsDialog';
-import { COLUMNS, ItemRow } from './ItemRow';
-import { useChangeAgenda } from './queries';
+import { ItemRow, itemColumns } from './ItemRow';
+import { type AgendaMutation, useChangeAgenda } from './queries';
 import { type AgendaTime, agendaDays, agendaTimes, daySummary } from './times';
 
 /** The items of one day, as a list or in a calendar, and the details of the one that is open. */
@@ -23,6 +28,7 @@ export function AgendaItems({
   selected,
   chosenItemId,
   onChooseItem,
+  isEditing,
 }: {
   agenda: AgendaDto;
   eventId: string;
@@ -30,6 +36,8 @@ export function AgendaItems({
   /** The day of this item is shown. */
   chosenItemId: string | null;
   onChooseItem: (id: string | null) => void;
+  /** The table has fields instead of text. */
+  isEditing: boolean;
 }) {
   const change = useChangeAgenda(eventId);
   const { config } = usePublicConfig();
@@ -53,12 +61,16 @@ export function AgendaItems({
     if (!moved) return;
     // The screen follows to another day.
     onChooseItem(moved.id);
-    change.mutate({ action: 'order', itemIds: moved.itemIds });
+    change.mutate({
+      action: 'order',
+      itemIds: moved.itemIds,
+      previous: agenda.items.map(({ id }) => id),
+    });
   };
 
   // A calendar needs at least one time to start from.
   const canShowCalendar = times.some(({ startsAt }) => startsAt);
-  const isCalendar = canShowCalendar && view === 'calendar';
+  const isCalendar = canShowCalendar && view === 'calendar' && !isEditing;
   // Where there is room, the calendar has all days beside each other.
   const showsAllDays = useMediaQuery('(min-width: 64rem)') && isCalendar;
   const calendarDays = showsAllDays
@@ -68,41 +80,73 @@ export function AgendaItems({
       }))
     : [{ day: shown, rows }];
 
-  const programme = isCalendar ? (
+  const movesFor = (row: number) => ({
+    canMove: (by: -1 | 1) => canMoveItem(agenda, rows, row, by),
+    onMove: (by: -1 | 1) => move(row, by),
+  });
+
+  const programme = isEditing ? (
+    <EditableItems
+      rows={rows}
+      times={times}
+      eventId={eventId}
+      change={change}
+      movesFor={movesFor}
+    />
+  ) : isCalendar ? (
     <AgendaCalendar agenda={agenda} days={calendarDays} linkTo={linkTo} />
   ) : (
-    <ItemList agenda={agenda} rows={rows} times={times} day={shown} linkTo={linkTo} />
+    <ItemList
+      agenda={agenda}
+      rows={rows}
+      times={times}
+      day={shown}
+      linkTo={linkTo}
+      change={change}
+      actionsFor={(item, row) => (
+        <ItemActions
+          item={item}
+          eventId={eventId}
+          isCurrent={item.id === agenda.currentItemId}
+          change={change}
+          isNext={item === programmePosition(agenda).next && agenda.isPublished}
+          {...movesFor(row)}
+        />
+      )}
+    />
   );
 
+  const choosesDay = days.length > 1 && !showsAllDays;
+
   return (
-    <>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        {showsAllDays ? (
-          <h2 className="font-display text-xl font-semibold">{t('agenda.programme')}</h2>
-        ) : (
-          <DayHeading agenda={agenda} rows={rows} date={shownDay?.date} />
+    <section aria-label={t('agenda.programme')} className="min-w-0">
+      {/* One line of controls right above the table, as on the other pages with a list. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
+        <EventSwitcher event={agenda.event} />
+        {choosesDay && (
+          <Segments
+            label={t('agenda.day')}
+            value={shown ?? ''}
+            options={days.map(({ day, date }) => ({
+              id: day ?? '',
+              label: date ? formatWeekday(date, config.timezone) : t('agenda.withoutTime'),
+            }))}
+            onChange={(day) =>
+              onChooseItem(days.find((entry) => (entry.day ?? '') === day)?.firstItemId ?? null)
+            }
+          />
         )}
-        {canShowCalendar && <ViewSwitch isCalendar={isCalendar} onChange={setView} />}
+        {rows.length > 0 && !showsAllDays && (
+          <DayFacts agenda={agenda} rows={rows} date={choosesDay ? undefined : shownDay?.date} />
+        )}
+        {canShowCalendar && !isEditing && (
+          <div className="sm:ms-auto">
+            <ViewSwitch isCalendar={isCalendar} onChange={setView} />
+          </div>
+        )}
       </div>
-      {days.length > 1 && !showsAllDays ? (
-        <Tabs
-          value={shown ?? ''}
-          onValueChange={(day) =>
-            onChooseItem(days.find((entry) => entry.day === day)?.firstItemId ?? null)
-          }
-        >
-          <TabsList>
-            {days.map(({ day, date, count }) => (
-              <CountedTab
-                key={day}
-                value={day ?? ''}
-                label={formatWeekday(date, config.timezone)}
-                count={count}
-              />
-            ))}
-          </TabsList>
-          <TabsContent value={shown ?? ''}>{programme}</TabsContent>
-        </Tabs>
+      {agenda.items.length === 0 ? (
+        <EmptyState>{t(agenda.canManage ? 'agenda.emptyDraft' : 'agenda.empty')}</EmptyState>
       ) : (
         programme
       )}
@@ -115,12 +159,11 @@ export function AgendaItems({
           eventId={eventId}
           agenda={agenda}
           change={change}
-          canMove={(by) => canMoveItem(agenda, rows, selectedRow, by)}
-          onMove={(by) => move(selectedRow, by)}
+          {...movesFor(selectedRow)}
           onClose={closeItem}
         />
       )}
-    </>
+    </section>
   );
 }
 
@@ -181,39 +224,49 @@ function ItemList({
   times,
   day,
   linkTo,
+  change,
+  actionsFor,
 }: {
   agenda: AgendaDto;
   rows: ReturnType<typeof agendaDays>['rows'];
   times: readonly AgendaTime[];
   day: ReturnType<typeof agendaDays>['shown'];
   linkTo: (itemId: string) => string;
+  change: AgendaMutation;
+  actionsFor: (item: AgendaItemDto, row: number) => ReactNode;
 }) {
   const { t } = useTranslation();
+  const isUnderWay = rows.some(({ item }) => item.isDone || item.startedAt !== null);
+  const { next } = programmePosition(agenda);
+  const { canManage } = agenda;
+  const shape = { isUnderWay, canManage, canTick: canManage && (agenda.isPublished || isUnderWay) };
   return (
-    <div
-      className={
-        rows.some(({ item }) => item.startedAt) ? '[--real-width:14rem]' : '[--real-width:4rem]'
-      }
-    >
+    <div>
       {/* Every row says what its times are by itself, so this is only for the eye. */}
       <div
         aria-hidden="true"
-        className={cn(COLUMNS, 'hidden pb-2 text-xs font-semibold text-muted-foreground lg:grid')}
+        className={cn(rowsHead, itemColumns(shape), 'hidden min-h-10 items-center py-1 lg:grid')}
       >
-        <span className="col-start-2">{t('agenda.times.planned')}</span>
-        <span>{t('agenda.times.real')}</span>
+        {shape.canTick && <span>{t('agenda.done')}</span>}
+        <span />
+        <span>{t('agenda.times.start')}</span>
         <span>{t('agenda.times.item')}</span>
+        <span>{t('agenda.times.duration')}</span>
+        {isUnderWay && <span>{t('agenda.times.state')}</span>}
       </div>
-      <ol>
-        {rows.map(({ item, index }) => (
+      <ol className="divide-y divide-border">
+        {rows.map(({ item, index }, row) => (
           <ItemRow
             key={item.id}
             item={item}
             number={index + 1}
             time={times[index]}
             day={day}
-            isCurrent={item.id === agenda.currentItemId}
+            state={item.id === agenda.currentItemId ? 'now' : item === next ? 'next' : null}
+            shape={shape}
             to={linkTo(item.id)}
+            onTick={(isDone) => change.mutate({ action: 'tick', id: item.id, isDone })}
+            actions={agenda.canManage ? actionsFor(item, row) : null}
           />
         ))}
       </ol>
@@ -221,34 +274,30 @@ function ItemList({
   );
 }
 
-/** Which day this is, from when until when it goes on, and how much of it is done. */
-function DayHeading({
+/** From when until when a day goes on, and how much of it is done. */
+function DayFacts({
   agenda,
   rows,
   date,
 }: {
   agenda: AgendaDto;
   rows: readonly { index: number }[];
-  /** Null while nothing has a time. */
+  /** When it is not in the buttons beside this already. */
   date: string | undefined;
 }) {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
   const { startsAt, endsAt, done, total } = daySummary(agenda, rows);
   const facts = [
+    date && formatWeekday(date, config.timezone),
     startsAt && formatPeriod(startsAt, endsAt, config.timezone),
     t('agenda.dayItems', { count: total }),
     done > 0 && t('agenda.times.doneCount', { count: done }),
   ];
   return (
-    <div>
-      <h2 className="font-display text-xl font-semibold">
-        {date ? formatFullDay(date, config.timezone) : t('agenda.programme')}
-      </h2>
-      <p className="text-sm text-muted-foreground tabular-nums">
-        {facts.filter(Boolean).join(' · ')}
-      </p>
-    </div>
+    <p className="text-sm text-muted-foreground tabular-nums max-sm:sr-only">
+      {facts.filter(Boolean).join(' · ')}
+    </p>
   );
 }
 

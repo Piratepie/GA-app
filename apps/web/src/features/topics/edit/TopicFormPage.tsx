@@ -1,4 +1,4 @@
-import { type CreateTopicPayload, SubjectType, type TopicDto, TopicType } from '@ga-app/shared';
+import type { CreateTopicPayload, TopicDto } from '@ga-app/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -9,8 +9,13 @@ import { PublishField } from '@/components/publish/PublishField';
 import { SwitchField } from '@/components/ui/fields';
 import { useDraft } from '@/lib/useDraft';
 import { useSaveTopic, useTopic } from '../queries';
-import { type SubjectDraft, SubjectsEditor, toSubjectInputs } from './SubjectsEditor';
-import { ContentFields, PlannedTimes, RolesField, toFormState } from './TopicFields';
+import {
+  personDetails,
+  type SubjectDraft,
+  SubjectsEditor,
+  toSubjectInputs,
+} from './SubjectsEditor';
+import { ContentFields, PlannedTimes, toFormState } from './TopicFields';
 
 export function NewTopicPage() {
   return <TopicForm />;
@@ -32,28 +37,27 @@ function TopicForm({ topic }: { topic?: TopicDto }) {
       key: `saved-${index}`,
       type: subject.type,
       identifier: subject.userId ?? subject.name,
-      email: subject.type === SubjectType.USER ? '' : (subject.email ?? ''),
+      name: '',
+      email: subject.email ?? '',
+      ...(subject.userId && personDetails(subject.userId, subject)),
     })),
   );
-  const isLive = form.type === TopicType.LIVE;
-  const [opensAsPlanned, setOpensAsPlanned] = useState(Boolean(isLive && topic?.willOpenAt));
-
   const [loadedOpening] = useState(topic?.willOpenAt ?? null);
+  // Once members can see it, somebody opens or closes it on its own page. Only taking its planned
+  // opening away still needs the choice, or it would open at once.
+  const canWait = (topic?.isDraft !== false || loadedOpening !== null) && !form.willOpenAt;
 
   const save = async () => {
-    const { willOpenAt: chosenOpening, ...rest } = form;
-    const willOpenAt = isLive ? (opensAsPlanned ? form.shouldBeLiveAt : null) : chosenOpening;
+    const { willOpenAt, opensByHand, ...rest } = form;
     const payload: CreateTopicPayload = {
       ...rest,
       // Left out when unchanged, so that saving an old form does not undo an opening by hand
       ...(willOpenAt === loadedOpening ? {} : { willOpenAt }),
-      appreciations: isLive && form.appreciations,
-      acceptAnswersUntil: isLive ? null : form.acceptAnswersUntil,
-      shouldBeLiveAt: isLive ? form.shouldBeLiveAt : null,
-      subjects: isLive ? [] : toSubjectInputs(subjects),
+      ...(canWait && { opensByHand }),
+      subjects: toSubjectInputs(subjects),
     };
     const saved = await saveTopic.mutateAsync(payload);
-    return `/topics/${saved.id}/${saved.type === TopicType.LIVE ? 'live' : 'standard'}`;
+    return `/topics/${saved.id}`;
   };
 
   return (
@@ -83,42 +87,40 @@ function TopicForm({ topic }: { topic?: TopicDto }) {
                 isPublished={topic?.isDraft === false}
                 onChange={(publishedSince) => change({ publishedSince })}
               />
-              <PlannedTimes form={form} change={change} opensAsPlanned={opensAsPlanned} />
-              {isLive && (
-                <div className="flex flex-wrap gap-x-8">
+              <PlannedTimes form={form} change={change} />
+              <div className="flex flex-wrap gap-x-8">
+                {canWait && (
                   <SwitchField
-                    id="topic-opens-as-planned"
-                    label={t('topics.form.opensAsPlanned')}
-                    checked={opensAsPlanned}
-                    onCheckedChange={setOpensAsPlanned}
+                    id="topic-opens-by-hand"
+                    label={t('topics.form.opensByHand')}
+                    checked={form.opensByHand}
+                    onCheckedChange={(opensByHand) => change({ opensByHand })}
                   />
+                )}
+                <SwitchField
+                  id="topic-appreciations"
+                  label={t('topics.form.appreciations')}
+                  checked={form.appreciations}
+                  onCheckedChange={(appreciations) => change({ appreciations })}
+                />
+                {form.appreciations && (
                   <SwitchField
-                    id="topic-signed"
-                    label={t('topics.form.mustBeSigned')}
-                    checked={form.mustBeSigned}
-                    onCheckedChange={(mustBeSigned) => change({ mustBeSigned })}
+                    id="topic-anonymous"
+                    label={t('topics.form.anonymousAppreciations')}
+                    checked={!form.mustBeSigned}
+                    onCheckedChange={(anonymous) => change({ mustBeSigned: !anonymous })}
                   />
-                  <SwitchField
-                    id="topic-appreciations"
-                    label={t('topics.form.appreciations')}
-                    checked={form.appreciations}
-                    onCheckedChange={(appreciations) => change({ appreciations })}
-                  />
-                </div>
-              )}
-              <RolesField
-                value={form.rolesAbleToInteract}
-                onChange={(rolesAbleToInteract) => change({ rolesAbleToInteract })}
-              />
+                )}
+              </div>
             </>
           ),
         },
         {
           id: 'documents',
-          label: t(isLive ? 'common.formTabs.documents' : 'topics.form.peopleTab'),
+          label: t('topics.form.peopleTab'),
           content: (
             <>
-              {!isLive && <SubjectsEditor value={subjects} onChange={setSubjects} />}
+              <SubjectsEditor value={subjects} onChange={setSubjects} />
               <AttachmentsEditor
                 value={form.attachments}
                 onChange={(attachments) => change({ attachments })}

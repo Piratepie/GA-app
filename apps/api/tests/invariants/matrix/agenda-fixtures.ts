@@ -1,4 +1,4 @@
-import type { AgendaAmendmentListDto, AgendaDto } from '@ga-app/shared';
+import type { AgendaAmendmentListDto, AgendaChangesDto, AgendaDto } from '@ga-app/shared';
 import { apiAs } from '../../setup/api-client.js';
 import { expectOk } from '../../setup/expect-ok.js';
 import type { TestAppBundle } from '../../setup/test-app.js';
@@ -6,12 +6,8 @@ import type { TestAppBundle } from '../../setup/test-app.js';
 export interface AgendaFixtures {
   eventId: string;
   itemId: string;
-  /** Somebody the chair added, so not one of the actors. */
-  waitingId: string;
-  /** The same, with a question. */
-  questionId: string;
-  /** A procedural proposal of somebody else, which is being heard. */
-  motionId: string;
+  /** What was sent out. */
+  versionId: string;
   /** Of the administrator, because only its author can withdraw one. */
   amendmentId: string;
 }
@@ -29,20 +25,8 @@ export async function createAgendaFixtures(
   const { items } = await expectOk(admin<AgendaDto>('POST', `${path}/items`, ITEM));
   const itemId = items[0]?.id ?? '';
   await expectOk(admin('POST', `${path}/publications`, { stage: 'PROVISIONAL' }));
+  const { publications } = await expectOk(admin<AgendaChangesDto>('GET', `${path}/changes`));
   await expectOk(admin('PUT', `${path}/current`, { itemId }));
-  await expectOk(admin('POST', `${path}/speakers`, { name: 'Guest' }));
-  const { waiting } = await expectOk(
-    admin<AgendaDto>('POST', `${path}/speakers`, {
-      name: 'Guest',
-      kind: 'QUESTION',
-      title: 'A question',
-    }),
-  );
-  const { motions } = await expectOk(
-    admin<AgendaDto>('POST', `${path}/motions`, { kind: 'HOLD_VOTE', name: 'Guest' }),
-  );
-  const motionId = motions.waiting[0]?.id ?? '';
-  await expectOk(admin('PUT', `${path}/motions/${motionId}`, { status: 'OPEN' }));
   const { amendments } = await expectOk(
     admin<AgendaAmendmentListDto>('POST', `${path}/amendments`, {
       ...AMENDMENT,
@@ -52,9 +36,7 @@ export async function createAgendaFixtures(
   return {
     eventId,
     itemId,
-    waitingId: waiting[0]?.id ?? '',
-    questionId: waiting[1]?.id ?? '',
-    motionId,
+    versionId: publications[0]?.id ?? '',
     amendmentId: amendments[0]?.id ?? '',
   };
 }

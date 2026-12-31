@@ -19,8 +19,6 @@ test.describe('Tier 1 — F02: Dev Login (DevProvider) & Fake CAS Container', ()
         id: string;
         email: string;
         isAdmin: boolean;
-        isDashboardManager: boolean;
-        isOpportunitiesManager: boolean;
         isBanned: boolean;
       }>;
     }>('/api/v1/auth/dev/users');
@@ -33,13 +31,9 @@ test.describe('Tier 1 — F02: Dev Login (DevProvider) & Fake CAS Container', ()
     }
 
     const admin = res.body.users.find((u) => u.id === PERSONAS.admin.id);
-    const dashMgr = res.body.users.find((u) => u.id === PERSONAS.dashboardMgr.id);
-    const oppMgr = res.body.users.find((u) => u.id === PERSONAS.oppMgr.id);
     const banned = res.body.users.find((u) => u.id === PERSONAS.bannedUser.id);
 
     expect(admin?.isAdmin).toBe(true);
-    expect(dashMgr?.isDashboardManager).toBe(true);
-    expect(oppMgr?.isOpportunitiesManager).toBe(true);
     expect(banned?.isBanned).toBe(true);
   });
 

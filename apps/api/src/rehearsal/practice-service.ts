@@ -1,10 +1,8 @@
 import crypto from 'node:crypto';
 import type {
-  AgendaDto,
   BallotChoice,
   PracticePersonDto,
   PracticePersonKind,
-  RequestFloorPayload,
   VotingBallotDto,
   VotingSessionDto,
 } from '@ga-app/shared';
@@ -23,21 +21,11 @@ import {
 const TAKEN_FOR_MS = 2 * 60 * 60 * 1000;
 const AT_THE_SAME_TIME = 5;
 
-const SPEAKING_KINDS: readonly PracticePersonKind[] = ['DELEGATE', 'REPRESENTATIVE'];
-const SPEAKERS: readonly RequestFloorPayload[] = [
-  {
-    kind: 'QUESTION',
-    title: 'Costs of the practice event',
-    context:
-      'The travel costs went up by a quarter. Is that still in the budget, or do we ask for a higher fee?',
-  },
-  { kind: 'DISCUSSION', title: 'Why the moon is so far away' },
-  { type: 'RESPONSE' },
-];
-const MESSAGES = [
-  { type: 'QUESTION', summary: 'What will the practice budget be spent on?', anonymous: false },
-  { type: 'QUESTION', summary: 'Why is the moon so far away?', anonymous: true },
-  { type: 'APPRECIATION', text: 'Thank you for this well-prepared practice GA!', anonymous: false },
+const WRITING_KINDS: readonly PracticePersonKind[] = ['DELEGATE', 'REPRESENTATIVE'];
+const POSTS = [
+  { kind: 'QUESTION', summary: 'What will the practice budget be spent on?', anonymous: false },
+  { kind: 'QUESTION', summary: 'Why is the moon so far away?', anonymous: false },
+  { kind: 'APPRECIATION', text: 'Thank you for this well-prepared practice GA!', anonymous: false },
 ] as const;
 
 /** Signing in as a practice person, and what the persons nobody plays do on request. */
@@ -124,24 +112,10 @@ export class PracticeService {
     });
   }
 
-  async askToSpeak(eventId: string): Promise<number> {
-    const agenda = await this.asChair((call) =>
-      call<AgendaDto>('GET', `/agenda?eventId=${encodeURIComponent(eventId)}`),
-    );
-    const waiting = new Set(agenda.waiting.map((speaker) => speaker.user?.id));
-    const speakers = (await this.freeDelegates())
-      .filter((id) => !waiting.has(id))
-      .slice(0, SPEAKERS.length);
-    for (const [index, id] of speakers.entries()) {
-      await this.as(id, (call) => call('POST', `/agenda/${eventId}/speakers`, SPEAKERS[index]));
-    }
-    return speakers.length;
-  }
-
-  async writeMessages(topicId: string): Promise<number> {
-    const authors = (await this.freeDelegates()).slice(0, MESSAGES.length);
+  async writePosts(topicId: string): Promise<number> {
+    const authors = (await this.freeDelegates()).slice(0, POSTS.length);
     for (const [index, id] of authors.entries()) {
-      await this.as(id, (call) => call('POST', `/topics/${topicId}/messages`, MESSAGES[index]));
+      await this.as(id, (call) => call('POST', `/topics/${topicId}/posts`, POSTS[index]));
     }
     return authors.length;
   }
@@ -154,11 +128,11 @@ export class PracticeService {
     return this.as(CHAIR_ID, fn);
   }
 
-  /** In a random order, so that it is not always the same countries that speak. */
+  /** In a random order, so that it is not always the same countries that write. */
   private async freeDelegates(): Promise<string[]> {
     const taken = await this.takenIds();
     return PRACTICE_PEOPLE.filter(
-      (person) => SPEAKING_KINDS.includes(person.kind) && !taken.has(person.id),
+      (person) => WRITING_KINDS.includes(person.kind) && !taken.has(person.id),
     )
       .map((person) => ({ id: person.id, order: Math.random() }))
       .sort((a, b) => a.order - b.order)

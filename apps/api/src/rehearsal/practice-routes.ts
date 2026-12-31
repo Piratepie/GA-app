@@ -53,8 +53,7 @@ export function createPracticeRoutes(deps: AppDeps, request: PracticeRequest): O
   const actions = {
     '/voting-sessions/{id}/vote': (id: string) => service.vote(id),
     '/voting-sessions/{id}/check-in': (id: string) => service.checkIn(id),
-    '/agenda/{id}/speakers': (id: string) => service.askToSpeak(id),
-    '/topics/{id}/messages': (id: string) => service.writeMessages(id),
+    '/topics/{id}/posts': (id: string) => service.writePosts(id),
   };
   for (const [path, run] of Object.entries(actions)) {
     router.openapi(

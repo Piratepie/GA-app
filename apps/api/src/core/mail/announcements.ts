@@ -30,7 +30,7 @@ export async function announceToEverybody(
 ): Promise<void> {
   if (announcements.length === 0) return;
   const recipients = await deps.prisma.user.findMany({
-    where: { emailNotificationsEnabled: true, isBanned: false, email: { not: '' } },
+    where: { emailNotificationsEnabled: true, bannedAt: null, email: { not: '' } },
     select: { email: true, firstName: true, lastName: true, preferredLocale: true },
   });
   await queueEmails(

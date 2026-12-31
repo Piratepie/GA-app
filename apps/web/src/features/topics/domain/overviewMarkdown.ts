@@ -5,7 +5,7 @@ interface OverviewWords {
   /** What is in the file, and from when. */
   summary: string;
   unanswered: string;
-  askedBy: (author: UserSummaryDto, date: string) => string;
+  askedBy: (author: UserSummaryDto | null, date: string) => string;
   answeredBy: (author: UserSummaryDto, date: string) => string;
 }
 

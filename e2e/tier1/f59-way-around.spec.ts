@@ -41,8 +41,8 @@ test.describe('Tier 1 — F59: The way around the app', () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await loginAs(page, PERSONAS.admin.id);
       for (const [path, link, list] of [
-        [`/topics/${standard.id}/standard`, 'Topics', '/topics'],
-        [`/topics/${live.id}/live`, 'Topics', '/topics'],
+        [`/topics/${standard.id}`, 'Topics', '/topics'],
+        [`/topics/${live.id}`, 'Topics', '/topics'],
         ['/topics/overview', 'Topics', '/topics'],
         ['/topics/search', 'Topics', '/topics'],
         [`/voting/${vote.id}`, 'Voting', '/voting'],

@@ -4,7 +4,6 @@ import type { ModuleKey, PublicConfiguration } from '@ga-app/shared';
 export function isModuleHidden(config: PublicConfiguration, moduleKey: ModuleKey): boolean {
   switch (moduleKey) {
     case 'topics':
-    case 'live':
       return config.hideQATopics;
     case 'opportunities':
       return config.hideOpportunities;

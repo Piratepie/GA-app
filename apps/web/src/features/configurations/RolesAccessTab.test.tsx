@@ -39,8 +39,6 @@ function makeAdminConfig(): AdminConfiguration {
     authProviders: { cas: true, oauth: false, dev: true },
     administrators: ['admin'],
     teamAdministrators: [],
-    dashboardManagers: [],
-    opportunitiesManagers: [],
     bannedUsers: [],
     allowedCountries: [],
     allowedSections: [],
@@ -63,16 +61,16 @@ describe('RolesAccessTab', () => {
     vi.restoreAllMocks();
   });
 
-  it('lets administrators revoke a legacy assignment without changing ESN role mapping', async () => {
+  it('unblocks somebody without changing ESN role mapping', async () => {
     const user = userEvent.setup();
-    const config = { ...makeAdminConfig(), dashboardManagers: ['former_manager'] };
+    const config = { ...makeAdminConfig(), bannedUsers: ['former_manager'] };
     const saved: unknown[] = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = typeof input === 'string' ? input : input.toString();
       if (url.includes('/configurations/users')) return Response.json({ users: [] });
       if (url.endsWith('/configurations') && init?.method === 'PATCH') {
         saved.push(JSON.parse(String(init.body)));
-        return Response.json({ ...config, dashboardManagers: [] });
+        return Response.json({ ...config, bannedUsers: [] });
       }
       return new Response('{}', { status: 404 });
     });
@@ -87,15 +85,12 @@ describe('RolesAccessTab', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Exceptions' }));
     expect(screen.queryByRole('tab', { name: 'ESN roles' })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Add to Home page managers' }),
-    ).not.toBeInTheDocument();
     await user.click(
-      screen.getByRole('button', { name: 'Remove former_manager from Home page managers' }),
+      screen.getByRole('button', { name: 'Remove former_manager from Blocked members' }),
     );
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
-      expect(saved).toEqual([{ dashboardManagers: { add: [], remove: ['former_manager'] } }]),
+      expect(saved).toEqual([{ bannedUsers: { add: [], remove: ['former_manager'] } }]),
     );
   });
 });

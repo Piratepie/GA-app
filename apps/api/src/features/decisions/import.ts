@@ -106,10 +106,6 @@ function toDay(text: string): string {
     const [, day = '', month = '', year = ''] = dayFirst;
     return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
   }
-  // A real date cell in Excel arrives as text such as "Sat May 18 2024 00:00:00 GMT+0000".
-  if (/^[A-Z][a-z]{2} [A-Z][a-z]{2} \d/.test(text)) {
-    const date = new Date(text);
-    if (!Number.isNaN(date.getTime())) return date.toISOString().slice(0, 10);
-  }
-  return text;
+  // A real date cell of Excel has a time as well.
+  return /^\d{4}-\d{2}-\d{2}T/.test(text) ? text.slice(0, 10) : text;
 }

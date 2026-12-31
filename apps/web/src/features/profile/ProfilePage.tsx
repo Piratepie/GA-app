@@ -1,4 +1,4 @@
-import { type AuthUser, formatUserOrigin } from '@ga-app/shared';
+import { type AuthUser, formatUserOrigin, type Permission } from '@ga-app/shared';
 import { Download, ExternalLink, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Columns } from '@/components/layout/Columns';
@@ -63,11 +63,13 @@ function RoleBadges({ user }: { user: AuthUser }) {
   const { t } = useTranslation();
   // “Anybody on local level” and similar groups only help select participants.
   const teams = user.appRoles.filter((role) => !role.endsWith('_LEVEL'));
+  const isHelper = (permission: Permission) =>
+    !user.isAdmin && user.permissions.includes(permission);
   return (
     <div className="flex flex-wrap gap-2 empty:hidden">
       {user.isAdmin && <Badge variant="default">{t('profile.adminBadge')}</Badge>}
-      {user.isDashboardManager && <Badge>{t('profile.dashboardManagerBadge')}</Badge>}
-      {user.isOpportunitiesManager && <Badge>{t('profile.opportunitiesManagerBadge')}</Badge>}
+      {isHelper('dashboard.manage') && <Badge>{t('profile.dashboardManagerBadge')}</Badge>}
+      {isHelper('opportunities.manage') && <Badge>{t('profile.opportunitiesManagerBadge')}</Badge>}
       {user.permissions.length === 0 && <Badge>{t('profile.memberBadge')}</Badge>}
       {teams.map((role) => (
         <Badge key={role}>{t(`roles.${role}`)}</Badge>

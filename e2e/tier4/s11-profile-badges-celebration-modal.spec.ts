@@ -35,14 +35,15 @@ test.describe('Tier 4 — S11: Gamification & Member Profile Showcase + Celebrat
       subjects: [{ type: 'USER', userId: PERSONAS.delegateIT.id }],
     });
 
-    const q = await freshClient.post<{ id: string }>(`/api/v1/topics/${topic.id}/questions`, {
+    const q = await freshClient.post<{ id: string }>(`/api/v1/topics/${topic.id}/posts`, {
+      kind: 'QUESTION',
       summary: `FirstQ ${runId}`,
       text: 'Body',
     });
     expect(q.status).toBe(201);
     expect(
-      (await freshClient.post(`/api/v1/topics/${topic.id}/questions/${q.body.id}/upvotes`)).status,
-    ).toBe(201);
+      (await freshClient.post(`/api/v1/topics/${topic.id}/posts/${q.body.id}/reactions`)).status,
+    ).toBe(200);
 
     const img = await adminClient.uploadMultipart<{ id: string }>('/api/v1/media/images', {
       file: { name: 'hero.png', mimeType: 'image/png', buffer: createPngBuffer(128, 128) },

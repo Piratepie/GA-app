@@ -7,7 +7,7 @@ import { DetailDialog } from '@/components/ui/detail-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Note } from '@/components/ui/note';
-import { tableHead } from '@/components/ui/rows';
+import { tableHead, tableLines } from '@/components/ui/rows';
 import { Segments } from '@/components/ui/segments';
 import { apiUrl } from '@/lib/basePath';
 import { cn } from '@/lib/cn';
@@ -89,7 +89,7 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
       {isEmpty ? null : tickets.length === 0 ? (
         <p className="py-6 text-sm text-muted-foreground">{t('common.noResults')}</p>
       ) : (
-        <table className="w-full text-start text-sm">
+        <table className={cn(tableLines, 'text-start')}>
           <thead>
             <tr className={cn(tableHead, 'max-sm:wrap-anywhere *:text-start')}>
               <th scope="col">{t('voting.voters.seat')}</th>
@@ -116,7 +116,7 @@ export function VotersTab({ session }: { session: VotingSessionDto }) {
           </tbody>
           {session.isWeighted && tickets.length === session.tickets.length && (
             <tfoot className="max-sm:hidden">
-              <tr className="font-semibold *:px-2 *:py-2 sm:*:px-3">
+              <tr className="font-semibold *:px-3 *:py-2 sm:*:px-4">
                 <th scope="row" colSpan={2} className="text-start">
                   {t('voting.voters.total')}
                 </th>

@@ -72,9 +72,7 @@ export class UsersRepository {
 
       await ensureFormerMember(tx);
       const byMember = { where: { authorUserId: id }, data: { authorUserId: FORMER_MEMBER_ID } };
-      await tx.question.updateMany(byMember);
-      await tx.answer.updateMany(byMember);
-      await tx.liveMessage.updateMany(byMember);
+      await tx.post.updateMany(byMember);
       await tx.proposal.updateMany({
         where: { submittedById: id },
         data: { submittedById: FORMER_MEMBER_ID },

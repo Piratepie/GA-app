@@ -17,19 +17,13 @@ const opportunityManagers = (status: number): Expected => ({
 });
 
 const topic = (f: TopicsFixtures) => [f.topic.id];
-const question = (f: TopicsFixtures) => [f.topic.id, f.question.id];
-const answered = (f: TopicsFixtures) => [f.topic.id, f.answered.id];
-const answer = (f: TopicsFixtures) => [f.topic.id, f.answered.id, f.answer.id];
-const live = (f: TopicsFixtures) => [f.live.id];
-const message = (f: TopicsFixtures) => [f.live.id, f.message.id];
-const report = (f: TopicsFixtures) => [f.live.id, f.report.id];
+const post = (f: TopicsFixtures) => [f.topic.id, f.question.id];
+const double = (f: TopicsFixtures) => [f.topic.id, f.double.id];
 const draft = (f: TopicsFixtures) => [f.draft.id];
 const opportunity = (f: TopicsFixtures) => [f.opportunity.id];
 const rejected = (f: TopicsFixtures) => [f.opportunity.id, f.rejected.id];
 
-const QUESTION = '/topics/:id/questions/:questionId';
-const ANSWER = `${QUESTION}/answers/:answerId`;
-const MESSAGE = '/topics/:id/messages/:messageId';
+const POST = '/topics/:id/posts/:postId';
 const APPLICATION = '/opportunities/:id/applications/:applicationId';
 
 export const TOPICS_MATRIX: MatrixEntry[] = [
@@ -37,6 +31,7 @@ export const TOPICS_MATRIX: MatrixEntry[] = [
   entry('POST /topics', adminOnly(201), undefined, (f) => ({
     type: 'LIVE',
     name: 'New',
+    subjects: [{ type: 'SECTION', name: 'ESN Leiden' }],
     ...f.context,
   })),
   entry('POST /topics/from-application', adminOnly(201), undefined, (f) => ({
@@ -65,40 +60,23 @@ export const TOPICS_MATRIX: MatrixEntry[] = [
     f.otherTopic.id,
   ]),
 
-  entry('GET /topics/:id/questions', signedIn(200), topic),
-  entry('POST /topics/:id/questions', notBanned(201), topic, () => ({ summary: 'Why?' })),
-  entry(`GET ${QUESTION}`, signedIn(200), question),
-  entry(`PUT ${QUESTION}`, authorOrAdmin(200), question, () => ({ summary: 'Why not?' })),
-  entry(`DELETE ${QUESTION}`, authorOrAdmin(204), question),
-  entry(`GET ${QUESTION}/upvotes`, signedIn(200), question),
-  entry(`POST ${QUESTION}/upvotes`, notBanned(201), question),
-  entry(`DELETE ${QUESTION}/upvotes`, notBanned(204), question),
-  // The topic is about delegate_it, so only administrators can answer here
-  entry(`POST ${QUESTION}/answers`, adminOnly(201), answered, () => ({ text: 'Because' })),
-  entry(`PUT ${ANSWER}`, adminOnly(200), answer, () => ({ text: 'Edited' })),
-  entry(`DELETE ${ANSWER}`, adminOnly(204), answer),
-  entry(`GET ${ANSWER}/claps`, signedIn(200), answer),
-  entry(`POST ${ANSWER}/claps`, notBanned(201), answer),
-  entry(`DELETE ${ANSWER}/claps`, notBanned(204), answer),
-
-  entry('GET /topics/:id/messages', signedIn(200), live),
-  entry('POST /topics/:id/messages', notBanned(201), live, () => ({
-    type: 'QUESTION',
-    summary: 'Hi',
+  entry('GET /topics/:id/posts', signedIn(200), topic),
+  entry('POST /topics/:id/posts', notBanned(201), topic, () => ({
+    kind: 'QUESTION',
+    summary: 'Why?',
   })),
-  entry(`DELETE ${MESSAGE}`, authorOrAdmin(204), message),
-  entry(`POST ${MESSAGE}/mark-complete`, authorOrAdmin(200), message),
-  entry(`POST ${MESSAGE}/undo-complete`, adminOnly(200), message),
-  entry(`POST ${MESSAGE}/delete-and-ban`, adminOnly(200), message),
-  entry(`GET ${MESSAGE}/upvotes`, signedIn(200), message),
-  entry(`POST ${MESSAGE}/upvotes`, notBanned(201), message),
-  entry(`DELETE ${MESSAGE}/upvotes`, notBanned(204), message),
-  entry(`POST ${MESSAGE}/reports`, notBanned(201), message, () => ({ note: 'In the plenary' })),
-  entry('GET /topics/:id/reports', adminOnly(200), live),
-  entry('POST /topics/:id/reports/dismiss', adminOnly(204), live, (f) => ({
-    reportIds: [f.report.id],
-  })),
-  entry('POST /topics/:id/reports/:reportId/confirm', adminOnly(200), report),
+  entry(`PUT ${POST}`, authorOrAdmin(200), post, () => ({ summary: 'Why not?' })),
+  entry(`DELETE ${POST}`, authorOrAdmin(204), post),
+  entry(`GET ${POST}/reactions`, signedIn(200), post),
+  entry(`POST ${POST}/reactions`, notBanned(200), post),
+  entry(`DELETE ${POST}/reactions`, notBanned(200), post),
+  entry(`POST ${POST}/mark-complete`, authorOrAdmin(200), post),
+  entry(`POST ${POST}/undo-complete`, adminOnly(200), post),
+  entry(`POST ${POST}/discuss`, adminOnly(200), post),
+  entry(`POST ${POST}/stop-discussing`, adminOnly(200), post),
+  entry(`POST ${POST}/delete-and-ban`, adminOnly(200), post),
+  entry(`POST ${POST}/duplicate`, adminOnly(200), post, (f) => ({ postId: f.original.id })),
+  entry(`POST ${POST}/undo-duplicate`, adminOnly(200), double),
 
   entry('GET /drafts', signedIn(200)),
   entry('POST /drafts', notBanned(201), undefined, (f) => ({

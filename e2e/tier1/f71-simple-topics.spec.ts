@@ -14,7 +14,7 @@ import {
 const today = () => new Date().toISOString().slice(0, 10);
 
 test.describe('Tier 1 — F71: Topics of the current assembly', () => {
-  test('T1-F71-01: Members see only the topics of the current assembly, open ones first, and find older ones by searching @ui @wcag', async ({
+  test('T1-F71-01: Members see the topics of the current assembly and the open ones of anything else, and find older ones by searching @ui @wcag', async ({
     adminClient,
     page,
   }) => {
@@ -34,6 +34,7 @@ test.describe('Tier 1 — F71: Topics of the current assembly', () => {
       await createTopic(adminClient, { ...topic, eventId: current.id, name: `Open ${runId}` }),
       await createTopic(adminClient, { ...topic, eventId: current.id, name: `Closed ${runId}` }),
       await createTopic(adminClient, { ...topic, eventId: earlier.id, name: `Old ${runId}` }),
+      await createTopic(adminClient, { ...topic, eventId: earlier.id, name: `Other ${runId}` }),
     ] as const;
     try {
       const started = await adminClient.put(`/api/v1/events/${current.id}`, {
@@ -41,23 +42,30 @@ test.describe('Tier 1 — F71: Topics of the current assembly', () => {
         startsOn: today(),
       });
       expect(started.status).toBe(200);
-      expect((await adminClient.post(`/api/v1/topics/${topics[1].id}/close`)).status).toBe(200);
+      for (const { id } of [topics[1], topics[2]]) {
+        expect((await adminClient.post(`/api/v1/topics/${id}/close`)).status).toBe(200);
+      }
 
       await loginViaCasUI(page, PERSONAS.delegateNL.id);
       await page.goto(`${e2eEnv.baseUrl}/topics`);
       const main = page.getByRole('main');
       await expect(main.getByText(current.name)).toBeVisible();
-      await expect(main.getByRole('listitem').getByRole('heading')).toHaveText([
-        `Open ${runId}`,
-        `Closed ${runId}`,
-      ]);
+      // Other events have topics too, so look only at the ones of this test.
+      const names = main.getByRole('listitem').getByRole('heading');
+      const byName = main.getByLabel('Filter by name');
+      await byName.fill(runId);
+      await expect(names).toHaveText([`Open ${runId}`, `Other ${runId}`, `Closed ${runId}`]);
+      await expect(main.getByText(`Earlier ${runId}`)).toBeVisible();
       await expect(page.getByLabel('Search')).toHaveCount(0);
       await main.getByLabel('Status').selectOption('Open');
-      await expect(main.getByRole('listitem').getByRole('heading')).toHaveText([`Open ${runId}`]);
-      await main.getByLabel('Filter by name').fill('Closed');
+      await expect(names).toHaveText([`Open ${runId}`, `Other ${runId}`]);
+      await byName.fill(`Closed ${runId}`);
       await expect(main.getByText('No items found.')).toBeVisible();
       await main.getByLabel('Status').selectOption('Open and closed');
-      await expect(main.getByRole('listitem').getByRole('heading')).toHaveText([`Closed ${runId}`]);
+      await expect(names).toHaveText([`Closed ${runId}`]);
+      await byName.fill(runId);
+      await main.getByRole('button', { name: 'Sort by Topic' }).click();
+      await expect(names).toHaveText([`Closed ${runId}`, `Open ${runId}`, `Other ${runId}`]);
       await assertWcagAA(page, 'Topics of the current assembly');
 
       await main.getByRole('button', { name: 'More actions', exact: true }).click();
@@ -69,7 +77,7 @@ test.describe('Tier 1 — F71: Topics of the current assembly', () => {
       // A link from when the search was on the topics screen itself
       await page.goto(`${e2eEnv.baseUrl}/topics?eventId=${earlier.id}`);
       await expect(page).toHaveURL(`${e2eEnv.baseUrl}/topics/search?eventId=${earlier.id}`);
-      await expect(main.getByRole('listitem').getByRole('heading')).toHaveText([`Old ${runId}`]);
+      await expect(names).toHaveText([`Other ${runId}`, `Old ${runId}`]);
     } finally {
       for (const { id } of topics) await adminClient.delete(`/api/v1/topics/${id}`);
       await adminClient.delete(`/api/v1/categories/${category.id}`);

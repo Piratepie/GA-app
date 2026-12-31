@@ -9,31 +9,48 @@ import { ActionBar } from '@/components/ui/action-bar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { Input } from '@/components/ui/input';
-import { FilterBar } from '@/components/ui/rows';
+import { Pagination } from '@/components/ui/pagination';
+import { FilterBar, RowsSkeleton } from '@/components/ui/rows';
 import { Select } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
 import { useCurrentEvent } from '@/lib/useCurrentEvent';
 import { TopicRows } from './components/TopicRows';
-import { shownTopics } from './domain/topic';
+import { isOpenOrPlanned, shownTopics, type TopicSort } from './domain/topic';
 import { useTopics } from './queries';
 
-/** Only what matters for the current assembly. Everything else is on the search page. */
+const PAGE_SIZE = 25;
+
+/**
+ * The topics of the current assembly, and those of anything else, such as a consultation, that
+ * are open or will open. The rest is on the search page.
+ */
 export function TopicsListPage() {
   const { t } = useTranslation();
   const { can } = useAuth();
   const [params] = useSearchParams();
   const [filter, setFilter] = useState({ name: '', categoryId: '', state: '' });
+  const [sort, setSort] = useState<TopicSort | null>(null);
+  const [page, setPage] = useState(1);
   const { event, isLoading, error } = useCurrentEvent();
-  const topics = useTopics({ search: '', eventId: event?.id, pageSize: 100 }, event !== undefined);
+  const ofEvent = useTopics({ search: '', eventId: event?.id, pageSize: 100 }, event !== undefined);
+  const ofAll = useTopics({ search: '', pageSize: 100 });
 
   // Links from when the filters were on this page
   if (params.size > 0) return <Navigate to={`/topics/search?${params}`} replace />;
 
-  const all = topics.data?.topics ?? [];
+  const all = [
+    ...(event ? (ofEvent.data?.topics ?? []) : []),
+    ...(ofAll.data?.topics ?? []).filter(
+      (topic) => topic.eventId !== event?.id && isOpenOrPlanned(topic),
+    ),
+  ];
+  const isWaiting = isLoading || ofEvent.isLoading || ofAll.isLoading;
   const categories = new Map(all.map(({ categoryId, category }) => [categoryId, category.name]));
-  const shown = shownTopics(all, filter);
-  const problem = error ?? topics.error;
+  const shown = shownTopics(all, { ...filter, sort });
+  const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  // A filter can leave fewer pages than the one people were on.
+  const shownPage = Math.min(page, totalPages);
+  const problem = error ?? ofEvent.error ?? ofAll.error;
 
   return (
     <Page>
@@ -60,12 +77,10 @@ export function TopicsListPage() {
         }
       />
 
-      {(isLoading || topics.isLoading) && <Skeleton className="h-48 w-full" />}
+      {isWaiting && <RowsSkeleton />}
       <ErrorAlert error={problem} />
-      {!isLoading && !problem && (!event || topics.data?.topics.length === 0) && (
-        <EmptyState>{t('topics.empty')}</EmptyState>
-      )}
-      {all.length > 0 && (
+      {!isWaiting && !problem && all.length === 0 && <EmptyState>{t('topics.empty')}</EmptyState>}
+      {!isWaiting && all.length > 0 && (
         <div>
           <FilterBar>
             <Input
@@ -98,7 +113,23 @@ export function TopicsListPage() {
             </Select>
           </FilterBar>
           {shown.length > 0 ? (
-            <TopicRows topics={shown} showEvent={false} />
+            <>
+              <TopicRows
+                topics={shown.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE)}
+                currentEventId={event?.id}
+                sort={sort}
+                onSort={setSort}
+              />
+              <div className="-mx-3 flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 pt-3">
+                <p role="status" className="text-sm text-muted-foreground tabular-nums">
+                  {t('topics.shown', { count: all.length, shown: shown.length })}
+                </p>
+                <Pagination
+                  meta={{ page: shownPage, pageSize: PAGE_SIZE, total: shown.length, totalPages }}
+                  onPageChange={setPage}
+                />
+              </div>
+            </>
           ) : (
             <p role="status" className="py-8 text-center text-muted-foreground">
               {t('common.noResults')}

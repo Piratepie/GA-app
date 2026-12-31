@@ -1,5 +1,10 @@
 {
   "common": {
+    "sort": {
+      "by": "Sort by",
+      "up": "(ascending)",
+      "down": "(descending)"
+    },
     "done": "Done",
     "save": "Save changes",
     "inTimeZone": "That is {{time}} in the time zone of the app ({{zone}}).",
@@ -65,6 +70,7 @@
     "none": "None",
     "date": {
       "open": "Choose from a calendar",
+      "choose": "Choose a date",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
       "today": "Today",
@@ -74,7 +80,8 @@
       "done": "Done"
     },
     "suggestions": "Suggestions",
-    "on": "On"
+    "on": "On",
+    "description": "Description"
   },
   "nav": {
     "useLight": "Use light colours",
@@ -124,7 +131,7 @@
     "errorOAuthOriginUnknown": "Only some countries or sections can sign in here, and we do not know yours yet. Use the older sign-in once. After that, both ways work.",
     "contactSupport": "Contact support",
     "privacyPolicy": "Privacy Policy",
-    "bannedBanner": "Your account is currently restricted from posting questions, live messages, upvotes, and claps. You can still read content and cast any votes assigned to you."
+    "bannedBanner": "Your account is currently restricted from posting questions, answers, appreciations, upvotes and claps. You can still read content and cast any votes assigned to you."
   },
   "modules": {
     "disabledModuleTitle": "This part of the app is switched off",
@@ -212,8 +219,6 @@
     "access": {
       "administrators": "Administrators",
       "atLeastOneAdminError": "Keep at least one administrator here by name, so that somebody can always get in.",
-      "dashboardManagers": "Home page managers",
-      "opportunitiesManagers": "Calls managers",
       "bannedUsers": "Blocked members",
       "addUserPlaceholder": "ESN username, or search by name",
       "allowedCountries": "Allowed countries",
@@ -336,7 +341,7 @@
       "retentionTitle": "How long the app keeps data",
       "retentionDescription": "Every night, the app deletes personal data that nobody needs any more. Votes, results, proposals, decisions, published voting weights, topics, questions and answers always stay.",
       "retentionLabel": "Personal data",
-      "retentionHint": "Applications and their documents, counted from when the call closes. E-mail addresses in voter lists, delegates and proxies, speakers' lists and points of order, counted from the vote or the assembly.",
+      "retentionHint": "Applications and their documents, counted from when the call closes. E-mail addresses in voter lists, delegates and proxies, and procedural questions about the agenda, counted from the vote or the assembly.",
       "addressLabel": "IP addresses and browsers of voters",
       "addressHint": "Counted from the end of the vote. Three months at least, because people can contest a vote.",
       "retentionQuiet": "From two weeks before an assembly until 90 days after it, the app deletes nothing. Fill in the first day of your events, so that it knows when that is.",
@@ -408,9 +413,6 @@
       "otherMajority": "Other proposals",
       "amendmentMajority": "Amendments to proposals",
       "minutesDays": "Days after the assembly to send the minutes",
-      "speakingSeconds": "Speaking time of a new agenda, in seconds",
-      "proceduralMajority": "Procedural proposals",
-      "exclusionMajority": "Excluding somebody from the assembly",
       "delegationSubmitDays": "National Organisations: register delegates and proxies",
       "maxDelegates": "Delegates per National Organisation",
       "maxProxies": "Proxies that one holder can have",
@@ -419,9 +421,7 @@
       "weightReferenceOnlineDays": "Voting weights: reference date with online voting before the assembly",
       "weightPublishDays": "Voting weights: publish",
       "equalVoteShare": "Part of all votes that is shared equally",
-      "speakingAndMinutes": "Speaking time and minutes",
       "delegatesTab": "Delegates",
-      "speakingTab": "Speaking",
       "agendaProvisionalDays": "Publish the provisional agenda",
       "agendaFinalDays": "Publish the final agenda",
       "default": "Default: {{value}}.",
@@ -433,9 +433,9 @@
         "maxProxies": "Raise it if your statutes allow more for some decisions.",
         "delegationDocumentRequired": "Switch it off if your statutes do not ask for a signature.",
         "equalVoteShare": "The rest is shared by number of Sections. With 1/1 everybody has the same weight; with 0/1 the number of Sections is the weight, so you can fill in any weight there. Published weights do not change.",
-        "speakingSeconds": "Leave it empty for no limit. The chair can change it during the assembly.",
         "minutesDays": "The draft minutes show the date."
-      }
+      },
+      "minutesTab": "Minutes"
     },
     "majorities": {
       "title": "Majorities",
@@ -625,7 +625,7 @@
     "SUBJECT_REQUIRED": "Add at least one person, section or country this topic is about.",
     "OPENS_AFTER_CLOSING": "The closing time must be later than the opening time.",
     "INVALID_DATES": "Answers must be accepted at least until the topic closes for questions.",
-    "MUST_BE_SIGNED": "Questions on this topic must be signed.",
+    "MUST_BE_SIGNED": "This message needs your name.",
     "TOO_MANY_MESSAGES": "You are posting too fast. Wait a minute and try again.",
     "MESSAGE_COMPLETED": "This question was already completed.",
     "ALREADY_REPORTED": "You already reported this question.",
@@ -649,25 +649,20 @@
     "BUILT_IN_BADGE": "Built-in badges cannot be changed or deleted.",
     "ROLE_NAME_TAKEN": "There is already a role with this name.",
     "ROLE_NOT_FOUND": "This role does not exist any more.",
-    "SPEAKERS_LIST_CLOSED": "The speakers' list is closed for this item.",
-    "ALREADY_WAITING": "This is already on the speakers' list.",
-    "TOO_MANY_REQUESTS_WAITING": "You already have 10 requests for this item. Take one back, or ask again after your turn.",
-    "REASON_NEEDED": "Reject the question and say why, or mark it as already covered.",
     "NOT_A_QUESTION": "This works only for a question.",
-    "ITEM_FINISHED": "The assembly has moved on to another item. Copy your text if you still want to use it.",
-    "NO_CURRENT_ITEM": "No item of the agenda is being discussed now.",
-    "SPEAKER_NOT_FOUND": "This person is not waiting for the floor any more.",
     "AGENDA_CHANGED": "Somebody else changed the agenda in the meantime. Look at the new version and try again.",
     "AGENDA_EMPTY": "Add an item before you publish the agenda.",
     "FINAL_AGENDA_PUBLISHED": "The final agenda has already been published.",
-    "AMENDMENT_NOT_FOUND": "This amendment does not exist any more.",
-    "NO_RIGHT_TO_AMEND": "Only representatives of National Organisations, the board and the GA team can propose amendments to the agenda.",
-    "AMENDMENTS_CLOSED": "You can only amend a provisional agenda. Look at the agenda as it is now.",
-    "AMENDMENT_ALREADY_SENT": "You already sent this amendment.",
-    "TOO_MANY_AMENDMENTS": "You already have 10 amendments without an answer. Withdraw one first.",
-    "AMENDMENT_CHANGED": "Somebody else answered this amendment in the meantime. Copy your text, close this window and look at that answer first.",
-    "AMENDMENT_ANSWERED": "This amendment already has an answer, so you cannot withdraw it any more.",
+    "AMENDMENT_NOT_FOUND": "This question does not exist any more.",
+    "NO_RIGHT_TO_AMEND": "Only delegates, the board and the GA team can ask procedural questions. National boards can do it until the assembly begins.",
+    "AMENDMENTS_CLOSED": "You cannot ask this any more, because the agenda is hidden or the event is archived.",
+    "AMENDMENT_ALREADY_SENT": "You already sent this question.",
+    "TOO_MANY_AMENDMENTS": "You already have 10 questions without an answer. Withdraw one first.",
+    "AMENDMENT_CHANGED": "Somebody else answered this question in the meantime. Copy your text, close this window and look at that answer first.",
+    "AMENDMENT_ANSWERED": "This question already has an answer, so you cannot withdraw it any more.",
     "AGENDA_ITEM_NOT_FOUND": "This item is not on the agenda any more.",
+    "AGENDA_ITEM_DISCUSSED": "An item that was already discussed has to stay on the agenda.",
+    "AGENDA_ITEM_CHANGED": "Somebody else just changed this. You see the new version now: change it again if you still need to.",
     "PROPOSAL_NOT_FOUND": "This proposal does not exist, or it is not published yet.",
     "PROPOSAL_DEADLINE_PASSED": "The deadline for this has passed, or submitting is not open yet.",
     "PROPOSAL_CHANGED": "Somebody else changed this proposal in the meantime. Look at the new version and try again.",
@@ -680,13 +675,7 @@
     "FOLLOW_TARGET_NOT_FOUND": "This does not exist any more, or is not published.",
     "PUSH_DISABLED": "Phone notifications are switched off for this app.",
     "UNKNOWN_PUSH_SERVICE": "This browser cannot receive notifications from this app.",
-    "MOTION_ALREADY_WAITING": "You already have a procedural proposal that waits for the chair.",
-    "MOTION_CHANGED": "This procedural proposal has moved on in the meantime. Look at what it says now.",
-    "MOTION_NEEDS_VOTE": "This procedural proposal has to be put to a vote first.",
-    "MOTION_NOT_FOUND": "This procedural proposal does not exist any more.",
     "TURN_FINISHED": "This is not being discussed any more, so its clock is gone.",
-    "OTHER_MOTION_OPEN": "Finish the other procedural proposal first.",
-    "OWN_MOTION": "Withdraw your proposal instead of objecting to it.",
     "LEGAL_DOCUMENT_EMPTY": "Add a text or a web address before you publish this document.",
     "LEGAL_DOCUMENT_NOT_FOUND": "This document does not exist or is not published.",
     "CALENDAR_ENTRY_NOT_FOUND": "This is not in the calendar any more.",
@@ -702,7 +691,7 @@
     "DELEGATION_CHANGED": "Somebody else changed this registration in the meantime. Open it again to see the change.",
     "DELEGATION_NOT_FOUND": "This registration does not exist any more.",
     "REGISTRATION_CLOSED": "Registration is closed. Contact the GA team.",
-    "NO_RIGHT_TO_PROPOSE": "Only confirmed delegates, the board and the GA team can make or object to procedural proposals.",
+    "NO_RIGHT_TO_PROPOSE": "Only confirmed delegates, the board and the GA team can ask procedural questions.",
     "NO_VOTING_RIGHT": "This National Organisation does not have the right to vote.",
     "TOO_MANY_DELEGATES": "There are more delegates than spots.",
     "TOO_MANY_PROXIES": "The holder would have too many proxies. Choose another holder.",
@@ -730,12 +719,15 @@
     "NOT_IN_REHEARSAL": "This does not work in a practice GA.",
     "SUBSCRIPTION_NOT_FOUND": "This address does not work any more.",
     "REGION_NAME_TAKEN": "There is already a region with this name.",
-    "REGION_CHANGED": "Somebody else changed this region in the meantime. Open it again to see the change."
+    "REGION_CHANGED": "Somebody else changed this region in the meantime. Open it again to see the change.",
+    "AGENDA_IN_USE": "This agenda was already published or used, so it cannot be deleted. You can hide it instead.",
+    "AMENDMENT_WITHDRAWN": "Whoever asked this took it back in the meantime."
   },
   "voting": {
     "back": "Voting",
     "title": "Voting",
     "searchAll": "Search all votes",
+    "running": "Votes going on",
     "columns": {
       "vote": "Vote",
       "type": "Type",
@@ -970,6 +962,7 @@
       "turnoutLabel": "Turnout",
       "extend": "More time:",
       "extendBy": "+{{count}} min",
+      "extended": "Voting now closes at {{time}}",
       "endEarly": "Everybody voted: close now",
       "stop": "Stop voting",
       "stopTitle": "Stop voting now?",
@@ -1303,12 +1296,20 @@
     "columns": {
       "topic": "Topic",
       "category": "Category",
-      "event": "Event",
       "about": "About",
-      "activity": "Activity",
+      "activity": "Questions",
+      "when": "Date",
       "status": "Status"
     },
-    "liveNow": "Live now",
+    "when": {
+      "publishes": "Publishes {{time}}",
+      "published": "Since {{time}}",
+      "opens": "Opens {{time}}",
+      "closes": "Closes {{time}}",
+      "closed": "Closed {{time}}"
+    },
+    "you": "You",
+    "join": "Join",
     "types": {
       "STANDARD": "Questions and answers",
       "LIVE": "Live"
@@ -1341,6 +1342,15 @@
       "oldest": "Oldest first",
       "name": "Name"
     },
+    "selection": {
+      "all": "Select all",
+      "select": "Select {{name}}",
+      "count": "{{count}} selected",
+      "deleteTitle_one": "Delete {{count}} topic?",
+      "deleteTitle_other": "Delete {{count}} topics?"
+    },
+    "shown_one": "{{shown}} of {{count}} topic",
+    "shown_other": "{{shown}} of {{count}} topics",
     "questionCount_one": "{{count}} question",
     "questionCount_other": "{{count}} questions",
     "opensAt": "Opens for questions on {{time}}",
@@ -1368,11 +1378,9 @@
       "export": "Export to Excel",
       "related": "Related topics",
       "deleteTitle": "Delete this topic?",
-      "deleteText": "All its questions, answers and messages are deleted too. This cannot be undone. Archive it instead to keep them."
+      "deleteText": "All its questions, answers and appreciations are deleted too. This cannot be undone. Archive it instead to keep them."
     },
     "questions": {
-      "title": "Questions",
-      "empty": "No questions yet.",
       "search": "Search questions",
       "sort": {
         "activity": "Latest activity",
@@ -1381,13 +1389,9 @@
         "upvotes": "Most upvotes"
       },
       "summary": "Your question in short",
-      "placeholder": "Ask a question",
       "text": "More details (optional)",
-      "post": "Post question",
       "posted": "Your question is posted.",
-      "deleteTitle": "Delete this question?",
-      "showAll": "Show all questions of this topic",
-      "linked": "The question you opened"
+      "edit": "Edit question"
     },
     "answers": {
       "text": "Your answer",
@@ -1395,11 +1399,9 @@
       "add": "Answer",
       "continue": "Continue your answer",
       "by": "Answer by {{name}}",
-      "none": "No answer yet",
-      "deleteTitle": "Delete this answer?"
+      "title": "Answers"
     },
     "live": {
-      "openNow": "Live now",
       "lists": {
         "QUESTION": "Questions",
         "APPRECIATION": "Appreciations"
@@ -1422,27 +1424,25 @@
       "fullScreen": "Full screen with QR code",
       "anonymous": "Post without my name",
       "anonymousHint": "Nobody can see who wrote it, not even administrators. They can delete it and block its author without learning who that is. 30 days after the topic closes, the app forgets it too.",
-      "signedHint": "Questions here show your name.",
+      "signedHint": "Everybody sees your name with it.",
       "anonymousAuthor": "Anonymous",
-      "waiting": "You can post here once the chair opens this topic.",
-      "opensByItself": "You can post here from the planned time on.",
-      "notAllowed": "You can read along, but posting is not open to you here.",
+      "notAllowed": "You can only read here.",
       "plannedFor": "Planned for {{time}}",
       "completed": "Completed",
+      "discuss": "Discuss now",
+      "stopDiscussing": "Stop discussing",
+      "discussedNow": "Being discussed now",
+      "questionOfPerson": "Question {{number}} of {{count}} by this person",
       "markComplete": "Mark as completed",
       "undoComplete": "Undo completed",
-      "deleteTitle": "Delete this message?",
       "ban": "Delete and block author",
       "banTitle": "Delete this message and block its author?",
       "banText": "The author can no longer post anything in this app. An administrator can undo this in the settings.",
-      "showAppreciations": "Show appreciations",
-      "hideAppreciations": "Hide appreciations",
       "showCompleted": "Show completed",
-      "hideCompleted": "Hide completed",
       "scan": "Scan to ask a question",
       "upvotesLabel": "upvotes",
       "notFound": "Topic not found",
-      "notLive": "This is not a live topic"
+      "now": "Now"
     },
     "form": {
       "editTitle": "Edit topic",
@@ -1450,38 +1450,43 @@
       "publishingTab": "Publishing and access",
       "peopleTab": "People and documents",
       "typeHint": {
-        "STANDARD": "Written questions about candidates or proposals, answered before the meeting.",
-        "LIVE": "A live wall for questions and appreciations during the plenary. It starts closed; open it when you are ready."
+        "STANDARD": "Questions that people ask and answer in writing, also outside an event.",
+        "LIVE": "Questions that are discussed in the room during the plenary."
       },
       "name": "Name",
       "content": "Description",
-      "subjects": "Who is this about?",
-      "subjectsHint": "They get an email for every question. Only people (not sections or countries) can answer.",
-      "subjectType": "Type of subject {{number}}",
-      "subjectUsername": "ESN username of subject {{number}}",
-      "subjectName": "Name of subject {{number}}",
-      "subjectEmail": "Email of subject {{number}}",
-      "usernamePlaceholder": "ESN username",
+      "subjects": "Answered by",
+      "subjectsHint": "They get an email for every question. Only people can answer, so a section or country also needs somebody.",
+      "subjectType": "Type of {{number}}",
+      "person": "Person {{number}}",
+      "subjectName": "Name of {{number}}",
+      "subjectEmail": "Email of {{number}}",
+      "personPlaceholder": "Search by name, section or username",
+      "personMissing": "Nobody found. The list only has people who signed in here before.",
+      "choosePerson": "Choose somebody from the list, or add a new person.",
+      "newPerson": "Not in the list? Add a new person",
+      "username": "ESN Accounts username",
+      "usernameHint": "What they sign in with on accounts.esn.org. With it they can answer here.",
+      "fullName": "First and last name",
+      "emailHint": "To get the questions by email before their first sign-in.",
       "namePlaceholder": "Name",
       "emailPlaceholder": "Email (optional)",
-      "removeSubject": "Remove subject {{number}}",
-      "addSubject": "Add subject",
+      "removeSubject": "Remove {{number}}",
+      "addSubject": "Add somebody",
       "shouldBeLiveAt": "Planned for",
       "shouldBeLiveAtHint": "Members see this time.",
-      "opensAsPlanned": "Open by itself at the planned time",
       "willOpenAt": "Opens automatically at",
-      "willOpenAtHint": "Leave empty to open it as soon as it is published.",
+      "willOpenAtHint": "Leave empty to open it when it is published, or by hand.",
       "willCloseAt": "Closes automatically at",
       "willCloseAtHint": "Leave empty to close it yourself.",
       "acceptAnswersUntil": "Accept answers until",
       "acceptAnswersUntilHint": "Leave empty for no limit.",
-      "mustBeSigned": "Questions must show the name of the author",
       "appreciations": "Allow appreciations",
-      "roles": "Who can ask questions?",
-      "rolesHint": "Leave everything empty to let every member ask."
+      "anonymousAppreciations": "Appreciations can be sent without a name",
+      "opensByHand": "Keep it closed until somebody opens it"
     },
     "link": {
-      "messageGone": "The message this link points at was deleted."
+      "messageGone": "What this link points at was deleted."
     },
     "similar": {
       "title_one": "{{count}} similar question was already asked",
@@ -1491,29 +1496,16 @@
       "unanswered": "Not answered yet",
       "newTab": "(opens in a new tab)"
     },
-    "reports": {
-      "report": "Already answered?",
-      "reported": "Reported as answered",
-      "dialogTitle": "Report as already answered",
-      "dialogIntro": "The people who moderate this topic see your report and your name. They check it and decide. Until then the question stays open.",
-      "search": "Search the written questions",
-      "matches": "Which question has the answer?",
-      "noMatches": "No similar written question found. Try other words, or describe below where it was answered.",
-      "noneOfThese": "None of these",
-      "note": "Where was it answered?",
-      "noteHint": "For example: during the budget session on Friday. You can leave this empty if you chose a question above.",
-      "send": "Send report",
-      "sent": "Thank you. The moderators will check it.",
-      "title_one": "{{count}} question reported as already answered",
-      "title_other": "{{count}} questions reported as already answered",
-      "intro": "Only moderators see this list. Check the answer first, because a confirmed question is marked as completed for everybody.",
-      "by": "Reported by {{names}}",
-      "noPlace": "The question they pointed at is no longer available.",
-      "confirm": "Confirm it was answered",
-      "confirmLabel": "Confirm it was answered: {{question}}",
-      "dismiss": "Not answered yet",
-      "dismissLabel": "Not answered yet: {{question}}",
-      "answeredIn": "This was already answered:"
+    "duplicates": {
+      "check": "Check for double questions",
+      "mark": "Double question",
+      "unmark": "Not double",
+      "title": "Which question asks the same?",
+      "search": "Search",
+      "choose": "This question is the same as",
+      "none": "No other questions found.",
+      "confirm": "Mark as double",
+      "sameAs": "Same question as:"
     },
     "overview": {
       "title": "All questions and answers",
@@ -1537,6 +1529,16 @@
       "upvotes_other": "{{count}} upvotes",
       "unanswered": "Not answered yet.",
       "markdown": "Download as Markdown"
+    },
+    "deleteTitle": {
+      "QUESTION": "Delete this question and its answers?",
+      "APPRECIATION": "Delete this appreciation?",
+      "ANSWER": "Delete this answer?"
+    },
+    "procedural": {
+      "ask": "Procedural",
+      "label": "Procedural",
+      "hint": "It comes before the other questions."
     }
   },
   "opportunities": {
@@ -1645,18 +1647,15 @@
       "CHEERGIVER_other": "Clap for {{count}} answers.",
       "FIRST_QUESTION": "Ask your first question in a topic.",
       "FIRST_DANCE": "Be the first to ask a question in a topic.",
-      "QUESTIONS_MASTER_one": "Ask {{count}} question in a topic. The live wall does not count.",
-      "QUESTIONS_MASTER_other": "Ask {{count}} questions in topics. The live wall does not count.",
-      "CROWD_FAVOURITE_one": "Get {{count}} upvote from somebody else on a question. Anonymous questions do not count.",
-      "CROWD_FAVOURITE_other": "Get {{count}} upvotes from others on one question. Anonymous questions do not count.",
-      "RISING_STAR": "Have a topic about you, for example as a candidate.",
+      "QUESTIONS_MASTER_one": "Ask {{count}} question in a topic.",
+      "QUESTIONS_MASTER_other": "Ask {{count}} questions in topics.",
+      "CROWD_FAVOURITE_one": "Get {{count}} upvote from somebody else on a question.",
+      "CROWD_FAVOURITE_other": "Get {{count}} upvotes from others on one question.",
+      "RISING_STAR": "Have a topic with questions for you, for example as a candidate.",
       "KNOW_IT_ALL_one": "Answer {{count}} question.",
       "KNOW_IT_ALL_other": "Answer {{count}} different questions.",
       "STANDING_OVATION_one": "Get {{count}} clap from somebody else for an answer.",
       "STANDING_OVATION_other": "Get {{count}} claps from others for one answer.",
-      "FIRST_SPEECH": "Get the floor for the first time through the speakers' list.",
-      "MIC_CATCHER_one": "Get the floor {{count}} time through the speakers' list.",
-      "MIC_CATCHER_other": "Get the floor {{count}} times through the speakers' list.",
       "LAWMAKER": "Have a proposal or amendment of yours published.",
       "CHANGE_MAKER": "Have a proposal or amendment of yours adopted by the assembly.",
       "CHAIRING_TEAM": "Be in the GA Chairing Team.",
@@ -1748,9 +1747,8 @@
     "activities": {
       "questions": "Questions asked",
       "answers": "Answers given",
-      "liveMessages": "Live messages",
+      "appreciations": "Appreciations",
       "upvotes": "Upvotes",
-      "floorRequests": "Requests for the floor",
       "proposals": "Proposals and amendments",
       "applications": "Applications"
     },
@@ -1762,9 +1760,9 @@
   "dashboard": {
     "title": "Home",
     "startsOn": "Starts on {{date}}",
+    "live": "Live now",
     "followNow": "Follow it live",
     "toAgenda": "See the agenda",
-    "fullProgramme": "Full programme",
     "name": "Title",
     "event": "Event",
     "noEvent": "No event",
@@ -1805,15 +1803,11 @@
     "topics": {
       "manage": {
         "label": "Manage topics",
-        "hint": "Create, edit, open, close, export and delete topics and live walls, drafts included."
+        "hint": "Create, open, close and delete topics, answer for others, and remove what people wrote."
       },
-      "answer": {
-        "label": "Answer questions on every topic",
-        "hint": "Without being named as a person the topic is about."
-      },
-      "moderate": {
-        "label": "Moderate questions and messages",
-        "hint": "Edit or delete what others wrote, mark live questions as done, and block authors."
+      "review": {
+        "label": "Mark double questions",
+        "hint": "For scrutineers: point a double question to the one that asks the same."
       }
     },
     "voting": {
@@ -1893,11 +1887,11 @@
     "agenda": {
       "manage": {
         "label": "Lead the agenda",
-        "hint": "Prepare the agenda, choose the current item, and run the speakers' list."
+        "hint": "Prepare the agenda, publish it, and go through the items during the assembly."
       },
       "propose": {
-        "label": "Make procedural proposals",
-        "hint": "Ask for a vote or a secret vote, propose to change the agenda, to close the speakers' list or to exclude somebody, and object to such a proposal. Also propose amendments to the provisional agenda. Confirmed delegates can always do this at their own assembly."
+        "label": "Ask procedural questions",
+        "hint": "Ask procedural questions in a topic or on the agenda, such as to hold a vote or to change the agenda. Confirmed delegates can always do this at their own assembly."
       }
     },
     "proposals": {
@@ -1947,7 +1941,7 @@
     "delegations": {
       "submit": {
         "label": "Register delegates",
-        "hint": "Name the delegates and the Voting Delegate of their own National Organisation, or give a proxy, before the deadline. Also propose amendments to the provisional agenda."
+        "hint": "Name the delegates and the Voting Delegate of their own National Organisation, or give a proxy, before the deadline. Also ask to change the provisional agenda."
       },
       "manage": {
         "label": "Check delegates and proxies",
@@ -1963,7 +1957,6 @@
   },
   "agenda": {
     "title": "Agenda",
-    "publishedStatus": "Published",
     "programme": "Programme",
     "view": {
       "label": "Show the programme as",
@@ -1976,110 +1969,101 @@
     "materialsOf": "Materials: {{title}}",
     "withoutTime": "Without a time",
     "delay": {
-      "late": "{{time}} late",
-      "early": "{{time}} early",
+      "late": "+{{time}}",
+      "early": "-{{time}}",
       "none": "On time",
       "minutes": "{{minutes}} min",
       "hours": "{{hours}} h"
     },
     "times": {
       "planned": "Planned",
-      "real": "Actual",
-      "expected": "Expected",
       "item": "Item",
       "start": "Start",
-      "end": "End",
       "duration": "Duration",
       "current": "since {{time}}",
       "toCome": "about {{time}}",
-      "goingOn": "Still going on",
-      "longer": "Takes {{time}} longer than planned.",
-      "startedAt": "Started at {{time}}",
       "position": "Item {{number}} of {{total}}",
       "doneCount_one": "{{count}} done",
       "doneCount_other": "{{count}} done",
-      "about": "About this item",
-      "linked": "Go to"
+      "linked": "Go to",
+      "state": "Status"
     },
     "manage": "Manage the agenda",
     "event": "Event",
     "noEvent": "There are no events yet. An administrator can add one in the settings.",
     "notPublished": "The agenda of this event has not been published yet.",
     "publications": {
-      "publish": {
-        "PROVISIONAL": "Publish the provisional agenda",
-        "FINAL": "Publish the final agenda"
-      },
-      "publishAgain": {
-        "PROVISIONAL": "Publish the provisional agenda again",
-        "FINAL": "Publish the final agenda again"
-      },
-      "dialog": {
-        "PROVISIONAL": "Everybody gets a notification, and the app keeps a copy of the agenda as it is now. You can still change it afterwards.",
-        "FINAL": "Everybody gets a notification, and the app keeps a copy of the agenda as it is now. Everybody can see what changed since the provisional agenda."
-      },
-      "dialogOnly": "Everybody gets a notification, and the app keeps a copy of the agenda as it is now.",
-      "show": "Show the agenda without a notification",
       "stages": {
         "PROVISIONAL": "Provisional agenda",
         "FINAL": "Final agenda"
       },
       "publishedOn": "Published on {{day}}",
-      "canStillChange": "It can still change until the final agenda is published.",
-      "versions": "See what was published and what changed",
       "deadline": {
-        "PROVISIONAL": "The last day to publish the provisional agenda is {{day}}.",
-        "FINAL": "The last day to publish the final agenda is {{day}}."
+        "PROVISIONAL": "Provisional agenda due {{day}}",
+        "FINAL": "Final agenda due {{day}}"
       },
       "deadlinePast": {
-        "PROVISIONAL": "The last day to publish the provisional agenda was {{day}}. You can still publish it.",
-        "FINAL": "The last day to publish the final agenda was {{day}}. You can still publish it."
+        "PROVISIONAL": "Provisional agenda was due {{day}}",
+        "FINAL": "Final agenda was due {{day}}"
       }
     },
     "amendments": {
-      "title": "Proposed amendments",
-      "empty": "Nobody has proposed an amendment yet.",
-      "propose": "Propose an amendment",
-      "intro": "Say what you want to change about the provisional agenda. Everybody who can see the agenda can read it, with your name. The team accepts or declines it.",
+      "empty": "Nobody has asked anything yet.",
+      "propose": "Procedural",
+      "intro": "Everybody who can see the agenda can read it, with your name.",
       "about": "What is it about?",
-      "wholeAgenda": "The whole agenda",
+      "changeAgenda": "Changing the agenda",
       "text": "What do you want to change, and why?",
-      "send": "Send the amendment",
-      "by": "By {{name}}",
+      "textItem": "What do you want to ask?",
+      "send": "Send the question",
       "respond": "Answer",
-      "respondTo": "Answer the amendment of {{name}}",
+      "respondTo": "Answer the question of {{name}}",
       "respondIntro": "If you accept it, the agenda does not change by itself. Change the items after this.",
       "changeAnswer": "Change the answer",
-      "changeAnswerTo": "Change the answer to the amendment of {{name}}",
       "answerLabel": "Your answer",
-      "answerHint": "Everybody who can see the agenda can read it. To decline an amendment, you have to give a reason.",
+      "answerHint": "Everybody who can see the agenda can read it. To decline, you have to give a reason.",
       "accept": "Accept",
       "decline": "Decline",
-      "withdraw": "Withdraw my amendment",
-      "withdrawText": "It disappears from the agenda, also for the team.",
+      "withdraw": "Withdraw my question",
+      "withdrawText": "The team can still see that you asked it. Others do not see it any more.",
       "answer": "Answer of the team: {{answer}}",
       "status": {
-        "SUBMITTED": "Waiting for an answer",
+        "SUBMITTED": "Waiting",
+        "ANSWERED": "Answered",
+        "DISCUSSED": "Now",
+        "COMPLETED": "Completed",
         "ACCEPTED": "Accepted",
-        "DECLINED": "Declined"
+        "DECLINED": "Declined",
+        "WITHDRAWN": "Withdrawn"
       },
-      "unanswered_one": "One amendment has no answer yet.",
-      "unanswered_other": "{{count}} amendments have no answer yet."
+      "unanswered_one": "One procedural question has no answer yet.",
+      "unanswered_other": "{{count}} procedural questions have no answer yet.",
+      "title": "Procedural",
+      "inTopic": "This item has a topic, so your question goes there: {{name}}",
+      "sent": "Your question was sent",
+      "show": "Which questions",
+      "all": "All",
+      "open": "Open",
+      "noneOpen": "Everything has been dealt with.",
+      "fromTopic": "Topic: {{name}}",
+      "columns": {
+        "question": "Question",
+        "about": "About",
+        "by": "Asked by",
+        "status": "Status"
+      },
+      "openTopic": "Open topic"
     },
     "empty": "There are no items yet.",
     "now": "Now",
     "done": "Done",
     "startWith": "Start with: {{title}}",
-    "nextItem": "Next item: {{title}}",
     "start": "Start",
-    "goNext": "Next item",
-    "finishItem": "Finish item and take a break",
     "newItem": "New item",
     "editItem": "Edit item",
     "break": "Break",
     "upNext": "Next: {{title}}",
     "upNextAt": "Next: {{title}}, {{time}}",
-    "changeNextStart": "Change when the next item starts",
     "itemTitle": "Title",
     "itemDescription": "Description",
     "itemStart": "Planned start",
@@ -2096,164 +2080,34 @@
     "moveUp": "Move up: {{title}}",
     "moveDown": "Move down: {{title}}",
     "deleteTitle": "Delete {{title}}?",
-    "deleteText": "The item and its speakers' list are removed. A linked topic or vote stays.",
-    "speakingNow": "Speaking now",
-    "nobodySpeaking": "Nobody",
-    "speakingFor": "{{time}} so far",
+    "deleteText": "The item is removed. A linked topic or vote stays.",
     "timeLeft": "{{time}} left",
     "overTime": "{{time}} over time",
-    "waiting_zero": "Nobody is waiting",
-    "waiting_one": "{{count}} request to speak",
-    "waiting_other": "{{count}} requests to speak",
-    "listClosed": "list closed",
-    "listOpen": "People can still join the speakers' list",
-    "askFloor": "Ask for the floor",
-    "askFloorAgain": "Ask for the floor again",
-    "askIntro": "Everybody at the assembly can read this, and it goes into the draft minutes.",
-    "kind": "I want to",
-    "kindChoices": {
-      "QUESTION": "Ask a question",
-      "COMMENT": "Make a comment",
-      "DISCUSSION": "Start a discussion"
-    },
-    "kinds": {
-      "QUESTION": "Question",
-      "COMMENT": "Comment",
-      "DISCUSSION": "Discussion"
-    },
-    "subject": "What do you want to speak about?",
-    "subjectHint": "A few words, such as “Travel costs in the budget”.",
-    "context": "More context (optional)",
-    "contextHint": "It is opened on the big screen when you get the floor, so that whoever answers can read along.",
-    "joinList": "Join the list",
-    "moreContext": "More context",
-    "moreContextFor": "More context: {{title}}",
-    "yourPlace": "You are number {{place}} on the speakers' list.",
-    "withdraw": "Take back my request",
-    "removeSpeaker": "Remove from the list",
-    "settle": {
-      "covered": {
-        "button": "Already covered",
-        "title": "Has this question been covered already?",
-        "intro": "It leaves the speakers' list. Everybody can still see it, with the name you fill in, and it goes into the draft minutes.",
-        "label": "Who covered it?",
-        "hint": "The speaker or presenter who asked or answered it."
-      },
-      "rejected": {
-        "button": "Reject",
-        "title": "Reject this question?",
-        "intro": "For a question that is in bad faith or not relevant. It leaves the speakers' list and does not go into the draft minutes.",
-        "label": "Why?",
-        "hint": "Only whoever asked it and people who can manage the agenda see the reason."
-      }
-    },
-    "coveredByName": "Already covered by {{name}}",
-    "rejectedBecause": "The chair rejected this question. Reason: {{reason}}",
-    "rejected_one": "{{count}} question rejected",
-    "rejected_other": "{{count}} questions rejected",
-    "covered_one": "{{count}} question already covered",
-    "covered_other": "{{count}} questions already covered",
-    "giveFloorTo": "Give the floor to {{name}}",
-    "endSpeech": "End this speech",
     "clock": {
-      "item": "This item",
-      "less": "1 minute less for this item",
-      "more": "1 minute more for this item"
-    },
-    "speakingTime": "Speaking time",
-    "noLimit": "No limit",
-    "limit": "{{time}} minutes",
-    "addByName": "Add somebody by name",
-    "types": {
-      "RESPONSE": "I was named and want to respond",
-      "PROCEDURAL": "Procedural proposal"
+      "number": "Agenda item {{number}}"
     },
     "itemProposal": "Proposal",
     "toProposal": "Proposal: {{name}}",
     "itemGone": "The agenda item this link points at was deleted.",
-    "motions": {
-      "propose": "Make a procedural proposal",
-      "intro": "Also called a point of order. It goes before the speakers' list, and the chair sees it at once.",
-      "kind": "What do you propose?",
-      "kinds": {
-        "HOLD_VOTE": "Hold a vote",
-        "CHANGE_AGENDA": "Change the agenda",
-        "CLOSE_LIST": "Close the speakers' list",
-        "SECRET_VOTE": "Make the vote secret",
-        "EXCLUDE": "Exclude a participant"
-      },
-      "textLabels": {
-        "HOLD_VOTE": "What should the vote be about? (optional)",
-        "CHANGE_AGENDA": "What should change?",
-        "CLOSE_LIST": "Reason (optional)",
-        "SECRET_VOTE": "Which vote? (optional)",
-        "EXCLUDE": "Who, and why?"
-      },
-      "excludeHint": "Only the chair sees this until they take it up. Then everybody in the assembly sees what you write here, but not that it came from you.",
-      "name": "On behalf of (optional)",
-      "nameHint": "For somebody who said it in the room.",
-      "send": "Send to the chair",
-      "waiting_one": "{{count}} waiting for the chair",
-      "waiting_other": "{{count}} waiting for the chair",
-      "by": "From {{name}}",
-      "takeUp": "Take up now",
-      "dismiss": "Dismiss",
-      "withdraw": "Withdraw",
-      "openNow": "Procedural proposal",
-      "votingNow": "Vote on a procedural proposal",
-      "objections_zero": "No objections so far",
-      "objections_one": "{{count}} objection",
-      "objections_other": "{{count}} objections",
-      "object": "I object",
-      "takeBack": "Take back my objection",
-      "majority": "Needed to adopt it: {{majority}}",
-      "noObjections": "No objections: adopt",
-      "voteHands": "Vote by show of hands",
-      "votePaper": "Vote on paper",
-      "voteInApp": "Vote in the app",
-      "adopted": "Adopted",
-      "rejected": "Rejected",
-      "toVote": "Go to the vote",
-      "handled": "Decided during this item",
-      "status": {
-        "ADOPTED": "Adopted",
-        "REJECTED": "Rejected"
-      },
-      "suspended": "The speakers' list waits until the procedural proposal is dealt with.",
-      "publicVoteText": "This prepares a public vote. Majority: {{majority}}. You check it and start it on the next screen.",
-      "secretVoteText": "This prepares a secret vote, because it is about a person. Majority: {{majority}}. You check it and start it on the next screen.",
-      "voteName": "Procedural vote: {{kind}}",
-      "votersFrom": "Use the voters of",
-      "noVoters": "Nobody yet, I will add the voters"
-    },
     "changes": {
-      "title": "Versions of the agenda",
-      "open": "See what the assembly changed",
-      "empty": "There are no earlier versions of this agenda.",
-      "adoptedAt": "Changed by the assembly on {{time}}",
-      "since": {
-        "PROVISIONAL": "Changed since the provisional agenda",
-        "FINAL": "Changed since the final agenda"
-      },
-      "published": {
-        "PROVISIONAL": "Provisional agenda, published on {{time}}",
-        "FINAL": "Final agenda, published on {{time}}"
-      },
-      "asPublished": "Read it as it was published",
-      "different": "What is different",
-      "same": "No item is different yet.",
-      "compare": "Compare the previous and the new agenda",
-      "before": "Previous agenda",
-      "after": "New agenda",
-      "afterNow": "New agenda, as it is now",
-      "noItems": "No items",
+      "empty": "Nothing changed yet.",
       "marks": {
         "removed": "Removed",
         "added": "New",
         "moved": "Moved",
         "renamed": "New title",
         "retimed": "New time",
-        "reworded": "New explanation"
+        "reworded": "New explanation",
+        "relinked": "New links"
+      },
+      "place": "Item {{number}}",
+      "count_one": "{{count}} change since then",
+      "count_other": "{{count}} changes since then",
+      "columns": {
+        "item": "Item",
+        "change": "Change",
+        "before": "Before",
+        "after": "After"
       }
     },
     "explanation": "Explanation and links",
@@ -2261,19 +2115,96 @@
     "editContext": "Change the explanation",
     "contextFor": "Explanation of {{title}}",
     "editContextHint": "Everybody who sees the agenda can read this. Add links to the documents people need.",
-    "openNow": "Go to Now",
-    "nowStrip": "Now: {{title}}",
-    "nothingNow": "Nothing is being discussed now",
-    "unpublish": "Hide the agenda",
-    "draftNotice": "Only you can see this agenda.",
-    "otherEventFirst": "Members who open Now or Agenda see {{name}} first: the assembly that is going on, or else the next one. The first day of an event decides this. You can set it under Settings > Events.",
-    "speakersList": "Speakers' list",
-    "listSettings": "List settings",
+    "draftNotice": "Only the team sees this draft",
+    "otherEventFirst": "Members see {{name}} first, because of its dates",
     "minutesMenu": {
       "md": "Draft minutes (Markdown)",
       "docx": "Draft minutes (Word)"
     },
-    "topic": "Topic"
+    "topic": "Topic",
+    "published": "Published",
+    "draft": "Draft",
+    "none": "This event has no agenda.",
+    "create": "Create agenda",
+    "createHint": "It starts as a draft that only the team sees.",
+    "emptyDraft": "The agenda is empty. Add the first item.",
+    "hide": "Hide the agenda",
+    "day": "Day",
+    "up": "Move up",
+    "down": "Move down",
+    "publish": {
+      "title": "Publish agenda",
+      "final": "Publish final agenda",
+      "again": "Publish again",
+      "submit": "Publish",
+      "intro": "Everybody can see the agenda after this. The app keeps a copy, so that people can see what changes later.",
+      "which": "Which agenda is it?",
+      "hints": {
+        "PROVISIONAL": "A first version, to collect what people want to change.",
+        "FINAL": "The agenda for the assembly. Everybody can see what changed since the provisional one."
+      },
+      "notify": "Send everybody a notification"
+    },
+    "delete": {
+      "button": "Delete the agenda",
+      "title": "Delete this agenda?",
+      "text": "The draft and all its items are deleted. The topics, proposals and votes they point to stay."
+    },
+    "history": {
+      "title": "Version history",
+      "button": "History",
+      "versions": "Versions",
+      "shown": "Chosen version",
+      "now": "Now",
+      "sincePublished": "Since it was published",
+      "adopted": "Changed by the assembly",
+      "count_zero": "No changes",
+      "count_one": "{{count}} change",
+      "count_other": "{{count}} changes",
+      "first": "First version",
+      "before": "Before: {{value}}",
+      "noItems": "No items",
+      "restore": "Restore this version",
+      "restoreTitle": "Go back to the agenda of {{time}}?",
+      "restoreText": "The items become what they were then. The agenda of now stays in the history, so you can undo this.",
+      "onlyChanges": "Changes",
+      "whole": "Whole agenda",
+      "show": "Show"
+    },
+    "import": {
+      "title": "Import from Excel",
+      "intro": "The file becomes the whole agenda. You see what changes before you import it.",
+      "choose": "Choose a file",
+      "another": "Choose another file",
+      "file": "Excel file with the agenda",
+      "current": "Download the current agenda",
+      "template": "Download an empty file",
+      "submit": "Import"
+    },
+    "export": "Export to Excel",
+    "tick": "Done: {{title}}",
+    "markDone": "Mark as done",
+    "markNotDone": "Mark as not done",
+    "addBelow": "Add an item below",
+    "nextUp": "Next",
+    "edit": {
+      "details": "Description and links",
+      "minutes": "Minutes",
+      "finish": "Done editing",
+      "saved": "Every change is saved at once.",
+      "savedLive": "Every change is saved, and everybody sees it at once.",
+      "follows": "After the item above"
+    },
+    "inTheRoom": "In the room",
+    "afterwards": "Afterwards",
+    "hideConfirm": {
+      "title": "Hide the agenda?",
+      "text": "Only the team sees it then, also on Now and on the projector. To show it again, publish it again.",
+      "submit": "Hide"
+    },
+    "changedByOther": "Somebody else just changed the same thing.",
+    "loadNew": "Show the new version",
+    "moreTime": "5 minutes more"
   },
   "proposals": {
     "title": "Proposals",
@@ -2395,19 +2326,13 @@
         "provisional": "The provisional agenda is out",
         "final": "The final agenda is out",
         "deadline": "The agenda has to go out soon",
-        "amended": "Somebody proposes to change the agenda",
-        "amendmentAccepted": "Your amendment to the agenda was accepted",
-        "amendmentDeclined": "Your amendment to the agenda was declined"
+        "amended": "Somebody asked a procedural question",
+        "amendmentAccepted": "Your procedural question was accepted",
+        "amendmentDeclined": "Your procedural question was declined"
       },
       "voting": {
         "opened": "Voting opened",
         "notOpened": "A planned vote could not open"
-      },
-      "speaking": {
-        "next": "You are next to speak",
-        "floor": "You have the floor",
-        "covered": "Your question was already covered",
-        "rejected": "The chair rejected your question"
       },
       "proposal": {
         "amended_one": "An amendment was published",
@@ -2443,7 +2368,6 @@
       "groups": {
         "agenda": "A new agenda of an assembly",
         "voting": "Votes I have a seat in",
-        "speaking": "My place on the speakers' list",
         "proposals": "Proposals I follow",
         "topics": "Topics I follow"
       }
@@ -2507,7 +2431,7 @@
     "hide": "Hide the stream",
     "open": "Open the live stream",
     "privacy": "The video comes from {{provider}}. If you watch it, {{provider}} sees your IP address and may store data on your device.",
-    "delay": "The stream can run behind the room. The agenda, the speakers' list and the votes in this app are always up to date.",
+    "delay": "The stream can run behind the room. The agenda, the questions and the votes in this app are always up to date.",
     "address": "Address of the stream",
     "addressHint": "Copy it from YouTube or Vimeo, or paste the address of a meeting. Leave it empty when there is no stream.",
     "addressRule": "An address that starts with https://",
@@ -2517,14 +2441,9 @@
   },
   "now": {
     "title": "Now",
-    "youSpeak": "You have the floor.",
     "noItem": "No item is being discussed now",
-    "topicPage": "Page of the topic",
-    "proposalPage": "Page of the proposal",
-    "projectQuestions": "Show the questions on the projector",
-    "share": "QR code of this page",
     "scan": "Scan to follow along",
-    "itemOf": "Item {{number}} of {{total}}"
+    "voteOpen": "A vote is open:"
   },
   "legal": {
     "title": "Privacy and legal",
@@ -3082,12 +3001,13 @@
         "questionCovered": "Marked a question as already covered",
         "questionRejected": "Rejected a question on the speakers' list",
         "startingOrganisationPicked": "Picked at random who starts the roll call or the speeches",
-        "motionMade": "Made a procedural proposal",
-        "motionHandled": "Handled a procedural proposal",
-        "motionWithdrawn": "Withdrew a procedural proposal",
-        "amendmentMade": "Proposed an amendment to the agenda",
-        "amendmentAnswered": "Answered an amendment to the agenda",
-        "amendmentWithdrawn": "Withdrew an amendment to the agenda"
+        "amendmentMade": "Asked a procedural question about the agenda",
+        "amendmentAnswered": "Answered a procedural question about the agenda",
+        "amendmentWithdrawn": "Withdrew a procedural question about the agenda",
+        "deleted": "Deleted the agenda",
+        "itemTicked": "Marked an agenda item as done or not done",
+        "imported": "Imported the agenda from a file",
+        "restored": "Restored an earlier version of the agenda"
       },
       "proposals": {
         "submitted": "Submitted a proposal",
@@ -3116,13 +3036,13 @@
         "answered": "Answered a question",
         "answerChanged": "Changed an answer",
         "answerDeleted": "Deleted an answer",
-        "messagePosted": "Posted a live message",
-        "messageDone": "Marked a live message as done",
-        "messageReopened": "Marked a live message as not done",
-        "messageDeleted": "Deleted a live message",
-        "messageDeletedAndBanned": "Deleted a live message and blocked its author",
-        "reportConfirmed": "Confirmed that a live question was already answered",
-        "reportsDismissed": "Dismissed reports about live questions"
+        "messagePosted": "Posted an appreciation",
+        "messageDone": "Marked a question or appreciation as completed",
+        "messageReopened": "Marked a question or appreciation as not completed",
+        "messageDeleted": "Deleted an appreciation",
+        "messageDeletedAndBanned": "Deleted something and blocked its author",
+        "duplicateMarked": "Marked a question as double",
+        "duplicateUnmarked": "Marked a question as not double"
       },
       "opportunities": {
         "created": "Created a call",
@@ -3247,7 +3167,7 @@
     "switch": "Choose another person",
     "leave": "Leave the rehearsal",
     "whoTitle": "Who do you want to play?",
-    "whoText": "Everybody here is made up. Lead the GA as the chair, or see what a delegate sees. The app can vote, check in and speak for everybody that nobody plays.",
+    "whoText": "Everybody here is made up. Lead the GA as the chair, or see what a delegate sees. The app can vote, check in and ask questions for everybody that nobody plays.",
     "taken": "In use",
     "you": "You",
     "signInFirst": "Sign in to the real app first. After that you can choose who to play.",
@@ -3271,8 +3191,6 @@
       "voteShort": "Others vote",
       "checkIn": "Check in the others",
       "checkInShort": "Check in",
-      "speak": "Let others ask to speak",
-      "speakShort": "Others speak",
       "write": "Let others write",
       "writeShort": "Others write"
     },
@@ -3283,9 +3201,6 @@
       "checkIn_zero": "Everybody else is already present.",
       "checkIn_one": "{{count}} seat checked in.",
       "checkIn_other": "{{count}} seats checked in.",
-      "speak_zero": "Everybody else is already waiting.",
-      "speak_one": "{{count}} person joined the speakers' list.",
-      "speak_other": "{{count}} people joined the speakers' list.",
       "write_zero": "There is nobody left to write.",
       "write_one": "{{count}} new message.",
       "write_other": "{{count}} new messages."

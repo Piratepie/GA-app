@@ -47,9 +47,7 @@ export function NextDates() {
       }
     >
       {!data && <NotLoaded error={error} className="h-24" />}
-      {next?.length === 0 && (
-        <p className="py-2 text-sm text-muted-foreground">{t('calendar.empty')}</p>
-      )}
+      {next?.length === 0 && <p className="text-sm text-muted-foreground">{t('calendar.empty')}</p>}
       {next && <ShortItemList items={next} />}
     </Section>
   );

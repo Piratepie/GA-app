@@ -25,9 +25,6 @@ const OWN_DATA = {
   avatarUrl: true,
   oauthSubject: true,
   isAdmin: true,
-  isDashboardManager: true,
-  isOpportunitiesManager: true,
-  isBanned: true,
   bannedAt: true,
   emailNotificationsEnabled: true,
   mutedNotifications: true,
@@ -52,34 +49,22 @@ const OWN_DATA = {
   topicSubjects: {
     select: { name: true, section: true, country: true, email: true, topic },
   },
-  questions: { select: { summary: true, text: true, createdAt: true, updatedAt: true, topic } },
-  answers: {
+  posts: {
     select: {
-      text: true,
-      createdAt: true,
-      updatedAt: true,
-      question: { select: { summary: true, topic } },
-    },
-  },
-  liveMessages: {
-    select: {
-      type: true,
+      kind: true,
+      isProcedural: true,
       summary: true,
       text: true,
       isAnonymous: true,
       createdAt: true,
+      updatedAt: true,
       topic,
+      // The question that somebody answered
+      parent: { select: { summary: true } },
     },
   },
   // What somebody else wrote is their data, so only where it was
-  questionUpvotes: { select: { createdAt: true, question: { select: { topic } } } },
-  answerClaps: {
-    select: { createdAt: true, answer: { select: { question: { select: { topic } } } } },
-  },
-  liveMessageUpvotes: { select: { createdAt: true, message: { select: { topic } } } },
-  liveMessageReports: {
-    select: { note: true, createdAt: true, message: { select: { topic } } },
-  },
+  reactions: { select: { createdAt: true, post: { select: { kind: true, topic } } } },
   userDrafts: { select: { type: true, summary: true, text: true, updatedAt: true } },
   managedOpportunities: { select: { opportunity: { select: { name: true } } } },
   applications: {
@@ -122,21 +107,6 @@ const OWN_DATA = {
   previousHolderChanges: { select: ticketChange },
   newHolderChanges: { select: ticketChange },
   userBadges: { select: { earnedAt: true, badge: { select: { name: true } } } },
-  speakerRequests: {
-    select: {
-      type: true,
-      kind: true,
-      title: true,
-      context: true,
-      requestedAt: true,
-      calledAt: true,
-      finishedAt: true,
-      coveredBy: true,
-      rejectionReason: true,
-      item: { select: { title: true, event } },
-    },
-  },
-  motions: { select: { kind: true, status: true, text: true, createdAt: true, event } },
   agendaAmendments: {
     select: {
       itemTitle: true,
@@ -148,7 +118,6 @@ const OWN_DATA = {
       event,
     },
   },
-  motionObjections: { select: { createdAt: true, motion: { select: { kind: true, event } } } },
   proposals: {
     select: {
       kind: true,

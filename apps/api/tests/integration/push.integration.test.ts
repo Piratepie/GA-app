@@ -94,7 +94,13 @@ describe('Notifications on phones', () => {
     await expectOk(nl('PUT', `/notifications/follows/topic/${topic.id}`));
     await addQuietly(nl);
     const ask = () =>
-      expectOk(it_('POST', `/topics/${topic.id}/questions`, { summary: 'Why?', text: 'Why?' }));
+      expectOk(
+        it_('POST', `/topics/${topic.id}/posts`, {
+          kind: 'QUESTION',
+          summary: 'Why?',
+          text: 'Why?',
+        }),
+      );
     await ask();
     await ask();
     await expectOk(nl('POST', '/notifications/read', {}));

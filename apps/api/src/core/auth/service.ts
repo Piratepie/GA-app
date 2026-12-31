@@ -46,8 +46,6 @@ export function toAuthUserDto(
     origin: formatUserOrigin({ country: user.country, section: user.section }, originDisplay),
     avatarUrl: user.avatarUrl,
     isAdmin: user.isAdmin,
-    isDashboardManager: user.isDashboardManager,
-    isOpportunitiesManager: user.isOpportunitiesManager,
     isBanned: user.isBanned,
     permissions: [...user.permissions],
     emailNotificationsEnabled: user.emailNotificationsEnabled,
@@ -104,7 +102,7 @@ export async function completeLogin(
   const willBeAdmin =
     isBootstrapAdmin ||
     Boolean(existingUser?.isAdmin) ||
-    isAdminThroughTeam({ roles: profile.roles, isBanned: existingUser?.isBanned ?? false }, config);
+    isAdminThroughTeam({ roles: profile.roles, bannedAt: existingUser?.bannedAt ?? null }, config);
 
   if (!willBeAdmin) {
     // Also when they may not sign in below: other devices must not keep the rights of an old role

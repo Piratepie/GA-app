@@ -43,8 +43,6 @@ export interface AdminConfigurationDto {
   legalEntityName: string;
   authProviders?: { cas: boolean; oauth: boolean; dev: boolean };
   administrators: string[];
-  dashboardManagers: string[];
-  opportunitiesManagers: string[];
   bannedUsers: string[];
   allowedCountries: string[];
   allowedSections: string[];
@@ -61,14 +59,7 @@ export function uniqueRunId(prefix = 'e2e'): string {
   return `${prefix}_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
 }
 
-const LISTS = [
-  'administrators',
-  'dashboardManagers',
-  'opportunitiesManagers',
-  'bannedUsers',
-  'allowedCountries',
-  'allowedSections',
-] as const;
+const LISTS = ['administrators', 'bannedUsers', 'allowedCountries', 'allowedSections'] as const;
 /** What the server works out itself. */
 const READ_ONLY = [
   'appLogoUrl',
@@ -86,6 +77,29 @@ export async function getAdminConfig(adminClient: ApiClient): Promise<AdminConfi
     throw new Error(`GET /api/v1/configurations failed (${res.status}): ${res.rawText}`);
   }
   return res.body;
+}
+
+/** The ready-made roles that only manage Home or the calls. */
+export const MANAGER_ROLES = ['role-dashboard-managers', 'role-opportunities-managers'] as const;
+
+/** Adds one person to a ready-made permission role, or takes them out. */
+export async function setRoleMember(
+  adminClient: ApiClient,
+  roleId: string,
+  userId: string,
+  isMember: boolean,
+): Promise<void> {
+  const list = await adminClient.get<{
+    roles: { id: string; name: string; members: { id: string }[] }[];
+  }>('/api/v1/permission-roles');
+  const role = list.body.roles.find(({ id }) => id === roleId);
+  if (!role) throw new Error(`There is no role "${roleId}"`);
+  const others = role.members.map(({ id }) => id).filter((id) => id !== userId);
+  const res = await adminClient.put(`/api/v1/permission-roles/${roleId}`, {
+    ...role,
+    members: isMember ? [...others, userId] : others,
+  });
+  if (res.status !== 200) throw new Error(`Could not save "${roleId}": ${res.rawText}`);
 }
 
 /** Sends the wanted settings. A list becomes the names to add and remove to end up with it. */

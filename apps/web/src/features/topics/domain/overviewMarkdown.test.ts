@@ -38,7 +38,8 @@ describe('overviewMarkdown', () => {
       title: 'All',
       summary: '2 questions',
       unanswered: 'Not answered yet.',
-      askedBy: (author: { name: string }, date: string) => `Asked by ${author.name}, ${date}`,
+      askedBy: (author: { name: string } | null, date: string) =>
+        `Asked by ${author?.name}, ${date}`,
       answeredBy: (author: { name: string }, date: string) => `Answer by ${author.name}, ${date}`,
     };
     expect(overviewMarkdown([topic], words)).toBe(`# All

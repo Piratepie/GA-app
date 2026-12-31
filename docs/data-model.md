@@ -15,8 +15,8 @@ flowchart TD
   People["People and rights<br/>User, PermissionRole"]
   Organisations["National Organisations<br/>and their delegates"]
   Event(["Event<br/>GaEvent"])
-  Topics["Topics, questions<br/>and the live wall"]
-  Plenary["Agenda, speakers<br/>and proposals"]
+  Topics["Topics<br/>and questions"]
+  Plenary["Agenda<br/>and proposals"]
   Voting["Votes and roll calls"]
   News["News and calendar"]
   Calls["Calls and applications"]
@@ -123,65 +123,59 @@ erDiagram
   GaEvent ||--o| Agenda : "has"
   GaEvent ||--o{ AgendaItem : "has"
   Agenda |o--o| AgendaItem : "is now at"
-  AgendaItem ||--o{ SpeakerRequest : "has"
-  GaEvent ||--o{ Motion : "has"
-  AgendaItem |o--o{ Motion : "was made during"
-  Motion ||--o{ MotionObjection : "has"
-  GaEvent ||--o{ AgendaPublication : "has"
   GaEvent ||--o{ AgendaAmendment : "has"
   AgendaItem |o--o{ AgendaAmendment : "is about"
-  GaEvent ||--o{ AgendaChange : "has"
-  Motion |o--o| AgendaChange : "led to"
+  GaEvent ||--o{ AgendaVersion : "has"
+  AgendaAmendment |o--o| AgendaVersion : "led to"
   GaEvent ||--o{ Proposal : "has"
   Proposal |o--o{ Proposal : "is amended by"
   Proposal |o--o{ AgendaItem : "is discussed in"
   VotingSession |o--o{ AgendaItem : "belongs to"
-  VotingSession |o--o{ Motion : "decides"
   VotingSession |o--o{ Proposal : "decides"
 ```
 
-| Model                       | What it holds                                                              |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `Agenda`                    | What the plenary of one event is doing now                                 |
-| `AgendaItem`                | One point on the programme. It can point to a proposal, a topic and a vote |
-| `SpeakerRequest`            | Somebody who waits for the floor, has it, or had it                        |
-| `Motion`, `MotionObjection` | A point of order, and who objects                                          |
-| `AgendaPublication`         | The provisional or the final agenda, as the team sent it out               |
-| `AgendaAmendment`           | What somebody wants to change about the provisional agenda, and the answer |
-| `AgendaChange`              | The agenda as it was before the assembly changed it                        |
-| `Proposal`                  | A proposal, or with a `parentId` an amendment to it                        |
-| `PastDecision`              | A decision from before the app, entered or imported by the team            |
+| Model             | What it holds                                                              |
+| ----------------- | -------------------------------------------------------------------------- |
+| `Agenda`          | What the plenary of one event is doing now                                 |
+| `AgendaItem`      | One point on the programme. It can point to a proposal, a topic and a vote |
+| `AgendaAmendment` | What somebody wants to change about the agenda, and the answer             |
+| `AgendaVersion`   | A copy of an agenda from the past: sent out, edited, or before a change    |
+| `Proposal`        | A proposal, or with a `parentId` an amendment to it                        |
+| `PastDecision`    | A decision from before the app, entered or imported by the team            |
 
 - `Agenda` has the `id` of its event as its own, so there can be only one for each event.
-- `AgendaPublication` has a **copy** of the items too, and is never changed. A correction is a new publication. An event that has one cannot be deleted.
-- `AgendaChange` has a **copy** of the items, made when the chair takes up the motion. `adoptedAt` is empty until the assembly adopts it. The new agenda is not stored: it is the copy of the next change, or else the agenda as it is now.
+- **The agenda as it is now is always in `AgendaItem`.** `AgendaVersion` only has copies from the past, and nothing needs them to show the current agenda.
+- An `AgendaVersion` with the kind `PROVISIONAL` or `FINAL` is what the team sent out, and is never changed. A correction is a new one. An event that has one cannot be deleted.
+- With the kind `EDITED` it is the agenda after the team worked on it, with the `editor`. A draft that is deleted takes these with it.
+- With the kind `BEFORE_CHANGE` it is made when the team accepts, during the assembly, a question to change the agenda. The new agenda is not stored: it is the copy of the next change, or else the agenda as it is now.
 - The register of decisions and the draft minutes have no table. They are put together from these tables and the votes on each request.
 
-## Topics, questions and the live wall
+## Topics and questions
 
 ```mermaid
 erDiagram
   Category ||--o{ Topic : "groups"
   GaEvent ||--o{ Topic : "has"
   Topic ||--o{ TopicSubject : "is about"
-  Topic ||--o{ Question : "has"
-  Question ||--o{ Answer : "has"
-  Topic ||--o{ LiveMessage : "has"
-  Question |o--o{ LiveMessage : "already answered"
-  LiveMessage ||--o{ LiveMessageReport : "is reported in"
+  Topic ||--o{ Post : "has"
+  Post |o--o{ Post : "is answered by"
+  Post |o--o{ Post : "asks the same"
+  Post ||--o{ Reaction : "gets"
 ```
 
-| Model                                               | What it holds                                                                      |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `Topic`, `Category`                                 | Something to ask about. Its `type` says if it has written questions or a live wall |
-| `TopicSubject`                                      | The people, sections or countries that a topic is about                            |
-| `RelatedTopic`, `TopicAttachment`                   | Links between two topics, and the documents of a topic                             |
-| `Question`, `Answer`                                | Written questions and answers                                                      |
-| `LiveMessage`, `LiveMessageReport`                  | What people post on the live wall, and reports that it was answered already        |
-| `QuestionUpvote`, `AnswerClap`, `LiveMessageUpvote` | One row for each person who reacted. The number is counted, not stored             |
-| `UserDraft`                                         | A question or answer that somebody has not sent yet                                |
+| Model                             | What it holds                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| `Topic`, `Category`               | Something to ask about. Its `type` says if it is live or questions and answers |
+| `TopicSubject`                    | The people, sections or countries that a topic is about                        |
+| `RelatedTopic`, `TopicAttachment` | Links between two topics, and the documents of a topic                         |
+| `Post`                            | A question, an answer to one, or an appreciation. Its `kind` says which        |
+| `Reaction`                        | One row for each person who reacted. The number is counted, not stored         |
+| `UserDraft`                       | A question or answer that somebody has not sent yet                            |
 
-- **`LiveMessage` has its author also when it is anonymous**, so that a moderator can block somebody. Never send `authorUserId` of an anonymous message to a browser: see [Anonymous messages](./architecture.md#anonymous-messages).
+- **The `type` of a topic changes nothing about its questions.** An answer has its question as `parentId`.
+- **`Post.sameAsId`** is the question that asks the same, in this topic or another. That one is never a double itself.
+- **`Post.discussedAt`** is only filled for the question that the room deals with now.
+- **`Post` has its author also when it is anonymous**, so that a moderator can block somebody. Never send `authorUserId` of an anonymous post to a browser: see [Anonymous messages](./architecture.md#anonymous-messages).
 
 ## Calls and applications
 

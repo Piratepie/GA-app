@@ -17,8 +17,6 @@ export const AuthUserSchema = z.object({
   origin: z.string(),
   avatarUrl: z.string().nullable(),
   isAdmin: z.boolean(),
-  isDashboardManager: z.boolean(),
-  isOpportunitiesManager: z.boolean(),
   isBanned: z.boolean(),
   /** Everything this account may do across the whole app, from all of its roles together. */
   permissions: z.array(z.enum(PERMISSIONS)),
@@ -36,8 +34,6 @@ export const UserListItemSchema = z.object({
   country: z.string(),
   section: z.string(),
   isAdmin: z.boolean(),
-  isDashboardManager: z.boolean(),
-  isOpportunitiesManager: z.boolean(),
   isBanned: z.boolean(),
 });
 

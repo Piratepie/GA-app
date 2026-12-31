@@ -46,7 +46,7 @@ export function ConfirmDialog({
         {description && <DialogDescription>{description}</DialogDescription>}
         {children}
         <ErrorAlert error={error} className="mt-4" />
-        <div className="mt-5 flex flex-wrap justify-end gap-2 pt-3">
+        <div className="mt-6 flex flex-wrap justify-end gap-2 max-sm:[&>button]:flex-1">
           <Button variant="outline" disabled={isBusy} onClick={close}>
             {t('common.cancel')}
           </Button>

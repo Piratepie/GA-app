@@ -55,24 +55,17 @@ export async function automaticItems(
     if (!willCloseAt || isClosedBefore(closedAt, willCloseAt)) continue;
     moments.push({ source: 'OPPORTUNITY', name, startsAt: willCloseAt, link });
   }
-  for (const {
-    id,
-    name,
-    event,
-    type,
-    willOpenAt,
-    willCloseAt,
-    closedAt,
-    shouldBeLiveAt,
-  } of topics) {
-    const isLive = type === 'LIVE';
+  for (const { id, name, event, willOpenAt, willCloseAt, closedAt, shouldBeLiveAt } of topics) {
     const link = { type: 'TOPIC', id, name } as const;
-    if (willOpenAt && !isLive) {
+    // The moment in the assembly says more than that it opens then
+    if (willOpenAt && willOpenAt.getTime() !== shouldBeLiveAt?.getTime()) {
       moments.push({ source: 'TOPIC_OPENS', name, startsAt: willOpenAt, event, link });
     }
-    const startsAt = isLive ? shouldBeLiveAt : willCloseAt;
-    if (!startsAt || isClosedBefore(closedAt, startsAt)) continue;
-    moments.push({ source: isLive ? 'LIVE_TOPIC' : 'TOPIC', name, startsAt, event, link });
+    if (shouldBeLiveAt) {
+      moments.push({ source: 'LIVE_TOPIC', name, startsAt: shouldBeLiveAt, event, link });
+    }
+    if (!willCloseAt || isClosedBefore(closedAt, willCloseAt)) continue;
+    moments.push({ source: 'TOPIC', name, startsAt: willCloseAt, event, link });
   }
   for (const { id, name, willStartAt, event } of votes) {
     if (!willStartAt) continue;

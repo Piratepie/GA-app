@@ -3,10 +3,10 @@ import type {
   ActivityEntryDto,
   ActivityListDto,
   AdminConfiguration,
-  LiveMessageDto,
   NationalOrganisationDto,
   OpportunityDto,
   PermissionRoleDto,
+  PostDto,
 } from '@ga-app/shared';
 import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -182,8 +182,8 @@ describe('Activity log (PostgreSQL 18)', () => {
       const context = await createTopicContext(admin);
       const topic = await createStandardTopic(admin, context);
       await markStart();
-      const question = { summary: 'Why?', text: 'Please tell' };
-      await expectOk(nl('POST', `/topics/${topic.id}/questions`, question));
+      const question = { kind: 'QUESTION', summary: 'Why?', text: 'Please tell' };
+      await expectOk(nl('POST', `/topics/${topic.id}/posts`, question));
       await expectOk(
         admin<PermissionRoleDto>('POST', '/permission-roles', {
           name: 'Categories team',
@@ -284,13 +284,12 @@ describe('Activity log (PostgreSQL 18)', () => {
 
     it('INVARIANT: nothing helps to find out who wrote an anonymous message', async () => {
       const topic = await createLiveTopic(admin, await createTopicContext(admin));
-      const url = `/topics/${topic.id}/messages`;
+      const url = `/topics/${topic.id}/posts`;
       const post = (anonymous: boolean) =>
         expectOk(
-          nl<LiveMessageDto>('POST', url, {
-            type: 'QUESTION',
-            summary: 'Secret question',
-            text: '',
+          nl<PostDto>('POST', url, {
+            kind: 'APPRECIATION',
+            text: 'Secret question',
             anonymous,
           }),
         );
@@ -309,13 +308,13 @@ describe('Activity log (PostgreSQL 18)', () => {
     it('does show who signed a message', async () => {
       const topic = await createLiveTopic(admin, await createTopicContext(admin));
       await markStart();
-      const url = `/topics/${topic.id}/messages`;
-      const input = { type: 'QUESTION', summary: 'Mine', text: '', anonymous: false };
-      const message = await expectOk(nl<LiveMessageDto>('POST', url, input));
+      const url = `/topics/${topic.id}/posts`;
+      const input = { kind: 'QUESTION', summary: 'Mine', text: '', anonymous: false };
+      const message = await expectOk(nl<PostDto>('POST', url, input));
       await expectOk(admin('DELETE', `${url}/${message.id}`));
       expect(await entries()).toMatchObject([
-        { action: 'topics.messagePosted', actor: { id: 'delegate_nl' } },
-        { action: 'topics.messageDeleted', details: { people: [{ id: 'delegate_nl' }] } },
+        { action: 'topics.questionAsked', actor: { id: 'delegate_nl' } },
+        { action: 'topics.questionDeleted', details: { people: [{ id: 'delegate_nl' }] } },
       ]);
     });
   });
@@ -392,8 +391,8 @@ describe('Activity log (PostgreSQL 18)', () => {
     it('forgets a removed member, but not what they did with extra rights', async () => {
       const topic = await createStandardTopic(admin, await createTopicContext(admin));
       await markStart();
-      const question = { summary: 'Why?', text: 'Please tell' };
-      await expectOk(nl('POST', `/topics/${topic.id}/questions`, question));
+      const question = { kind: 'QUESTION', summary: 'Why?', text: 'Please tell' };
+      await expectOk(nl('POST', `/topics/${topic.id}/posts`, question));
       const role = await expectOk(
         admin<PermissionRoleDto>('POST', '/permission-roles', {
           name: 'Categories team',

@@ -1,6 +1,6 @@
 import type { TopicSummaryDto } from '@ga-app/shared';
 import { expect, it } from 'vitest';
-import { shownTopics, topicStatus } from './topic';
+import { isOpenOrPlanned, nextSort, shownTopics, topicStatus } from './topic';
 
 const topic = (changes: Partial<TopicSummaryDto>) =>
   ({
@@ -25,6 +25,13 @@ it('names the state people see', () => {
   expect(topicStatus(topic({ isClosed: true, archivedAt: 'before' }))).toBe('archived');
 });
 
+it('knows in which ones people can take part, now or later', () => {
+  expect(isOpenOrPlanned(topic({}))).toBe(true);
+  expect(isOpenOrPlanned(topic({ isClosed: true, willOpenAt: 'later' }))).toBe(true);
+  expect(isOpenOrPlanned(topic({ isClosed: true }))).toBe(false);
+  expect(isOpenOrPlanned(topic({ isDraft: true }))).toBe(false);
+});
+
 it('puts what is live first and what is closed last', () => {
   const topics = [
     topic({ name: 'Closed', isClosed: true }),
@@ -42,4 +49,19 @@ it('filters on the name, the category and whether it is open', () => {
   expect(names({ categoryId: 'people' })).toEqual(['Elections']);
   expect(names({ state: 'open' })).toEqual(['Budget']);
   expect(names({ state: 'other' })).toEqual(['Elections']);
+});
+
+it('sorts on a column, up, then down, and then as usual again', () => {
+  const topics = [
+    topic({ name: 'Two', numOfQuestions: 2, isClosed: true }),
+    topic({ name: 'Ten', numOfQuestions: 10 }),
+  ];
+  const names = (sort: ReturnType<typeof nextSort>) =>
+    shownTopics(topics, { ...all, sort }).map(({ name }) => name);
+  const up = nextSort(null, 'questions');
+  const down = nextSort(up, 'questions');
+  expect(names(up)).toEqual(['Two', 'Ten']);
+  expect(names(down)).toEqual(['Ten', 'Two']);
+  expect(nextSort(down, 'questions')).toBeNull();
+  expect(nextSort(down, 'name')).toEqual({ by: 'name', direction: 'up' });
 });

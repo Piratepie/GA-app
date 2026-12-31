@@ -117,33 +117,27 @@ export class OverviewRepository {
   async activity({ since, to }: Period) {
     const during = { gte: since, lte: to };
     const created = { where: { createdAt: during } };
-    const [
-      questions,
-      answers,
-      liveMessages,
-      questionUpvotes,
-      messageUpvotes,
-      applications,
-      proposals,
-      floorRequests,
-    ] = await Promise.all([
-      this.prisma.question.count(created),
-      this.prisma.answer.count(created),
-      this.prisma.liveMessage.count(created),
-      this.prisma.questionUpvote.count(created),
-      this.prisma.liveMessageUpvote.count(created),
-      this.prisma.application.count(created),
-      this.prisma.proposal.count({ where: { submittedAt: during } }),
-      this.prisma.speakerRequest.count({ where: { requestedAt: during } }),
-    ]);
+    const posts = (where: Prisma.PostWhereInput) =>
+      this.prisma.post.count({ where: { ...where, createdAt: during } });
+    const [questions, answers, appreciations, upvotes, applications, proposals] = await Promise.all(
+      [
+        posts({ kind: 'QUESTION' }),
+        posts({ kind: 'ANSWER' }),
+        posts({ kind: 'APPRECIATION' }),
+        this.prisma.reaction.count({
+          where: { createdAt: during, post: { kind: { not: 'ANSWER' } } },
+        }),
+        this.prisma.application.count(created),
+        this.prisma.proposal.count({ where: { submittedAt: during } }),
+      ],
+    );
     return {
       questions,
       answers,
-      liveMessages,
-      upvotes: questionUpvotes + messageUpvotes,
+      appreciations,
+      upvotes,
       applications,
       proposals,
-      floorRequests,
     };
   }
 

@@ -1,4 +1,4 @@
-import type { AdminConfiguration, LiveMessageDto } from '@ga-app/shared';
+import type { AdminConfiguration, PostDto } from '@ga-app/shared';
 import { resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { completeLogin } from '../../src/core/auth/service.js';
@@ -87,14 +87,13 @@ describe('The GA Chairing Team administers the app (PostgreSQL 18)', () => {
     const client = await signIn('delegate_nl', [CHAIR]);
     const topic = await createLiveTopic(admin, await createTopicContext(admin));
     const { id } = await expectOk(
-      client<LiveMessageDto>('POST', `/topics/${topic.id}/messages`, {
-        type: 'QUESTION',
-        summary: 'Hello?',
-        text: '',
+      client<PostDto>('POST', `/topics/${topic.id}/posts`, {
+        kind: 'APPRECIATION',
+        text: 'Hello!',
         anonymous: true,
       }),
     );
-    const ban = await admin('POST', `/topics/${topic.id}/messages/${id}/delete-and-ban`);
+    const ban = await admin('POST', `/topics/${topic.id}/posts/${id}/delete-and-ban`);
     expect(ban).toMatchObject({ status: 409, body: { error: { code: 'CANNOT_BAN_ADMIN' } } });
     expect(await isAdmin(client)).toBe(true);
 

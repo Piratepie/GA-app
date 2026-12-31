@@ -2,38 +2,50 @@ import { Vote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
+import { formatDateTime } from '@/lib/dates';
+import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { usePendingVotes } from '../queries';
 
-/** Counts the seats somebody still has to vote for. The user's event stream keeps it current. */
+/** Every vote somebody still has to take part in, with the way to its ballot. The user's event stream keeps it current. */
 export function PendingVotesBanner() {
   const { t } = useTranslation();
+  const { config } = usePublicConfig();
   const { data } = usePendingVotes();
   const sessions = data?.sessions ?? [];
   const count = sessions.reduce((sum, session) => sum + session.tickets.length, 0);
-  const [first] = sessions;
-  if (!first) return null;
-  const seats = new Set(sessions.flatMap(({ tickets }) => tickets.map(({ label }) => label)));
-
+  if (count === 0) return null;
   return (
-    <section
-      aria-labelledby="pending-votes"
-      className="flex items-center justify-between gap-4 py-3"
-    >
-      <div className="min-w-0">
-        <h2 id="pending-votes" className="flex items-center gap-2 font-semibold">
-          <Vote className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-          {t('voting.toCast', { count })}
-        </h2>
-        <p className="text-sm wrap-anywhere text-muted-foreground">
-          {t('voting.toCastFor', { seats: [...seats].join(', ') })}
-        </p>
-      </div>
-      <Link
-        to={sessions.length === 1 ? `/voting/${first.sessionId}` : '/voting'}
-        className={buttonVariants({ className: 'shrink-0' })}
+    <section aria-labelledby="pending-votes">
+      <h2
+        id="pending-votes"
+        className="flex items-center gap-2 text-sm font-bold text-accent-foreground"
       >
-        {t('voting.voteNow')}
-      </Link>
+        <Vote className="size-4 shrink-0" aria-hidden="true" />
+        {t('voting.toCast', { count })}
+      </h2>
+      <ul className="divide-y divide-border">
+        {sessions.map(({ sessionId, name, endsAt, tickets }) => (
+          <li
+            key={sessionId}
+            className="flex items-center justify-between gap-4 pt-2 pb-3 last:pb-1 not-first:pt-3"
+          >
+            <div className="min-w-0">
+              <h3 className="font-sans text-lg leading-snug font-semibold wrap-anywhere">{name}</h3>
+              <p className="text-sm wrap-anywhere text-muted-foreground">
+                {t('voting.toCastFor', { seats: tickets.map(({ label }) => label).join(', ') })}{' '}
+                {t('voting.when.closes', { time: formatDateTime(endsAt, config.timezone) })}
+              </p>
+            </div>
+            <Link
+              to={`/voting/${sessionId}`}
+              aria-label={`${t('voting.voteNow')}: ${name}`}
+              className={buttonVariants({ className: 'shrink-0' })}
+            >
+              {t('voting.voteNow')}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

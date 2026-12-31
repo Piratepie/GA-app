@@ -12,13 +12,14 @@ import type { Prisma, PrismaClient, User } from '../../generated/prisma/client.j
 import { isAdminThroughTeam } from './administrators.js';
 
 /** The signed-in user, with everything they may do across the whole app. */
-export type CurrentUser = User & { permissions: ReadonlySet<Permission> };
+export type CurrentUser = User & { isBanned: boolean; permissions: ReadonlySet<Permission> };
 
 /**
  * Adds up the permissions of a user, fresh on every request. Bans take away what roles give, so
  * that somebody who has a role through ESN Accounts can be stopped here as well.
  */
 export async function withPermissions(prisma: PrismaClient, user: User): Promise<CurrentUser> {
+  const isBanned = user.bannedAt !== null;
   const config =
     user.isAdmin || user.roles.length === 0
       ? null
@@ -27,13 +28,11 @@ export async function withPermissions(prisma: PrismaClient, user: User): Promise
           select: { gaCtAreAdministrators: true, roleMapping: true },
         });
   if (user.isAdmin || isAdminThroughTeam(user, config)) {
-    return { ...user, isAdmin: true, permissions: new Set(PERMISSIONS) };
+    return { ...user, isAdmin: true, isBanned, permissions: new Set(PERMISSIONS) };
   }
 
   const names: string[] = [];
-  if (!user.isBanned) {
-    if (user.isDashboardManager) names.push('dashboard.manage');
-    if (user.isOpportunitiesManager) names.push('opportunities.manage');
+  if (!isBanned) {
     const roles = await prisma.permissionRole.findMany({
       where: { OR: [{ members: { some: { userId: user.id } } }, { esnRoles: { isEmpty: false } }] },
       select: {
@@ -50,7 +49,7 @@ export async function withPermissions(prisma: PrismaClient, user: User): Promise
       }
     }
   }
-  return { ...user, permissions: toPermissionSet(names) };
+  return { ...user, isBanned, permissions: toPermissionSet(names) };
 }
 
 type Actor = Pick<CurrentUser, 'id' | 'isAdmin' | 'isBanned' | 'permissions'>;

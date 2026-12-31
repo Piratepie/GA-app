@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { formatPeriod, formatTime, minuteOfDay } from '@/lib/dates';
 import { usePublicConfig } from '@/lib/PublicConfigContext';
 import { dayGrid, SLOT_MINUTES } from './domain/dayGrid';
-import { useItemLinks } from './ItemLinks';
+import { useItemLinks, useItemTarget } from './ItemLinks';
 import { DelayBadge } from './ItemTime';
 import { type AgendaTime, type agendaDays, agendaTimes } from './times';
 
@@ -100,6 +100,7 @@ export function AgendaCalendar({
                         period={formatPeriod(startsAt, endsAt, config.timezone)}
                         delay={delay}
                         isCurrent={itemId === agenda.currentItemId}
+                        canManage={agenda.canManage}
                         to={linkTo(itemId)}
                       />
                     </li>
@@ -123,6 +124,7 @@ export function AgendaCalendar({
                   period={null}
                   delay={null}
                   isCurrent={row.item.id === agenda.currentItemId}
+                  canManage={agenda.canManage}
                   to={linkTo(row.item.id)}
                 />
               </li>
@@ -139,37 +141,51 @@ function CalendarItem({
   period,
   delay,
   isCurrent,
+  canManage,
   to,
 }: {
   row: Row;
   period: string | null;
   delay: number | null;
   isCurrent: boolean;
+  canManage: boolean;
   to: string;
 }) {
   const links = useItemLinks()(item);
-  return (
-    <Link
-      to={to}
-      state={{ fromProgramme: true }}
-      preventScrollReset
-      aria-haspopup="dialog"
-      className={cn(
-        'flex h-full min-h-6 flex-wrap content-start items-center gap-x-2 rounded-control border-s-4 px-2 py-0.5 text-sm hover:underline focus-visible:-outline-offset-2 pointer-coarse:min-h-11',
-        isCurrent
-          ? 'border-esn-cyan bg-primary text-primary-foreground'
-          : 'border-primary bg-accent-surface text-accent-foreground',
-        item.isDone && !isCurrent && 'border-border bg-workspace text-muted-foreground',
-      )}
-    >
+  const target = useItemTarget(canManage)(item, to);
+  const className = cn(
+    'flex h-full min-h-6 flex-wrap content-start items-center gap-x-2 rounded-control border-s-4 px-2 py-0.5 text-sm pointer-coarse:min-h-11',
+    target && 'hover:underline focus-visible:-outline-offset-2',
+    isCurrent
+      ? 'border-esn-cyan bg-primary text-primary-foreground'
+      : 'border-primary bg-accent-surface text-accent-foreground',
+    item.isDone && !isCurrent && 'border-border bg-workspace text-muted-foreground',
+  );
+  const content = (
+    <>
       <span className="font-semibold wrap-anywhere">
         {index + 1}. {item.title}
       </span>
       {period && <span className="tabular-nums">{period}</span>}
       {delay ? <DelayBadge minutes={delay} /> : null}
-      {links.map(({ to: key, icon: Icon }) => (
-        <Icon key={key} className="size-3.5" aria-hidden="true" />
-      ))}
+      {canManage &&
+        links.map(({ to: key, icon: Icon }) => (
+          <Icon key={key} className="size-3.5" aria-hidden="true" />
+        ))}
+    </>
+  );
+  if (!target) return <div className={className}>{content}</div>;
+  return (
+    <Link
+      to={target.to}
+      {...(target.isDetails && {
+        state: { fromProgramme: true },
+        preventScrollReset: true,
+        'aria-haspopup': 'dialog',
+      })}
+      className={className}
+    >
+      {content}
     </Link>
   );
 }

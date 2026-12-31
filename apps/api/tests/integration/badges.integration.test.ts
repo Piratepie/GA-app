@@ -1,13 +1,11 @@
 import {
-  type AgendaDto,
   AUTOMATIC_BADGE_IDS,
   type BadgeDto,
   type BadgeProgressDto,
   BUILT_IN_BADGES,
-  type LiveMessageDto,
   type PermissionRoleDto,
+  type PostDto,
   type ProposalOutcome,
-  type QuestionDto,
   type UserBadgeDto,
 } from '@ga-app/shared';
 import { createGaEventRow, resetDatabase, seedBaseFixtures } from '@ga-app/test-utils';
@@ -63,7 +61,11 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     admin<BadgeDto & ErrorBody>('PUT', `/badges/${badgeId}/rule`, { isOn, goal });
   const ask = (client: ApiClient, topicId: string) =>
     expectOk(
-      client<QuestionDto>('POST', `/topics/${topicId}/questions`, { summary: 'Why?', text: 'So' }),
+      client<PostDto>('POST', `/topics/${topicId}/posts`, {
+        kind: 'QUESTION',
+        summary: 'Why?',
+        text: 'So',
+      }),
     );
 
   it('has a definition for every automatic badge', () => {
@@ -110,21 +112,27 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     await expectOk(setRule('STANDING_OVATION', 1));
     await expectOk(setRule('CROWD_FAVOURITE', 1));
     const [first, second] = [await ask(nl, topic.id), await ask(nl, topic.id)];
-    const path = `/topics/${topic.id}/questions`;
+    const path = `/topics/${topic.id}/posts`;
     const answer = (questionId: string) =>
-      expectOk(it_<{ id: string }>('POST', `${path}/${questionId}/answers`, { text: 'Because' }));
+      expectOk(
+        it_<{ id: string }>('POST', path, {
+          kind: 'ANSWER',
+          parentId: questionId,
+          text: 'Because',
+        }),
+      );
 
     const { id } = await answer(first.id);
     await answer(first.id);
-    await expectOk(it_('POST', `${path}/${first.id}/answers/${id}/claps`));
+    await expectOk(it_('POST', `${path}/${id}/reactions`));
     expect(await earned(it_)).toEqual(['RISING_STAR']);
     await answer(second.id);
-    await expectOk(nl('POST', `${path}/${first.id}/answers/${id}/claps`));
+    await expectOk(nl('POST', `${path}/${id}/reactions`));
     expect(await earned(it_)).toEqual(['KNOW_IT_ALL', 'RISING_STAR', 'STANDING_OVATION']);
 
-    await expectOk(nl('POST', `${path}/${first.id}/upvotes`));
+    await expectOk(nl('POST', `${path}/${first.id}/reactions`));
     expect(await earned(nl)).not.toContain('CROWD_FAVOURITE');
-    await expectOk(it_('POST', `${path}/${first.id}/upvotes`));
+    await expectOk(it_('POST', `${path}/${first.id}/reactions`));
     expect(await earned(nl)).toContain('CROWD_FAVOURITE');
   });
 
@@ -133,20 +141,23 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     await expectOk(setRule('CROWD_FAVOURITE', 1));
     const post = async (anonymous: boolean) => {
       const { id } = await expectOk(
-        nl<LiveMessageDto>('POST', `/topics/${topic.id}/messages`, {
-          type: 'QUESTION',
+        nl<PostDto>('POST', `/topics/${topic.id}/posts`, {
+          kind: 'QUESTION',
           summary: 'Why?',
-          text: '',
-          anonymous,
         }),
       );
-      await expectOk(it_('POST', `/topics/${topic.id}/messages/${id}/upvotes`));
+      // Questions from before every question had a name
+      await bundle.prismaHandle.prisma.post.update({
+        where: { id },
+        data: { isAnonymous: anonymous },
+      });
+      await expectOk(it_('POST', `/topics/${topic.id}/posts/${id}/reactions`));
     };
     await post(true);
-    expect(await earned(nl)).toEqual([]);
+    expect(await earned(nl)).not.toContain('CROWD_FAVOURITE');
     expect(await progress(nl, 'CROWD_FAVOURITE')).toBe(0);
     await post(false);
-    expect(await earned(nl)).toEqual(['CROWD_FAVOURITE']);
+    expect(await earned(nl)).toContain('CROWD_FAVOURITE');
   });
 
   it('gives a badge for a roll call, but never for taking part in a vote', async () => {
@@ -182,27 +193,8 @@ describe('Automatic badges (PostgreSQL 18)', () => {
     expect(await earned(it_)).toEqual(['PRESENT']);
   });
 
-  it('gives badges for the floor and for a proposal that is published and adopted', async () => {
+  it('gives badges for a proposal that is published and adopted', async () => {
     const { id: eventId } = await createGaEventRow(bundle.prismaHandle.pool, { name: 'GA' });
-    await expectOk(setRule('MIC_CATCHER', 2));
-    const path = `/agenda/${eventId}`;
-    const { items } = await expectOk(
-      admin<AgendaDto>('POST', `${path}/items`, { title: 'Budget' }),
-    );
-    await expectOk(admin('PUT', path, { isPublished: true }));
-    await expectOk(admin('PUT', `${path}/current`, { itemId: items[0]?.id }));
-    const speak = async () => {
-      const { waiting } = await expectOk(
-        nl<AgendaDto>('POST', `${path}/speakers`, { kind: 'QUESTION', title: 'A question' }),
-      );
-      expect(await progress(nl, 'MIC_CATCHER')).toBeLessThan(2);
-      await expectOk(admin('POST', `${path}/speakers/${waiting[0]?.id}/call`));
-    };
-    await speak();
-    expect(await earned(nl)).toEqual(['FIRST_SPEECH']);
-    await speak();
-    expect(await earned(nl)).toEqual(['FIRST_SPEECH', 'MIC_CATCHER']);
-
     const proposal = await submitProposal(admin, { eventId });
     expect(await earned(admin)).toEqual([]);
     await publishProposal(admin, proposal);

@@ -8,6 +8,8 @@ export interface Step {
   /** One short fact, such as when it happened. */
   detail?: string | null;
   isDone?: boolean;
+  /** A phone leaves it out, where only what goes on and what comes next have room. */
+  isExtra?: boolean;
 }
 
 /**
@@ -32,9 +34,10 @@ export function Steps({
   const { t } = useTranslation();
   return (
     <ol start={start} className={cn(isRow && 'sm:flex', className)}>
-      {steps.map(({ id, title, detail, isDone }, index) => {
+      {steps.map(({ id, title, detail, isDone, isExtra }, index) => {
         const isCurrent = id === currentId;
         const showsCheck = isDone && !isCurrent;
+        const isLastOnPhone = steps.slice(index + 1).every((step) => step.isExtra);
         return (
           <li
             key={id}
@@ -42,6 +45,8 @@ export function Steps({
             className={cn(
               'relative flex gap-3 pb-4 last:pb-0',
               'before:absolute before:start-3 before:top-7 before:bottom-1 before:w-px before:bg-border last:before:hidden',
+              isExtra && 'max-sm:hidden',
+              isLastOnPhone && 'max-sm:pb-0 max-sm:before:hidden',
               isRow &&
                 'sm:flex-1 sm:flex-col sm:gap-2 sm:pe-4 sm:pb-0 sm:before:start-8 sm:before:end-2 sm:before:top-3 sm:before:bottom-auto sm:before:h-px sm:before:w-auto',
             )}
@@ -62,7 +67,7 @@ export function Steps({
                 {title}
                 {showsCheck && <span className="sr-only"> ({t('common.done')})</span>}
               </p>
-              {detail && <p className="leading-5 text-muted-foreground">{detail}</p>}
+              {detail && <p className="leading-5 text-muted-foreground tabular-nums">{detail}</p>}
             </div>
           </li>
         );

@@ -14,7 +14,6 @@ import { isModuleEnabled } from '../../core/modules/registry.js';
 import { type CurrentUser, findPeopleWith } from '../../core/permissions/index.js';
 import type { Agenda, GaEvent } from '../../generated/prisma/client.js';
 import type { AppDeps } from '../../types.js';
-import type { ChangeAgenda } from './motions.js';
 import type { AgendaRepository, Tx } from './repository.js';
 
 /** From this many days before a deadline, the agenda warns about it. */
@@ -23,6 +22,13 @@ const NEAR_DAYS = 7;
 const REMINDER_DAYS = [NEAR_DAYS, 1];
 
 const NOTIFICATION_EVENTS = { PROVISIONAL: 'agenda.provisional', FINAL: 'agenda.final' } as const;
+
+/** Changes the agenda while nobody else does, and tells every open screen. */
+export type ChangeAgenda = (
+  eventId: string,
+  actor: CurrentUser,
+  fn: (tx: Tx, agenda: Agenda) => Promise<unknown>,
+) => Promise<AgendaDto>;
 
 /** Sends out the provisional and the final agenda (Statutes 37.5), and keeps a copy of each. */
 export class AgendaPublications {
@@ -34,7 +40,7 @@ export class AgendaPublications {
 
   async publish(
     eventId: string,
-    { stage }: PublishAgendaInput,
+    { stage, notify }: PublishAgendaInput,
     actor: CurrentUser,
   ): Promise<AgendaDto> {
     const agenda = await this.change(eventId, actor, async (tx) => {
@@ -49,6 +55,7 @@ export class AgendaPublications {
       await this.repo.addPublication(tx, eventId, stage, items);
       await this.repo.updateAgenda(tx, eventId, { isPublished: true });
     });
+    if (!notify) return agenda;
     await this.deps.notifier.notify(
       {
         event: NOTIFICATION_EVENTS[stage],
@@ -64,33 +71,24 @@ export class AgendaPublications {
 
   async next(
     event: GaEvent,
-    agenda: Pick<Agenda, 'isPublished'> | null,
+    agenda: Pick<Agenda, 'isPublished'>,
     lastStage: AgendaStage | null,
     now = new Date(),
   ): Promise<NextPublicationDto | null> {
     const { rules, today } = await this.settings(now);
     const startsOn = isoDay(event.startsOn);
     // An assembly that has begun with an agenda that people can see does not need another one.
-    if (startsOn && startsOn <= today && agenda?.isPublished) return null;
+    if (startsOn && startsOn <= today && agenda.isPublished) return null;
     return nextPublication(lastStage, startsOn, rules, today);
   }
 
-  /** From the provisional agenda until the final one, and at the latest until the assembly begins. */
-  async isAmendable(event: GaEvent, tx?: Tx): Promise<boolean> {
-    if (event.archivedAt) return false;
-    if ((await this.repo.findLastPublication(event.id, tx))?.stage !== 'PROVISIONAL') return false;
-    const { today } = await this.settings(new Date());
-    const startsOn = isoDay(event.startsOn);
-    return !startsOn || today < startsOn;
-  }
-
-  /** Runs once a day. The agenda itself shows the deadline all the time. */
+  /** Runs once a day, for events with an agenda. The agenda itself shows the deadline all the time. */
   async remindTeam(now = new Date()): Promise<void> {
     if (!(await isModuleEnabled(this.deps.prisma, 'agenda'))) return;
     const { today } = await this.settings(now);
-    for (const event of await this.repo.listEventsAfter(today)) {
+    for (const event of await this.repo.listEventsWithAgendaAfter(today)) {
       const last = await this.repo.findLastPublication(event.id);
-      const next = await this.next(event, null, last?.stage ?? null, now);
+      const next = await this.next(event, { isPublished: false }, last?.stage ?? null, now);
       const day = next?.deadline?.day;
       if (!day || !REMINDER_DAYS.some((days) => daysBefore(day, days) === today)) continue;
       await this.deps.notifier.notify(

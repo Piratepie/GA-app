@@ -45,7 +45,7 @@ export async function createLiveTopic(
   const { id } = await createStandardTopic(admin, context, {
     type: 'LIVE',
     name: 'Plenary questions',
-    subjects: [],
+    opensByHand: true,
     mustBeSigned: false,
     appreciations: true,
     ...payload,

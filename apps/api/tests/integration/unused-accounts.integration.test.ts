@@ -142,7 +142,9 @@ describe('Accounts and own data (PostgreSQL 18)', () => {
     ]);
     const topic: TopicDto = await createStandardTopic(admin, await createTopicContext(admin));
     const ask = (client: ApiClient, summary: string) =>
-      expectOk(client('POST', `/topics/${topic.id}/questions`, { summary, text: 'Text' }));
+      expectOk(
+        client('POST', `/topics/${topic.id}/posts`, { kind: 'QUESTION', summary, text: 'Text' }),
+      );
     await ask(nl, 'Mine');
     await ask(it_, 'Not mine');
     const opportunity = await expectOk(
@@ -161,7 +163,7 @@ describe('Accounts and own data (PostgreSQL 18)', () => {
     const data = await expectOk(nl<Record<string, unknown>>('GET', '/users/me/data'));
     expect(data).toMatchObject({
       id: 'delegate_nl',
-      questions: [{ summary: 'Mine' }],
+      posts: [{ kind: 'QUESTION', summary: 'Mine' }],
       applications: [{ motivation: 'Numbers', opportunity: { name: 'Treasurer' } }],
       heldTickets: [{ label: 'ESN Netherlands' }],
     });
@@ -173,36 +175,33 @@ describe('Accounts and own data (PostgreSQL 18)', () => {
       (await apiAs(bundle, 'delegate_nl'))<Record<string, unknown>>('GET', '/users/me/data'),
     );
     // What somebody did for the organisation; the activity log in the file has these
-    const work = ['email_templates', 'published_voting_weights', 'starting_organisation_picks'];
+    const work = [
+      'agenda_versions',
+      'email_templates',
+      'published_voting_weights',
+      'starting_organisation_picks',
+    ];
     const { rows } = await bundle.prismaHandle.pool.query<{ table: string }>(
       `SELECT DISTINCT conrelid::regclass::text AS table FROM pg_constraint
        WHERE contype = 'f' AND confrelid = 'users'::regclass`,
     );
     const covered: Record<string, string> = {
       agenda_amendments: 'agendaAmendments',
-      answer_claps: 'answerClaps',
-      answers: 'answers',
       applications: 'applications',
       calendar_subscriptions: 'calendarSubscription',
       delegation_members: 'delegations',
       delegations: 'submittedDelegations',
       follows: 'follows',
-      live_message_reports: 'liveMessageReports',
-      live_message_upvotes: 'liveMessageUpvotes',
-      live_messages: 'liveMessages',
       media_files: 'ownedMediaFiles',
-      motion_objections: 'motionObjections',
-      motions: 'motions',
       notifications: 'notifications',
       opportunity_managers: 'managedOpportunities',
       permission_role_members: 'permissionRoles',
       proposals: 'proposals',
       push_devices: 'pushDevices',
-      question_upvotes: 'questionUpvotes',
-      questions: 'questions',
+      posts: 'posts',
+      reactions: 'reactions',
       region_coordinators: 'coordinatedRegions',
       sessions: 'sessions',
-      speaker_requests: 'speakerRequests',
       ticket_holder_changes: 'newHolderChanges',
       topic_subjects: 'topicSubjects',
       user_badges: 'userBadges',

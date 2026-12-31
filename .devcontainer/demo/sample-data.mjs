@@ -194,29 +194,30 @@ const nextHost = await addVote(
 const wall = await ada('POST', '/topics', {
   type: 'LIVE',
   name: 'Questions about the budget',
-  content: '<p>Ask your question here, with or without your name.</p>',
+  content: '<p>Ask your question here. You can thank somebody without your name.</p>',
   categoryId: finance.id,
   eventId: assembly.id,
   publishedSince: published,
   mustBeSigned: false,
   appreciations: true,
+  subjects: [{ type: 'USER', userId: 'delegate_nl' }],
 });
 await ada('POST', `/topics/${wall.id}/open`);
-const travel = await vera('POST', `/topics/${wall.id}/messages`, {
-  type: 'QUESTION',
+const travel = await vera('POST', `/topics/${wall.id}/posts`, {
+  kind: 'QUESTION',
   summary: 'Why does the travel budget go up?',
   text: 'It was much lower last year.',
 });
-await marco('POST', `/topics/${wall.id}/messages/${travel.id}/upvotes`);
-await rolf('POST', `/topics/${wall.id}/messages/${travel.id}/upvotes`);
-await marco('POST', `/topics/${wall.id}/messages`, {
-  type: 'QUESTION',
+await marco('POST', `/topics/${wall.id}/posts/${travel.id}/reactions`);
+await rolf('POST', `/topics/${wall.id}/posts/${travel.id}/reactions`);
+await marco('POST', `/topics/${wall.id}/posts`, {
+  kind: 'QUESTION',
   summary: 'Is there money for new sections?',
-  anonymous: true,
 });
-await rolf('POST', `/topics/${wall.id}/messages`, {
-  type: 'APPRECIATION',
+await rolf('POST', `/topics/${wall.id}/posts`, {
+  kind: 'APPRECIATION',
   text: 'Thank you to the treasurer for the clear tables!',
+  anonymous: true,
 });
 
 const candidate = await ada('POST', '/topics', {
@@ -228,14 +229,18 @@ const candidate = await ada('POST', '/topics', {
   publishedSince: published,
   subjects: [{ type: 'USER', userId: 'delegate_it' }],
 });
-const question = await nora('POST', `/topics/${candidate.id}/questions`, {
+const question = await nora('POST', `/topics/${candidate.id}/posts`, {
+  kind: 'QUESTION',
   summary: 'How much time do you have for this?',
   text: 'The team meets every month.',
 });
-await marco('POST', `/topics/${candidate.id}/questions/${question.id}/answers`, {
+await marco('POST', `/topics/${candidate.id}/posts`, {
+  kind: 'ANSWER',
+  parentId: question.id,
   text: 'About five hours a week, and more around the assembly.',
 });
-await rolf('POST', `/topics/${candidate.id}/questions`, {
+await rolf('POST', `/topics/${candidate.id}/posts`, {
+  kind: 'QUESTION',
   summary: 'What would you change first?',
 });
 
@@ -256,11 +261,7 @@ const items = [
 ];
 let agenda;
 for (const item of items) agenda = await ada('POST', `/agenda/${assembly.id}/items`, item);
-await ada('PUT', `/agenda/${assembly.id}`, {
-  isPublished: true,
-  isListOpen: true,
-  speakingSeconds: 120,
-});
+await ada('PUT', `/agenda/${assembly.id}`, { isPublished: true });
 await ada('PUT', `/agenda/items/${agenda.items[1].id}/context`, {
   previous: '',
   content:
@@ -269,11 +270,6 @@ await ada('PUT', `/agenda/items/${agenda.items[1].id}/context`, {
 for (const { id } of agenda.items.slice(0, 2)) {
   await ada('PUT', `/agenda/${assembly.id}/current`, { itemId: id });
 }
-await rolf('POST', `/agenda/${assembly.id}/speakers`, {
-  kind: 'QUESTION',
-  title: 'Travel costs in the budget',
-  context: 'Trains became more expensive this year. Is the amount for travel still enough?',
-});
 
 // --- Before the assembly -------------------------------------------------------------------------
 

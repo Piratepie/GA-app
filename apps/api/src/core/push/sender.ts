@@ -14,7 +14,6 @@ import { DEVICE_ADDED_TEXT, PUSH_TEXTS } from './texts.js';
 const KEEP_SECONDS: Record<NotificationGroup, number> = {
   agenda: 24 * 60 * 60,
   voting: 60 * 60,
-  speaking: 5 * 60,
   proposals: 24 * 60 * 60,
   topics: 24 * 60 * 60,
 };
@@ -69,7 +68,7 @@ export class PushSender {
     try {
       if (!(await this.isEnabled())) return;
       const devices = await this.prisma.pushDevice.findMany({
-        where: { userId: { in: [...userIds] }, user: { isBanned: false } },
+        where: { userId: { in: [...userIds] }, user: { bannedAt: null } },
       });
       const { group, isUrgent } = NOTIFICATION_EVENTS[event];
       await this.deliver(

@@ -29,7 +29,7 @@ const NO_FILTER = {
 
 type Filter = typeof NO_FILTER;
 
-/** Every written question with its answers on one page, to read, search, print or save as PDF. */
+/** Every question with its answers on one page, to read, search, print or save as PDF. */
 export function QaOverviewPage() {
   const { t } = useTranslation();
   const { config } = usePublicConfig();
@@ -49,10 +49,12 @@ export function QaOverviewPage() {
     }),
     t('topics.overview.asOf', { time: time(new Date(overview.dataUpdatedAt).toISOString()) }),
   ].join(' ');
-  const by = (key: 'askedBy' | 'answeredBy') => (author: UserSummaryDto, date: string) =>
+  const by = (key: 'askedBy' | 'answeredBy') => (author: UserSummaryDto | null, date: string) =>
     [
-      t(`topics.overview.${key}`, { name: author.name }),
-      formatUserOrigin(author, config.usersOriginDisplay),
+      t(`topics.overview.${key}`, {
+        name: author?.name ?? t('topics.live.anonymousAuthor'),
+      }),
+      author && formatUserOrigin(author, config.usersOriginDisplay),
       time(date),
     ]
       .filter(Boolean)

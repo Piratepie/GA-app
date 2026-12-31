@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { CATEGORY_COLORS } from '../constants/index.js';
 import { AttachmentInputSchema, AttachmentLinkSchema } from './attachments.js';
-import { UserRoleSchema } from './auth.js';
 import { PaginationMetaSchema } from './common.js';
 import { ReviewApplicationSchema } from './opportunities.js';
 import { PublicationMomentSchema } from './publication.js';
@@ -57,13 +56,22 @@ export type TopicSummaryDto = z.infer<typeof TopicSummarySchema>;
 export const TopicSchema = TopicSummarySchema.extend({
   /** Sanitised HTML. */
   content: z.string(),
-  rolesAbleToInteract: z.array(UserRoleSchema),
   acceptAnswersUntil: z.string().nullable(),
+  /** Whether appreciations need a name. Questions always have one. */
   mustBeSigned: z.boolean(),
   appreciations: z.boolean(),
+  /**
+   * When the time is over: that of the agenda item it belongs to while the plenary is busy with it,
+   * or else when the topic closes by itself.
+   */
+  endsAt: z.string().nullable(),
+  /** The clock of the server, to count down to `endsAt`. */
+  now: z.string(),
   attachments: z.array(AttachmentLinkSchema),
   /** What the current user can do right now. */
   canPost: z.boolean(),
+  /** Needs the right to propose at this event as well. */
+  canAskProcedural: z.boolean(),
   canReact: z.boolean(),
   canAnswer: z.boolean(),
 });
@@ -106,9 +114,10 @@ const topicFields = {
   eventId: z.string().min(1),
   publishedSince: PublicationMomentSchema.nullable(),
   willOpenAt: isoDate.nullable(),
+  /** Without a moment to open: stays closed until somebody opens it, instead of opening at once. */
+  opensByHand: z.boolean(),
   willCloseAt: isoDate.nullable(),
   acceptAnswersUntil: isoDate.nullable(),
-  rolesAbleToInteract: z.array(UserRoleSchema),
   mustBeSigned: z.boolean(),
   appreciations: z.boolean(),
   shouldBeLiveAt: isoDate.nullable(),
@@ -124,9 +133,9 @@ export const CreateTopicSchema = z.object({
   eventId: topicFields.eventId,
   publishedSince: topicFields.publishedSince.default(null),
   willOpenAt: topicFields.willOpenAt.default(null),
+  opensByHand: topicFields.opensByHand.default(false),
   willCloseAt: topicFields.willCloseAt.default(null),
   acceptAnswersUntil: topicFields.acceptAnswersUntil.default(null),
-  rolesAbleToInteract: topicFields.rolesAbleToInteract.default([]),
   mustBeSigned: topicFields.mustBeSigned.default(true),
   appreciations: topicFields.appreciations.default(false),
   shouldBeLiveAt: topicFields.shouldBeLiveAt.default(null),
@@ -154,58 +163,97 @@ export type TopicFromApplicationInput = z.infer<typeof TopicFromApplicationSchem
 
 export const RelatedTopicsResponseSchema = z.object({ related: z.array(TopicSummarySchema) });
 
-// --- Questions and answers ----------------------------------------------------------------------
+// --- Posts --------------------------------------------------------------------------------------
 
-export const AnswerSchema = z.object({
-  id: z.string(),
-  questionId: z.string(),
-  author: UserSummarySchema,
-  text: z.string(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  numOfClaps: z.number().int(),
-  hasClapped: z.boolean(),
-  isOwn: z.boolean(),
-});
-export type AnswerDto = z.infer<typeof AnswerSchema>;
+export const PostKindSchema = z.enum(['QUESTION', 'ANSWER', 'APPRECIATION']);
+export type PostKind = z.infer<typeof PostKindSchema>;
+export const PostKind = PostKindSchema.enum;
 
-export const QuestionSchema = z.object({
+const postFields = {
   id: z.string(),
   topicId: z.string(),
-  author: UserSummarySchema,
-  summary: z.string(),
+  /** The question that an answer belongs to. */
+  parentId: z.string().nullable(),
+  kind: PostKindSchema,
+  /** `null` for an anonymous appreciation, for administrators too. */
+  author: UserSummarySchema.nullable(),
+  /** Only a question has one. */
+  summary: z.string().nullable(),
   text: z.string(),
+  /** Upvotes on a question, claps for an answer, hearts for an appreciation. */
+  numOfReactions: z.number().int(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  numOfUpvotes: z.number().int(),
-  hasUpvoted: z.boolean(),
-  /** Claps on all answers together. */
-  numOfClaps: z.number().int(),
-  answers: z.array(AnswerSchema),
-  isOwn: z.boolean(),
-  canEdit: z.boolean(),
-});
-export type QuestionDto = z.infer<typeof QuestionSchema>;
+};
+const viewerFields = { isOwn: z.boolean(), hasReacted: z.boolean() };
 
-export const QuestionSortSchema = z.enum(['activity', 'newest', 'oldest', 'upvotes']);
-export type QuestionSort = z.infer<typeof QuestionSortSchema>;
+const questionFields = {
+  /** About the procedure, such as to hold a vote. It goes before the other questions. */
+  isProcedural: z.boolean(),
+  /** The question the room is dealing with now. */
+  isDiscussed: z.boolean(),
+  completedAt: z.string().nullable(),
+  /** The question that asks the same, in this topic or another, once this one was marked as double. */
+  sameAs: z
+    .object({
+      id: z.string(),
+      summary: z.string(),
+      topic: z.object({ id: z.string(), name: z.string() }),
+    })
+    .nullable(),
+};
 
-export const QuestionsListResponseSchema = PaginationMetaSchema.extend({
-  questions: z.array(QuestionSchema),
+/** Sent to every listener, so it contains nothing that depends on (or identifies) one user. */
+export const PostEventSchema = z.object({
+  ...postFields,
+  ...questionFields,
+  answers: z.array(z.object(postFields)),
 });
-export type QuestionsListDto = z.infer<typeof QuestionsListResponseSchema>;
+export type PostEventDto = z.infer<typeof PostEventSchema>;
+
+/** A question with its answers, an answer or an appreciation, as one person sees it. */
+export const PostSchema = PostEventSchema.extend({
+  ...viewerFields,
+  answers: z.array(z.object({ ...postFields, ...viewerFields })),
+});
+export type PostDto = z.infer<typeof PostSchema>;
+export type AnswerOfPost = PostDto['answers'][number];
+
+export const PostsListSchema = z.object({ posts: z.array(PostSchema) });
 
 const summary = z.string().trim().min(1, 'A summary is required').max(MAX_SUMMARY_LENGTH);
 const longText = z.string().trim().max(10_000);
+const answerText = longText.min(1, 'An answer is required');
 
-export const QuestionInputSchema = z.object({ summary, text: longText.default('') });
-export type QuestionInput = z.infer<typeof QuestionInputSchema>;
+export const PostInputSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('QUESTION'),
+    summary,
+    text: longText.default(''),
+    isProcedural: z.boolean().default(false),
+    /** Always refused, so that nobody who expects to be anonymous gets a name on a question. */
+    anonymous: z.boolean().default(false),
+  }),
+  z.object({ kind: z.literal('ANSWER'), parentId: z.string().min(1), text: answerText }),
+  z.object({
+    kind: z.literal('APPRECIATION'),
+    text: z.string().trim().min(1, 'A text is required').max(500),
+    anonymous: z.boolean().default(false),
+  }),
+]);
+export type PostInput = z.infer<typeof PostInputSchema>;
+export type PostPayload = z.input<typeof PostInputSchema>;
 
-export const AnswerInputSchema = z.object({ text: longText.min(1, 'An answer is required') });
+/** A question needs its summary, an answer its text. An appreciation cannot change. */
+export const EditPostSchema = z.object({ summary: summary.optional(), text: longText.default('') });
+export type EditPostInput = z.infer<typeof EditPostSchema>;
+
+/** Which question asks the same, in any topic that people can see. */
+export const MarkDuplicateSchema = z.object({ postId: z.string().min(1) });
 
 // --- Overview and similar questions -------------------------------------------------------------
 
-/** Everything that was asked and answered in writing, for reading and printing in one go. */
+/** Everything that was asked and answered, for reading and printing in one go. */
 export const QaOverviewSchema = z.object({
   topics: z.array(
     z.object({
@@ -218,7 +266,8 @@ export const QaOverviewSchema = z.object({
       questions: z.array(
         z.object({
           id: z.string(),
-          author: UserSummarySchema,
+          /** `null` for an anonymous one, from when that was still possible. */
+          author: UserSummarySchema.nullable(),
           summary: z.string(),
           text: z.string(),
           createdAt: z.string(),
@@ -241,7 +290,7 @@ export type QaOverviewTopicDto = QaOverviewDto['topics'][number];
 export type QaOverviewQuestionDto = QaOverviewTopicDto['questions'][number];
 
 export const SimilarQuestionsInputSchema = z.object({
-  /** The topic somebody is writing in, STANDARD or LIVE. */
+  /** The topic somebody is writing in. */
   topicId: z.string().min(1),
   text: z.string().trim().min(1).max(MAX_SUMMARY_LENGTH),
 });
@@ -259,94 +308,6 @@ export type SimilarQuestionDto = z.infer<typeof SimilarQuestionSchema>;
 
 export const SimilarQuestionsResponseSchema = z.object({
   questions: z.array(SimilarQuestionSchema),
-});
-
-// --- Live messages ------------------------------------------------------------------------------
-
-export const LiveMessageTypeSchema = z.enum(['QUESTION', 'APPRECIATION']);
-export type LiveMessageType = z.infer<typeof LiveMessageTypeSchema>;
-export const LiveMessageType = LiveMessageTypeSchema.enum;
-
-const ReportedQuestionSchema = z.object({
-  id: z.string(),
-  summary: z.string(),
-  topic: z.object({ id: z.string(), name: z.string() }),
-});
-
-/** Sent to every listener, so it contains nothing that depends on (or identifies) one user. */
-export const LiveMessageEventSchema = z.object({
-  id: z.string(),
-  topicId: z.string(),
-  type: LiveMessageTypeSchema,
-  summary: z.string().nullable(),
-  text: z.string(),
-  isAnonymous: z.boolean(),
-  /** `null` for anonymous messages, for administrators too. */
-  author: UserSummarySchema.nullable(),
-  completedAt: z.string().nullable(),
-  createdAt: z.string(),
-  numOfUpvotes: z.number().int(),
-  /** The written question that has the answer, once a moderator confirmed that. */
-  answeredIn: ReportedQuestionSchema.nullable(),
-});
-export type LiveMessageEventDto = z.infer<typeof LiveMessageEventSchema>;
-
-export const LiveMessageSchema = LiveMessageEventSchema.extend({
-  isOwn: z.boolean(),
-  hasUpvoted: z.boolean(),
-  /** Whether the current user reported that this question was already answered elsewhere. */
-  hasReported: z.boolean(),
-});
-export type LiveMessageDto = z.infer<typeof LiveMessageSchema>;
-
-export const LiveMessagesResponseSchema = z.object({ messages: z.array(LiveMessageSchema) });
-
-export const CreateLiveMessageSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('QUESTION'),
-    summary,
-    text: longText.default(''),
-    anonymous: z.boolean().default(false),
-  }),
-  z.object({
-    type: z.literal('APPRECIATION'),
-    text: z.string().trim().min(1, 'A text is required').max(500),
-    anonymous: z.boolean().default(false),
-  }),
-]);
-export type CreateLiveMessageInput = z.infer<typeof CreateLiveMessageSchema>;
-
-export const MAX_REPORT_NOTE_LENGTH = 300;
-
-/** Says where a live question was already answered: a written question, a description, or both. */
-export const ReportAnsweredSchema = z
-  .object({
-    questionId: z.string().min(1).optional(),
-    note: z.string().trim().max(MAX_REPORT_NOTE_LENGTH).default(''),
-  })
-  .refine((input) => input.questionId || input.note, {
-    message: 'Say where it was answered',
-    path: ['note'],
-  });
-export type ReportAnsweredInput = z.input<typeof ReportAnsweredSchema>;
-
-export const LiveMessageReportSchema = z.object({
-  id: z.string(),
-  messageId: z.string(),
-  reporter: UserSummarySchema,
-  question: ReportedQuestionSchema.nullable(),
-  note: z.string(),
-  createdAt: z.string(),
-});
-export type LiveMessageReportDto = z.infer<typeof LiveMessageReportSchema>;
-
-export const LiveMessageReportsResponseSchema = z.object({
-  reports: z.array(LiveMessageReportSchema),
-});
-
-/** Only the reports that the moderator saw, so that a newer one is not closed unread. */
-export const DismissReportsSchema = z.object({
-  reportIds: z.array(z.string().min(1)).min(1).max(500),
 });
 
 // --- Drafts -------------------------------------------------------------------------------------

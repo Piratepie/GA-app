@@ -40,8 +40,6 @@ const CONFIG: Partial<AdminConfiguration> = {
   roleMapping: ESN_DEFAULT_ROLE_MAP,
   administrators: ['admin'],
   teamAdministrators: [],
-  dashboardManagers: [],
-  opportunitiesManagers: [],
   bannedUsers: [],
   allowedCountries: [],
   allowedSections: [],

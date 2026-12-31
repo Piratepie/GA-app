@@ -2,12 +2,11 @@ import {
   type AddAgendaItemInput,
   type AgendaAmendmentListDto,
   type AgendaDto,
+  type AgendaImportPreviewDto,
   type AgendaItemContextDto,
-  type MotionDto,
   ProposalStatus,
   type SaveAgendaItemContextInput,
-  type VotingSessionDto,
-  type VotingSessionSummaryDto,
+  type UpdateAgendaItemInput,
 } from '@ga-app/shared';
 import {
   type UseMutationResult,
@@ -17,7 +16,6 @@ import {
 } from '@tanstack/react-query';
 import { useEventSource } from '@/lib/useEventSource';
 import { useNotifyError } from '@/lib/useNotifyError';
-import { motionVote, reusableVotes } from './domain/votes';
 import {
   type AgendaChange,
   type AmendmentChange,
@@ -34,8 +32,12 @@ const REFRESH_MS = 60_000;
 /** Spreads the requests of a full room over half a second. */
 const MAX_DELAY_MS = 500;
 
-/** The agenda of an event, or without one the agenda of the current assembly. Stays current by itself. */
-export function useAgenda(eventId: string) {
+/**
+ * The agenda of an event, or without one the agenda of the current assembly. Stays current by itself.
+ * On the page of a topic the updates of the topic do that: a browser has only a few connections for
+ * all tabs together, and without a free one nothing works any more.
+ */
+export function useAgenda(eventId: string, isOnTopic = false) {
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: [...KEY, eventId],
@@ -43,12 +45,15 @@ export function useAgenda(eventId: string) {
     refetchInterval: REFRESH_MS,
   });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: KEY });
+  const refreshQuestions = () =>
+    void queryClient.invalidateQueries({ queryKey: [...KEY, 'amendments'] });
   const refreshVotes = () => void queryClient.invalidateQueries({ queryKey: VOTING_KEY });
   const shownEventId = query.data?.event?.id;
   useEventSource(
-    shownEventId ? agendaEventsUrl(shownEventId) : null,
+    shownEventId && !isOnTopic ? agendaEventsUrl(shownEventId) : null,
     {
       'agenda.updated': () => setTimeout(refresh, Math.random() * MAX_DELAY_MS),
+      'questions.updated': () => setTimeout(refreshQuestions, Math.random() * MAX_DELAY_MS),
       'voting.updated': () => setTimeout(refreshVotes, Math.random() * MAX_DELAY_MS),
     },
     () => {
@@ -59,6 +64,7 @@ export function useAgenda(eventId: string) {
   return query;
 }
 
+export type { ItemPatch } from './gateway';
 export type AgendaMutation = UseMutationResult<AgendaDto, Error, AgendaChange>;
 
 /** Everything that is done with one tap. A refusal is shown, and the screen is then refreshed. */
@@ -74,25 +80,40 @@ export function useChangeAgenda(eventId: string): AgendaMutation {
 
 export function useSaveAgendaItem(eventId: string, itemId: string | null) {
   const queryClient = useQueryClient();
-  return useMutation<AgendaDto, Error, AddAgendaItemInput>({
-    mutationFn: (input) => agendaGateway.saveItem(eventId, itemId, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  return useMutation<AgendaDto, Error, UpdateAgendaItemInput & AddAgendaItemInput>({
+    mutationFn: ({ previous, afterItemId, ...input }) =>
+      itemId
+        ? agendaGateway.updateItem(itemId, { ...input, previous })
+        : agendaGateway.addItem(eventId, { ...input, ...(afterItemId && { afterItemId }) }),
+    // Also after a refusal, to show what somebody else changed.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }
 
 /** The earlier agendas. A change of the agenda refreshes them too. */
-export function useAgendaChanges(eventId: string) {
+export function useAgendaChanges(eventId: string, isNeeded = true) {
   return useQuery({
     queryKey: [...KEY, 'changes', eventId],
     queryFn: () => agendaGateway.changes(eventId),
+    enabled: isNeeded,
   });
 }
 
-/** What people want to change about the provisional agenda. A change of the agenda refreshes it. */
-export function useAmendments(eventId: string) {
+/** What a file would make of the agenda, without changing anything. */
+export function usePreviewImport(eventId: string) {
+  return useMutation<AgendaImportPreviewDto, Error, File>({
+    mutationFn: (file) => agendaGateway.previewImport(eventId, file),
+  });
+}
+
+export const agendaExportUrl = agendaGateway.exportUrl;
+
+/** The procedural questions of the event, also those from its topics. Live updates refresh them. */
+export function useAmendments(eventId: string, isNeeded = true) {
   return useQuery({
     queryKey: [...KEY, 'amendments', eventId],
     queryFn: () => agendaGateway.amendments(eventId),
+    enabled: isNeeded,
   });
 }
 
@@ -101,6 +122,16 @@ export function useChangeAmendments(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation<AgendaAmendmentListDto, Error, AmendmentChange>({
     mutationFn: (change) => agendaGateway.changeAmendments(eventId, change),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+/** A question about an item with a topic goes there. The dialog shows the error. */
+export function useAskInTopic() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ topicId, ...input }: { topicId: string; summary: string; text: string }) =>
+      linkedGateway.askInTopic(topicId, input),
     onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }
@@ -163,35 +194,5 @@ function useVotesOf(eventId: string) {
   return useQuery({
     queryKey: [...KEY, 'vote-options', eventId],
     queryFn: () => linkedGateway.votes(eventId),
-  });
-}
-
-export function useReusableVotes(eventId: string): VotingSessionSummaryDto[] {
-  return reusableVotes(useVotesOf(eventId).data?.sessions ?? []);
-}
-
-/** A vote about a procedural proposal, with its question and the voters of an earlier vote. */
-export function useCreateMotionVote(eventId: string, motion: MotionDto) {
-  const queryClient = useQueryClient();
-  return useMutation<
-    VotingSessionDto,
-    Error,
-    { name: string; question: string; options: string[]; sourceId: string | null }
-  >({
-    mutationFn: async ({ name, question, options, sourceId }) => {
-      const vote = await linkedGateway.createVote(motionVote(motion, eventId, name));
-      // Linked first: if the next step fails, the vote can still be found from the agenda.
-      await agendaGateway.change(eventId, {
-        action: 'updateMotion',
-        id: motion.id,
-        input: { status: 'VOTING', votingSessionId: vote.id },
-      });
-      await linkedGateway.setBallots(vote.id, {
-        ballots: [{ text: question, majorityType: motion.majority.id, isApproval: true, options }],
-      });
-      if (sourceId) await linkedGateway.copyVoters(vote.id, sourceId);
-      return vote;
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 }
