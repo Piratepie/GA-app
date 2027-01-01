@@ -33,7 +33,7 @@
     "check:fast": "pnpm lint && pnpm lint:docs && pnpm db:validate && pnpm db:generate && pnpm build:packages && pnpm -r typecheck && pnpm lint:deps && pnpm test:unit:run"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@types/node": "^24.19.5",
     "dependency-cruiser": "^18.9.1",
     "tsx": "^4.23.16",
